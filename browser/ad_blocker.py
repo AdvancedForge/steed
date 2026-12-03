@@ -10,7 +10,7 @@ import adblock
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from browser import adblock_stand_ins, extension_rules, webengine
+from browser import adblock_stand_ins, extension_rules, scriptlets, webengine
 from browser.utils import load_json, save_json
 
 SOURCES = (
@@ -63,10 +63,11 @@ STARTER = (
 )
 # What blocking by address and hiding page parts can't do, said plainly.
 LIMITS = (
-    "Steed blocks requests to the ad and tracker addresses on the lists and "
-    "hides the parts of pages they name. It doesn't run the page scripts that "
-    "blockers such as uBlock Origin use, so ads a site plays from its own "
-    "servers, such as YouTube's video ads, still show. So can a site's own "
+    "Steed blocks requests to the ad and tracker addresses on the lists, hides "
+    "the parts of pages they name, and runs the small page scripts some lists "
+    "add for sites that need more. EasyList and EasyPrivacy add none, so with "
+    "them ads a site plays from its own servers, such as YouTube's video ads, "
+    "still show. So can a site's own "
     "pop-ups and offers (a sale box over an article, say) and a space a site "
     "keeps empty for an ad: the annoyances list hides many of those pop-ups, "
     "and a rule of your own hides any one."
@@ -153,17 +154,32 @@ def usable_list(payload):
 REDIRECT_PRIORITY = re.compile(r"(redirect(?:-rule)?=[^,:$]+):-?\d+")
 
 
-class FilterEngine:
-    """Compile off the request path; serialize access to the Rust binding."""
+def _sorted_rules(rules):
+    """A list's rules for the engine, and its scriptlet rules apart."""
+    plain, scripted = [], []
+    for rule in rules:
+        if scriptlets.is_rule(rule):
+            scripted.append(rule)
+        elif "redirect" in rule:
+            plain.append(REDIRECT_PRIORITY.sub(r"\1", rule))
+        else:
+            plain.append(rule)
+    return plain, scripted
 
-    def __init__(self, rules):
-        filters = adblock.FilterSet()
-        filters.add_filters(
-            [
-                REDIRECT_PRIORITY.sub(r"\1", rule) if "redirect" in rule else rule
-                for rule in rules
-            ]
+
+class FilterEngine:
+    """Compile off the request path; serialize access to the Rust binding.
+    trusted: rules of lists Steed trusts with every scriptlet."""
+
+    def __init__(self, rules, trusted=()):
+        plain, scripted = _sorted_rules(rules)
+        trusted_plain, trusted_scripted = _sorted_rules(trusted)
+        # The scriptlets lists ask a site's pages to run (##+js), by site.
+        self.scriptlets = scriptlets.ScriptletIndex(
+            [(scripted, False), (trusted_scripted, True)]
         )
+        filters = adblock.FilterSet()
+        filters.add_filters(plain + trusted_plain)
         self.engine = adblock.Engine(filters, optimize=True)
         # What $redirect= and $redirect-rule= rules may name instead.
         adblock_stand_ins.add_to(self.engine)
@@ -191,6 +207,11 @@ class FilterEngine:
             return selectors
 
 
+# The scriptlets of this many sites stay ready in a profile (the latest).
+SCRIPTLET_SITES = 64
+SCRIPTLET_SCRIPT = "steed-scriptlets "
+
+
 class FilterInterceptor(webengine.RequestFilter):
     # The blocked request's host, and the page it was for (its first party).
     blocked = pyqtSignal(str, str)
@@ -199,6 +220,10 @@ class FilterInterceptor(webengine.RequestFilter):
         super().__init__(parent)
         self.service = service
         self.profile = parent
+        # Sites whose pages run scriptlets in this profile: host -> the
+        # profile script's name ("" when the lists have none for it).
+        self.scriptlet_sites: OrderedDict[str, str] = OrderedDict()
+        self._scriptlets_for = None
 
     def filter(self, request):
         # Extensions' network rules (extension_rules) come first, as in Chrome.
@@ -206,7 +231,10 @@ class FilterInterceptor(webengine.RequestFilter):
             return
         request_url = request.url
         scheme = request_url.scheme()
-        if not self.service.applies_now() or scheme not in ("http", "https"):
+        if not self.service.applies_now():
+            self.forget_scriptlets()  # Blocking is off: pages run without them.
+            return
+        if scheme not in ("http", "https"):
             return
         if request.main_frame:
             # A page loads: its count starts again (the site menu's figure).
@@ -217,9 +245,13 @@ class FilterInterceptor(webengine.RequestFilter):
         # site menu's switch left aboutamazon.com's trackers blocked).
         # Exception match on the host string directly; no QUrl per request.
         page = request.page
-        if self.service.host_excluded(page.host()) or self.service.host_excluded(
-            request_url.host()
-        ):
+        excluded = self.service.host_excluded(
+            page.host()
+        ) or self.service.host_excluded(request_url.host())
+        if request.resource in ("main_frame", "sub_frame"):
+            # Before the page (or frame) starts: its site's scriptlets.
+            self.prepare_scriptlets(request_url, excluded)
+        if excluded:
             return
         source = page.toString()
         # The filter lists' names for two of the kinds.
@@ -235,6 +267,53 @@ class FilterInterceptor(webengine.RequestFilter):
             else:
                 request.block()
             self.blocked.emit(request_url.host(), source)
+
+    def prepare_scriptlets(self, url, excluded=False):
+        """Have the profile run the scriptlets the lists give url's site at
+        the start of its pages and frames, from this load on. The latest
+        SCRIPTLET_SITES sites keep theirs; new lists, or sites to leave alone,
+        start afresh."""
+        if self.profile is None:
+            return
+        engine = self.service.engine
+        state = (engine, self.service.left_alone())
+        if state != self._scriptlets_for:
+            self.forget_scriptlets()
+            self._scriptlets_for = state
+        index = getattr(engine, "scriptlets", None)
+        host = url.host(QUrl.ComponentFormattingOption.FullyEncoded).lower()
+        if excluded or not isinstance(index, scriptlets.ScriptletIndex) or not host:
+            return
+        if host in self.scriptlet_sites:
+            self.scriptlet_sites.move_to_end(host)
+            return
+        calls = index.calls_for(host)
+        name = SCRIPTLET_SCRIPT + host if calls else ""
+        if calls:
+            webengine.add_profile_script(
+                self.profile,
+                name,
+                scriptlets.page_source(host, calls, state[1]),
+                world=webengine.PAGE_WORLD,
+                when="start",
+                frames=True,
+            )
+        self.scriptlet_sites[host] = name
+        while len(self.scriptlet_sites) > SCRIPTLET_SITES:
+            _, gone = self.scriptlet_sites.popitem(last=False)
+            if gone:
+                webengine.remove_profile_script(self.profile, gone)
+
+    def forget_scriptlets(self):
+        """Pages from now on run no scriptlets until their sites' are found
+        again."""
+        if not self.scriptlet_sites:
+            return
+        for name in self.scriptlet_sites.values():
+            if name:
+                webengine.remove_profile_script(self.profile, name)
+        self.scriptlet_sites.clear()
+        self._scriptlets_for = None
 
 
 class AdBlocker(QObject):
@@ -462,6 +541,10 @@ class AdBlocker(QObject):
             return False
         host = QUrl(url).host().lower()
         return bool(host) and not self.host_excluded(host)
+
+    def left_alone(self):
+        """The sites left alone (adblock_exceptions), as checked."""
+        return self._apply_exceptions
 
     def host_excluded(self, host):
         """Exception check for an already-known host; avoids building a QUrl."""

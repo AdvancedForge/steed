@@ -561,6 +561,15 @@ STAND_INS = {
     "prebid-ads.js": (_JS, PREBID_ADS_JS, ()),
     "fingerprint2.js": (_JS, FINGERPRINT2_JS, ()),
 }
+# Stand-ins that are scriptlets run on their own (browser/scriptlets.py):
+# name: (the scriptlet, other names).
+SCRIPTLET_STAND_INS = {
+    "nobab.js": ("nobab", ("bab-defuser.js", "prevent-bab.js")),
+    "nofab.js": ("nofab", ("fuckadblock.js-3.2.0",)),
+    "popads.js": ("popads-dummy", ("popads.net.js", "popads-dummy.js")),
+}
+for _name, (_scriptlet, _aliases) in SCRIPTLET_STAND_INS.items():
+    STAND_INS[_name] = (_JS, _scriptlet, _aliases)
 
 
 def content(name):
@@ -569,6 +578,10 @@ def content(name):
     if found is None:
         return None
     mime, data, _ = found
+    if name in SCRIPTLET_STAND_INS:
+        from browser import scriptlets
+
+        data = scriptlets.standalone(data)
     return mime, data.encode() if isinstance(data, str) else data
 
 

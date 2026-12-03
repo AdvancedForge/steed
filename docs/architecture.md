@@ -25,7 +25,7 @@ steed/                      (the repository)
 │   ├── password_*.py       Encrypted vault, filling, checkup; passkeys.py
 │   ├── cookie_*.py         Cookie viewing, sharing between profiles, snapshots
 │   ├── extension*.py       Chrome extensions: install, bridge, rules, shim
-│   ├── ad_blocker.py       Request filtering (adblock_stand_ins.py: what $redirect serves); download_manager.py, privacy.py, …
+│   ├── ad_blocker.py       Request filtering (adblock_stand_ins.py: what $redirect serves; scriptlets.py: ##+js); download_manager.py, privacy.py, …
 │   └── build_codecs.py, upgrade_engine.py, install_launcher.py,
 │       setup_translation.py, install_worker_bundle.py
 │                           Helper commands: .venv/bin/python -m browser.<name>
@@ -445,7 +445,7 @@ the last working rules.
 
 - Google account sign-in was reported working on October 1, 2026; restart persistence, third-party sign-in, and the broader desktop acceptance checklist remain pending. Google can reject embedded browsers independently of the user-agent override.
 - Global-cookie inheritance intentionally preserves unknown/local ownership and excludes partitioned identities; it is not full browser-session synchronization. With `global_cookie_sharing_apply_on_startup` disabled, sharing stays inactive until you switch profile or opt a site back in.
-- Ad blocking requires downloading full lists for broad coverage and does not enable scriptlets. Resource redirects serve Steed's own stand-ins (`browser/adblock_stand_ins.py`, from the `steed-resource:` scheme), not uBlock Origin's.
+- Ad blocking requires downloading full lists for broad coverage. Resource redirects serve Steed's own stand-ins (`browser/adblock_stand_ins.py`, from the `steed-resource:` scheme) and scriptlets run Steed's own versions of the common ones (`browser/scriptlets.py`, `browser/data/scriptlets.js`), not uBlock Origin's: a scriptlet Steed hasn't is left out. A site's scriptlets are a profile script with `@include` rules for its host, added when its page or a frame starts loading (the latest 64 sites per profile), so a page that loads before the lists are compiled at startup runs none until it is reloaded.
 - Active profiles must be switched away from in every window before rename/delete. A deleted profile's data is kept and recoverable under `~/.custom_browser/deleted_profiles/` (Settings and the Profile menu both say Delete, and that its data is kept).
 - Tab sessions are saved per profile; the most recently saved window supplies that profile's restored session.
 - A window always keeps at least one tab, so the final tab cannot be closed or restored.
