@@ -1,6 +1,7 @@
 """Tools → Import and Sync → Sync…: a folder shared between computers, and the passphrase."""
 
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -9,6 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser import sync
 from browser.password_vault import VaultError
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -18,10 +20,10 @@ class SyncDialog(HtmlSettingsDialog):
         super().__init__(parent)
         self.service = service
         self.setWindowTitle("Sync")
-        self.resize(620, 360)
+        self.resize(640, 480)
         layout = QVBoxLayout(self)
         notice = QLabel(
-            "Pick a folder your other computers can reach (Syncthing, Nextcloud, Dropbox, a USB stick). Bookmarks, saved groups, the reading list and search keywords stay in step through it. Nothing goes to a Steed server."
+            "Pick a folder your other computers can reach (Syncthing, Nextcloud, Dropbox, a USB stick). What you tick below stays in step through it. Nothing goes to a Steed server."
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
@@ -39,6 +41,22 @@ class SyncDialog(HtmlSettingsDialog):
         self.stop.clicked.connect(lambda: self.set_folder(""))
         row.addWidget(self.stop)
         layout.addLayout(row)
+        layout.addWidget(QLabel("What syncs"))
+        self.kinds = {}
+        chosen = sync.chosen_kinds(service.config)
+        for kind, name in sync.KINDS.items():
+            box = QCheckBox(name)
+            box.setChecked(kind in chosen)
+            box.toggled.connect(self.kinds_changed)
+            self.kinds[kind] = box
+            layout.addWidget(box)
+        history = QLabel(
+            "History is not synced: it is private, and this first version has no "
+            "way to seal it."
+        )
+        history.setWordWrap(True)
+        history.setProperty("role", "note")
+        layout.addWidget(history)
         passwords = QLabel(
             "Passwords sync too with a sync passphrase, the same on every computer. "
             "They are sealed with it in the folder, and a profile's passwords sync "
@@ -89,6 +107,9 @@ class SyncDialog(HtmlSettingsDialog):
         self.start_passwords.setEnabled(folder is not None)
         self.stop_passwords.setVisible(on)
         self.status.setText(self.service.status)
+
+    def kinds_changed(self, *_):
+        self.service.set_kinds([k for k, box in self.kinds.items() if box.isChecked()])
 
     def choose(self):
         folder = QFileDialog.getExistingDirectory(self, "Sync folder")

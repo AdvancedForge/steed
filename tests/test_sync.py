@@ -392,6 +392,58 @@ class WindowTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
+    def test_only_what_you_tick_syncs(self):
+        from ui.sync_dialog import SyncDialog
+
+        name = self.window.profile_manager.current_profile_name
+        pages = self.registry.start_pages
+        pages.add_bookmark(name, "https://here.example/", "Here")
+        self.registry.config.set(
+            "search_keywords", {"mdn": ["MDN", "https://developer.mozilla.org/?q={q}"]}
+        )
+        there = {"url": "https://there.example/", "title": "There", "folder": ""}
+        laptop = Memory(**{"https://there.example/": there})
+
+        def other_computer(now):
+            sync.sync_folder(
+                self.folder,
+                "f" * 32,
+                "laptop",
+                {"profiles": {name: {"bookmarks": laptop.collection}}},
+                now=now,
+            )
+
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            self.assertEqual(
+                {k for k, box in dialog.kinds.items() if box.isChecked()},
+                set(sync.DEFAULT_KINDS),
+            )
+            dialog.kinds["bookmarks"].setChecked(False)
+            self.assertNotIn("bookmarks", self.registry.config.get("sync_kinds"))
+            other_computer(time.time() - 5)
+            dialog.set_folder(str(self.folder))
+            own = json.loads(
+                (
+                    self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+                ).read_text()
+            )
+            self.assertNotIn("bookmarks", own["profiles"][name])
+            self.assertIn("mdn", own["global"]["search_keywords"])
+            urls = {b["url"] for b in pages.state(name)["bookmarks"]}
+            self.assertEqual(urls, {"https://here.example/"})
+            other_computer(time.time())
+            self.assertNotIn("https://here.example/", laptop.found)
+            # Ticked again: both ways.
+            dialog.kinds["bookmarks"].setChecked(True)
+            dialog.sync_now()
+            urls = {b["url"] for b in pages.state(name)["bookmarks"]}
+            self.assertEqual(urls, {"https://here.example/", "https://there.example/"})
+            other_computer(time.time() + 5)
+            self.assertIn("https://here.example/", laptop.found)
+        finally:
+            dialog.deleteLater()
+
 
 if __name__ == "__main__":
     unittest.main()

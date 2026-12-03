@@ -4,9 +4,10 @@ Each computer writes its own file, <folder>/steed-sync/device-<id>.json, and
 reads the others'; a folder kept in step by Syncthing, Nextcloud, Dropbox or a
 USB stick carries them. Nothing goes to a Steed server.
 
-Every item (a bookmark by address, a saved group, a reading-list page by
-address, a search keyword, a Chrome Web Store extension by id, a login by site
-and username) is a record with the
+What syncs is ticked kind by kind (KINDS; sync_kinds). Every item (a bookmark
+by address, a saved group, a reading-list page by address, a search keyword, a
+Chrome Web Store extension by id, a login by site and username) is a record
+with the
 time it last changed; deleting one leaves a dated marker. Merging keeps each
 item's newest record, so changes and deletions on any computer reach the
 others. On a computer's first sync its items count as oldest, so they never
@@ -47,6 +48,30 @@ PERIOD_MS = 5 * 60 * 1000
 SETTLE_MS = 5000
 KEYRING_ATTRIBUTES = {"application": "steed", "purpose": "sync-passwords"}
 CHECK = b"steed sync passphrase"
+# What can sync, each ticked by you in Sync…. Those that synced before there
+# was a choice start ticked; newer ones wait for your tick.
+KINDS = {
+    "bookmarks": "Bookmarks",
+    "saved_groups": "Saved tab groups",
+    "reading_list": "Reading list",
+    "search_keywords": "Search keywords",
+    "extensions": "Extensions from the Chrome Web Store",
+}
+DEFAULT_KINDS = (
+    "bookmarks",
+    "saved_groups",
+    "reading_list",
+    "search_keywords",
+    "extensions",
+)
+
+
+def chosen_kinds(config):
+    """The kinds you ticked (Steed's choice until you tick any)."""
+    raw = config.get("sync_kinds")
+    if not isinstance(raw, list):
+        return set(DEFAULT_KINDS)
+    return {kind for kind in raw if kind in KINDS}
 
 
 # ------------------------------------------------------------- merging records
@@ -557,6 +582,11 @@ class SyncService(QObject):
         self.key.forget()
         self.config.set("sync_passwords", False)
 
+    def set_kinds(self, kinds):
+        """Sync only these; an unticked kind neither leaves nor reaches here."""
+        self.config.set("sync_kinds", [k for k in KINDS if k in set(kinds)])
+        self.soon()
+
     def sources(self):
         config = self.config
         profiles = {"global": config.config_dir / "global_profile"}
@@ -572,10 +602,20 @@ class SyncService(QObject):
         for name in profiles:
             vault = self.registry.passwords.vault(name) if passwords else None
             vaults[name] = vault if vault is not None and vault.unlocked else None
+        kinds = chosen_kinds(config)
+        found = {}
+        if "search_keywords" in kinds:
+            found["search_keywords"] = keyword_collection(config)
         return {
-            "global": {"search_keywords": keyword_collection(config)},
+            "global": found,
             "profiles": {
-                name: profile_collections(self.registry, name, path)
+                name: {
+                    kind: collection
+                    for kind, collection in profile_collections(
+                        self.registry, name, path
+                    ).items()
+                    if kind in kinds
+                }
                 for name, path in profiles.items()
             },
             "vaults": vaults,

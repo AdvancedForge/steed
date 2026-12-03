@@ -598,6 +598,10 @@ SETTINGS = (
       page="sync", fixed=True),
     S("sync_passwords", "bool", False,
       "Sync passwords too, sealed with your passphrase.", page="sync", fixed=True),
+    S("sync_kinds", "list", ["bookmarks", "saved_groups", "reading_list",
+                             "search_keywords", "extensions"],
+      "What syncs between your computers, each ticked in Sync.",
+      choices=_module_choices("browser.sync", "KINDS"), page="sync", fixed=True),
 )
 
 RECORDS = tuple(

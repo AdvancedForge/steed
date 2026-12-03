@@ -70,3 +70,49 @@ second one beside it, "Trip 2"). A session stays until you delete it, unlike
 Session history, which Steed records by itself and trims. Each profile keeps
 its own sessions, in Steed's session format, in
 `<profile>/named_sessions.json`; incognito keeps none.
+
+## Sync between computers
+
+**Tools → Import and sync → Sync…** keeps your computers in step through a
+folder you choose that reaches all of them: one kept in step by Syncthing,
+Nextcloud or Dropbox, or a USB stick. Nothing goes to a Steed server, and
+nothing syncs until you choose a folder. Profiles sync with the profile of the
+same name on each computer (Global with Global); incognito never syncs. Steed
+syncs when it starts, every five minutes, soon after bookmarks or passwords
+change, and with **Sync now**.
+
+**What syncs** is yours to tick, each on its own: **Bookmarks**, **Saved tab
+groups**, the **Reading list** (with its offline articles), **Search
+keywords** and **Extensions from the Chrome Web Store** (ticked from the
+start, as they synced before there was a choice). An unticked kind neither
+leaves this computer nor arrives here; ticking it again later merges as a
+first sync does (below). **History** is not synced: it is private, and this
+first version has no way to seal it (see below).
+
+Each computer writes only its own file, `steed-sync/device-<id>.json`, and
+reads the others'. Every item carries the time it last changed, and deletions
+leave a dated marker, so the newest change to each item wins and deletions
+reach every computer. On a computer's first sync, items another computer
+already has count as older, so an old copy never undoes newer changes. Deletion
+markers are kept for 90 days; a computer away longer than that can bring a
+deleted item back. Two computers changing the same item between syncs keep the
+later change.
+
+**Passwords** sync once you set a **sync passphrase** (the same on every
+computer; the first sets it and later ones are checked against it). Each
+profile's logins, passkeys, addresses and cards are sealed in the folder with a
+key stretched from it (Argon2id, then XSalsa20-Poly1305, as the vault uses), so
+the folder holds no readable password or site; the key is kept in the system
+keyring, or for the session without one. A profile's passwords sync while its
+vault is unlocked. Logins match by site and username. **Stop syncing
+passwords** forgets the key on this computer.
+
+**Why history doesn't sync yet.** It could travel the way passwords do: sealed
+with the sync passphrase's key, so the folder (and Dropbox or Nextcloud behind
+it) holds nothing readable. What that needs beyond the passwords' code: a
+sealed section per profile kept small (history runs to tens of thousands of
+visits, and each computer's file is read whole, at most 64 MiB), so only recent
+visits or a digest of each page's latest visit; merging by address with each
+visit's time; clearing history on one computer reaching the others as dated
+markers; and the agents' search over pages you read (the page text kept for
+Find a page I saw) staying on each computer.

@@ -24,9 +24,9 @@ Settings, `config.json` keys and where Steed keeps its data.
 
 ## [Sync, sessions and moving settings](sync-and-sessions.md)
 
-Export and import a profile's settings in one file, and named sessions of your windows.
+Export and import a profile's settings in one file, named sessions of your windows, and sync between your computers through a folder you choose.
 
-[Export and import settings](sync-and-sessions.md#export-and-import-settings), [Named sessions](sync-and-sessions.md#named-sessions).
+[Export and import settings](sync-and-sessions.md#export-and-import-settings), [Named sessions](sync-and-sessions.md#named-sessions), [Sync between computers](sync-and-sessions.md#sync-between-computers).
 
 ## [Design system](design-system.md)
 
