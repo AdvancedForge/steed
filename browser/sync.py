@@ -6,8 +6,8 @@ USB stick carries them. Nothing goes to a Steed server.
 
 What syncs is ticked kind by kind (KINDS; sync_kinds). Every item (a bookmark
 by address, a saved group, a reading-list page by address, a search keyword, a
-Chrome Web Store extension by id, a login by site and username) is a record
-with the
+Chrome Web Store extension by id, a setting by name, a part of a profile's
+Style, a login by site and username) is a record with the
 time it last changed; deleting one leaves a dated marker. Merging keeps each
 item's newest record, so changes and deletions on any computer reach the
 others. On a computer's first sync its items count as oldest, so they never
@@ -56,6 +56,8 @@ KINDS = {
     "reading_list": "Reading list",
     "search_keywords": "Search keywords",
     "extensions": "Extensions from the Chrome Web Store",
+    "settings": "Settings",
+    "style": "Style (each profile's colours, fonts and CSS)",
 }
 DEFAULT_KINDS = (
     "bookmarks",
@@ -233,6 +235,97 @@ def profile_collections(registry, name, directory):
             _extension,
         ),
     }
+
+
+# Settings that belong to one computer stay on it: where its files are, how it
+# uses its memory and graphics, its dictation engine and system voice.
+DEVICE_PAGES = {"memory", "dictation"}
+DEVICE_SETTINGS = {
+    "download_dir",
+    "cookie_banner_rules_file",
+    "link_rules_file",
+    "read_aloud_system_voice",
+    "embeddings_service",
+    "embeddings_model",
+}
+
+
+def syncable_settings():
+    """The settings that sync: changed by name, never a secret, not one
+    computer's own."""
+    from browser import config_settings
+
+    return {
+        setting.key: setting
+        for setting in config_settings.SETTINGS
+        if setting.editable
+        and not config_settings.secret(setting.key)
+        and setting.page not in DEVICE_PAGES
+        and setting.key not in DEVICE_SETTINGS
+    }
+
+
+def settings_collection(registry):
+    """Each setting is an item; a value from elsewhere is checked as Settings
+    checks yours, and one this Steed can't take is left as it is."""
+    from browser import config_settings
+
+    config = registry.config
+    known = syncable_settings()
+
+    def read():
+        return {key: config_settings.current(config, s) for key, s in known.items()}
+
+    def write(found):
+        here = read()
+        changes = {}
+        for key, value in found.items():
+            if key in known and not config_settings._same(here[key], value):
+                try:
+                    changes[key] = config_settings.clean(key, value)
+                except ValueError:
+                    continue
+        if not changes:
+            return
+        try:
+            changes = config_settings.validate(config, changes)
+        except ValueError:
+            # Settings' rules across settings (secure DNS needs a server…):
+            # each that passes alone.
+            kept = {}
+            for key, value in changes.items():
+                try:
+                    kept.update(config_settings.validate(config, {key: value}))
+                except ValueError:
+                    continue
+            changes = kept
+        if changes:
+            config_settings.apply(registry, changes)
+
+    return Collection(read, write, lambda data: data)
+
+
+def style_collection(registry, name):
+    """A profile's Style, each part (accent, CSS, theme…) an item."""
+    from services.page_style import DEFAULTS, clean_style
+
+    styles = registry.page_style
+
+    def read():
+        value = styles.get(name)
+        return {key: value[key] for key in DEFAULTS}
+
+    def write(found):
+        value = styles.get(name)
+        changed = {**value, **{k: v for k, v in found.items() if k in DEFAULTS}}
+        try:
+            changed = clean_style(changed)
+        except (ValueError, TypeError):
+            return
+        if changed != value:
+            styles.save(name, changed)
+
+    return Collection(read, write, lambda data: data)
 
 
 def keyword_collection(config):
@@ -539,6 +632,8 @@ class SyncService(QObject):
         registry.start_pages.changed.connect(lambda _: self.soon())
         registry.passwords.changed.connect(lambda _: self.soon())
         registry.extensions.changed.connect(lambda _: self.soon())
+        registry.settings_changed.connect(self.soon)
+        registry.page_style.changed.connect(self.soon)
         self.configure()
 
     @property
@@ -606,20 +701,15 @@ class SyncService(QObject):
         found = {}
         if "search_keywords" in kinds:
             found["search_keywords"] = keyword_collection(config)
-        return {
-            "global": found,
-            "profiles": {
-                name: {
-                    kind: collection
-                    for kind, collection in profile_collections(
-                        self.registry, name, path
-                    ).items()
-                    if kind in kinds
-                }
-                for name, path in profiles.items()
-            },
-            "vaults": vaults,
-        }
+        if "settings" in kinds:
+            found["settings"] = settings_collection(self.registry)
+        collections = {}
+        for name, path in profiles.items():
+            mine = profile_collections(self.registry, name, path)
+            if "style" in kinds:
+                mine["style"] = style_collection(self.registry, name)
+            collections[name] = {k: c for k, c in mine.items() if k in kinds}
+        return {"global": found, "profiles": collections, "vaults": vaults}
 
     def run(self):
         """Sync now; returns the status shown in Tools → Import and Sync → Sync…."""

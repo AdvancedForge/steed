@@ -444,6 +444,48 @@ class WindowTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
+    def test_settings_and_style_sync_once_ticked(self):
+        name = self.window.profile_manager.current_profile_name
+        config = self.registry.config
+        styles = self.registry.page_style
+        config.set("sync_kinds", [*sync.DEFAULT_KINDS, "settings", "style"])
+        config.set("home_page", "https://home.example/")
+        config.set("download_dir", str(self.folder))  # This computer's own.
+        styles.save(name, dict(styles.get(name), accent="#aa3300"))
+        self.service.set_folder(self.folder)
+        self.service.run()
+        settings, style = Memory(), Memory()
+
+        def laptop(now):
+            sync.sync_folder(
+                self.folder,
+                "f" * 32,
+                "laptop",
+                {
+                    "global": {"settings": settings.collection},
+                    "profiles": {name: {"style": style.collection}},
+                },
+                now=now,
+            )
+
+        laptop(time.time() + 5)
+        self.assertEqual(settings.found["home_page"], "https://home.example/")
+        self.assertNotIn("download_dir", settings.found)
+        self.assertNotIn("tab_freeze_minutes", settings.found)  # Memory: its own.
+        self.assertNotIn("sync_folder", settings.found)
+        self.assertEqual(style.found["accent"], "#aa3300")
+        previews = settings.found["tab_previews"]
+        settings.found["tab_previews"] = not previews
+        settings.found["reader_font_size"] = 10_000  # Not a value Steed takes.
+        style.found["css"] = "body { letter-spacing: 1px; }"
+        laptop(time.time() + 10)
+        self.service.run()
+        self.assertIs(config.get("tab_previews"), not previews)
+        self.assertNotEqual(config.get("reader_font_size"), 10_000)
+        self.assertEqual(styles.get(name)["css"], "body { letter-spacing: 1px; }")
+        self.assertEqual(styles.get(name)["accent"], "#aa3300")
+        self.assertEqual(config.get("download_dir"), str(self.folder))
+
 
 if __name__ == "__main__":
     unittest.main()

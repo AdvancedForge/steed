@@ -84,9 +84,19 @@ change, and with **Sync now**.
 **What syncs** is yours to tick, each on its own: **Bookmarks**, **Saved tab
 groups**, the **Reading list** (with its offline articles), **Search
 keywords** and **Extensions from the Chrome Web Store** (ticked from the
-start, as they synced before there was a choice). An unticked kind neither
-leaves this computer nor arrives here; ticking it again later merges as a
-first sync does (below). **History** is not synced: it is private, and this
+start, as they synced before there was a choice), and **Settings** and
+**Style**, which wait for your tick. An unticked kind neither leaves this
+computer nor arrives here; ticking it again later merges as a first sync does
+(below).
+
+**Settings** sync one by one: each setting Settings changes by name. Those that
+belong to one computer stay on it: where downloads go, files on this computer
+(your own cookie-banner and link rules), Memory & performance, dictation and
+the system voice for Read aloud, and the service that indexes pages. A value
+this Steed would not accept (from a newer version, say) is left as it is here.
+**Style** syncs each profile's colours, fonts, CSS and theme, part by part, so
+an accent changed on one computer and CSS on another both stay. The layout
+(toolbar, sidebar width, density) stays with each computer's screen. **History** is not synced: it is private, and this
 first version has no way to seal it (see below).
 
 Each computer writes only its own file, `steed-sync/device-<id>.json`, and
