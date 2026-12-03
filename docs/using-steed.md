@@ -2079,12 +2079,15 @@ Logins are offered only on HTTPS sites and local development servers. Page
 scripts cannot see the capture or fill code, which runs in an isolated world;
 the site a login belongs to always comes from the engine, never from the page.
 
-**Security keys (WebAuthn):** sites that sign in or register with a USB or NFC
-security key (FIDO2/U2F, such as a YubiKey) work: Steed asks you to choose an
-account when the key holds several, to enter (or set, twice) the key's PIN, and
-to touch the key, and explains failures with **Try again**. Passkeys stored on
-this computer or synced from a phone are not available in Qt WebEngine on
-Linux, so sites offering only those need another sign-in method.
+**Security keys (WebAuthn):** sites that sign in or register with a USB
+security key (FIDO2/U2F, such as a YubiKey) go through the engine: Steed asks
+you to choose an account when the key holds several, to enter (or set, twice)
+the key's PIN, and to touch the key, and explains failures with **Try again**.
+Until a key is plugged in, a bar says Steed waits for one, with **Cancel**,
+and the site's time limit ends the wait. Checked with Chromium's virtual
+authenticator, not yet with a real key. Passkeys synced from a phone are not
+available in Qt WebEngine on Linux; Steed keeps its own (below). What works
+and what doesn't: [Signing in to sites](sign-in.md#passkeys-and-security-keys).
 
 Steed versions before the built-in vault left KeePassXC connection files
 (`password_manager.json`) in profile folders. On first start Steed offers once
@@ -2159,7 +2162,8 @@ lists passkeys (Delete removes one; the site then needs another way in), and
 for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
-switch tabs, the page moves on or the site cancels. Passkeys sync with your
+switch tabs, the page moves on or the site cancels. Sites asking what Steed
+offers (`getClientCapabilities()`) hear it at once. Passkeys sync with your
 other computers along with passwords (Tools → Import and sync → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
@@ -2738,7 +2742,9 @@ Incognito windows do not save groups.
   sign-ins and embeds rely on them: the site menu's **Allow third-party cookies**
   lets the content inside that site's pages (and its
   subdomains', www. aside) keep its cookies, in this profile; the page reloads,
-  and the item is checked while it is on. Other sites stay blocked. Qt
+  and the item is checked while it is on. Other sites stay blocked. When a
+  sign-in frame asks for its cookies after you click in it (the Storage
+  Access API), a note offers to turn this on for the page's site. Qt
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
 - **Use your Global profile's sign-ins in your other profiles** copies the
