@@ -121,7 +121,7 @@ its own out of its settings).
 
 | Surface | Marked and in French |
 | --- | --- |
-| Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
+| Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
 | Command palette (page and the plain one), its rows' kinds and paths | yes; a setting's own name (from Settings' body) stays English |
 | Settings: title, sections, their headings and intros, group and card headings, search box, the Language card | yes |
 | Welcome (every step, the questions and what each answer sets, the tour) | yes |

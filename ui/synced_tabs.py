@@ -3,6 +3,8 @@ computers have open, from the sync folder (browser/sync.py), to open here."""
 
 from datetime import datetime
 
+from browser.i18n import fill, tr, trn
+
 MOST_PER_DEVICE = 25
 
 
@@ -22,23 +24,28 @@ def fill_menu(window, menu):
     found = None if profile == "search" else service.other_tabs(profile)
     if found is None:
         hint = (
-            "Set up Sync to see your other computers' tabs"
+            tr("Set up Sync to see your other computers' tabs")
             if service.folder is None
-            else "Tick Open tabs in Sync to see them here"
+            else tr("Tick Open tabs in Sync to see them here")
         )
         menu.addAction(hint).setEnabled(False)
-        menu.addAction("Sync…", window._open_sync)
+        menu.addAction(tr("Sync…"), window._open_sync)
         return []
     if not found:
-        menu.addAction("No tabs from your other computers yet").setEnabled(False)
+        menu.addAction(tr("No tabs from your other computers yet")).setEnabled(False)
         return []
     actions = []
     for entry in found:
         if actions:
             menu.addSeparator()
         when = _when(entry["written"])
-        heading = menu.addAction(entry["name"] + (f" · as of {when}" if when else ""))
+        heading = menu.addAction(
+            fill(tr("{device} · as of {when}"), device=entry["name"], when=when)
+            if when
+            else entry["name"]
+        )
         heading.setEnabled(False)
+        heading.setProperty("steed_user_text", True)  # Your computer's name.
         tabs = [tab for window_tabs in entry["windows"] for tab in window_tabs]
         for tab in tabs[:MOST_PER_DEVICE]:
             action = menu.addAction(
@@ -46,9 +53,19 @@ def fill_menu(window, menu):
                 lambda url=tab["url"]: window._new_tab(url=url),
             )
             action.setToolTip(tab["url"])
+            action.setProperty("steed_user_text", True)  # The page's own title.
             actions.append(action)
         if len(tabs) > MOST_PER_DEVICE:
-            rest = menu.addAction(f"Open all {len(tabs)} in a new window")
+            rest = menu.addAction(
+                fill(
+                    trn(
+                        "Open all {n} in a new window",
+                        "Open all {n} in a new window",
+                        len(tabs),
+                    ),
+                    n=len(tabs),
+                )
+            )
             rest.triggered.connect(lambda _=False, tabs=tabs: _open_all(window, tabs))
     return actions
 

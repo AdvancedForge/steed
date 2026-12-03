@@ -115,6 +115,7 @@ class TranslationGuardTests(unittest.TestCase):
         window._fill_extensions_menu()
         window._fill_profile_windows_menu()
         window._profile_menu_showing()
+        window._fill_synced_tabs_menu()
         found, seen = [], set()
 
         def walk(menu, path):
@@ -261,6 +262,10 @@ class TranslationGuardTests(unittest.TestCase):
         }
         self.assertEqual(
             self.unwrapped(ROOT / "browser" / "browser_window.py", functions), []
+        )
+        # Bookmarks and history → Tabs from other devices (sync).
+        self.assertEqual(
+            self.unwrapped(ROOT / "ui" / "synced_tabs.py", {"fill_menu"}), []
         )
 
     def test_every_settings_heading_is_marked(self):

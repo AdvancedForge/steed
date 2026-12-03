@@ -355,7 +355,7 @@ msgstr ""
 msgid "Import from another browser…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/synced_tabs.py
 msgid "Sync…"
 msgstr ""
 
@@ -1070,6 +1070,30 @@ msgstr ""
 #: ui/menu_layout.py
 msgid "Let agent programs on this computer connect to Steed for this browser run"
 msgstr ""
+
+#: ui/synced_tabs.py
+msgid "Set up Sync to see your other computers' tabs"
+msgstr ""
+
+#: ui/synced_tabs.py
+msgid "Tick Open tabs in Sync to see them here"
+msgstr ""
+
+#: ui/synced_tabs.py
+msgid "No tabs from your other computers yet"
+msgstr ""
+
+#: ui/synced_tabs.py
+#, python-brace-format
+msgid "{device} · as of {when}"
+msgstr ""
+
+#: ui/synced_tabs.py
+#, python-brace-format
+msgid "Open all {n} in a new window"
+msgid_plural "Open all {n} in a new window"
+msgstr[0] ""
+msgstr[1] ""
 
 #: services/start_pages.py
 #, python-brace-format

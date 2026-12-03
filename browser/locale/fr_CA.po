@@ -344,7 +344,7 @@ msgstr "Importer et synchroniser"
 msgid "Import from another browser…"
 msgstr "Importer d'un autre navigateur…"
 
-#: ui/commands.py
+#: ui/commands.py ui/synced_tabs.py
 msgid "Sync…"
 msgstr "Synchronisation…"
 
@@ -1059,6 +1059,28 @@ msgstr "Connecter un programme d'agent de l'extérieur de Steed (un éditeur ou 
 #: ui/menu_layout.py
 msgid "Let agent programs on this computer connect to Steed for this browser run"
 msgstr "Permettre aux programmes d'agents de cet ordinateur de se connecter à Steed pour cette session"
+
+#: ui/synced_tabs.py
+msgid "Set up Sync to see your other computers' tabs"
+msgstr "Configurez la synchronisation pour voir les onglets de vos autres ordinateurs"
+
+#: ui/synced_tabs.py
+msgid "Tick Open tabs in Sync to see them here"
+msgstr "Cochez « Open tabs » dans la synchronisation pour les voir ici"
+
+#: ui/synced_tabs.py
+msgid "No tabs from your other computers yet"
+msgstr "Aucun onglet de vos autres ordinateurs pour l'instant"
+
+#: ui/synced_tabs.py
+msgid "{device} · as of {when}"
+msgstr "{device} · en date de {when}"
+
+#: ui/synced_tabs.py
+msgid "Open all {n} in a new window"
+msgid_plural "Open all {n} in a new window"
+msgstr[0] "Ouvrir les {n} dans une nouvelle fenêtre"
+msgstr[1] "Ouvrir les {n} dans une nouvelle fenêtre"
 
 #: services/start_pages.py
 msgid "Profile: {name}"
