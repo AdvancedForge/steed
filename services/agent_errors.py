@@ -100,6 +100,7 @@ OPERATION_GUIDANCE = {
     "live_session_required": "Computer input needs a normal live website. Request live/read/visual/computer permissions, then open session.open(mode=live) or adopt a shared live tab.",
     "invalid_coordinates": "Use x/y pixels inside the returned screenshot dimensions, starting at its top-left corner.",
     "native_input_timeout": "Input outcome is uncertain. Capture and inspect the website before another action; do not automatically resend clicks, text or keys.",
+    "invalid_then": "then is {wait?: ready|settled|changed, find?, role?, detail?: compact|text}. Nothing was done.",
     "stale_snapshot": "The page changed. Inspect or capture it again and use the new references; do not replay a completed action.",
     "value_format": "Date and time fields take enter with their value in the HTML format: date YYYY-MM-DD, time HH:MM (24-hour, optional :SS), datetime-local YYYY-MM-DDTHH:MM, month YYYY-MM, week YYYY-Www (constraint html_<type>_value). Nothing was changed; enter it again in that format.",
     "control_unsupported": "This control does not support the requested DOM operation. Inspect its operations/constraints; a new grant cannot add an unsupported action. Use approved visual/computer input when appropriate.",

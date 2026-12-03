@@ -229,9 +229,11 @@ class TaskService(QObject):
                 "reading.status": lambda task_id, request_id: self._layout_action(
                     self.reading.status, task_id, request_id
                 ),
-                "browser.read_tab": lambda task_id, request_id, offset=0, url=None: (
+                "browser.read_tab": lambda task_id, request_id, offset=0, url=None, **more: (
                     self._layout_action(
-                        self.tab_reading.read, task_id, request_id, offset, url
+                        lambda: self.tab_reading.read(
+                            task_id, request_id, offset, url, **more
+                        )
                     )
                 ),
                 "browser.read_tab_status": lambda task_id, request_id: (
@@ -2991,12 +2993,13 @@ class TaskService(QObject):
         self._note_step(task_id, session_id, snapshot_id, target_id, result, step)
         return result
 
-    def _fill(self, task_id, session_id, snapshot_id, fields):
-        """Several form fields at once, each as page.act does it."""
+    def _fill(self, task_id, session_id, snapshot_id, fields, submit=None):
+        """Several form fields at once, each as page.act does it, and the
+        form's button pressed last when asked (as page.submit would)."""
         from services.form_fill import fill
 
         self._action_authority(task_id, session_id, "edit")
-        return fill(self, task_id, session_id, snapshot_id, fields)
+        return fill(self, task_id, session_id, snapshot_id, fields, submit)
 
     def _act_on(
         self,

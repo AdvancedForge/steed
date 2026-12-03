@@ -129,8 +129,11 @@ review found "part sent: 7,012 of 214,503 characters" read as plumbing), with
 read all of the page (Steed's page reader, up to 40,000 characters a part,
 without asking again) and answer again; and the agent is told
 to read on before answering when the question needs more of the page (a
-comparison, something further down) and how (`browser.read_tab` with an
-offset and the page's address; a page you sent in the chat, or one showing
+comparison, something further down), what is further down (a page with
+headings lists the sections after the part sent, each with where it starts
+and its size, in up to 500 bytes of the room its text had: about 7,000 of its
+characters still go) and how (`browser.read_tab` with an offset, or `find`
+with a few words, and the page's address; a page you sent in the chat, or one showing
 in a tab you handed to it, such as a page it opened there itself, is read by
 its address without asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
@@ -423,7 +426,15 @@ says the agent gets its text once and can't click, type, navigate or see other
 tabs; **Read and browse pages** in Agent permissions decides (Never refuses,
 Always answers at once for public websites, Ask shows the popup). The call waits
 for the answer and returns the title, address and text, or check
-`steed_browser_read_tab_status`. No grant or tab control is created. A tab
+`steed_browser_read_tab_status`. No grant or tab control is created.
+Looking for one thing on a long page, the agent passes `find` with a few
+words or a phrase and gets only the places that mention them (the phrase where
+it appears, else the lines with the most of its words, rare words counting
+most), each as `[at N, its section] …text…`: N is the offset to read on from.
+A part that stops before the page's end lists `sections_after`: each heading
+after it with where it starts and its size, so `offset` and `limit` read just
+that section. Round 13's "how long do horses sleep?" read on 40,760
+characters of Horse; `find="sleep"` gives about 1,000. A tab
 that went to sleep before you allowed it is woken to be read; if it still
 gives no text within eight seconds, the state is `unavailable` with a note
 saying so, never an endless wait. Skills that use the page read it the same
@@ -1159,7 +1170,11 @@ tools, about 110k of the turns' 333k tokens and 25 s, for about 170 tokens a
 request. `page_navigate` needs no `snapshot_id`: a link's `target_id` is taken
 from the page's latest `page.inspect` (one from an older snapshot is still
 refused as stale; round 13's Codex left it out and the refused call cost a
-request, 17k tokens and 6.5 s). It is told to print a tool's answer as
+request, 17k tokens and 6.5 s; since round 15 the refusal names the ID and
+says it is from an earlier look). Since round 15 it is also told that
+`session_navigate` and `page_navigate` take `then` (the page after the
+action comes back in the same call) and that `read_tab` takes `find` and
+`limit`. It is told to print a tool's answer as
 `text(r.content[0].text)`: printing the whole result escaped Steed's answer a
 second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
@@ -1576,6 +1591,13 @@ the chosen option, checked or unchecked) with the constraint
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
+A first look starts with `summary`, a few lines on what the page has before
+any of it: how much text in how many sections, how many links, buttons and
+fields, and each form with its fields and the button that sends it (`form
+POST /order, sent by b14 "Submit order": Customer name:, Telephone:, …`), so
+an agent asks for just the part it needs (a tab handed over is read the same
+way, so its first look starts with it too).
+
 Agents get it compactly (one line per control) and, for a long page, in parts
 of about 20,000 characters at most: the first 6,000 characters of its text
 and its first controls, with `more` saying where to read on (`text_offset`,
@@ -1587,7 +1609,13 @@ text around each place the words appear; `role` keeps one kind of control
 ticked). Measured on Wikipedia's Horse article: 59,370 characters in one
 answer before (Claude Code saved it to a file and asked to run commands to
 search it), about 18,900 now, and 2,800 for `find="Horse gait"`.
-`detail=full` still gives every field as JSON, unpaged.
+`detail=full` still gives every field as JSON, unpaged. `detail=text` gives
+only the page's words, by section (each heading on a line of its own, marked
+`## Heading`), in parts of 12,000 characters with no controls (they were
+54-73% of a compact look), and a part that stops early lists
+`sections_after` with where each starts, so `text_offset` reads just the one
+needed; with `find`, only the places that mention the words, each as
+`[at N, its section]`.
 
 `page.fill` fills a form in one call: every field from one `page.inspect`
 (text boxes and dates with `enter`, a native list with `select` and an option
@@ -1595,11 +1623,32 @@ index, checkboxes and radio buttons with `activate`; up to 20). Steed sets
 each one as `page.act` would (same edit permission, same checks, each
 journalled), reads the page again itself between fields and finds the next one
 where the agent saw it; if the page changed so that it can't, it stops and
-lists the fields left. It never presses buttons or links and never sends the
-form. Before it, filling httpbin's 8-field pizza form took Claude Code 17
+lists the fields left. A site's own checkboxes and switches (role checkbox,
+radio or switch) tick too: that is a click, so it needs the permission a
+button does, as in `page.act`. It presses no other button or link, and sends
+the form only when given `submit` (the form's button), pressed last once every
+field is in, as `page.submit` would press it with its permissions; in a tab
+handed over without **Send forms** nothing is sent and the answer says how to
+hand it to the person (`browser.ask_person` with the button's current
+`snapshot_id` and `target_id`). Before it, filling httpbin's 8-field pizza form took Claude Code 17
 model calls (an act, then a fresh inspect, per field: each action ends its
 snapshot's references) and 558k tokens; with it the form is one inspect and
 one fill.
+
+An action can look at the page it leads to in the same call: `then={}` on
+`session.navigate`, `page.navigate`, `page.act`, `page.fill` or
+`page.scroll` returns the action's result with `page`, the look
+`page.inspect` would give (`then.find`, `then.role` and `then.detail` as it
+takes them; `then.wait`: `changed` or `settled` first, for content that
+arrives later; `session.navigate` waits for the page to load by itself). Each
+step is its own call with its own permission (the look needs read, as
+page.inspect does), and nothing new is allowed: a submit is still
+`page.submit` and its permission, and in a tab handed over without **Send
+forms** the person still presses it. Whatever happens to the look, the
+action's result comes back, with `page_not_read` saying why and that the
+action must not be done again. Round 13's "click Poetry and tell me the
+cheapest book" took Codex 9 model calls (171k tokens, 53 s); a look and a
+click with `then` are two.
 
 “Important” depends on the user's task. A layered observer should first extract
 text, labels, links, headings and frames deterministically; then use accessibility
