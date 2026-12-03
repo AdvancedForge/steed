@@ -448,7 +448,7 @@ class StoreBar(QFrame):
         }
         self.stale = [t for t in self.stale if not sip.isdeleted(t)] if added else []
         count = len(self.stale) if current is self.offer_tab else 0
-        self.reload.setText(f"Reload {count} Tab{'s' if count != 1 else ''}")
+        self.reload.setText(f"Reload {count} tab{'s' if count != 1 else ''}")
         self.reload.setToolTip("\n".join(tab_name(t) for t in self.stale))
         self.reload.setVisible(bool(count))
         self.label.setText(

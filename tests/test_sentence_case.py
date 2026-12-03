@@ -39,11 +39,20 @@ NAMES = {
     "Picsum",
     "Moonshine",
     "English",
+    "Python",
     # A place in the agent file library, named as the library names it.
     "Trash",
 }
-# Names of more than one word.
-PHRASES = ("Claude Code", "Chrome Web Store", "New Tab")
+# Names of more than one word: products, New Tab the page, and choices a
+# message names as they are written ("you chose Always ask").
+PHRASES = (
+    "Claude Code",
+    "Chrome Web Store",
+    "New Tab",
+    "Always ask",
+    "Ask every time",
+    "Local image",
+)
 # Whole labels that are names: Qt's application name (its data folders go
 # by it), shown as the window's title before a page has one.
 EXEMPT = {"Custom Browser"}
@@ -61,6 +70,7 @@ LABEL_CALLS = {
     "QRadioButton": 0,
     "QGroupBox": 0,
     "setTitle": 0,
+    "setText": 0,
     "setToolTip": 0,
     "setStatusTip": 0,
     "setAccessibleName": 0,
@@ -96,6 +106,19 @@ def title_case_words(text):
         ):
             found.append(name)
     return found
+
+
+def shown_text(node):
+    """A string the code shows, as written ("Reload {n} tabs" as "Reload 2
+    tabs"), or None."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(
+            part.value if isinstance(part, ast.Constant) else "2"
+            for part in node.values
+        )
+    return None
 
 
 def is_label(text):
@@ -176,14 +199,10 @@ class SentenceCaseTests(unittest.TestCase):
                 if at is None or len(node.args) <= at:
                     continue
                 for part in ast.walk(node.args[at]):
-                    if (
-                        isinstance(part, ast.Constant)
-                        and isinstance(part.value, str)
-                        and is_label(part.value)
-                        and title_case_words(part.value)
-                    ):
+                    text = shown_text(part)
+                    if text is not None and is_label(text) and title_case_words(text):
                         where = f"{path.relative_to(ROOT)}:{part.lineno}"
-                        wrong.append(f"{where} {part.value!r}")
+                        wrong.append(f"{where} {text!r}")
         self.assertEqual(wrong, [])
 
     def test_steed_pages_headings_buttons_and_choices_are_in_sentence_case(self):

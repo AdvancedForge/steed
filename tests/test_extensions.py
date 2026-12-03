@@ -751,7 +751,7 @@ class WindowTests(WindowBase):
         self.wait(lambda: "is added" in bar.label.text())
         self.assertEqual(bar.stale, [tab])  # Not the blank one.
         self.assertTrue(bar.reload.isVisibleTo(bar))
-        self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+        self.assertEqual(bar.reload.text(), "Reload 1 tab")
         self.assertIn("need a reload", bar.label.text())
         self.assertNotEqual(self.marker(tab), "ran yes")
         bar.reload.click()
@@ -785,7 +785,7 @@ class WindowTests(WindowBase):
         bar.update_for(page)
         bar.add.click()
         self.wait(lambda: "is added" in bar.label.text())
-        self.assertEqual(bar.reload.text(), "Reload 3 Tabs")
+        self.assertEqual(bar.reload.text(), "Reload 3 tabs")
         self.assertIn("“Quiet page”, “Video page” and “Reply page”", bar.label.text())
         self.assertEqual(
             bar.reload.toolTip().splitlines(),
@@ -833,7 +833,7 @@ class WindowTests(WindowBase):
             bar.update_for(page)
             bar.add.click()
             self.wait(lambda: "is added" in bar.label.text())
-            self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+            self.assertEqual(bar.reload.text(), "Reload 1 tab")
             # Another tab and back: still offered on the tab it was added in.
             self.window._switch_tab(self.window.tabs.index(tab))
             self.assertTrue(bar.isHidden())
