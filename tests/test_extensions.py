@@ -122,6 +122,23 @@ class Pages(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+        elif parts.path == "/frames":
+            # A same-site frame, a frame of another site holding one of the
+            # first site, and an empty frame the page writes into.
+            port = self.server.server_port
+            body = (
+                "<title>Frames</title><p>top"
+                "<iframe src='/plain?same'></iframe>"
+                f"<iframe src='http://localhost:{port}/nest'></iframe>"
+                "<iframe id=blank></iframe><script>document.getElementById('blank')"
+                ".contentDocument.body.textContent = 'blank'</script>"
+            ).encode()
+        elif parts.path == "/nest":
+            port = self.server.server_port
+            body = (
+                f"<title>Nest</title><iframe src='http://127.0.0.1:{port}/plain?deep'>"
+                "</iframe>"
+            ).encode()
         else:
             body = b"<title>Plain</title><p>page"
         self.send_response(200)
@@ -1753,6 +1770,89 @@ class BridgeTests(WindowBase):
         self.assertEqual(ask("register"), ["reg"])
         tab.page().triggerAction(webengine.QWebEnginePage.WebAction.Reload)
         self.wait(lambda: data("registered") == "yes")
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "extensions"
+
+
+def all_frames(page):
+    """The page's frames, the top one first."""
+    found, queue = [], [page.mainFrame()]
+    while queue:
+        frame = queue.pop(0)
+        found.append(frame)
+        queue.extend(frame.children())
+    return found
+
+
+class FrameTests(WindowBase):
+    """Content scripts in frames (all_frames, match_about_blank) reach the
+    extension with their tab and frame, and it reaches them: Vimium's link
+    hints in iframes."""
+
+    def frame_data(self, frame, key):
+        result = []
+        frame.runJavaScript(
+            f"document.documentElement.dataset.{key} || ''",
+            webengine.PAGE_WORLD,
+            result.append,
+        )
+        self.wait(lambda: result)
+        return result[0]
+
+    def test_frames_know_their_tab_and_are_reached(self):
+        self.extensions.install(self.name, FIXTURES / "frames")
+        self.wait(lambda: self.extensions.installed(self.name))
+        url = self.url + "frames"
+        tab = self.window._new_tab(url=url, return_tab=True)
+        self.wait(lambda: not tab.page().isLoading() and tab.title() == "Frames")
+        self.wait(lambda: len(all_frames(tab.page())) == 5)
+        frames = all_frames(tab.page())
+        # Each frame (another site's, one inside it, an empty one) asked the
+        # background where it is: its tab is the top frame's.
+        where = {}
+        for frame in frames:
+            self.wait(lambda frame=frame: self.frame_data(frame, "where"))
+            where[frame.url().toString() or "about:blank"] = json.loads(
+                self.frame_data(frame, "where")
+            )
+        top = where.pop(url)
+        self.assertEqual(top["frame"], 0)
+        self.assertIsInstance(top["tab"], int)
+        self.assertEqual(
+            sorted(where),
+            sorted(
+                [
+                    "about:blank",
+                    self.url + "plain?same",
+                    f"http://localhost:{self.server.server_port}/nest",
+                    self.url + "plain?deep",
+                ]
+            ),
+        )
+        for found in where.values():
+            self.assertEqual(found["tab"], top["tab"])
+            self.assertGreater(found["frame"], 0)
+        # The tab's frames, each reached by its own id; the one inside the
+        # other site's frame names that frame as its parent.
+        webengine.run_script(
+            tab.page(),
+            "window.postMessage({ask: 'frames'}, '*')",
+            world=webengine.PAGE_WORLD,
+        )
+        self.wait(lambda: self.frame_data(frames[0], "frames"))
+        listed = json.loads(self.frame_data(frames[0], "frames"))
+        ids = {found["frame"]: address for address, found in where.items()}
+        self.assertEqual(sorted(listed), sorted(["0", *map(str, ids)]))
+        self.assertEqual(listed["0"]["said"], url)
+        nest = where[f"http://localhost:{self.server.server_port}/nest"]["frame"]
+        for frame_id, address in ids.items():
+            answer = listed[str(frame_id)]
+            self.assertEqual(answer["said"], address)
+            self.assertEqual(answer["parent"], nest if address.endswith("?deep") else 0)
+        # A message without a frame id reaches every frame.
+        for frame in frames:
+            self.wait(lambda frame=frame: self.frame_data(frame, "marked") == "yes")
 
 
 class GapTests(WindowBase):

@@ -1577,7 +1577,13 @@ content scripts:
   `tabs.sendMessage` (to the content script's `runtime.onMessage`),
   `tabs.update` (to navigate) and the tab events work for those tabs. Messages
   and ports from content scripts carry `sender.tab` and `sender.frameId`,
-  which Qt leaves out. Popups ask the background. Before a popup opens or the
+  which Qt leaves out. Qt runs content scripts in frames too (`all_frames`,
+  and `match_about_blank` for empty and `srcdoc` frames); a frame learns its
+  tab from the extension's script in the page above it, which vouches that
+  the frame is really one of its own (the page cannot pose as one), so a
+  frame's first messages wait for that (at most five seconds).
+  `tabs.sendMessage` without a `frameId` reaches every frame of the tab, and
+  with one only that frame, as in Chrome. Popups ask the background. Before a popup opens or the
   toolbar button is clicked, Steed tells the background which tab the window
   shows, so an extension with no content script there (uBlock Origin Lite)
   still finds the active tab. Tab ids last one page load.
@@ -1657,7 +1663,11 @@ extension.
 - **webNavigation**: before-navigate, committed, DOM-content-loaded,
   completed, history-state and error events for the top frame of Steed's tabs,
   for extensions that ask for the permission; `getAllFrames` and `getFrame`
-  give each tab's top frame (so Vimium's link hints appear there).
+  give each tab's top frame and the frames the extension's content scripts
+  run in, with their parent frames, so Vimium's link hints reach into
+  frames. A frame whose page above has none of the extension's scripts is
+  listed only when the top page has them. Navigation events are sent for top
+  frames only.
 - Errors: uncaught errors and `console.error` in the background, and errors in
   its pages, are kept (the latest 50); Manage extensions shows them under
   **Errors…**.
