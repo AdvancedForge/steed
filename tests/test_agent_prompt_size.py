@@ -213,6 +213,15 @@ class AgentPromptSizeTests(unittest.TestCase):
         said = called("steed_page_inspect", {"session": "s"})
         self.assertIn("{session_id, detail?, find?", said)
 
+    def test_the_grant_tools_say_it_in_few_words(self):
+        # Round 15: several grants a chat took more words in grant.request and
+        # session.open; with r15-pagetools' new tools the whole list went 89
+        # characters past TOOL_LIST_MOST. They say it in no more room than
+        # before.
+        tools = {tool.name: tool for tool in TOOLS}
+        self.assertLessEqual(len(tools["steed_grant_request"].description), 380)
+        self.assertLessEqual(len(tools["steed_session_open"].description), 365)
+
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)
         size = sum(
