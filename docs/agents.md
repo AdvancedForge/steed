@@ -154,10 +154,27 @@ hikeseeker.com in a private window…**; round 13 found the line came only
 afterwards), and once read: **Codex read rei.com and gearjunkie.com in
 private windows** (reads with nothing said between them share it), with
 **See which pages**, which opens Approvals on the chat's **Steps**: each page
-it opened, in order. Agents are
-told those windows are out of sight, so when you ask for tabs they say they
-read the pages there; Steed doesn't yet open an agent's pages as tabs in your
-window.
+it opened, in order. While the page is still open the line also has **Show
+the page** (**Go to its tab** once shown): the agent's page as a tab in your
+window, in a group of its own in the agent's colour ("Codex's pages"), live
+as it works and read-only to you, with a pill over its foot ("Codex's page ·
+a private window, none of your sign-ins") and **Take over**, which hands you
+the page (the agent waits, refused with `user_control_active`) until **Give
+back to Codex**. It stays the agent's page in its private window: none of
+your sign-ins, and nothing of it goes into your history, your saved tabs or
+Recently closed; typing an address in its tab opens a tab of yours, and the
+tab can't move to another window. Its tab closes when the agent closes the
+page, its access ends or the chat ends (closing the tab yourself leaves the
+agent its page), and a chat shows at most three at once, the oldest making
+room. The agent's own `session.watch` brings that tab to the front, and so
+does its request for your help there. **Settings → Agents → New chats → The
+agent's pages** chooses **Offer them in the chat** (the default: nothing
+joins your tabs unless you ask, as in Chrome and Firefox, where work done
+out of sight adds no tabs), **Show them as tabs as it works** (each private
+window joins the group behind the tab you are on) or **Don't offer them**;
+**Its pages at once** chooses one, three or five (config `agent_pages_most`,
+any number from 1 to 10 in steed:config). Agents are told those windows are
+out of sight, so when you ask for tabs they say they read the pages there.
 
 What an agent writes on its way to an answer, before another of its tool
 calls ("I've opened the article and I'm reading it now"), shows as a quiet

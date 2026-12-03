@@ -560,6 +560,9 @@ class BrowserTab(webengine.View):
     def title(self) -> str:
         # Steed's own pages (Passwords, Settings…) are drawn over an empty
         # view: their name, not "about:blank".
+        agent_page = getattr(self, "agent_page", None)
+        if agent_page is not None and not sip.isdeleted(agent_page):
+            return agent_page.page_title()  # An agent's page (ui/agent_pages).
         if getattr(self, "workspace_name", None):
             from ui.management_pages import page_title
 
@@ -6109,6 +6112,8 @@ class BrowserWindow(QMainWindow):
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
+        # An agent's page (ui/agent_pages) is its own, not one of your tabs.
+        remember = remember and getattr(tab, "agent_page", None) is None
         if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
             pages = (
@@ -6409,6 +6414,10 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         if getattr(cur, "agent_panel", False):
             self.address_bar.set_url("steed:agents")
+        elif getattr(cur, "agent_page", None) is not None:
+            from ui import agent_pages
+
+            agent_pages.update_tab(cur.agent_page)
         elif cur.workspace_name:
             self.address_bar.set_url("steed:" + cur.workspace_name)
         else:
@@ -6781,6 +6790,12 @@ class BrowserWindow(QMainWindow):
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
+        if getattr(tab, "agent_page", None) is not None and not url_text.startswith(
+            "@"
+        ):
+            # An agent's page is its own (ui/agent_pages): where you go
+            # opens in a tab of yours.
+            tab = self._new_tab(url="about:blank", return_tab=True)
         # Typed and gone: the keyboard moves to the page once it commits.
         tab.focus_on_commit = not url_text.startswith("@")
         self._navigate_tab_to_url(tab, url_text)
@@ -9274,7 +9289,11 @@ class BrowserWindow(QMainWindow):
             page_changed()
 
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
-        if getattr(tab, "agent_panel", False) or tab.workspace_name:
+        if (
+            getattr(tab, "agent_panel", False)
+            or tab.workspace_name
+            or getattr(tab, "agent_page", None) is not None
+        ):
             return
         if tab in self.tabs and not tab.is_loading and tab.load_succeeded:
             # A page shown (a single-page site's new one) naming itself.
@@ -10025,6 +10044,8 @@ class BrowserWindow(QMainWindow):
         if self._normalize_groups():
             self.tab_manager.save_groups()
         for index, tab in enumerate(self.tabs):
+            if getattr(tab, "agent_page", None) is not None:
+                continue  # An agent's page (ui/agent_pages): never restored.
             group = tab.group
             url = tab.url().toString() or tab.page().requestedUrl().toString()
             if getattr(tab, "agent_panel", False):
@@ -10985,6 +11006,8 @@ class BrowserWindow(QMainWindow):
             != self.profile_manager.current_profile_name
         ):
             return None
+        if getattr(tab, "agent_page", None) is not None:
+            return None  # An agent's page stays where its chat showed it.
         state = self._tab_state(tab)
         if self._live_movable(tab):
             # Move the page itself, keeping its history, scroll and form state.

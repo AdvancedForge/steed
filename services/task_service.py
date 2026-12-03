@@ -99,6 +99,9 @@ class TaskService(QObject):
     # An agent's call through its connection was answered (task id, command,
     # refusal code; "" when it was done): a chat's runaway guard counts them.
     call_answered = pyqtSignal(str, str, str)
+    # A chat's agent opened a private window of its own (task id, session id):
+    # ui/agent_pages may show it as a tab you watch.
+    page_opened = pyqtSignal(str, str)
 
     def __init__(
         self,
@@ -2544,7 +2547,26 @@ class TaskService(QObject):
             raise
         self._sessions[snapshot.session_id] = task_id
         self.changed.emit()
+        if profile == "private":
+            self.page_opened.emit(task_id, snapshot.session_id)
         return snapshot
+
+    def watch_view(self, task_id, session_id):
+        """Trusted UI, never an agent command: a view of one of a chat's own
+        pages in a private window, for you to watch as a tab (ui/agent_pages),
+        read-only until you take over. Showing it gives the agent nothing:
+        the page stays in its private window, with none of your sign-ins."""
+        require_owner_thread(self)
+        self._usable()
+        self._owned(task_id, session_id, allow_user=True)
+        live = self.session_grant(task_id, session_id)
+        if (
+            live is None
+            or live[1].scope.profile != "private"
+            or self.backend.live_view(session_id) is not None
+        ):
+            raise ValueError("Only an agent's own private pages show as tabs")
+        return self.backend.attach_view(session_id, trusted=True)
 
     def _session_changed(self, snapshot):
         if self._closed or self.failure or snapshot.session_id not in self._sessions:
@@ -3359,6 +3381,18 @@ class TaskService(QObject):
         return self.backend.cancel_download(session_id, download_id)
 
     def _watch(self, task_id, session_id):
+        shown = self._watchers.get(session_id)
+        if getattr(shown, "reveal", None) is not None:
+            # Its page is a tab you watch (ui/agent_pages): that tab, in front.
+            self._owned(task_id, session_id, allow_user=True)
+            self._authorize(task_id, "attach", session_id=session_id)
+            shown.reveal()
+            self._control_event(task_id, "session.watched", session_id)
+            return {
+                "session_id": session_id,
+                "watching": True,
+                "control_owner": self.backend.inspect(session_id).control_owner,
+            }
         view = self._attach(task_id, session_id)
         if getattr(view, "browser_window", None) is not None:
             window = view.browser_window

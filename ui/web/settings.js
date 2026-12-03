@@ -511,7 +511,8 @@ if ($('quick_jobs')) {
 // Claude Code and Codex bring, the page you're on, when an unused agent stops
 // (round 14: their one home, out of the agent sidebar).
 const NEW_CHATS = [['new_chat_agent', 'agent'], ['new_chat_model', 'model'], ['new_chat_claude_tools', 'claude_tools'],
-  ['new_chat_codex_extras', 'codex_extras'], ['new_chat_page', 'page_offer'], ['new_chat_rest', 'rest']];
+  ['new_chat_codex_extras', 'codex_extras'], ['new_chat_page', 'page_offer'], ['new_chat_rest', 'rest'],
+  ['new_chat_agent_pages', 'agent_pages'], ['new_chat_agent_pages_most', 'agent_pages_most']];
 function syncNewChats(next) {
   const chats = next?.new_chats;
   if (!chats) return;

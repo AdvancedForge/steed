@@ -143,6 +143,11 @@ class HandoffPrompt(QObject):
         dialog.control_key = entry["key"]
         dialog.handoff_text = self.text(entry)
         dialog.refresh_state()
+        reveal = getattr(dialog, "reveal", None)
+        if reveal is not None:
+            # The page is a tab you watch (ui/agent_pages): that tab, in front.
+            reveal()
+            return dialog.window()
         dialog.show()
         dialog.raise_()
         dialog.activateWindow()

@@ -413,6 +413,12 @@ SETTINGS = (
     S("agent_page_offer", "choice", "offer",
       "How the page you're on comes to a message for your agent.",
       choices=_module_choices("ui.agent_sidebar", "PAGE_OFFERS"), page="agents"),
+    S("agent_pages", "choice", "offer",
+      "An agent's pages in its private windows: offered in the chat, shown as tabs as it works, or not.",
+      choices=_module_choices("ui.agent_pages", "SHOW_CHOICES"), agents=True),
+    S("agent_pages_most", "int", 3,
+      "How many of a chat's pages show as tabs at once; the oldest makes room.",
+      low=1, high=10, agents=True),
     S("agent_rest_minutes", "choice", 10,
       "How long an idle chat's agent keeps running before it rests.",
       choices=_rest_minutes, page="agents"),
@@ -613,6 +619,8 @@ ELEMENTS = {
     "agent_long_chat_note": "long_chat_note",
     "watch_agent": "quick_jobs",
     "quick_job_effort": "quick_effort",
+    "agent_pages": "new_chat_agent_pages",
+    "agent_pages_most": "new_chat_agent_pages_most",
 }
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {

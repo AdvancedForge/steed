@@ -2103,11 +2103,14 @@ class QtBrowserBackend(QObject):
         tick()
         return result
 
-    def attach_view(self, session_id, parent=None):
+    def attach_view(self, session_id, parent=None, *, trusted=False):
+        """A view of the session's page, input shielded. trusted: you asked to
+        watch it (ui/agent_pages), which needs no attach in the agent's grant."""
         session = self._session(session_id)
         if session.borrowed_view is not None:
             return session.borrowed_view
-        session.grant.check("attach")
+        if not trusted:
+            session.grant.check("attach")
         if session.pending_action is not None:
             raise PageInspectionError("session_busy")
         session.views = [view for view in session.views if not sip.isdeleted(view)]
