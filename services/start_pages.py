@@ -1026,6 +1026,34 @@ class StartPages(QObject):
         state["bookmarks"] = kept[:MAX_BOOKMARKS]
         self._commit(profile, state)
 
+    def set_bookmarks(self, profile, bookmarks):
+        """The whole list in this order, ids kept: extensions' changes
+        (browser/extension_data). Refuses what Steed would not keep."""
+        state = self.state(profile)
+        kept, ids, urls = [], set(), set()
+        for item in bookmarks:
+            identity = item.get("id") if isinstance(item, dict) else None
+            if (
+                not isinstance(identity, str)
+                or not re.fullmatch(r"[a-f0-9]{32}", identity)
+                or identity in ids
+            ):
+                raise ValueError("Invalid bookmark id")
+            url = web_url(item.get("url"))
+            if url in urls:
+                raise ValueError("That address is already bookmarked")
+            title = bookmark_name(" ".join(str(item.get("title") or url).split())[:200])
+            folder = bookmark_name(item.get("folder") or "", optional=True)
+            kept.append({"id": identity, "url": url, "title": title, "folder": folder})
+            ids.add(identity)
+            urls.add(url)
+        if len(kept) > MAX_BOOKMARKS:
+            raise ValueError(
+                f"Remove a bookmark before adding more (limit {MAX_BOOKMARKS:,})"
+            )
+        state["bookmarks"] = kept
+        self._commit(profile, state)
+
     def import_bookmarks(self, profile, content):
         entries, skipped = parse_bookmarks(content, web_url)
         result = self.import_entries(profile, entries)

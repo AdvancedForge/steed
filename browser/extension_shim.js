@@ -14,7 +14,8 @@
 // - permissions: answered from the extension's own manifest.
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
-// - bookmarks, history, sessions: answer that there are none; search fails.
+// - bookmarks, history, sessions: Steed's own, for extensions asking for them
+//   (extension_data.py); search fails.
 // - webNavigation: events from Steed; getAllFrames lists each tab's top frame
 //   and the frames the content scripts run in (each placed by the frame
 //   above it: see contentBridge).
@@ -621,27 +622,42 @@
     onCreatedNavigationTarget: event(),
     onTabReplaced: event(),
   });
-  // Steed does not give extensions your bookmarks, history, recently closed
-  // tabs or search engine (yet): they find none instead of stopping, so
-  // Vimium's Vomnibar still offers your tabs and searches.
-  const none = (...args) => answer([], last(args));
-  add("bookmarks", {
-    getTree: (...args) => answer([{ id: "0", title: "", children: [] }], last(args)),
-    getChildren: none, getRecent: none, getSubTree: none, search: none, get: none,
-    create: unavailable("bookmarks.create"), update: unavailable("bookmarks.update"),
-    move: unavailable("bookmarks.move"), remove: unavailable("bookmarks.remove"),
-    removeTree: unavailable("bookmarks.removeTree"),
-    onCreated: event(), onRemoved: event(), onChanged: event(), onMoved: event(),
-    onChildrenReordered: event(), onImportBegan: event(), onImportEnded: event(),
-  });
-  add("history", {
-    search: none, getVisits: none, addUrl: quiet(undefined), deleteUrl: quiet(undefined),
-    deleteRange: quiet(undefined), deleteAll: quiet(undefined), onVisited: event(), onVisitRemoved: event(),
-  });
-  add("sessions", {
-    MAX_SESSION_RESULTS: 25, getRecentlyClosed: none, getDevices: none,
-    restore: unavailable("sessions.restore"), onChanged: event(),
-  });
+  // Bookmarks, history and recently closed tabs and windows: Steed's own
+  // (extension_data.py), for an extension asking for them in its manifest;
+  // as in Chrome, others have none of these. The background asks Steed, and
+  // pages ask the background; events come from Steed to the background, which
+  // passes them on to the extension's pages.
+  const DATA = {
+    bookmarks: {
+      methods: ["get", "getChildren", "getRecent", "getSubTree", "getTree", "search", "create", "update", "move",
+        "remove", "removeTree"],
+      events: ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportBegan",
+        "onImportEnded"],
+      constants: { MAX_WRITE_OPERATIONS_PER_HOUR: 1000000, MAX_SUSTAINED_WRITE_OPERATIONS_PER_MINUTE: 1000000 },
+    },
+    history: {
+      methods: ["search", "getVisits", "addUrl", "deleteUrl", "deleteRange", "deleteAll"],
+      events: ["onVisited", "onVisitRemoved"],
+      constants: {},
+    },
+    sessions: {
+      methods: ["getRecentlyClosed", "getDevices", "restore"],
+      events: ["onChanged"],
+      constants: { MAX_SESSION_RESULTS: 25 },
+    },
+  };
+  const dataEvents = {};
+  for (const [api, about] of Object.entries(DATA)) {
+    if (!asked.includes(api)) continue;
+    dataEvents[api] = Object.fromEntries(about.events.map((name) => [name, event()]));
+    add(api, { ...about.constants, ...dataEvents[api] });
+  }
+  const dataApis = (call) => {
+    for (const [api, about] of Object.entries(DATA)) {
+      if (dataEvents[api]) own(api, Object.fromEntries(about.methods.map((method) => [method, call(api, method)])));
+    }
+  };
+  const dataEvent = (message) => dataEvents[message.api]?.[message.name]?.dispatch(...(message.args || []));
   add("search", { query: unavailable("search.query") });
   add("sidePanel", {
     setOptions: quiet(undefined),
@@ -1061,6 +1077,9 @@
       }
     }
     if (chrome.i18n) replace(chrome.i18n, "getMessage", getMessage);
+    dataApis((api, method) => (...args) =>
+      settle(args, (rest) => askSteed({ type: "data", api, method, args: JSON.parse(JSON.stringify(rest)) })),
+    );
     const nativeContexts = chrome.runtime.getContexts ? chrome.runtime.getContexts.bind(chrome.runtime) : null;
     replace(chrome.runtime, "getContexts", (...args) =>
       settle(args, async ([filter = {}]) => {
@@ -1207,6 +1226,12 @@
         chrome.commands.onCommand.dispatch(message.name, tabFor(message.tabId ?? focused));
       } else if (message.type === "navigation") {
         chrome.webNavigation?.[message.event]?.dispatch(message.details);
+      } else if (message.type === "event") {
+        dataEvent(message);
+        // The extension's pages (a popup, a tab of its own) hear it too.
+        chrome.runtime
+          .sendMessage({ __steed: "event", api: message.api, name: message.name, args: message.args || [] })
+          .catch(() => {});
       } else if (message.type === "actionClicked") {
         chrome.action.onClicked.dispatch(tabFor(message.tabId ?? focused));
       } else if (message.type === "worldReply") {
@@ -1247,6 +1272,7 @@
     // Pages' calls of these, made here.
     const callable = {
       contextMenus: true, action: true, scripting: true, runtime: true, offscreen: true, declarativeNetRequest: true,
+      bookmarks: true, history: true, sessions: true,
     };
     const runtimeCalls = new Set(["openOptionsPage", "getContexts"]);
 
@@ -1258,7 +1284,7 @@
       }
       if (ours(message) && message.__steed === "call" && callable[message.ns]) {
         if (message.ns === "runtime" && !runtimeCalls.has(message.method)) return;
-        const method = chrome[message.ns][message.method];
+        const method = chrome[message.ns]?.[message.method];
         if (typeof method !== "function") return;
         Promise.resolve()
           .then(() => method(...(message.args || [])))
@@ -1351,6 +1377,10 @@
     own("scripting", scripting);
     replace(chrome.runtime, "openOptionsPage", call("runtime", "openOptionsPage"));
     replace(chrome.runtime, "getContexts", call("runtime", "getContexts"));
+    dataApis(call);
+    chrome.runtime.onMessage.addListener((message) => {
+      if (ours(message) && message.__steed === "event") dataEvent(message);
+    });
     if (chrome.declarativeNetRequest) {
       for (const name of [
         "updateDynamicRules", "getDynamicRules", "updateSessionRules", "getSessionRules",

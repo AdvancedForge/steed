@@ -179,7 +179,7 @@ class InspectTests(unittest.TestCase):
             "version": "2.4.2",
             "description": "",
             "permissions": ["Read and change everything on all websites"],
-            "unsupported": ["bookmarks", "history", "sessions", "search"],
+            "unsupported": ["search", "cookies"],
             "icon": None,
         }
         with patch.object(QMessageBox, "exec", look):
@@ -197,8 +197,8 @@ class InspectTests(unittest.TestCase):
         # Only the parts that need them: it read as if all of it won't work.
         self.assertIn(
             "Vimium will install and run. Steed doesn't give extensions your "
-            "bookmarks, your history, recently closed tabs or your search engine "
-            "yet, so only the parts of it that need them won't work.",
+            "search engine or cookies yet, so only the parts of it that need "
+            "them won't work.",
             text,
         )
         self.assertIn(
@@ -265,12 +265,13 @@ class InspectTests(unittest.TestCase):
                     "search",
                 ],
             )  # fmt: skip
+            # Its bookmarks, history and recently closed tabs Steed gives.
             missing = inspect(vimium)["unsupported"]
-            self.assertEqual(missing, ["bookmarks", "history", "sessions", "search"])
+            self.assertEqual(missing, ["search"])
+            self.assertEqual(ext.missing_words(missing), "your search engine")
             self.assertEqual(
-                ext.missing_words(missing),
-                "your bookmarks, your history, recently closed tabs or your search "
-                "engine",
+                ext.missing_words(["search", "cookies", "downloads"]),
+                "your search engine, cookies or downloads",
             )
             old = write_extension(root / "old", manifest_version=2)
             with self.assertRaisesRegex(ValueError, "Manifest V2"):
@@ -993,8 +994,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     respond({
       frame: sender.frameId,
       frames: frames.map((frame) => frame.frameId),
-      // Missing APIs answer that there is nothing, rather than stopping.
-      history: (await chrome.history.search({ text: "" })).length,
+      // As in Chrome, no history without asking for it.
+      history: typeof chrome.history,
       sync: synced.a,
       leaked: Object.keys(local),
       listed,
@@ -1281,7 +1282,7 @@ class StandInTests(WindowBase):
             {
                 "frame": 0,
                 "frames": [0],
-                "history": 0,
+                "history": "undefined",
                 "incognito": False,
                 "sync": 1,
                 "leaked": [],
@@ -1853,6 +1854,216 @@ class FrameTests(WindowBase):
         # A message without a frame id reaches every frame.
         for frame in frames:
             self.wait(lambda frame=frame: self.frame_data(frame, "marked") == "yes")
+
+
+class DataTests(WindowBase):
+    """Bookmarks, history and recently closed tabs: Steed's own, for an
+    extension asking for them, never another profile's or incognito's."""
+
+    def call(self, page, expression):
+        """Await an expression in the extension's page: {value} or {error}."""
+        self.evaluate(
+            page,
+            "window.__done = ''; (async () => { try { window.__done ="
+            f" JSON.stringify({{value: await ({expression})}}); }} catch (e) {{"
+            " window.__done = JSON.stringify({error: String(e && e.message)}); }"
+            " })(); 1",
+        )
+        self.wait(lambda: self.evaluate(page, "window.__done"))
+        return json.loads(self.evaluate(page, "window.__done"))
+
+    def value(self, page, expression):
+        found = self.call(page, expression)
+        self.assertNotIn("error", found, expression)
+        return found.get("value")
+
+    def heard(self, page, *names):
+        """Events heard by the page and by the background since last asked,
+        once all those named came."""
+        found = {"page": [], "background": []}
+
+        def came():
+            found["page"] += self.value(page, "window.heard.splice(0)")
+            found["background"] += self.value(
+                page, "chrome.runtime.sendMessage('heard')"
+            )
+            return all(
+                any(event[0] == name for event in found[side])
+                for name in names
+                for side in found
+            )
+
+        self.wait(came)
+        return found["background"]
+
+    def test_bookmarks_history_and_closed_tabs(self):
+        registry = self.window.profile_manager.registry
+        pages = registry.start_pages
+        pages.add_bookmark(self.name, "https://example.com/a", "Alpha", folder="Work")
+        pages.add_bookmark(self.name, "https://example.org/", "Org")
+        self.extensions.install(self.name, FIXTURES / "data")
+        self.wait(lambda: self.extensions.installed(self.name))
+        (entry,) = self.extensions.installed(self.name)
+        page_url = f"chrome-extension://{entry['id']}/page.html"
+        tab = self.window._new_tab(url=page_url, return_tab=True)
+        self.wait(lambda: not tab.page().isLoading() and tab.title() == "Data")
+        page = tab.page()
+
+        # Steed's list as Chrome's tree: everything on the Bookmarks bar.
+        (root,) = self.value(page, "chrome.bookmarks.getTree()")
+        bar, other = root["children"]
+        self.assertEqual((bar["id"], bar["title"]), ("1", "Bookmarks bar"))
+        self.assertEqual((other["id"], other["children"]), ("2", []))
+        work, org = bar["children"]
+        self.assertEqual((work["title"], org["title"]), ("Work", "Org"))
+        self.assertEqual(
+            [(b["title"], b["url"]) for b in work["children"]],
+            [("Alpha", "https://example.com/a")],
+        )
+        found = self.value(page, "chrome.bookmarks.search('example')")
+        self.assertEqual(len(found), 2)
+        found = self.value(
+            page, "chrome.bookmarks.search({url: 'https://example.org/'})"
+        )
+        self.assertEqual([b["title"] for b in found], ["Org"])
+
+        # A tab manager saves tabs into a folder of its own: kept by Steed.
+        folder = self.value(
+            page, "chrome.bookmarks.create({parentId: '1', title: 'Saved tabs'})"
+        )
+        made = self.value(
+            page,
+            f"chrome.bookmarks.create({{parentId: '{folder['id']}', title: 'Steed',"
+            " url: 'https://steed.example/'})",
+        )
+        self.assertEqual(made["parentId"], folder["id"])
+
+        def saved(url):
+            return next(
+                (b for b in pages.state(self.name)["bookmarks"] if b["url"] == url),
+                None,
+            )
+
+        self.assertEqual(saved("https://steed.example/")["folder"], "Saved tabs")
+        events = self.heard(page, "bookmarks.onCreated")
+        self.assertIn(["bookmarks.onCreated", made["id"], made], events)
+        self.value(
+            page, f"chrome.bookmarks.update('{made['id']}', {{title: 'Steed browser'}})"
+        )
+        self.assertEqual(saved("https://steed.example/")["title"], "Steed browser")
+        moved = self.value(
+            page, f"chrome.bookmarks.move('{made['id']}', {{parentId: '1', index: 0}})"
+        )
+        self.assertEqual((moved["parentId"], moved["index"]), ("1", 0))
+        self.assertEqual(pages.state(self.name)["bookmarks"][0]["url"], moved["url"])
+        self.assertEqual(saved("https://steed.example/")["folder"], "")
+        events = self.heard(page, "bookmarks.onChanged", "bookmarks.onMoved")
+        # The folder emptied by the move went with it, as Steed keeps no
+        # empty folders.
+        self.assertIn("bookmarks.onRemoved", [e[0] for e in events])
+
+        # Added in Steed's own window: the extension hears it.
+        pages.add_bookmark(self.name, "https://example.net/", "Net", folder="Work")
+        events = self.heard(page, "bookmarks.onCreated")
+        self.assertEqual(events[0][2]["title"], "Net")
+        self.assertEqual(events[0][2]["parentId"], work["id"])
+        self.value(page, f"chrome.bookmarks.remove('{made['id']}')")
+        self.assertIsNone(saved("https://steed.example/"))
+        self.value(page, f"chrome.bookmarks.removeTree('{work['id']}')")
+        self.assertEqual(
+            [b["url"] for b in pages.state(self.name)["bookmarks"]],
+            ["https://example.org/"],
+        )
+        self.heard(page, "bookmarks.onRemoved")
+        # What Steed would not keep, and its fixed folders, are refused.
+        refused = self.call(
+            page, "chrome.bookmarks.create({url: 'javascript:alert(1)', title: 'x'})"
+        )
+        self.assertIn("web addresses", refused["error"])
+        self.assertIn("root", self.call(page, "chrome.bookmarks.remove('1')")["error"])
+
+        # Another profile's bookmarks and incognito's are not its own.
+        pages.add_bookmark("other", "https://other.example/", "Other profile")
+        pages.add_bookmark("search", "https://private.example/", "Incognito")
+        time.sleep(0.3)
+        self.assertEqual(self.heard(page), [])
+        (root,) = self.value(page, "chrome.bookmarks.getTree()")
+        self.assertEqual(
+            [b["url"] for b in root["children"][0]["children"]],
+            ["https://example.org/"],
+        )
+
+        # History: Steed's, with its events.
+        history = registry.get_history(self.name)
+        history.record("https://example.com/history", "History one")
+        events = self.heard(page, "history.onVisited")
+        self.assertEqual(events[-1][1]["url"], "https://example.com/history")
+        found = self.value(page, "chrome.history.search({text: 'history one'})")
+        self.assertEqual(
+            [(h["url"], h["visitCount"]) for h in found],
+            [("https://example.com/history", 1)],
+        )
+        self.value(page, "chrome.history.addUrl({url: 'https://example.com/added'})")
+        self.assertIn("https://example.com/added", [e.url for e in history.entries()])
+        self.value(
+            page, "chrome.history.deleteUrl({url: 'https://example.com/history'})"
+        )
+        events = self.heard(page, "history.onVisitRemoved")
+        self.assertIn(
+            [
+                "history.onVisitRemoved",
+                {"allHistory": False, "urls": ["https://example.com/history"]},
+            ],
+            events,
+        )
+        registry.get_history("other").record("https://other.example/", "Elsewhere")
+        found = self.value(page, "chrome.history.search({text: ''})")
+        self.assertEqual([h["url"] for h in found], ["https://example.com/added"])
+        self.value(page, "chrome.history.deleteAll()")
+        self.assertEqual(history.entries(), [])
+        events = self.heard(page, "history.onVisitRemoved")
+        self.assertIn(
+            ["history.onVisitRemoved", {"allHistory": True, "urls": []}], events
+        )
+
+        # Recently closed tabs: one closed here comes back.
+        web = self.window._new_tab(url=self.url, return_tab=True)
+        self.wait(lambda: not web.page().isLoading() and web.title() == "Plain")
+        self.window._close_tab(self.window.tabs.index(web))
+        self.heard(page, "sessions.onChanged")
+        (closed,) = self.value(page, "chrome.sessions.getRecentlyClosed()")
+        self.assertEqual(
+            (closed["tab"]["url"], closed["tab"]["title"]), (self.url, "Plain")
+        )
+        self.value(page, f"chrome.sessions.restore('{closed['tab']['sessionId']}')")
+        self.wait(lambda: any(t.url().toString() == self.url for t in self.window.tabs))
+        self.assertEqual(self.value(page, "chrome.sessions.getRecentlyClosed()"), [])
+
+    def test_only_for_extensions_asking(self):
+        """Without the permission it has none of them, and Steed refuses."""
+        self.extensions.install(self.name, FIXTURES / "frames")
+        self.wait(lambda: self.extensions.installed(self.name))
+        (entry,) = self.extensions.installed(self.name)
+        bridges = self.extensions.bridges
+        self.wait(lambda: (self.name, entry["id"]) in bridges.pages)
+        answers = []
+        with patch.object(bridges, "_answer", lambda *a, **k: answers.append((a, k))):
+            for api, method in (
+                ("bookmarks", "getTree"),
+                ("history", "search"),
+                ("sessions", "getRecentlyClosed"),
+            ):
+                bridges._received(
+                    (self.name, entry["id"]),
+                    {"type": "data", "ask": 1, "api": api, "method": method},
+                )
+            bridges._received(
+                ("search", entry["id"]),
+                {"type": "data", "ask": 2, "api": "bookmarks", "method": "getTree"},
+            )
+        self.assertEqual(len(answers), 4)
+        for _args, keywords in answers:
+            self.assertIn("error", keywords)
 
 
 class GapTests(WindowBase):

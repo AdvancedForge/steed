@@ -16,6 +16,8 @@ Through it the stand-ins in extension_shim.js reach Steed:
   Steed opens one itself as a hidden page of the extension (OffscreenPage),
   one per extension as in Chrome. Its speech recognition is answered by
   Steed's dictation like a tab's.
+- bookmarks, history and sessions: answered from the extension's profile by
+  extension_data, with their events.
 - Scripts Steed injects for an extension (in its own world) get a small
   chrome object: runtime.id/getURL/getManifest, runtime.sendMessage to the
   background (with sender.tab) and chrome.storage. They reach Steed through
@@ -261,9 +263,12 @@ class Bridges(QObject):
         self.world_listeners = []  # (tab, extension id) with onMessage listeners
         self.errors = {}  # (profile, extension id) -> recent errors, oldest first
         self.offscreen = {}  # (profile, extension id) -> its OffscreenPage
+        from browser.extension_data import ExtensionData
         from browser.extension_rules import ExtensionRules
 
         self.rules = ExtensionRules(extensions)
+        # Bookmarks, history and recently closed tabs, for those asking.
+        self.data = ExtensionData(self)
 
     # -- pages
 
@@ -290,6 +295,7 @@ class Bridges(QObject):
             self.pages[key] = page
             page.setUrl(QUrl(f"chrome-extension://{extension_id}/steed-bridge.html"))
         self._install_scripts(name)
+        self.data.watch(name)
 
     def _drop(self, key, now=False):
         self._close_offscreen(key, now=now)
@@ -365,6 +371,8 @@ class Bridges(QObject):
             self._offscreen(key, message)
         elif kind == "rules":
             self._rules(key, message)
+        elif kind == "data":
+            self.data.handle(key, message)
 
     def _answer(self, key, ask, value=None, error=None):
         message = {"type": "answer", "ask": ask, "value": value}

@@ -118,10 +118,19 @@ ENGINE_APIS = {
     "tabs",
     "webRequest",
 }
-# The ones Steed itself carries out for extensions (extension_shim.js and
-# extension_bridge.py): page menus, notifications, scripts and styles in tabs,
-# and navigation events with each tab's frames.
-STEED_APIS = {"contextMenus", "notifications", "scripting", "webNavigation"}
+# The ones Steed itself carries out for extensions (extension_shim.js,
+# extension_bridge.py and extension_data.py): page menus, notifications,
+# scripts and styles in tabs, navigation events with each tab's frames, and
+# the profile's bookmarks, history and recently closed tabs.
+STEED_APIS = {
+    "bookmarks",
+    "contextMenus",
+    "history",
+    "notifications",
+    "scripting",
+    "sessions",
+    "webNavigation",
+}
 # Permissions that name a chrome.* API; the others (activeTab, hosts) do not.
 API_PERMISSIONS = ENGINE_APIS | {
     "bookmarks",
@@ -261,9 +270,6 @@ def permission_lines(manifest) -> list[str]:
 
 # What an API Steed lacks gives, in words.
 MISSING = {
-    "bookmarks": "your bookmarks",
-    "history": "your history",
-    "sessions": "recently closed tabs",
     "search": "your search engine",
     "cookies": "cookies",
     "downloads": "downloads",
@@ -293,7 +299,7 @@ def unsupported(manifest) -> list[str]:
 
 def missing_words(names) -> str:
     """Steed's missing APIs in words, for "Steed doesn't give extensions …":
-    "your bookmarks, your history or recently closed tabs"."""
+    "your search engine, cookies or downloads"."""
     words = [MISSING.get(name, name) for name in names]
     return " or ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
 

@@ -24,7 +24,7 @@ steed/                      (the repository)
 │   ├── config.py           Settings (~/.custom_browser/config.json)
 │   ├── password_*.py       Encrypted vault, filling, checkup; passkeys.py
 │   ├── cookie_*.py         Cookie viewing, sharing between profiles, snapshots
-│   ├── extension*.py       Chrome extensions: install, bridge, rules, shim
+│   ├── extension*.py       Chrome extensions: install, bridge, rules, shim, data
 │   ├── ad_blocker.py       Request filtering; download_manager.py, privacy.py, …
 │   └── build_codecs.py, upgrade_engine.py, install_launcher.py,
 │       setup_translation.py, install_worker_bundle.py

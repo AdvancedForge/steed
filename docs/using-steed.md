@@ -1529,8 +1529,8 @@ dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
-doesn't give extensions your bookmarks, your history, recently closed tabs or
-your search engine yet, so only the parts of it that need them won't work"),
+doesn't give extensions your search engine yet, so only the parts of it that
+need it won't work"),
 then what it is, which profile it goes in and its version, with **Add
 extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
@@ -1641,9 +1641,34 @@ content scripts:
   `_execute_action` opens its popup. Pinned buttons also have Alt+Shift+1–9.
 - **userScripts, sidePanel, windows**: calls succeed without effect, so an
   extension using them still starts.
-- **bookmarks, history, sessions**: Steed doesn't give extensions these yet;
-  they answer that there is nothing (no bookmarks, no history), so an
-  extension using them still works otherwise. **search** fails.
+- **bookmarks, history, sessions**: for an extension asking for them in its
+  manifest (others have none of these, as in Chrome), Steed answers from the
+  extension's own profile, never another profile's or incognito's
+  (`extension_data.py`), and tells it what changed, in a Steed window, by sync
+  or by an extension: `onCreated`, `onRemoved`, `onChanged` and `onMoved`
+  for bookmarks (more than 100 changes at once, such as an import, come as
+  `onImportBegan` and `onImportEnded`), `onVisited` and `onVisitRemoved`
+  for history, `onChanged` for sessions. The extension's background and its
+  pages (popup, options, a tab of its own) have them.
+  - **bookmarks**: `getTree`, `getChildren`, `getSubTree`, `get`,
+    `getRecent`, `search`, `create`, `update`, `move`, `remove` and
+    `removeTree`. Steed keeps one list of bookmarks, all on its bookmarks bar,
+    so extensions find them under Bookmarks bar; Other bookmarks stays empty,
+    and what an extension adds there (Chrome's default place) goes on the bar.
+    As Steed keeps them: one bookmark per address (adding an address again
+    moves and renames the one there), web addresses only, no dates added, and
+    no empty folders (one an extension makes lasts until Steed quits unless
+    something is put in it). A folder's id comes from where it is; one renamed
+    or moved keeps its id until Steed quits.
+  - **history**: `search` (the last day unless asked for more), `getVisits`
+    (Steed keeps a page's last visit and how many there were, so it gives
+    one), `addUrl`, `deleteUrl`, `deleteRange` and `deleteAll`, as Steed's
+    own Clear browsing data does them.
+  - **sessions**: `getRecentlyClosed` (the tabs and windows Ctrl+Shift+T
+    brings back; their addresses and titles only for an extension with the
+    `tabs` permission, as in Chrome), `restore` (in the profile's window) and
+    `getDevices` (none: Steed's sync does not share open tabs).
+- **search** fails.
 
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
