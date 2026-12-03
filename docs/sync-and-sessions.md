@@ -46,3 +46,27 @@ watches are this computer's. Extensions install from the Chrome Web Store.
 Incognito windows neither export nor import. The file is JSON
 (`"kind": "steed-settings"`), so you can read it, or keep it in your own
 backups.
+
+## Named sessions
+
+**Tabs → More tab tools → Save session…** names what you have open and keeps
+it: **Save this window**, or **Save all N windows** of this profile when it has
+more than one. **Sessions…** (beside it) lists your sessions by name with how many windows and
+tabs each has and when it was saved, and shows the tabs of the one you pick.
+The tab menu (right-click a tab → **More**) has **Save window as session…** and
+**Sessions…**; the command palette finds both.
+
+- **Open** opens the session in new windows, one per saved window.
+- **Open here** puts the session's first window in place of this window's
+  tabs (its other windows open beside). The tabs you had are recorded in
+  **Session history** first, and Ctrl+Shift+T reopens them one by one.
+- **Update** makes the session hold what is open now (this window, or every
+  window if you saved all of them).
+- **Rename…** and **Delete**.
+
+Tabs load as you select them, pinned tabs, groups and their colours come back,
+and opening a session twice gives two sets of tabs (a group already open gets a
+second one beside it, "Trip 2"). A session stays until you delete it, unlike
+Session history, which Steed records by itself and trims. Each profile keeps
+its own sessions, in Steed's session format, in
+`<profile>/named_sessions.json`; incognito keeps none.

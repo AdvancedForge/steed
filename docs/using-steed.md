@@ -2700,6 +2700,10 @@ those from the last session not reopened yet; choosing one opens it in a new
 window. Reopened closed windows leave the list; sessions stay. Stored in
 `<profile>/session_history.json`; incognito keeps none.
 
+**Named sessions** are windows you save under a name and open again when you
+like (**Tabs → More tab tools → Save session…** and **Sessions…**): see
+[Named sessions](sync-and-sessions.md#named-sessions).
+
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
 purple, pink, orange, grey, or Automatic, which takes the next unused colour;
 the choice is kept with the group) and **Save and close group**, which keeps

@@ -172,7 +172,8 @@ SUBMENUS = {
             (
                 ("Duplicate tab", "Pin tab", "Mute tab", "Move tab to new window"),
                 ("Next tab", "Previous tab"),
-                ("Save all tabs as group…", "Session history…"),
+                ("Save session…", "Sessions…", "Session history…"),
+                ("Save all tabs as group…",),
                 ("Send to your phone…", "Group my recent history into topics…"),
             ),
         ),

@@ -1092,6 +1092,13 @@ class BrowserWindow(QMainWindow):
         history_action = QAction("Session history…", self)
         history_action.triggered.connect(self._open_session_history)
         tabs_menu.addAction(history_action)
+        # Named sessions (browser/named_sessions.py): saved and opened by you.
+        save_session = QAction("Save session…", self)
+        save_session.triggered.connect(lambda: self.open_sessions(save=True))
+        tabs_menu.addAction(save_session)
+        sessions_action = QAction("Sessions…", self)
+        sessions_action.triggered.connect(lambda: self.open_sessions())
+        tabs_menu.addAction(sessions_action)
         self._session_timer = QTimer(self)
         self._session_timer.setInterval(SESSION_SNAPSHOT_MS)
         self._session_timer.timeout.connect(lambda: self._record_session("snapshot"))
@@ -10968,6 +10975,11 @@ class BrowserWindow(QMainWindow):
                 "Incognito window" if name == "search" else name,
                 lambda name=name: self.send_tab_to_profile(tab, name),
             )
+        sessions = not self.tab_manager.private
+        more.addAction(
+            "Save window as session…", lambda: self._save_window_as_session()
+        ).setEnabled(sessions)
+        more.addAction("Sessions…", lambda: self.open_sessions()).setEnabled(sessions)
         beside = more.addAction(
             "Show beside current tab", lambda: self.show_beside(tab)
         )
@@ -12010,6 +12022,25 @@ class BrowserWindow(QMainWindow):
             )
             return None
         dialog = SessionHistoryDialog(self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        return self._present_dialog(dialog, modal=False)
+
+    def _save_window_as_session(self, name=None):
+        from ui.named_sessions_dialog import save_window
+
+        return save_window(self, name)
+
+    def open_sessions(self, save=False):
+        """Tabs → More tab tools → Sessions…: this profile's named sessions;
+        save opens it ready to name a new one (Save session…)."""
+        from ui.named_sessions_dialog import NamedSessionsDialog
+
+        if self.tab_manager is None or self.tab_manager.private:
+            QMessageBox.information(
+                self, "Sessions", "Incognito windows keep no sessions."
+            )
+            return None
+        dialog = NamedSessionsDialog(self, save=save)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
