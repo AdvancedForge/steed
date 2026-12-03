@@ -524,9 +524,15 @@ class TabStrip(QWidget):
         """Tabs moved between the top and the side: a stand-in draws them in
         their new place over the page until it has drawn them there (the new
         sidebar showed empty for a moment), at most COVER_MS. The page goes
-        on drawing under it (it is not opaque to Qt), so it shows at once."""
+        on drawing under it (it is not opaque to Qt), so it shows at once.
+        The native strip (no page) draws its tabs there at once itself."""
         surface = self.surface
-        if surface.disposed or not surface.ready or surface.transparent:
+        if (
+            surface is None
+            or surface.disposed
+            or not surface.ready
+            or surface.transparent
+        ):
             return
         if self.cover is None:
             # Over the page view and its placeholder both (the page's own
@@ -548,7 +554,7 @@ class TabStrip(QWidget):
         goes once the view shows them (its frame comes a moment later)."""
         if self.cover is None or not self.cover.isVisible():
             return
-        if self.surface.disposed:
+        if self.surface is None or self.surface.disposed:
             self._uncover()
             return
         # At the side, more than the one row the strip showed along the top.
