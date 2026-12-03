@@ -548,12 +548,13 @@ class OpenInContainerTests(WindowHarness):
         self.titled(page, "cookie none")
         shown = self.shown_menus()
         window._show_tab_menu(window.tabs.index(page), QPoint(0, 0))
-        choose(shown[-1], "New tab in container", "Banking")
+        choose(shown[-1], "Containers", "New tab in container", "Banking")
         beside = window.tabs[window.tabs.index(page) + 1]
         self.assertEqual(beside.container, "banking")
         window._show_tab_menu(window.tabs.index(page), QPoint(0, 0))
+        holder = next(a.menu() for a in shown[-1].actions() if a.text() == "Containers")
         reopen = next(
-            a.menu() for a in shown[-1].actions() if a.text() == "Reopen in container"
+            a.menu() for a in holder.actions() if a.text() == "Reopen in container"
         )
         # Not in one yet: no "No container" row.
         self.assertNotIn("No container", [a.text() for a in reopen.actions()])

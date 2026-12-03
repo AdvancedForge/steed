@@ -204,16 +204,17 @@ def pick(window):
 
 
 def add_tab_menu(window, menu, tab, index):
-    """The tab menu's container rows: a new tab beside in one, and this
-    tab's page reopened in another."""
+    """The tab menu's Containers ▸ (one row, so Close tab stays in reach): a
+    new tab beside in one, and this tab's page reopened in another."""
     if window.profile_manager.is_search_profile():
-        return
-    beside = menu.addMenu("New tab in container")
+        return None
+    holder = menu.addMenu("Containers")
+    beside = holder.addMenu("New tab in container")
     add_choices(
         window, beside, lambda key: window._new_tab(index=index + 1, container=key)
     )
     if tab.url().scheme() in ("http", "https") and not tab.workspace_name:
-        reopen = menu.addMenu("Reopen in container")
+        reopen = holder.addMenu("Reopen in container")
         add_choices(
             window,
             reopen,
@@ -221,6 +222,9 @@ def add_tab_menu(window, menu, tab, index):
             skip=tab.container,
             none="No container" if tab.container else None,
         )
+    holder.addSeparator()
+    holder.addAction("Manage containers…", lambda: manage(window))
+    return holder
 
 
 def link_menu(window, menu, tab, link):
