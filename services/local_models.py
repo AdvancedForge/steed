@@ -302,11 +302,12 @@ def usage_of(value):
     return tokens if all(isinstance(t, int) and t >= 0 for t in tokens) else None
 
 
-def look_now(servers=SERVERS, timeout=PROBE_MS / 1000):
+def look_now(servers=None, timeout=PROBE_MS / 1000):
     """Look for models on this computer now, without Qt (scripts): the
     servers found, as found() lists them."""
     import urllib.request
 
+    servers = SERVERS if servers is None else servers
     results = []
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for name, port in servers:

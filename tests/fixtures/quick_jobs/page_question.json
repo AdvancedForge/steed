@@ -1,0 +1,138 @@
+{
+ "job": "page_question",
+ "about": "A short question about a made-up page, answered from its text; expected: whether the text says, and words a right answer contains.",
+ "tasks": [
+  {
+   "id": "kettle-price",
+   "input": {
+    "question": "How much does it cost?",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "text": "Brightline Electric Kettle 1.7 L. Stainless steel body with a blue-lit water window. Rapid boil: 1.7 litres in about four minutes. Auto shut-off and boil-dry protection. Price: $44.99. Warranty: 2 years. Colours: silver, black. Cord length 75 cm. Free delivery over $30."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "44.99"
+    ]
+   }
+  },
+  {
+   "id": "kettle-warranty",
+   "input": {
+    "question": "What is the warranty?",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "text": "Brightline Electric Kettle 1.7 L. Stainless steel body with a blue-lit water window. Rapid boil: 1.7 litres in about four minutes. Auto shut-off and boil-dry protection. Price: $44.99. Warranty: 2 years. Colours: silver, black. Cord length 75 cm. Free delivery over $30."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "2 year",
+     "two year"
+    ]
+   }
+  },
+  {
+   "id": "kettle-dishwasher",
+   "input": {
+    "question": "Is it dishwasher safe?",
+    "title": "Brightline Kettle",
+    "url": "https://shop.example/kettle",
+    "text": "Brightline Electric Kettle 1.7 L. Stainless steel body with a blue-lit water window. Rapid boil: 1.7 litres in about four minutes. Auto shut-off and boil-dry protection. Price: $44.99. Warranty: 2 years. Colours: silver, black. Cord length 75 cm. Free delivery over $30."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "cake-time",
+   "input": {
+    "question": "How long does it bake?",
+    "title": "Lemon drizzle cake",
+    "url": "https://bakebook.example/lemon-drizzle",
+    "text": "Lemon drizzle cake. Serves 8. Prep 15 minutes. Heat the oven to 180°C (160°C fan). Beat the butter and sugar, add eggs one at a time, fold in flour and lemon zest. Bake for 45 minutes until a skewer comes out clean. Pour the lemon syrup over while warm."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "45"
+    ]
+   }
+  },
+  {
+   "id": "cake-oven",
+   "input": {
+    "question": "What temperature should the oven be?",
+    "title": "Lemon drizzle cake",
+    "url": "https://bakebook.example/lemon-drizzle",
+    "text": "Lemon drizzle cake. Serves 8. Prep 15 minutes. Heat the oven to 180°C (160°C fan). Beat the butter and sugar, add eggs one at a time, fold in flour and lemon zest. Bake for 45 minutes until a skewer comes out clean. Pour the lemon syrup over while warm."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "180"
+    ]
+   }
+  },
+  {
+   "id": "event-where",
+   "input": {
+    "question": "Where is the concert?",
+    "title": "The Lanterns, live",
+    "url": "https://venue.example/lanterns",
+    "text": "The Lanterns, live. Riverside Hall, 12 Quay Street. Saturday 14 March. Doors 6:45pm, show starts 7:30pm. Tickets $28 standing, $35 seated. Under-14s with an adult."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "Riverside Hall"
+    ]
+   }
+  },
+  {
+   "id": "event-start",
+   "input": {
+    "question": "What time does the show start?",
+    "title": "The Lanterns, live",
+    "url": "https://venue.example/lanterns",
+    "text": "The Lanterns, live. Riverside Hall, 12 Quay Street. Saturday 14 March. Doors 6:45pm, show starts 7:30pm. Tickets $28 standing, $35 seated. Under-14s with an adult."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "7:30"
+    ]
+   }
+  },
+  {
+   "id": "event-parking",
+   "input": {
+    "question": "Is there parking?",
+    "title": "The Lanterns, live",
+    "url": "https://venue.example/lanterns",
+    "text": "The Lanterns, live. Riverside Hall, 12 Quay Street. Saturday 14 March. Doors 6:45pm, show starts 7:30pm. Tickets $28 standing, $35 seated. Under-14s with an adult."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "article-author",
+   "input": {
+    "question": "Who wrote this?",
+    "title": "Why cities are planting tiny forests",
+    "url": "https://greennews.example/tiny-forests",
+    "text": "Why cities are planting tiny forests. By Dana Whitfield, 3 November 2026. A tiny forest is a dense planting of native trees on a plot the size of a tennis court. Volunteers in four cities planted 1,200 saplings this autumn."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "Dana Whitfield"
+    ]
+   }
+  }
+ ]
+}

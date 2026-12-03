@@ -1,0 +1,183 @@
+{
+ "job": "history_topics",
+ "about": "Group into Topics: a week of made-up pages; expected: the groups of page numbers that belong together (pages in no group are left out).",
+ "tasks": [
+  {
+   "id": "trip-energy-code",
+   "input": {
+    "pages": [
+     {
+      "title": "Flights from Dublin to Lisbon",
+      "url": "https://skyfare.example/dub-lis"
+     },
+     {
+      "title": "Python asyncio tutorial for beginners",
+      "url": "https://devdocs.example/python/asyncio"
+     },
+     {
+      "title": "Heat pumps vs gas boilers: running costs compared",
+      "url": "https://energysaver.example/heat-pumps"
+     },
+     {
+      "title": "Hotel Alfama Lisbon: rooms and prices",
+      "url": "https://staybook.example/alfama"
+     },
+     {
+      "title": "Git rebase without fear",
+      "url": "https://devdocs.example/git/rebase"
+     },
+     {
+      "title": "Solar panel grants for homeowners",
+      "url": "https://energysaver.example/solar-grants"
+     },
+     {
+      "title": "Tram 28 in Lisbon: a rider's guide",
+      "url": "https://travelnotes.example/tram-28"
+     },
+     {
+      "title": "Rust ownership explained with diagrams",
+      "url": "https://devdocs.example/rust/ownership"
+     },
+     {
+      "title": "Insulating a loft yourself: step by step",
+      "url": "https://diyhome.example/loft"
+     },
+     {
+      "title": "The history of the bicycle, in pictures",
+      "url": "https://wonderblog.example/bicycle"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      4,
+      7
+     ],
+     [
+      3,
+      6,
+      9
+     ],
+     [
+      2,
+      5,
+      8
+     ]
+    ]
+   }
+  },
+  {
+   "id": "wedding-puppy-jobs",
+   "input": {
+    "pages": [
+     {
+      "title": "Wedding venues near the coast",
+      "url": "https://bigday.example/venues"
+     },
+     {
+      "title": "Puppy crate training in a week",
+      "url": "https://goodboy.example/crate"
+     },
+     {
+      "title": "CV template for designers",
+      "url": "https://hireme.example/cv-design"
+     },
+     {
+      "title": "Wedding invitation wording ideas",
+      "url": "https://bigday.example/invitations"
+     },
+     {
+      "title": "Best food for a growing puppy",
+      "url": "https://goodboy.example/puppy-food"
+     },
+     {
+      "title": "Common interview questions and answers",
+      "url": "https://hireme.example/interview"
+     },
+     {
+      "title": "How to negotiate a salary offer",
+      "url": "https://moneytalk.example/salary"
+     },
+     {
+      "title": "Choosing a vet: what to ask",
+      "url": "https://petcare.example/vets"
+     },
+     {
+      "title": "Wedding dress shops: booking a fitting",
+      "url": "https://bridal.example/fittings"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      4,
+      9
+     ],
+     [
+      2,
+      5,
+      8
+     ],
+     [
+      3,
+      6,
+      7
+     ]
+    ]
+   }
+  },
+  {
+   "id": "spanish-marathon",
+   "input": {
+    "pages": [
+     {
+      "title": "Spanish verbs: ser vs estar",
+      "url": "https://hablamos.example/ser-estar"
+     },
+     {
+      "title": "16-week marathon training plan",
+      "url": "https://runfar.example/marathon-plan"
+     },
+     {
+      "title": "Coffee in Spanish cafés: what to order",
+      "url": "https://hablamos.example/cafe"
+     },
+     {
+      "title": "What to eat before a long run",
+      "url": "https://runfar.example/fuel"
+     },
+     {
+      "title": "Spanish podcast for beginners, episode 12",
+      "url": "https://audiolingo.example/ep12"
+     },
+     {
+      "title": "Marathon shoes with more cushioning",
+      "url": "https://shoeroom.example/cushion"
+     },
+     {
+      "title": "Weather this weekend",
+      "url": "https://forecast.example/weekend"
+     }
+    ]
+   },
+   "expected": {
+    "topics": [
+     [
+      1,
+      3,
+      5
+     ],
+     [
+      2,
+      4,
+      6
+     ]
+    ]
+   }
+  }
+ ]
+}

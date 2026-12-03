@@ -1,0 +1,168 @@
+{
+ "job": "organize_tabs",
+ "about": "Organize Tabs: a window's made-up tabs; expected: the groups of tab numbers that belong together and the later copies of duplicate tabs.",
+ "tasks": [
+  {
+   "id": "laptops-work-news",
+   "input": {
+    "tabs": [
+     {
+      "title": "Compare laptops: 14-inch ultrabooks",
+      "url": "https://techcompare.example/ultrabooks"
+     },
+     {
+      "title": "Quarterly report draft - Docs",
+      "url": "https://docs.example/d/q4-report"
+     },
+     {
+      "title": "Laptop review: Aero 14 tested",
+      "url": "https://gadgetlab.example/aero-14-review"
+     },
+     {
+      "title": "Team calendar - December",
+      "url": "https://calendar.example/team/december"
+     },
+     {
+      "title": "Election results live",
+      "url": "https://dailynews.example/election-live"
+     },
+     {
+      "title": "Aero 14 at ShopMart",
+      "url": "https://shopmart.example/aero-14"
+     },
+     {
+      "title": "Budget 2027 - Sheets",
+      "url": "https://sheets.example/d/budget-2027"
+     },
+     {
+      "title": "Storm warning for the weekend",
+      "url": "https://dailynews.example/storm"
+     },
+     {
+      "title": "Laptop review: Aero 14 tested",
+      "url": "https://gadgetlab.example/aero-14-review"
+     }
+    ]
+   },
+   "expected": {
+    "groups": [
+     [
+      1,
+      3,
+      6
+     ],
+     [
+      2,
+      4,
+      7
+     ],
+     [
+      5,
+      8
+     ]
+    ],
+    "duplicates": [
+     9
+    ]
+   }
+  },
+  {
+   "id": "recipes-and-trip",
+   "input": {
+    "tabs": [
+     {
+      "title": "Easy lentil soup",
+      "url": "https://cookquick.example/lentil-soup"
+     },
+     {
+      "title": "Train tickets: Paris to Lyon",
+      "url": "https://railgo.example/paris-lyon"
+     },
+     {
+      "title": "Chocolate chip cookies that stay soft",
+      "url": "https://bakebook.example/cookies"
+     },
+     {
+      "title": "Hotels in Lyon old town",
+      "url": "https://staybook.example/lyon"
+     },
+     {
+      "title": "Easy lentil soup",
+      "url": "https://cookquick.example/lentil-soup"
+     },
+     {
+      "title": "Lyon food markets guide",
+      "url": "https://travelnotes.example/lyon-markets"
+     },
+     {
+      "title": "Roast vegetables with tahini",
+      "url": "https://cookquick.example/roast-veg"
+     }
+    ]
+   },
+   "expected": {
+    "groups": [
+     [
+      1,
+      3,
+      7
+     ],
+     [
+      2,
+      4,
+      6
+     ]
+    ],
+    "duplicates": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "cameras-school",
+   "input": {
+    "tabs": [
+     {
+      "title": "Mirrorless cameras under $800",
+      "url": "https://photogear.example/under-800"
+     },
+     {
+      "title": "School term dates 2026-27",
+      "url": "https://greenfield-school.example/terms"
+     },
+     {
+      "title": "Lens guide: primes for portraits",
+      "url": "https://photogear.example/portrait-primes"
+     },
+     {
+      "title": "Uniform shop: sizes and prices",
+      "url": "https://greenfield-school.example/uniform"
+     },
+     {
+      "title": "Camera bag reviews",
+      "url": "https://carryall.example/camera-bags"
+     },
+     {
+      "title": "After-school clubs sign-up",
+      "url": "https://greenfield-school.example/clubs"
+     }
+    ]
+   },
+   "expected": {
+    "groups": [
+     [
+      1,
+      3,
+      5
+     ],
+     [
+      2,
+      4,
+      6
+     ]
+    ],
+    "duplicates": []
+   }
+  }
+ ]
+}
