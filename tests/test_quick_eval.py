@@ -5,6 +5,7 @@ reporting accuracy, answers in the job's shape, time and tokens."""
 
 import io
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -19,6 +20,7 @@ from services import agent_once, local_models
 from services.quick_jobs import JOBS, fits
 
 FIXTURES = Path(__file__).parent / "fixtures"
+HARD = FIXTURES / "quick_jobs_hard"
 
 
 def right_answer(job, expected):
@@ -46,6 +48,23 @@ def right_answer(job, expected):
             "summary": " ".join(expected["mentions"]) or "It changed.",
         }
     return {"found": expected["found"], "answer": (expected["answer_has"] or [""])[0]}
+
+
+def wrong_answer(job, task):
+    """A reply of the job's shape that gets the task wrong."""
+    expected, given = task["expected"], task["input"]
+    if job == "find_page":
+        pages = range(1, len(given["pages"]) + 1)
+        return {"pages": [next(n for n in pages if n not in expected["pages"])]}
+    if job == "history_topics":
+        every = list(range(1, len(given["pages"]) + 1))
+        return {"topics": [{"topic": "Everything", "pages": every}]}
+    if job == "organize_tabs":
+        every = list(range(1, len(given["tabs"]) + 1))
+        return {"groups": [{"name": "Everything", "tabs": every}], "duplicates": []}
+    if job == "watch_check":
+        return {"notify": not expected["notify"], "summary": "It changed."}
+    return {"found": not expected["found"], "answer": "It doesn't say."}
 
 
 class ScriptedModel(BaseHTTPRequestHandler):
@@ -183,6 +202,76 @@ class QuickEvalTests(unittest.TestCase):
         with patch.object(local_models, "SERVERS", ()), self.assertRaises(SystemExit):
             with patch("sys.stderr", io.StringIO()):
                 quick_eval.main(["--jobs", "watch_check"])
+
+
+class HardSetTests(unittest.TestCase):
+    """The hard set (tests/fixtures/quick_jobs_hard), for evaluation only and
+    never for training: each expected answer scores fully, a wrong one
+    doesn't, and what Steed sends a model on this computer holds the answer."""
+
+    def setUp(self):
+        self.tasks = quick_eval.load_tasks(HARD)
+
+    def test_expected_answers_score_fully_and_wrong_ones_do_not(self):
+        self.assertEqual(set(self.tasks), set(JOBS))
+        self.assertGreaterEqual(sum(len(t) for t in self.tasks.values()), 200)
+        for job, tasks in self.tasks.items():
+            self.assertGreaterEqual(len(tasks), 30, job)
+            self.assertEqual(len({t["id"] for t in tasks}), len(tasks), job)
+            for task in tasks:
+                with self.subTest(job=job, task=task["id"]):
+                    reply = json.dumps(right_answer(job, task["expected"]))
+                    self.assertTrue(fits(reply, JOBS[job].schema))
+                    answer = JOBS[job].answer(reply, task["input"])
+                    self.assertEqual(JOBS[job].score(answer, task["expected"]), 1.0)
+                    reply = json.dumps(wrong_answer(job, task))
+                    self.assertTrue(fits(reply, JOBS[job].schema))
+                    answer = JOBS[job].answer(reply, task["input"])
+                    self.assertLess(JOBS[job].score(answer, task["expected"]), 1.0)
+
+    def test_a_small_model_is_sent_all_it_needs(self):
+        from services.quick_jobs import QUESTION_CHARS, _when
+        from services.watches import SMALL_JUDGE_CHARS
+        from ui import history_find, history_topics, tab_organizer
+
+        for task in self.tasks["find_page"]:
+            with self.subTest(job="find_page", task=task["id"]):
+                given = task["input"]
+                days = [_when(p["visited"]) for p in given["pages"]]
+                self.assertEqual(days, sorted(days, reverse=True))  # Newest first.
+                oldest = _when(given["today"]) - history_find.DAYS * 86400
+                self.assertTrue(all(oldest < d <= _when(given["today"]) for d in days))
+                pages = [(p["title"], p["url"], 0) for p in given["pages"]]
+                shown = history_find.shortlist(given["description"], pages)
+                for n in task["expected"]["pages"]:
+                    self.assertIn(n - 1, shown)  # Still listed in a small prompt.
+        for task in self.tasks["history_topics"]:
+            pages, topics = task["input"]["pages"], task["expected"]["topics"]
+            self.assertLessEqual(len(pages), history_topics.SMALL_PAGES, task["id"])
+            self.assertLessEqual(len(topics), 8, task["id"])
+        for task in self.tasks["organize_tabs"]:
+            tabs, expected = task["input"]["tabs"], task["expected"]
+            self.assertLessEqual(len(tabs), tab_organizer.SMALL_TABS, task["id"])
+            self.assertTrue(all(len(t["title"]) <= 80 for t in tabs), task["id"])
+            self.assertLessEqual(len(expected["groups"]), tab_organizer.MAX_GROUPS)
+            grouped = {n for group in expected["groups"] for n in group}
+            self.assertFalse(grouped & set(expected["duplicates"]), task["id"])
+        for task in self.tasks["watch_check"]:
+            for text in (task["input"]["before"], task["input"]["after"]):
+                self.assertLessEqual(len(text), SMALL_JUDGE_CHARS, task["id"])
+        for task in self.tasks["page_question"]:
+            text = task["input"]["text"]
+            self.assertLessEqual(len(text), QUESTION_CHARS // 2, task["id"])
+
+    def test_it_is_made_up_and_marked_for_evaluation_only(self):
+        text = ""
+        for path in HARD.glob("*.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertIn("never train", data["about"], path.name)
+            text += path.read_text(encoding="utf-8")
+        self.assertNotIn("http://", text)
+        for address in re.findall(r"https://([^/\"?#]+)", text):
+            self.assertTrue(address.endswith(".example"), address)
 
 
 if __name__ == "__main__":
