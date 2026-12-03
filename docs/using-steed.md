@@ -398,6 +398,11 @@ shortcut, and Reader view's × (Exit reader), show the one the command has now.
 - `Ctrl+L`: Focus and select the address bar; once the page you enter there
   starts showing, the keyboard moves to it (Space and the arrow keys scroll
   it), unless you pressed a key in the address bar meanwhile
+- `F6` / `Shift+F6`: Move the keyboard to the next (previous) part of the
+  window: the address bar, the page, the agent sidebar when it is open, and
+  the tab strip (on the tab you are on; the arrow keys move along it), as in
+  Chrome. View → Keyboard navigation also has *This site's settings…*, the
+  site button's menu (permissions, cookies, ad blocking here) without a mouse
 - `Ctrl+F`: Open find in page and select the current query
 - `Enter`, `F3`, or `Ctrl+G`: Next match (`Enter` while the find input is focused)
 - `Shift+Enter`, `Shift+F3`, or `Ctrl+Shift+G`: Previous match

@@ -1,0 +1,514 @@
+"""Steed's own interface for someone on the keyboard alone or with a screen
+reader: every control on Steed's pages has a role and a name, can take the
+keyboard (or sits in a widget that moves it with the arrows), shows where the
+keyboard is, and lets Tab move on; text reads at 4.5:1 (3:1 when large) in
+light and dark; the window's own Qt controls have names.
+
+The audit (fixtures/accessibility_audit.js) runs on every page below, so a new
+page or control that misses one of these fails here. docs/accessibility.md
+says what works and what is left."""
+
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
+from PyQt6.QtTest import QTest
+from PyQt6.QtWebEngineWidgets import QWebEngineView
+from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
+from qt_test_support import WAIT_SECONDS, application, keep_directory
+
+from browser import webengine
+from browser.browser_window import BrowserWindow
+from browser.shortcuts import commands
+from ui.management_pages import PAGES
+from ui.settings_dialog import SECTIONS
+
+AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_text(
+    encoding="utf-8"
+)
+
+# Gaps found and not fixed yet, by page: the kinds of issue the audit may
+# still find there. Take an entry out when its gap is fixed (a gap listed
+# here that the audit no longer finds fails too, so the list stays true).
+KNOWN = {}
+DARK = "document.documentElement.dataset.theme === 'dark'"
+# Qt controls known to have no name yet (by class).
+KNOWN_QT = set()
+
+# Where the keyboard is, and whether it shows; each element focused once is
+# tagged so the same one twice in a row (a trap) is told from two alike.
+FOCUS = """window.__steedFocus = window.__steedFocus || (() => {
+  const look = el => { const s = getComputedStyle(el); return [s.outlineStyle,
+    s.outlineWidth, s.outlineColor, s.boxShadow, s.borderTopColor,
+    s.borderBottomColor, s.backgroundColor, s.color, s.textDecorationLine].join('|'); };
+  const around = el => [el, el.parentElement, el.parentElement?.parentElement]
+    .filter(Boolean).map(look);
+  const before = new Map();
+  let serial = 0;
+  return {
+    snapshot() {
+      before.clear();
+      for (const el of document.querySelectorAll('*')) if (el.tabIndex >= 0) before.set(el, around(el));
+      return before.size;
+    },
+    current() {
+      const el = document.activeElement;
+      if (!el || el === document.body || el === document.documentElement) return null;
+      if (!el.dataset.auditFocus) el.dataset.auditFocus = String(++serial);
+      const s = getComputedStyle(el);
+      const ring = (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0)
+        || s.boxShadow !== 'none';
+      const old = before.get(el);
+      const changed = old ? around(el).some((value, i) => value !== old[i]) : null;
+      const text = (el.getAttribute('aria-label') || el.textContent || '').trim();
+      return {id: el.dataset.auditFocus, shows: ring || changed !== false,
+        where: el.localName + (el.id ? '#' + el.id : '') + ' "' + text.slice(0, 40) + '"'};
+    },
+  };
+})(); true"""
+
+
+def qt_name(widget):
+    """A Qt control's accessible name, as Qt gives it to screen readers: its
+    accessible name, a button's text, a window's title or its label's (buddy)."""
+    if widget.accessibleName():
+        return widget.accessibleName()
+    if isinstance(widget, QAbstractButton) and widget.text().replace("&", "").strip():
+        return widget.text()
+    if widget.isWindow() and widget.windowTitle():
+        return widget.windowTitle()
+    for label in widget.window().findChildren(QLabel):
+        if label.buddy() is widget and label.text():
+            return label.text()
+    return ""
+
+
+class AccessibilityTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        self.window = BrowserWindow()
+        self.window.resize(1200, 800)
+        self.window.show()
+        self.wait(lambda: self.window.tab_bar.surface.ready)
+        self.found, self.audited = [], set()
+
+    def tearDown(self):
+        self.window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.home.stop()
+
+    def wait(self, predicate, timeout=WAIT_SECONDS):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("Timed out")
+
+    def settle(self, seconds=0.4):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+
+    def run_js(self, page, script, world=None):
+        found = []
+        if world is None:
+            page.runJavaScript(script, found.append)
+        else:
+            webengine.run_script(page, script, found.append, world=world)
+        self.wait(lambda: bool(found))
+        return found[0]
+
+    def drawn(self, surface):
+        """A Steed page that has shown and drawn its state."""
+        self.wait(lambda: surface.ready)
+        self.wait(lambda: surface.stack.currentWidget() is surface.view)
+        self.wait(
+            lambda: self.run_js(surface.page, "typeof state !== 'undefined' && !!state")
+        )
+        self.settle()
+
+    def dark(self, on):
+        self.window.profile_manager.registry.page_style.set_dark(on)
+        self.window._apply_dark_mode()
+
+    def audit(self, name, page, world=None, *, themes=True):
+        """Audit a page in light, then (themes) in dark."""
+        for dark in (False, True) if themes else (False,):
+            if dark:
+                self.dark(True)
+                self.wait(lambda: self.run_js(page, DARK, world))
+                self.settle(0.3)
+            result = self.run_js(page, AUDIT, world)
+            self.assertIsInstance(result, dict, f"{name}: the audit didn't run")
+            shown = name + (" (dark)" if dark else "")
+            self.found += [(name, shown, issue) for issue in result["issues"]]
+        if themes:
+            self.dark(False)
+        self.audited.add(name)
+
+    def report(self):
+        unknown = [
+            f"{shown}: {issue['kind']}: {issue['what']} at {issue['where']}"
+            for name, shown, issue in self.found
+            if issue["kind"] not in KNOWN.get(name, ())
+        ]
+        seen = {(name, issue["kind"]) for name, _, issue in self.found}
+        fixed = [
+            f"{name}: no {kind} any more: take it out of KNOWN"
+            for name in sorted(self.audited & KNOWN.keys())
+            for kind in sorted(KNOWN[name])
+            if (name, kind) not in seen
+        ]
+        self.assertEqual(unknown + fixed, [], "\n" + "\n".join(unknown + fixed))
+
+    def in_tab(self, name):
+        tab = self.window._new_tab(url="steed:" + name, return_tab=True)
+        host = tab.workspace_controller
+        self.assertIsNotNone(host, name)
+        self.drawn(host.surface)
+        return tab, host
+
+    def test_every_settings_section(self):
+        tab, host = self.in_tab("settings")
+        for section in SECTIONS:
+            self.run_js(
+                host.surface.page,
+                f"document.querySelector('[data-section={section}]').click(); true",
+            )
+            self.settle(0.3)
+            self.audit("settings " + section, host.surface.page)
+        self.report()
+
+    def test_steeds_own_pages(self):
+        for name in (
+            "style",
+            "config",
+            "memory",
+            "features",
+            "userscripts",
+            "access",
+            "apps",
+        ):
+            tab, host = self.in_tab(name)
+            self.audit(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        self.report()
+
+    def test_management_pages(self):
+        for name in PAGES:
+            tab, host = self.in_tab(name)
+            self.audit(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        self.report()
+
+    def test_new_tab_and_welcome(self):
+        for name in ("newtab", "welcome"):
+            tab = self.window._new_tab(url="steed:" + name, return_tab=True)
+            self.wait(
+                lambda t=tab: t.url().scheme() == "steed" and not t.page().isLoading()
+            )
+            self.settle(0.8)
+            self.audit(name, tab.page(), webengine.PAGE_WORLD)
+            self.window._close_tab_object(tab)
+        self.report()
+
+    def test_window_surfaces(self):
+        window = self.window
+        window._new_tab(url="about:blank")
+        self.audit("tab strip", window.tab_bar.surface.page)
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        self.drawn(window.agent_sidebar.surface)
+        self.audit("agent sidebar", window.agent_sidebar.surface.page)
+        window.agent_sidebar_action.trigger()
+        window.tab_map_action.trigger()
+        tab_map = window._tab_map
+        self.wait(lambda: tab_map.isVisible())
+        self.drawn(tab_map.surface)
+        self.audit("tab map", tab_map.surface.page, themes=False)
+        tab_map.hide()
+        window.raise_()
+        window.activateWindow()
+        self.settle(0.5)
+        window._open_palette("")
+        palette = window._palette
+        self.wait(lambda: palette.isVisible())
+        self.drawn(palette.surface)
+        self.audit("command palette", palette.surface.page, themes=False)
+        palette.hide()
+        self.settle(0.3)
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window._html_menu is not None)
+        self.drawn(window._html_menu.surface)
+        self.audit("menu", window._html_menu.surface.page, themes=False)
+        window._html_menu.close()
+        self.report()
+
+    def test_dialogs(self):
+        for opener in (
+            "_open_clear_data",
+            "_open_search_keywords",
+            "edit_shortcuts",
+            "open_read_aloud_settings",
+            "open_dictation_settings",
+            "_open_sync",
+        ):
+            before = list(self.window._html_dialogs)
+            getattr(self.window, opener)()
+            self.wait(
+                lambda b=before: [h for h in self.window._html_dialogs if h not in b]
+            )
+            host = [h for h in self.window._html_dialogs if h not in before][-1]
+            self.drawn(host.surface)
+            self.audit(opener, host.surface.page)
+            host.close()
+            self.settle(0.2)
+        self.report()
+
+    def walk(self, name, view, page, world=None):
+        """Tab through a page from its start: each stop shows where the
+        keyboard is, none holds it (the same control twice), and Tab leaves
+        the page or comes round again."""
+        view.window().activateWindow()
+        view.setFocus()
+        self.settle(0.3)
+        stops = self.run_js(page, FOCUS + "; __steedFocus.snapshot()", world)
+        keys = view.focusProxy() or view
+        problems, seen, last = [], [], None
+        # Pages that redraw while open (Memory's figures) replace what was
+        # focused, so coming round is told by the first stop's words too.
+        for _ in range(2 * stops + 10):
+            QTest.keyClick(keys, Qt.Key.Key_Tab)
+            self.settle(0.05)
+            now = self.run_js(page, "__steedFocus.current()", world)
+            if now is None or (seen and now["id"] in {s["id"] for s in seen[:-1]}):
+                break  # Left the page, or came round again.
+            if seen and now["where"] == seen[0]["where"] and len(seen) > 2:
+                break
+            if last is not None and now["id"] == last:
+                problems.append(f"{name}: Tab stays on {now['where']}")
+                break
+            if not now["shows"]:
+                problems.append(f"{name}: no sign of focus on {now['where']}")
+            seen.append(now)
+            last = now["id"]
+        else:
+            stops = " → ".join(s["where"] for s in seen[-6:])
+            problems.append(f"{name}: Tab never leaves the page ({stops})")
+        return problems
+
+    def test_tab_moves_through_each_page_and_shows_where_it_is(self):
+        problems = []
+        for name in ("settings", "style", "config", "memory", "access", "bookmarks",
+                     "newtab-settings", "packs", "adblock", "history"):  # fmt: skip
+            tab, host = self.in_tab(name)
+            problems += self.walk(name, host.surface.view, host.surface.page)
+            self.window._close_tab_object(tab)
+        window = self.window
+        window._new_tab(url="about:blank")
+        problems += self.walk(
+            "tab strip", window.tab_bar.surface.view, window.tab_bar.surface.page
+        )
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        sidebar = window.agent_sidebar.surface
+        self.drawn(sidebar)
+        problems += self.walk("agent sidebar", sidebar.view, sidebar.page)
+        before = list(window._html_dialogs)
+        window._open_clear_data()
+        self.wait(lambda: [h for h in window._html_dialogs if h not in before])
+        host = [h for h in window._html_dialogs if h not in before][-1]
+        self.drawn(host.surface)
+        problems += self.walk("clear data", host.surface.view, host.surface.page)
+        host.close()
+        self.assertEqual(problems, [], "\n" + "\n".join(problems))
+
+    def test_f6_moves_the_keyboard_between_the_parts_of_the_window(self):
+        # Without a mouse there was no way to the tabs or the agent sidebar:
+        # F6 (Shift+F6 back) goes from the address bar to the page, the
+        # sidebar and the tabs, and round again, as in Chrome.
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        sidebar = window.agent_sidebar
+        self.drawn(sidebar.surface)
+        window.activateWindow()
+        window.address_bar.focus_address()
+        self.wait(
+            lambda: QApplication.focusWidget() is window.address_bar.address_input
+        )
+
+        def inside(holder):
+            focused = QApplication.focusWidget()
+            return focused is not None and (
+                focused is holder or holder.isAncestorOf(focused)
+            )
+
+        self.assertEqual(window.next_pane_action.shortcut().toString(), "F6")
+        for holder in (tab, sidebar, window.tab_bar, window.address_bar):
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_F6)
+            self.wait(lambda h=holder: inside(h))
+        # In the tab strip, the keyboard is on the tab you are on.
+        window.previous_pane_action.trigger()
+        self.wait(lambda: inside(window.tab_bar))
+        self.wait(
+            lambda: self.run_js(
+                window.tab_bar.surface.page,
+                "document.activeElement?.getAttribute('aria-selected') === 'true'",
+            )
+        )
+        window.previous_pane_action.trigger()
+        self.wait(lambda: inside(sidebar))
+        # The site button's menu has a command too (no mouse needed).
+        self.assertIn(
+            window.site_menu_action,
+            [action for _, action in commands(window)],
+        )
+
+    def test_more_contrast_makes_quiet_text_and_lines_full_strength(self):
+        # Qt WebEngine never reports the desktop's high contrast to pages
+        # (prefers-contrast and forced-colors stay off, even with Chromium's
+        # --force-high-contrast): Settings → View → Contrast does it, and
+        # by default follows the desktop's setting through Qt.
+        from ui import lumen
+
+        window = self.window
+        tab, host = self.in_tab("memory")
+        page = host.surface.page
+        quiet = (
+            "(() => { const p = document.querySelector('.memory-shell p');"
+            " return getComputedStyle(p).color; })()"
+        )
+        self.assertEqual(
+            self.run_js(page, "document.documentElement.dataset.contrast"), "standard"
+        )
+        before = self.run_js(page, quiet)
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        self.wait(
+            lambda: (
+                self.run_js(page, "document.documentElement.dataset.contrast") == "more"
+            )
+        )
+        self.assertNotEqual(self.run_js(page, quiet), before)
+        found = self.run_js(page, AUDIT)
+        self.assertEqual([i for i in found["issues"] if i["kind"] == "contrast"], [])
+        style = "getComputedStyle(document.documentElement)"
+        self.assertEqual(
+            self.run_js(
+                page, f"{style}.getPropertyValue('--focus-ring').trim()"
+            ).split()[0],
+            "3px",
+        )
+        # Following the desktop: its high contrast is Steed's More.
+        window.config.set("contrast", "auto")
+        with patch.object(lumen, "desktop_contrast", return_value="more"):
+            self.assertEqual(lumen.contrast(window.config), "more")
+            QApplication.sendEvent(window, QEvent(QEvent.Type(210)))  # ThemeChange
+            self.wait(
+                lambda: (
+                    self.run_js(page, "document.documentElement.dataset.contrast")
+                    == "more"
+                )
+            )
+            # New Tab too (a page of its own, not a Steed surface).
+            newtab = window._new_tab(url="steed:newtab", return_tab=True)
+            self.wait(
+                lambda: (
+                    newtab.url().scheme() == "steed" and not newtab.page().isLoading()
+                )
+            )
+            self.wait(
+                lambda: (
+                    self.run_js(
+                        newtab.page(),
+                        "document.documentElement.dataset.contrast",
+                        webengine.PAGE_WORLD,
+                    )
+                    == "more"
+                )
+            )
+            window._close_tab_object(newtab)  # Memory's page in front again.
+        QApplication.sendEvent(window, QEvent(QEvent.Type(210)))  # ThemeChange
+        self.wait(
+            lambda: (
+                self.run_js(page, "document.documentElement.dataset.contrast")
+                == "standard"
+            )
+        )
+        # Standard stays standard whatever the desktop says.
+        window.config.set("contrast", "standard")
+        with patch.object(lumen, "desktop_contrast", return_value="more"):
+            self.assertEqual(lumen.contrast(window.config), "standard")
+
+    def test_the_desktops_less_motion_reaches_steeds_pages(self):
+        # "Steed also follows your desktop's reduce-motion setting" (Settings
+        # → View) wasn't so: the engine never reports it to Steed's pages.
+        # Steed reads it from the desktop's settings portal: animations off
+        # there are Minimal here, whatever Animations and effects says.
+        from ui import lumen
+
+        self.assertEqual(lumen.level(self.window.config), "full")
+        with patch.object(lumen, "_desktop_motion", True):
+            self.assertEqual(lumen.level(self.window.config), "minimal")
+            tab, host = self.in_tab("memory")
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page, "document.documentElement.dataset.effects"
+                ),
+                "minimal",
+            )
+            style = "getComputedStyle(document.documentElement)"
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page,
+                    f"{style}.getPropertyValue('--popover-scale').trim()",
+                ),
+                "1",
+            )
+        # The portal's answers, as GNOME, Cinnamon and KDE give them.
+        self.assertEqual(
+            [off for _, _, off in lumen.MOTION_SETTINGS], [False, False, 0]
+        )
+
+    def test_the_windows_own_controls_have_names(self):
+        # What a screen reader says for each toolbar control (Qt's name).
+        self.settle(1)
+
+        def described(widget):
+            tip = widget.toolTip() or widget.objectName()
+            return type(widget).__name__ + (f" ({tip})" if tip else "")
+
+        controls = [
+            widget
+            for widget in self.window.findChildren(QWidget)
+            if widget.isVisible()
+            and not isinstance(widget.parent(), QWebEngineView)
+            and (
+                widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+                or isinstance(widget, QAbstractButton)
+            )
+        ]
+        missing = sorted({described(w) for w in controls if not qt_name(w)})
+        self.assertEqual(sorted(set(missing) - KNOWN_QT), [])
+        self.assertEqual(
+            sorted(KNOWN_QT - set(missing)), [], "Named now: take out of KNOWN_QT"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

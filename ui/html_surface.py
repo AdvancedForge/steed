@@ -349,9 +349,11 @@ class HtmlSurface(QWidget):
             manager = owner.profile_manager
             style = manager.registry.page_style
             profile = manager.current_profile_name
-            from ui.lumen import level
+            from ui.lumen import contrast, level
 
-            state["effects"] = level(getattr(owner, "config", None) or Config())
+            config = getattr(owner, "config", None) or Config()
+            state["effects"] = level(config)
+            state["contrast"] = contrast(config)
             # Compact, Comfortable or Airy (root.css's density tokens).
             preferences = getattr(owner, "layout_preferences", None)
             state["density"] = getattr(preferences, "density", "comfortable")
@@ -407,7 +409,7 @@ class HtmlSurface(QWidget):
             )
             # Lumen: how much motion and light (Settings → View) for CSS,
             # and the shared pointer light.
-            from ui.lumen import level
+            from ui.lumen import contrast, level
 
             # The page draws in its light or dark and colours from its
             # first frame (it is shown, under "Loading…", from the start).
@@ -422,6 +424,7 @@ class HtmlSurface(QWidget):
                 html.replace(
                     '<html lang="en"',
                     f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    + f' data-contrast="{look.get("contrast") or contrast(Config())}"'
                     + (
                         f' data-density="{look["density"]}"'
                         if look.get("density") in ("compact", "comfortable", "airy")
@@ -530,6 +533,8 @@ class HtmlSurface(QWidget):
             + json.dumps(state.get("effects", "full"))
             + "; document.documentElement.dataset.density = "
             + json.dumps(state.get("density", "comfortable"))
+            + "; document.documentElement.dataset.contrast = "
+            + json.dumps(state.get("contrast", "standard"))
             + "; let s = document.getElementById('steed-root-overrides');"
             "if (!s) { s = document.createElement('style'); s.id = 'steed-root-overrides';"
             "s.nonce = document.querySelector('style[nonce]').nonce;"

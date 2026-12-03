@@ -28,6 +28,12 @@ Steed's design tokens (type, colour roles, shapes, depth, motion, density) and t
 
 [Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density), [Components](design-system.md#components), [Personality](design-system.md#personality), [Describe a look](design-system.md#describe-a-look).
 
+## [Accessibility](accessibility.md)
+
+Using Steed from the keyboard alone, with Orca, with more contrast, less motion or larger text; how it is checked, and what is left.
+
+[Keyboard](accessibility.md#keyboard), [Screen readers (Orca)](accessibility.md#screen-readers-orca), [Contrast, motion and text size](accessibility.md#contrast-motion-and-text-size), [How it is checked](accessibility.md#how-it-is-checked), [What is left](accessibility.md#what-is-left).
+
 ## [Agents in Steed](agents.md)
 
 Any assistant you like: a model Steed runs itself, Codex, Claude Code, ACP agents, or any MCP client.

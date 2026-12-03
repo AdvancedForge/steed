@@ -816,7 +816,11 @@ document.addEventListener("dragend", event => {
 
 new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
-window.steedUI = {letGo, render(next) {
+window.steedUI = {letGo, focus() {
+  // F6 on the window: the keyboard to the tab you are on (arrows move on).
+  const here = document.querySelector('#tabs .tab[tabindex="0"]') || document.querySelector('#tabs .tab');
+  here?.focus();
+}, render(next) {
   // The surface can publish before the strip's first state arrives.
   if (!next || !next.appearance || !Array.isArray(next.tabs)) return true;
   if (middleId) { waiting = next; return true; }  // Drawn once the button is up.

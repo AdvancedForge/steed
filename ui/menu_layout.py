@@ -180,6 +180,11 @@ SUBMENUS = {
             "Keyboard navigation",
             (
                 ("Find next", "Find previous", "Go to address bar", "Web search"),
+                (
+                    "Next part of the window",
+                    "Previous part of the window",
+                    "This site's settings…",
+                ),
                 ("Search tabs…", "Search history…"),
                 (
                     "Follow a link with the keyboard",
