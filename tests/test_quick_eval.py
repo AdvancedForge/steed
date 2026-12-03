@@ -6,6 +6,7 @@ reporting accuracy, answers in the job's shape, time and tokens."""
 import io
 import json
 import re
+import statistics
 import sys
 import tempfile
 import threading
@@ -217,7 +218,7 @@ class HardSetTests(unittest.TestCase):
         self.tasks = quick_eval.load_tasks(HARD)
 
     def test_expected_answers_score_fully_and_wrong_ones_do_not(self):
-        self.assertEqual(set(self.tasks), set(JOBS) - {"needs_agent"})
+        self.assertEqual(set(self.tasks), set(JOBS))
         self.assertGreaterEqual(sum(len(t) for t in self.tasks.values()), 200)
         for job, tasks in self.tasks.items():
             self.assertGreaterEqual(len(tasks), 30, job)
@@ -234,7 +235,7 @@ class HardSetTests(unittest.TestCase):
                     self.assertLess(JOBS[job].score(answer, task["expected"]), 1.0)
 
     def test_a_small_model_is_sent_all_it_needs(self):
-        from services.quick_jobs import QUESTION_CHARS, _when
+        from services.quick_jobs import QUESTION_CHARS, _when, question_prompt
         from services.watches import SMALL_JUDGE_CHARS
         from ui import history_find, history_topics, tab_organizer
 
@@ -266,6 +267,17 @@ class HardSetTests(unittest.TestCase):
         for task in self.tasks["page_question"]:
             text = task["input"]["text"]
             self.assertLessEqual(len(text), QUESTION_CHARS // 2, task["id"])
+        # No longer than the other jobs' small prompts (a page question's at
+        # its longest); whether a message needs the agent would be asked
+        # before every message, so far shorter, and its set is balanced.
+        most = len(question_prompt("?" * 300, "t" * 200, "u" * 300, "x" * 9000, True))
+        for task in self.tasks["needs_agent"]:
+            prompt = JOBS["needs_agent"].prompt(task["input"], True)
+            self.assertLessEqual(len(prompt), min(most, 1200), task["id"])
+        share = statistics.mean(
+            t["expected"]["needs_agent"] for t in self.tasks["needs_agent"]
+        )
+        self.assertTrue(0.4 <= share <= 0.6, share)
 
     def test_it_is_made_up_and_marked_for_evaluation_only(self):
         text = ""

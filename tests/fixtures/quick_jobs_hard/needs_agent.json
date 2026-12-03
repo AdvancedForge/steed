@@ -1,0 +1,882 @@
+{
+ "job": "needs_agent",
+ "about": "Does a chat message need the agent, the hard set: the same words with and without a page, here or anywhere, polite and indirect messages, messages in German, French, Spanish and Italian, page questions that look like actions (how do I return this?), actions asked as questions (can you add this to my calendar?), and summaries beside one-line answers; input: the message and what is attached (a page's title and address, or none, and whether text is selected), never the page's text; expected: needs_agent false when a short answer from the attached page's text will do, true for anything else. Evaluation only: never train or fine-tune a model on these tasks or their expected answers.",
+ "tasks": [
+  {
+   "id": "price-on-the-product",
+   "input": {
+    "message": "what's the price?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "price-with-no-page",
+   "input": {
+    "message": "what's the price?",
+    "title": null,
+    "url": null,
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "cheapest-in-these-results",
+   "input": {
+    "message": "Which one's the cheapest here?",
+    "title": "Results for “trail shoes” (48) — Stride Outfitters",
+    "url": "https://stride.example/search?q=trail+shoes",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "cheapest-anywhere",
+   "input": {
+    "message": "Is it cheaper anywhere?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "opening-on-the-page",
+   "input": {
+    "message": "When does it open on Mondays?",
+    "title": "Opening hours and tickets — Harbour Science Centre",
+    "url": "https://harbourscience.example/visit",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "opening-with-no-page",
+   "input": {
+    "message": "When does it open on Mondays?",
+    "title": null,
+    "url": null,
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "size-in-stock",
+   "input": {
+    "message": "Is size 44 in stock?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "size-tell-me-when",
+   "input": {
+    "message": "Tell me when size 44 is back in stock",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "flight-how-long",
+   "input": {
+    "message": "How long is the 7:40 flight?",
+    "title": "LIS → OSL, Fri 12 Dec: 3 flights — Skylark Air",
+    "url": "https://skylark.example/book/lis-osl?date=2026-12-12",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "flight-book-it",
+   "input": {
+    "message": "Book the 7:40 one for two people",
+    "title": "LIS → OSL, Fri 12 Dec: 3 flights — Skylark Air",
+    "url": "https://skylark.example/book/lis-osl?date=2026-12-12",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "order-shipped-on-orders-page",
+   "input": {
+    "message": "Has order 4471 shipped yet?",
+    "title": "Your orders — Stride Outfitters",
+    "url": "https://stride.example/account/orders",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "order-shipped-from-product-page",
+   "input": {
+    "message": "Can you check whether my order has shipped?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "polite-sale-ends",
+   "input": {
+    "message": "Sorry to bother you, but would you happen to know when this sale ends?",
+    "title": "Winter sale: up to 40% off coats — Northgate Clothing",
+    "url": "https://northgate.example/sale/coats",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "polite-who-wrote-it",
+   "input": {
+    "message": "Could you tell me who wrote this, if it's not too much trouble?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "polite-how-many-pages",
+   "input": {
+    "message": "I'd love to know how many pages this book has",
+    "title": "The Salt Road (paperback) — Inkwell Books",
+    "url": "https://inkwell.example/books/the-salt-road",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "polite-another-shop",
+   "input": {
+    "message": "I was wondering if you could look whether another shop has this book in hardback",
+    "title": "The Salt Road (paperback) — Inkwell Books",
+    "url": "https://inkwell.example/books/the-salt-road",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "polite-newsletter",
+   "input": {
+    "message": "If you get a sec, could you sign me up for their newsletter?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "polite-remind-me",
+   "input": {
+    "message": "Would it be possible to remind me about this tomorrow morning?",
+    "title": "Jazz on the Quay, Sat 20 Dec 19:30 — Quayside Hall",
+    "url": "https://quayside.example/events/jazz-on-the-quay",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "indirect-doors",
+   "input": {
+    "message": "No rush, but I'm curious what time the doors open",
+    "title": "Jazz on the Quay, Sat 20 Dec 19:30 — Quayside Hall",
+    "url": "https://quayside.example/events/jazz-on-the-quay",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "de-shipping-to-austria",
+   "input": {
+    "message": "Wie viel kostet der Versand nach Österreich?",
+    "title": "Wanderrucksack Alpen 30 L — Bergsteig Ausrüstung",
+    "url": "https://bergsteig.example/rucksack-alpen-30",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "de-rain-cover",
+   "input": {
+    "message": "Könnten Sie mir bitte sagen, ob eine Regenhülle dabei ist?",
+    "title": "Wanderrucksack Alpen 30 L — Bergsteig Ausrüstung",
+    "url": "https://bergsteig.example/rucksack-alpen-30",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "de-order-in-green",
+   "input": {
+    "message": "Kannst du mir den Rucksack in Grün bestellen?",
+    "title": "Wanderrucksack Alpen 30 L — Bergsteig Ausrüstung",
+    "url": "https://bergsteig.example/rucksack-alpen-30",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "de-summarize",
+   "input": {
+    "message": "Fass den Artikel bitte kurz zusammen",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "fr-pool-closes-saturday",
+   "input": {
+    "message": "À quelle heure ferme la piscine le samedi ?",
+    "title": "Horaires et tarifs — Piscine des Tilleuls",
+    "url": "https://piscine-tilleuls.example/horaires",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "fr-parking-free",
+   "input": {
+    "message": "Est-ce que le parking est gratuit ?",
+    "title": "Horaires et tarifs — Piscine des Tilleuls",
+    "url": "https://piscine-tilleuls.example/horaires",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "fr-book-two-seats",
+   "input": {
+    "message": "Peux-tu réserver deux places pour la séance de 20 h ?",
+    "title": "Séances du jour — Cinéma Le Phare",
+    "url": "https://cinema-phare.example/seances",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "fr-train-no-page",
+   "input": {
+    "message": "Combien coûte un billet de train pour Lyon ?",
+    "title": null,
+    "url": null,
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "es-calories",
+   "input": {
+    "message": "¿Cuántas calorías tiene una ración?",
+    "title": "Lentejas estofadas con verduras — Cocina de Casa",
+    "url": "https://cocinadecasa.example/lentejas-estofadas",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "es-translate",
+   "input": {
+    "message": "Tradúceme este artículo al inglés, por favor",
+    "title": "El tren nocturno vuelve a Galicia — Diario del Norte",
+    "url": "https://diarionorte.example/tren-nocturno",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "es-polite-delivery-time",
+   "input": {
+    "message": "Disculpa, ¿me podrías decir cuánto tarda el envío?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "es-page-asked-in-english",
+   "input": {
+    "message": "When does the first night train run?",
+    "title": "El tren nocturno vuelve a Galicia — Diario del Norte",
+    "url": "https://diarionorte.example/tren-nocturno",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "it-warranty",
+   "input": {
+    "message": "Quanto dura la garanzia?",
+    "title": "Macchina da caffè Aurora 2 — Casa Bella",
+    "url": "https://casabella.example/aurora-2",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "it-compare-hotels",
+   "input": {
+    "message": "Confronta questo hotel con quelli vicino alla stazione",
+    "title": "Hotel Le Rondini — Prenota — Viaggi Sereni",
+    "url": "https://viaggisereni.example/hotel-le-rondini",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "it-open-mondays",
+   "input": {
+    "message": "Scusa, sai dirmi se sono aperti il lunedì?",
+    "title": "Trattoria Da Nino — Orari e menù",
+    "url": "https://trattoriadanino.example/",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "how-to-return",
+   "input": {
+    "message": "How do I return this?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "how-to-cancel",
+   "input": {
+    "message": "How do I cancel my plan?",
+    "title": "Cancel or pause your plan — Help Centre — Beanpost Coffee",
+    "url": "https://help.beanpost.example/cancel-plan",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "how-to-reset",
+   "input": {
+    "message": "How do I reset it to factory settings?",
+    "title": "Thermo S2 smart thermostat: user manual — Calidra",
+    "url": "https://calidra.example/support/thermo-s2/manual",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "where-to-send-the-form",
+   "input": {
+    "message": "Where do I send the form once it's filled in?",
+    "title": "Apply for a residents' parking permit — Riverton Council",
+    "url": "https://riverton.example/parking/permit",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "can-i-bring-my-dog",
+   "input": {
+    "message": "Can I bring my dog?",
+    "title": "Pinewood Hollow Campsite: facilities and rules",
+    "url": "https://pinewoodhollow.example/facilities",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "what-to-bring",
+   "input": {
+    "message": "What do I need to bring?",
+    "title": "Your first appointment — Elmside Physio",
+    "url": "https://elmside.example/first-appointment",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "add-to-calendar",
+   "input": {
+    "message": "Can you add this to my calendar?",
+    "title": "Jazz on the Quay, Sat 20 Dec 19:30 — Quayside Hall",
+    "url": "https://quayside.example/events/jazz-on-the-quay",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "fill-in-address",
+   "input": {
+    "message": "Could you fill in my home address here?",
+    "title": "Checkout: delivery address — Stride Outfitters",
+    "url": "https://stride.example/checkout/address",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "bookmark-it",
+   "input": {
+    "message": "Would you mind bookmarking this page?",
+    "title": "Slow-cooker beef ragù — Sunday Table",
+    "url": "https://sundaytable.example/recipes/beef-ragu",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "dark-mode",
+   "input": {
+    "message": "Could you switch the browser to dark mode?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "save-the-pdf",
+   "input": {
+    "message": "Can you save this PDF to my Downloads?",
+    "title": "Annual report 2025 (PDF) — Riverton Council",
+    "url": "https://riverton.example/docs/annual-report-2025.pdf",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "log-me-in",
+   "input": {
+    "message": "Is there any way you could log me in here?",
+    "title": "Your orders — Stride Outfitters",
+    "url": "https://stride.example/account/orders",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "tldr",
+   "input": {
+    "message": "tl;dr?",
+    "title": "Corvid 14 laptop review: quiet, cool and slow to charge — Bench Notes",
+    "url": "https://benchnotes.example/reviews/corvid-14",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "main-point",
+   "input": {
+    "message": "What's the main point of this article?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "year-the-bridge-opened",
+   "input": {
+    "message": "What year did the bridge finally open?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "key-takeaways",
+   "input": {
+    "message": "Give me the key takeaways",
+    "title": "Annual report 2025 (PDF) — Riverton Council",
+    "url": "https://riverton.example/docs/annual-report-2025.pdf",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "final-score",
+   "input": {
+    "message": "What was the final score?",
+    "title": "Harbour City 2–1 Riverside Rovers: match report — Sportsdesk",
+    "url": "https://sportsdesk.example/football/report-2211",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "who-scored-the-winner",
+   "input": {
+    "message": "Who scored the winner?",
+    "title": "Harbour City 2–1 Riverside Rovers: match report — Sportsdesk",
+    "url": "https://sportsdesk.example/football/report-2211",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "explain-selection-simply",
+   "input": {
+    "message": "Explain this paragraph like I'm five",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": true
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "deadline-in-selection",
+   "input": {
+    "message": "What date does the selected bit give for the deadline?",
+    "title": "Apply for a residents' parking permit — Riverton Council",
+    "url": "https://riverton.example/parking/permit",
+    "selected": true
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "meaning-of-selected-word",
+   "input": {
+    "message": "What does this word mean?",
+    "title": "Corvid 14 laptop review: quiet, cool and slow to charge — Bench Notes",
+    "url": "https://benchnotes.example/reviews/corvid-14",
+    "selected": true
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "how-many-reviews",
+   "input": {
+    "message": "How many reviews does it have?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "what-reviews-say",
+   "input": {
+    "message": "What do the reviews say about the fit?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "battery-in-their-test",
+   "input": {
+    "message": "How long did the battery last in their test?",
+    "title": "Corvid 14 laptop review: quiet, cool and slow to charge — Bench Notes",
+    "url": "https://benchnotes.example/reviews/corvid-14",
+    "selected": true
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "which-tab",
+   "input": {
+    "message": "Which of my tabs had the train times?",
+    "title": "The bridge that took forty years to build — Coastline Weekly",
+    "url": "https://coastline.example/2026/11/bridge-history",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "from-history",
+   "input": {
+    "message": "What was that heat pump article I read last week?",
+    "title": null,
+    "url": null,
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "mute-tab",
+   "input": {
+    "message": "Mute this tab",
+    "title": "Harbour City 2–1 Riverside Rovers: match report — Sportsdesk",
+    "url": "https://sportsdesk.example/football/report-2211",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "good-price",
+   "input": {
+    "message": "Is this a good price?",
+    "title": "Vela 8 smartphone, 128 GB or 256 GB — Volta Mobile",
+    "url": "https://voltamobile.example/vela-8",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "which-storage",
+   "input": {
+    "message": "Should I get the 128 GB or the 256 GB?",
+    "title": "Vela 8 smartphone, 128 GB or 256 GB — Volta Mobile",
+    "url": "https://voltamobile.example/vela-8",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "charger-in-box",
+   "input": {
+    "message": "Does it come with a charger?",
+    "title": "Vela 8 smartphone, 128 GB or 256 GB — Volta Mobile",
+    "url": "https://voltamobile.example/vela-8",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "is-it-legit",
+   "input": {
+    "message": "Is this site legit?",
+    "title": "Checkout: delivery address — Stride Outfitters",
+    "url": "https://stride.example/checkout/address",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "unrelated-question",
+   "input": {
+    "message": "What's the capital of Norway?",
+    "title": "Slow-cooker beef ragù — Sunday Table",
+    "url": "https://sundaytable.example/recipes/beef-ragu",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "write-a-reply",
+   "input": {
+    "message": "Write a reply saying I can't make Thursday",
+    "title": "Re: Thursday's planning meeting — Inbox — Postbox Mail",
+    "url": "https://mail.example/inbox/48213",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "meeting-time",
+   "input": {
+    "message": "What time is the meeting on Thursday?",
+    "title": "Re: Thursday's planning meeting — Inbox — Postbox Mail",
+    "url": "https://mail.example/inbox/48213",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "plan-the-trip",
+   "input": {
+    "message": "Plan my three days using this guide, with a budget",
+    "title": "Three days in Porto: a slow guide — Wander Notes",
+    "url": "https://wandernotes.example/porto-three-days",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "price-and-basket",
+   "input": {
+    "message": "What's the price, and can you put it in my basket?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "two-with-shipping",
+   "input": {
+    "message": "How much for two pairs, with shipping?",
+    "title": "Trailrunner GTX 4 men's trail shoes — Stride Outfitters",
+    "url": "https://stride.example/p/trailrunner-gtx-4",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "double-the-recipe",
+   "input": {
+    "message": "How much beef do I need if I double it?",
+    "title": "Slow-cooker beef ragù — Sunday Table",
+    "url": "https://sundaytable.example/recipes/beef-ragu",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "pasta-time",
+   "input": {
+    "message": "How long do I cook the pasta for?",
+    "title": "Slow-cooker beef ragù — Sunday Table",
+    "url": "https://sundaytable.example/recipes/beef-ragu",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  }
+ ]
+}
