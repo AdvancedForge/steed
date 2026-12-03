@@ -6578,7 +6578,11 @@ class BrowserWindow(QMainWindow):
             and not self._closing
             # Not watched.window(): some panels keep a .window attribute.
             and QWidget.window(watched) is self
-            and (self._fullscreen_key(event) or self._dictation_key(event))
+            and (
+                self._fullscreen_key(event)
+                or self._dictation_key(event)
+                or self._shifted_key(event)
+            )
         ):
             return True
         if (
@@ -6616,6 +6620,24 @@ class BrowserWindow(QMainWindow):
         event.accept()
         if event.type() == QEvent.Type.KeyPress:
             self._leave_fullscreen()
+        return True
+
+    def _shifted_key(self, event):
+        """A shortcut with Shift whose key arrived as its shifted character
+        (Ctrl+Shift+\\ as Ctrl+Shift+|, from a key sent by a program, which
+        carries no key code for Qt to match): it runs, once. True when the key
+        was taken."""
+        if event.type() == QEvent.Type.KeyRelease:
+            return False
+        from ui.menu_keys import shifted_shortcut
+
+        run = shifted_shortcut(self, event)
+        if run is None:
+            return False
+        # Accepting the override turns the shortcut into a key press here.
+        event.accept()
+        if event.type() == QEvent.Type.KeyPress:
+            run()
         return True
 
     def _dictation_key(self, event):
