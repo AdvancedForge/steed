@@ -407,6 +407,10 @@ SETTINGS = (
     S("watch_agent", "text", "",
       "The assistant quick jobs use; empty: your sidebar agent; local:<model>@<address>: a model of yours.",
       fixed=True),
+    S("watch_background", "choice", "off",
+      "Keep checking watches while Steed is closed: a timer Steed adds to your system, or your own scheduler.",
+      choices=_module_choices("services.background_watches", "CHOICES"),
+      page="watches", agents=True, fixed=True),
     S("quick_job_local", "object", {},
       "The model of yours quick jobs last used, still offered when it isn't running.",
       fixed=True),
@@ -640,6 +644,8 @@ RECORDS = tuple(
         ("agent_mode_before_yolo", "text", "", "The agent mode to go back to when YOLO ends."),
         ("agent_public_sites", "text", "", "An agent choice from before November 2026, read once."),
         ("paused_with_agent_features", "list", [], "Watches and automations paused when agent features went off."),
+        ("watch_background_asked", "bool", False, "Whether Steed asked, after your first watch, about checking watches while it's closed."),
+        ("agents_paused_at_close", "bool", False, "Whether Pause all agents was on when Steed last closed: watches checked while it's closed then ask no agent."),
         ("profile_order", "list", [], "The order your profiles are listed in."),
         ("sync_device", "text", "", "This computer's name for sync."),
         ("new_chat_agent", "text", "", "The agent you last chose for new chats."),
@@ -668,6 +674,7 @@ ELEMENTS = {
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {
     "memory": "Memory & performance",
+    "watches": "Watches",
     "passwords": "Passwords",
     "adblock": "Ad blocking",
     "access": "Agent permissions",

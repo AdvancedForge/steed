@@ -27,6 +27,9 @@ os.environ.setdefault("STEED_NO_TIPS", "1")
 # Nor do desktop notifications reach your desktop while tests run; tests of
 # them replace DesktopNotifier.notify and see every call.
 os.environ.setdefault("STEED_NO_DESKTOP_NOTIFICATIONS", "1")
+# Nor add a timer to your system for watches (test_background_watches uses
+# a stand-in systemctl and its own folder).
+os.environ.setdefault("STEED_NO_BACKGROUND_WATCHES", "1")
 # Nor ask a real Codex for its models (test_agent_models uses a stand-in).
 os.environ.setdefault("STEED_NO_MODEL_LISTING", "1")
 # Nor read your own Codex settings (its default model): an empty Codex home.

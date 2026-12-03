@@ -124,20 +124,22 @@ class WatchesDialog(HtmlSettingsDialog):
         super().__init__(parent)
         import time
 
+        from services.background_watches import how_it_looks
         from services.watches import (
             FOUND_SHOWN,
-            HOW_IT_LOOKS,
             INTERVAL_LABELS,
             at_word,
             now_shown,
         )
+        from ui.keep_checking import KeepChecking
 
         self.time, self.labels, self.now_shown = time, INTERVAL_LABELS, now_shown
         self.shown = lambda text: at_word(text, FOUND_SHOWN)
         self.service, self.open_url = service, open_url
         self.setWindowTitle("Watches")
         body = QVBoxLayout(self)
-        how = QLabel(HOW_IT_LOOKS)
+        config = service.registry.config
+        how = QLabel(how_it_looks(config))
         how.setWordWrap(True)
         how.setProperty("role", "warning")
         body.addWidget(how)
@@ -202,6 +204,11 @@ class WatchesDialog(HtmlSettingsDialog):
                 self.pause_button = button
         body.addLayout(row)
         needs_selection(self.items, chosen)
+        # Settings → Watches: whether they are checked while Steed is closed.
+        self.keep_checking = KeepChecking(
+            config, self, on_change=lambda: how.setText(how_it_looks(config))
+        )
+        body.addWidget(self.keep_checking)
         self.items.itemSelectionChanged.connect(self._pause_label)
         self.items.itemSelectionChanged.connect(self._show_history)
         self.looking = None  # The watch you asked to look at now.
@@ -258,7 +265,7 @@ class WatchesDialog(HtmlSettingsDialog):
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
                     self.status_of(watch),
-                    self.when(watch.get("last_looked") or 0),
+                    self.last_looked(watch),
                     found,
                 )
             ):
@@ -278,6 +285,14 @@ class WatchesDialog(HtmlSettingsDialog):
         self._pause_label()
         self._show_history()
 
+    def last_looked(self, watch):
+        """When it last looked, and whether Steed was closed then."""
+        when = self.when(watch.get("last_looked") or 0)
+        last = (watch.get("history") or [{}])[-1]
+        if last.get("closed") and last.get("at") == watch.get("last_looked"):
+            return f"{when} (Steed was closed)"
+        return when
+
     def _show_history(self):
         """The chosen watch's earlier looks, newest first: the last one is
         in the table already (Last looked, What it found), so it isn't said
@@ -294,6 +309,7 @@ class WatchesDialog(HtmlSettingsDialog):
             lines.extend(
                 f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
                 + (f" ({look['now']})" if look.get("now") else "")
+                + (", while Steed was closed" if look.get("closed") else "")
                 for look in looks
             )
         self.history.setText("\n".join(lines))

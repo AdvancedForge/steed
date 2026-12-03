@@ -14,7 +14,8 @@ from PyQt6.QtWidgets import (
 )
 
 from services.agent_once import agent_name
-from services.watches import AMOUNT, HOW_IT_LOOKS, INTERVAL_LABELS, at_word
+from services.background_watches import how_it_looks
+from services.watches import AMOUNT, INTERVAL_LABELS, at_word
 
 
 def price_example(text):
@@ -115,8 +116,9 @@ class WatchDialog(QDialog):
         )
         layout.addWidget(self.then_now)
         # Where and when it looks, plainly: with your sign-ins, on its own
-        # (not in your tab), and only while Steed runs.
-        where = QLabel(HOW_IT_LOOKS + " This tab can go elsewhere or close.")
+        # (not in your tab), and whether also while Steed is closed.
+        config = getattr(service.registry, "config", None)
+        where = QLabel(how_it_looks(config) + " This tab can go elsewhere or close.")
         where.setWordWrap(True)
         where.setProperty("role", "warning")
         layout.addWidget(where)
