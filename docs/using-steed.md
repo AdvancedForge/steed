@@ -388,7 +388,7 @@ shortcut, and Reader View's × (Exit reader), show the one the command has now.
 - `Shift+Enter`, `Shift+F3`, or `Ctrl+Shift+G`: Previous match
 - `Escape`: Close an open find bar
 - `Ctrl++` or `Ctrl+=`: Zoom in
-- `Ctrl+-`: Zoom out
+- `Ctrl+-`: Zoom out (with the keyboard in the tab strip: the [tab map](#tab-map))
 - `Ctrl+Shift+\`: The [tab map](#tab-map): every tab at once, in clusters
 - `Ctrl+0`: Reset zoom to 100%
 - `Ctrl+Shift+L`: Fill the current site's saved login
@@ -2357,7 +2357,9 @@ tabs whose titles share words (a trip's guide, hotel and flights become
 **By site** in its bar chooses how tabs in no group gather (kept as
 `tab_map_arrange`). **Suggest groups** asks your agent (the assistant for
 quick jobs) to name groups instead: it gets only the titles and addresses of
-the web pages in no group, and nothing changes until you keep a group.
+the web pages in no group, and nothing changes until you keep a group. Zooming
+out on the tab strip opens the map too: Ctrl+wheel down or a pinch over the
+strip, or `Ctrl+-` while the keyboard is in the strip.
 
 Clusters Steed or your agent suggest are outlined; tab groups are solid.
 **Make group** (or dragging the cluster by its name onto **New group**) makes a

@@ -368,6 +368,41 @@ class TabMapTests(unittest.TestCase):
             tab_map.command({"context": tab_map.context, "action": "unsuggest"})
             self.assertIsNone(tab_map.suggested)
 
+    def test_zooming_out_on_the_tab_strip_opens_the_map(self):
+        window = self.window
+        strip = window.tab_bar
+        self.wait(lambda: strip.surface.ready)
+        # A pinch, or Ctrl+wheel down, over the strip (which never zooms).
+        self.js(
+            strip.surface.page,
+            "document.getElementById('tabs').dispatchEvent(new WheelEvent('wheel',"
+            " {deltaY: 120, ctrlKey: true, bubbles: true, cancelable: true})); true",
+        )
+        self.wait(lambda: window._tab_map is not None and window._tab_map.isVisible())
+        tab_map = window._tab_map
+        tab_map.dismiss()
+        # Ctrl+wheel up, or scrolling, does not.
+        self.js(
+            strip.surface.page,
+            "document.dispatchEvent(new WheelEvent('wheel', {deltaY: -120,"
+            " ctrlKey: true, bubbles: true, cancelable: true})); true",
+        )
+        # Ctrl+− with the keyboard in the strip: the map, not a smaller page.
+        with patch("ui.tab_map.focus_in", return_value=True):
+            window.zoom_out_action.trigger()
+        self.assertTrue(tab_map.isVisible())
+        tab_map.dismiss()
+        with patch("ui.tab_map.focus_in", return_value=False):
+            window.zoom_out_action.trigger()
+        self.assertFalse(tab_map.isVisible())
+        # Ctrl+− reaching the strip's page itself (Zoom Out given another key).
+        self.js(
+            strip.surface.page,
+            "document.dispatchEvent(new KeyboardEvent('keydown', {key: '-',"
+            " ctrlKey: true, bubbles: true})); true",
+        )
+        self.wait(lambda: tab_map.isVisible())
+
     def test_without_agents_there_is_no_suggest_button(self):
         self.window.config.set("agent_features", False)
         tab_map = self.opened()

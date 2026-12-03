@@ -305,6 +305,8 @@ class TabStrip(QWidget):
     list_requested = pyqtSignal()
     # A tab clicked with the mouse: the keyboard goes on to its page.
     page_focus_requested = pyqtSignal(int)
+    # Zoomed out on the strip (Ctrl+wheel down, a pinch, Ctrl+−): the tab map.
+    overview_requested = pyqtSignal()
     # Something about the tabs changed (the tab map follows while open).
     changed = pyqtSignal()
 
@@ -713,6 +715,8 @@ class TabStrip(QWidget):
             self.new_tab_requested.emit()
         elif action == "list":
             self.list_requested.emit()
+        elif action == "overview":
+            self.overview_requested.emit()
         elif action == "move" and index >= 0:
             target = command.get("to")
             if type(target) is int and 0 <= target < len(self.records):

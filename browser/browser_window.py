@@ -1939,6 +1939,8 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
         # List all tabs: the tab search (Ctrl+Shift+E).
         self.tab_bar.list_requested.connect(lambda: self._open_palette("%"))
+        # Zoomed out on the strip (Ctrl+wheel, a pinch): the tab map.
+        self.tab_bar.overview_requested.connect(self.show_tab_map)
         self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
@@ -7303,6 +7305,12 @@ class BrowserWindow(QMainWindow):
             tab.setFocus()
 
     def _zoom(self, direction=0):
+        from ui.tab_map import focus_in
+
+        if direction < 0 and not self._closing and focus_in(self.tab_bar):
+            # Ctrl+− on the tab strip zooms out to the tab map.
+            self.show_tab_map()
+            return
         if not self._closing and self.tabs:
             tab = self.tabs[self.current_tab_index]
             tab.zoom_offer = None  # Your own zoom answers the offer.
