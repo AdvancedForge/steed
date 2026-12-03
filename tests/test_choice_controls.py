@@ -46,6 +46,37 @@ class ChoiceControlTests(unittest.TestCase):
 
         self.assertEqual(NATIVE_SELECT_PAGES, frozenset())
 
+    def test_a_choice_named_by_a_heading_of_its_own_keeps_that_name(self):
+        # Memory's nine choices had no name for a screen reader: each select
+        # is named by its heading (aria-labelledby), which the control
+        # dropped (accessibility audit, round 17).
+        window, dialog = self.loaded(section="general")
+        self.value(
+            dialog,
+            "(() => { const box = document.createElement('div');"
+            ' box.innerHTML = \'<h3 id="pick-few">Freeze tabs</h3>'
+            '<select id="few" aria-labelledby="pick-few"><option>Now</option>'
+            '<option>Later</option></select><h3 id="pick-many">Unload after</h3>'
+            '<select id="many" aria-labelledby="pick-many">'
+            "' + [1, 2, 3, 4, 5, 6].map(n => '<option>' + n + ' hours</option>').join('')"
+            " + '</select>'; document.body.append(box); return true; })()",
+        )
+        group = self.control(dialog, "few")
+        button = self.control(dialog, "many")
+        self.wait_for(lambda: self.value(dialog, f"!!{group} && !!{button}"))
+        self.assertEqual(
+            self.value(dialog, f"{group}.getAttribute('role')"), "radiogroup"
+        )
+        self.assertEqual(
+            self.value(dialog, f"{group}.getAttribute('aria-labelledby')"), "pick-few"
+        )
+        self.assertEqual(
+            self.value(dialog, f"{button}.getAttribute('aria-labelledby')"),
+            "pick-many",
+        )
+        # Not the chosen value in place of a name.
+        self.assertFalse(self.value(dialog, f"{button}.hasAttribute('aria-label')"))
+
     def test_a_segmented_control_chooses_with_a_click_and_the_arrows(self):
         window, dialog = self.loaded(section="general")
         group = self.control(dialog, "notifications_where")

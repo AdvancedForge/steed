@@ -33,7 +33,7 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
 # still find there. Take an entry out when its gap is fixed (a gap listed
 # here that the audit no longer finds fails too, so the list stays true).
 KNOWN = {
-    "memory": {"unnamed", "contrast"},
+    "memory": {"contrast"},
     "access": {"unnamed"},
     "newtab-settings": {"unnamed"},
     "packs": {"unnamed"},
