@@ -78,7 +78,13 @@ class PasswordsPage(QWidget):
         autofill = {"addresses": [], "cards": []}
         findings = self.checkup or {}
         state = (
-            "private" if vault is None else "unlocked" if vault.unlocked else "locked"
+            "private"
+            if vault is None
+            else "unlocked"
+            if vault.unlocked
+            else "keyring"
+            if self.service.keyring_locked(vault)
+            else "locked"
         )
         if vault is not None and vault.unlocked:
             for login in vault.logins():
@@ -178,6 +184,17 @@ class PasswordsPage(QWidget):
             self.error = "The file could not be read or written."
         self.publish()
 
+    def _keyring_answered(self):
+        if self.disposed:
+            return
+        vault = self.service.vault(self.profile)
+        self.notice = "Unlocked." if vault is not None and vault.unlocked else ""
+        if vault is not None and not vault.unlocked:
+            self.error = (
+                "Your desktop keyring is still locked. Unlock it and try again."
+            )
+        self.publish()
+
     def _vault(self):
         vault = self.service.vault(self.profile)
         if vault is None:
@@ -201,6 +218,11 @@ class PasswordsPage(QWidget):
             vault = self.service.vault(self.profile)
             if vault is None:
                 raise VaultError("Incognito windows have no saved passwords.")
+            if self.service.keyring_locked(vault):
+                # Never on this thread: the keyring may wait for its prompt.
+                self.service.when_key(self._keyring_answered, retry=True)
+                self.notice = "Asking your desktop keyring…"
+                return
             vault.unlock(str(command.get("password", "")))
             self.notice = "Unlocked."
             return

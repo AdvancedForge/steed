@@ -2045,6 +2045,13 @@ recovered), stretched with Argon2id; that vault then asks for it once per
 session. A vault unused for 30 minutes is locked and its logins dropped from
 memory. Incognito never saves or fills passwords.
 
+Steed asks the keyring for the key in the background. With your keyring
+locked, pages go on loading while your desktop shows its unlock prompt; a
+login is filled once you unlock it, and **Save** waits for it too (the status
+bar says so). If you dismiss the prompt, Steed says plainly that the keyring
+is locked, and asks again the next time you save, fill (Ctrl+Shift+L) or
+press **Try again** on `steed:passwords`.
+
 - **Saving:** sign in as usual. When you submit the form yourself (clicks and
   key presses made by page scripts do not count) and the page navigates or an
   app-style form disappears, a bar above the page offers **Save** (or

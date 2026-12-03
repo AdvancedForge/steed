@@ -71,6 +71,8 @@ class PasswordAssistant(QObject):
         self.bar.never.clicked.connect(self._never)
         self.bar.dismiss.clicked.connect(self._dismiss)
         self.filled = {}
+        # Tabs that loaded while the keyring was being asked.
+        self.awaiting = []
         from ui.form_autofill import FormAutofill
 
         self.forms = FormAutofill(self)
@@ -88,9 +90,16 @@ class PasswordAssistant(QObject):
     def _enabled(self, key):
         return bool(self.window.config.get(key, True)) and self.profile != "search"
 
-    def _vault(self, *, ask=False):
+    def _vault(self, *, ask=False, then=None):
+        """The profile's vault, open; or None. ask: ask for what opens it (a
+        master password, or the desktop keyring to be unlocked). While the
+        keyring is locked this says so and returns None, and then(vault) runs
+        once the keyring answers and the vault is open."""
         vault = self.service.vault(self.profile)
         if vault is None:
+            return None
+        if not vault.unlocked and ask and self.service.keyring_locked(vault):
+            self._wait_for_keyring(then)
             return None
         if not vault.unlocked and ask:
             from PyQt6.QtWidgets import QLineEdit
@@ -132,6 +141,37 @@ class PasswordAssistant(QObject):
                     self.window.status_bar.showMessage(str(error), 5000)
                     continue
         return vault if vault.unlocked else None
+
+    def _wait_for_keyring(self, then=None):
+        """Ask the desktop keyring again (the person may have unlocked it)
+        without holding up the window; then(vault) once the vault opens."""
+        profile = self.profile
+        self.window.status_bar.showMessage(
+            "Waiting for your desktop keyring to be unlocked: your saved "
+            "passwords open with a key kept there.",
+            10000,
+        )
+
+        def answered():
+            if self.window._closing or self.profile != profile:
+                return
+            vault = self.service.vault(profile)
+            if vault is not None and vault.unlocked:
+                if then is not None:
+                    then(vault)
+            elif self.service.keyring_locked(vault):
+                self.window.status_bar.showMessage(
+                    "Your desktop keyring is locked, so your saved passwords "
+                    "stay closed. Unlock it and try again.",
+                    10000,
+                )
+            elif then is not None:
+                # No keyring at all: a new vault takes a master password.
+                vault = self._vault(ask=True)
+                if vault is not None:
+                    then(vault)
+
+        self.service.when_key(answered, retry=True)
 
     # ------------------------------------------------------------ capture
 
@@ -243,10 +283,12 @@ class PasswordAssistant(QObject):
         self.bar.hide()
         if offer is None:
             return
+        vault = self._vault(ask=True, then=lambda vault: self._save(offer, vault))
+        if vault is not None:
+            self._save(offer, vault)
+
+    def _save(self, offer, vault):
         _, origin, username, password, existing = offer
-        vault = self._vault(ask=True)
-        if vault is None:
-            return
         try:
             if existing is not None:
                 vault.update(existing.id, password=password)
@@ -263,10 +305,16 @@ class PasswordAssistant(QObject):
     def _never(self):
         offer, self.offer = self.offer, None
         self.bar.hide()
-        vault = self._vault(ask=True)
-        if offer is not None and vault is not None:
+        if offer is None:
+            return
+
+        def never(vault):
             vault.never_save(offer[1])
             self.service.notify(self.profile)
+
+        vault = self._vault(ask=True, then=never)
+        if vault is not None:
+            never(vault)
 
     def _dismiss(self):
         self.offer = None
@@ -286,11 +334,35 @@ class PasswordAssistant(QObject):
         if not ok or sip.isdeleted(tab) or not self._enabled("password_autofill"):
             return
         vault = self.service.vault(self.profile)
-        if vault is None or not vault.unlocked:
+        if vault is None:
             return
+        if not vault.unlocked:
+            # The keyring is still being asked: fill once it answers.
+            if self.service.key_pending():
+                if not self.awaiting:
+                    self.service.when_key(self._fill_awaiting)
+                if tab not in self.awaiting:
+                    self.awaiting.append(tab)
+            return
+        self._schedule_fill(tab, vault)
+
+    def _schedule_fill(self, tab, vault):
         # Sign-in forms rendered by scripts may appear a little later.
         for delay in (0, 1200, 3500):
             QTimer.singleShot(delay, lambda tab=tab: self._fill_top(tab, vault))
+
+    def _fill_awaiting(self):
+        """The keyring answered: fill the pages that loaded meanwhile."""
+        tabs, self.awaiting = self.awaiting, []
+        if self.window._closing:
+            return
+        vault = self.service.vault(self.profile)
+        if vault is None or not vault.unlocked:
+            return
+        for tab in tabs:
+            if not sip.isdeleted(tab) and tab in self.window.tabs:
+                self._schedule_fill(tab, vault)
+                self.forms.page_loaded(tab, True)
 
     def _fill_top(self, tab, vault):
         if sip.isdeleted(tab) or self.window._closing or not vault.unlocked:
@@ -326,7 +398,11 @@ class PasswordAssistant(QObject):
             return menu
         vault = self._vault(ask=True)
         if vault is None:
-            menu.addAction("Passwords are locked").setEnabled(False)
+            menu.addAction(
+                "Passwords are locked: unlock your desktop keyring"
+                if self.service.keyring_locked(self.service.vault(self.profile))
+                else "Passwords are locked"
+            ).setEnabled(False)
         elif origin is None:
             menu.addAction("Saved logins work on https sites").setEnabled(False)
         else:
@@ -386,16 +462,23 @@ class PasswordAssistant(QObject):
     def fill_current(self):
         """Fill saved logins and codes in the page and its frames (Ctrl+Shift+L)."""
         tab = self.window.tabs[self.window.current_tab_index]
-        vault = self._vault(ask=True)
-        filled = False
+        vault = self._vault(ask=True, then=lambda vault: self._fill_all(tab, vault))
         if vault is not None:
-            seen = set()
-            for frame in frames(tab.page()):
-                origin = login_origin(frame.url())
-                if origin and origin not in seen and vault.logins(origin):
-                    seen.add(origin)
-                    self._fill_now(tab, vault, vault.logins(origin)[0])
-                    filled = True
+            self._fill_all(tab, vault)
+        elif not self.service.keyring_locked(self.service.vault(self.profile)):
+            self.window.status_bar.showMessage("No saved login for this site", 4000)
+
+    def _fill_all(self, tab, vault):
+        if sip.isdeleted(tab) or tab.page() is None:
+            return
+        filled = False
+        seen = set()
+        for frame in frames(tab.page()):
+            origin = login_origin(frame.url())
+            if origin and origin not in seen and vault.logins(origin):
+                seen.add(origin)
+                self._fill_now(tab, vault, vault.logins(origin)[0])
+                filled = True
         if not filled:
             self.window.status_bar.showMessage("No saved login for this site", 4000)
 
