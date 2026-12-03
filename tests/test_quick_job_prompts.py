@@ -170,6 +170,35 @@ class QuickJobPromptTests(unittest.TestCase):
         )
         self.assertIsNone(quick_jobs.question_answer("It is $44."))
 
+    def test_whether_a_message_needs_the_agent_is_asked_without_the_page(self):
+        full = quick_jobs.needs_agent_prompt(
+            "  What's   the price? ", "Kettle", "https://k.test", selected=True
+        )
+        self.assertIn('"What\'s the price?"', full)
+        self.assertIn('Attached: the page "Kettle" (https://k.test), some of', full)
+        self.assertIn("For example", full)
+        small = quick_jobs.needs_agent_prompt(
+            "What's the price?", "Kettle", "https://k.test", small=True
+        )
+        self.assertIn('Attached: the page "Kettle" (https://k.test).', small)
+        self.assertNotIn("For example", small)
+        self.assertLess(len(small), 1200)  # It would come before every message.
+        self.assertIn("Attached: no page.", quick_jobs.needs_agent_prompt("Hi"))
+        self.assertTrue(small.endswith("when the quick reader can answer.\n"))
+        self.assertEqual(
+            quick_jobs.needs_agent_answer('<think>hm</think>{"needs_agent": false}'),
+            {"needs_agent": False},
+        )
+        for unclear in ('{"needs_agent": "no"}', "false", "The agent, I think."):
+            with self.subTest(unclear=unclear):
+                self.assertIsNone(quick_jobs.needs_agent_answer(unclear))
+        self.assertTrue(
+            quick_jobs.fits('{"needs_agent": true}', quick_jobs.NEEDS_AGENT_SCHEMA)
+        )
+        self.assertFalse(
+            quick_jobs.fits('{"needs_agent": 1}', quick_jobs.NEEDS_AGENT_SCHEMA)
+        )
+
 
 class QuickJobDialogTests(unittest.TestCase):
     setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)

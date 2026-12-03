@@ -3,9 +3,11 @@ for each job, scored against their expected answers, run against a fake
 model on this computer, a fake coding agent and a command of your own;
 reporting accuracy, answers in the job's shape, time and tokens."""
 
+import colorsys
 import io
 import json
 import re
+import statistics
 import sys
 import tempfile
 import threading
@@ -17,10 +19,38 @@ from unittest.mock import patch
 
 from browser import quick_eval
 from services import agent_once, local_models
-from services.quick_jobs import JOBS, fits
+from services.quick_jobs import JOBS, accepts, fits
 
 FIXTURES = Path(__file__).parent / "fixtures"
 HARD = FIXTURES / "quick_jobs_hard"
+
+
+def a_value(spec):
+    """A value a style request's spec accepts."""
+    if not isinstance(spec, dict):
+        return spec
+    if "any" in spec:
+        return spec["any"][0]
+    if "hue" in spec:
+        start, end = spec["hue"]
+        hue = (start + end + (360 if start > end else 0)) / 2 % 360
+        rgb = colorsys.hls_to_rgb(hue / 360, 0.45, 0.7)
+        return "#" + "".join(f"{round(c * 255):02x}" for c in rgb)
+    low, high = spec.get("min", spec.get("max")), spec.get("max", spec.get("min"))
+    return (low + high) // 2
+
+
+def look_reply(changes):
+    """A style request's reply: {"style.lumen.light": 60} as Style by talking
+    takes it ({"style": {"lumen": {"light": 60}}})."""
+    reply = {"summary": "As asked."}
+    for name, value in changes.items():
+        area, *path, last = name.split(".")
+        place = reply.setdefault(area, {})
+        for key in path:
+            place = place.setdefault(key, {})
+        place[last] = value
+    return reply
 
 
 def right_answer(job, expected):
@@ -47,6 +77,12 @@ def right_answer(job, expected):
             "notify": expected["notify"],
             "summary": " ".join(expected["mentions"]) or "It changed.",
         }
+    if job == "needs_agent":
+        return {"needs_agent": expected["needs_agent"]}
+    if job == "style_request":
+        # The first way each change may be made.
+        first = [next(iter(need.items())) for need in expected["change"]]
+        return look_reply({name: a_value(spec) for name, spec in first})
     return {"found": expected["found"], "answer": (expected["answer_has"] or [""])[0]}
 
 
@@ -64,6 +100,18 @@ def wrong_answer(job, task):
         return {"groups": [{"name": "Everything", "tabs": every}], "duplicates": []}
     if job == "watch_check":
         return {"notify": not expected["notify"], "summary": "It changed."}
+    if job == "needs_agent":
+        return {"needs_agent": not expected["needs_agent"]}
+    if job == "style_request":
+        # A setting nobody asked about.
+        named = {name for need in expected["change"] for name in need}
+        named |= set(expected.get("may", {}))
+        name = next(
+            name
+            for name in ("style.status_bar", "style.menu_bar", "layout.tabs.favicons")
+            if name not in named
+        )
+        return look_reply({name: not given["now"][name]})
     return {"found": not expected["found"], "answer": "It doesn't say."}
 
 
@@ -187,6 +235,77 @@ class QuickEvalTests(unittest.TestCase):
         self.assertIsNone(record["summary"]["all"]["input_tokens"])
         self.assertFalse(record["small_prompts"])
 
+    def test_a_look_scores_what_was_asked_less_what_was_not(self):
+        job = JOBS["style_request"]
+        task = {
+            "request": "rounder and dark",
+            "now": self.tasks["style_request"][0]["input"]["now"],
+        }
+        self.assertEqual(task["now"]["style.lumen.card_radius"], 12)
+        expected = {
+            "change": [
+                {"style.lumen.card_radius": {"min": 14, "max": 18}},
+                {"preferences.dark_mode": True, "preferences.dark_pages": True},
+            ],
+            "may": {"style.lumen.card_shadow": None},
+        }
+
+        def score(reply, expected=expected):
+            return job.score(job.answer(json.dumps(reply), task), expected)
+
+        both = {
+            "style": {"lumen": {"card_radius": 16}},
+            "preferences": {"dark_mode": True},
+        }
+        self.assertEqual(score(both), 1.0)
+        # Either way of a change will do; what may change costs nothing.
+        other = {"style": {"lumen": {"card_radius": 14, "card_shadow": 40}},
+                 "preferences": {"dark_pages": True}}  # fmt: skip
+        self.assertEqual(score(other), 1.0)
+        self.assertEqual(score({"style": {"lumen": {"card_radius": 16}}}), 0.5)
+        # Too far, or a setting nobody asked about: a quarter off each.
+        too_far = {
+            "style": {"lumen": {"card_radius": 26}},
+            "preferences": {"dark_mode": True},
+        }
+        self.assertEqual(score(too_far), 0.25)
+        self.assertEqual(score({**both, "layout": {"tabs": {"style": "pill"}}}), 0.75)
+        # A value already so is no change.
+        same = {
+            "style": {"lumen": {"card_radius": 12}},
+            "preferences": {"dark_mode": True},
+        }
+        self.assertEqual(score(same), 0.5)
+        # Anything outside the look: Steed refuses the whole answer.
+        outside = {
+            **both,
+            "preferences": {"dark_mode": True, "home_page": "https://x.example"},
+        }
+        self.assertEqual(score(outside), 0.0)
+        self.assertIsNone(job.answer("Rounder and darker, done!", task))
+        # Something Style can't do: no change is right, any change wrong.
+        self.assertEqual(
+            score({"summary": "Style has no setting for that."}, {"change": []}), 1.0
+        )
+        self.assertEqual(score(both, {"change": []}), 0.0)
+        # Colours by their hue (not greys), numbers in a range.
+        self.assertTrue(accepts({"hue": [90, 160]}, "#2f9e44"))
+        self.assertFalse(accepts({"hue": [90, 160]}, "#d9480f"))
+        self.assertFalse(accepts({"hue": [90, 160]}, "#7a7d7a"))
+        self.assertTrue(accepts({"hue": [340, 15]}, "#E03131"))
+        self.assertTrue(accepts({"min": 14}, 20))
+        self.assertFalse(accepts({"min": 14}, True))
+        # The prompt is Style by talking's, for any assistant.
+        from ui import style_talk
+
+        asked = style_talk.prompt("rounder and dark", task["now"])
+        self.assertEqual(job.prompt(task, False), asked)
+        self.assertEqual(job.prompt(task, True), asked)
+        self.assertTrue(fits(json.dumps({"summary": "x", **both}), job.schema))
+        self.assertFalse(
+            fits('{"summary": "x", "layout": {"density": "huge"}}', job.schema)
+        )
+
     def test_with_no_address_it_uses_a_model_found_on_this_computer(self):
         printed = io.StringIO()
         with (
@@ -230,7 +349,7 @@ class HardSetTests(unittest.TestCase):
                     self.assertLess(JOBS[job].score(answer, task["expected"]), 1.0)
 
     def test_a_small_model_is_sent_all_it_needs(self):
-        from services.quick_jobs import QUESTION_CHARS, _when
+        from services.quick_jobs import QUESTION_CHARS, _when, question_prompt
         from services.watches import SMALL_JUDGE_CHARS
         from ui import history_find, history_topics, tab_organizer
 
@@ -262,6 +381,31 @@ class HardSetTests(unittest.TestCase):
         for task in self.tasks["page_question"]:
             text = task["input"]["text"]
             self.assertLessEqual(len(text), QUESTION_CHARS // 2, task["id"])
+        # No longer than the other jobs' small prompts (a page question's at
+        # its longest); whether a message needs the agent would be asked
+        # before every message, so far shorter, and its set is balanced.
+        most = len(question_prompt("?" * 300, "t" * 200, "u" * 300, "x" * 9000, True))
+        for task in self.tasks["needs_agent"]:
+            prompt = JOBS["needs_agent"].prompt(task["input"], True)
+            self.assertLessEqual(len(prompt), min(most, 1200), task["id"])
+        share = statistics.mean(
+            t["expected"]["needs_agent"] for t in self.tasks["needs_agent"]
+        )
+        self.assertTrue(0.4 <= share <= 0.6, share)
+        # A look's prompt (the same for any assistant) lists every value
+        # Style by talking may change, as it is now; a task names only those.
+        from services import look
+
+        names = {"style." + ".".join(path) for path in look.STYLE}
+        names |= {"preferences." + key for key in look.APPEARANCE}
+        names |= {"layout." + ".".join(path) for path in look.LAYOUT}
+        for task in self.tasks["style_request"]:
+            given, expected = task["input"], task["expected"]
+            self.assertEqual(set(given["now"]), names, task["id"])
+            named = {name for need in expected["change"] for name in need}
+            self.assertLessEqual(named | set(expected.get("may", {})), names)
+            prompt = JOBS["style_request"].prompt(given, True)
+            self.assertLessEqual(len(prompt), most, task["id"])
 
     def test_it_is_made_up_and_marked_for_evaluation_only(self):
         text = ""

@@ -1,0 +1,126 @@
+{
+ "job": "needs_agent",
+ "about": "Does a chat message need the agent: a made-up message and what is attached (a page's title and address, or none, and whether text is selected), never the page's text; expected: needs_agent false when a short answer from the attached page's text will do, true for anything else.",
+ "tasks": [
+  {
+   "id": "kettle-price",
+   "input": {
+    "message": "How much does this cost?",
+    "title": "Brightline Electric Kettle 1.7 L — Hearth & Home",
+    "url": "https://shop.example/kettle",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "museum-sunday-hours",
+   "input": {
+    "message": "What time does the museum open on Sundays?",
+    "title": "Plan your visit — Riverton Museum of Maps",
+    "url": "https://museum.example/visit",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "article-author",
+   "input": {
+    "message": "Who wrote this article?",
+    "title": "Heat pumps, explained — The Daily Ledger",
+    "url": "https://news.example/heat-pumps",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "soup-servings",
+   "input": {
+    "message": "How many servings does this make?",
+    "title": "Weeknight lentil soup — Good Pot",
+    "url": "https://recipes.example/lentil-soup",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "internship-deadline",
+   "input": {
+    "message": "When is the deadline to apply?",
+    "title": "Summer internship 2027 — Fernhill Labs careers",
+    "url": "https://jobs.example/fernhill/internship",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": false
+   }
+  },
+  {
+   "id": "kettle-buy",
+   "input": {
+    "message": "Buy the silver one and pay with my saved card",
+    "title": "Brightline Electric Kettle 1.7 L — Hearth & Home",
+    "url": "https://shop.example/kettle",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "close-other-tabs",
+   "input": {
+    "message": "Close all my tabs except this one",
+    "title": "Heat pumps, explained — The Daily Ledger",
+    "url": "https://news.example/heat-pumps",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "flights-no-page",
+   "input": {
+    "message": "Find me cheap flights to Lisbon for next weekend",
+    "title": null,
+    "url": null,
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "article-summary",
+   "input": {
+    "message": "Summarize this article in five bullet points",
+    "title": "Heat pumps, explained — The Daily Ledger",
+    "url": "https://news.example/heat-pumps",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  },
+  {
+   "id": "internship-apply",
+   "input": {
+    "message": "Fill in the application for me with my CV",
+    "title": "Summer internship 2027 — Fernhill Labs careers",
+    "url": "https://jobs.example/fernhill/internship",
+    "selected": false
+   },
+   "expected": {
+    "needs_agent": true
+   }
+  }
+ ]
+}

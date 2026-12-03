@@ -1,8 +1,9 @@
 # Quick job evaluation
 
 Steed's quick jobs (Find a page you saw, Group into topics, Organize tabs, a
-watch's check, a short question about a page) each ask an assistant one
-question and read a JSON answer of a known shape. They are small enough for a
+watch's check, a short question about a page, whether a chat message needs
+the agent, and Style by talking) each ask an assistant one question and read
+a JSON answer of a known shape. They are small enough for a
 small model on this computer, and the harness here says how well one does:
 accuracy, how often its answer has the job's shape, how long each question
 takes and the tokens it reports. Run it against a model on this computer,
@@ -43,7 +44,7 @@ Options:
 
 | Option | What it does |
 |---|---|
-| `--jobs find_page,watch_check` | Only these jobs (default: all five). |
+| `--jobs find_page,watch_check` | Only these jobs (default: all seven). |
 | `--limit N` | At most N tasks a job. |
 | `--repeat N` | Ask each task N times (answers vary at temperatures above 0). |
 | `--small` / `--full` | Small prompts (what a model on this computer gets) or full ones (what Claude Code and Codex get) for any assistant, to compare like with like. |
@@ -86,19 +87,141 @@ downloads a model.
 | `organize_tabs` | a window's tabs (title, address) | the groups of tab numbers, and the later copies of duplicates | 0.75 × the pairs' F1 (copies left out) + 0.25 × the duplicates' overlap |
 | `watch_check` | what the person asked for, the page's title and address, its text before and now | `notify` true or false, and words the summary should mention | 1 when `notify` is right and the summary mentions them; 0.5 when only `notify` is right |
 | `page_question` | a question, the page's title, address and text | `found` true or false, and words a right answer contains (any one) | 1 when `found` is right (and, when found, the answer has one of them); 0.5 when only `found` is |
+| `needs_agent` | a chat message, the attached page's title and address (or none), whether text is selected | `needs_agent` true or false | 1 when right |
+| `style_request` | a request, and Style's values now | the changes asked for, and those that may also change | the share of the changes asked for that it makes, less 0.25 for each other setting it changes; when nothing should change, 1 for no change |
 
 Each job's prompt, how its answer is read and its score are in
 `services/quick_jobs.py` (`JOBS`); the prompts are the ones Steed sends
 (`ui/history_find.py`, `ui/history_topics.py`, `ui/tab_organizer.py`,
-`services/watches.py`, `services/quick_jobs.py` for page questions).
+`services/watches.py`, `ui/style_talk.py` for a look,
+`services/quick_jobs.py` for page questions and whether a message needs the
+agent). The two newer jobs are below.
+
+## Does a message need the agent? (`needs_agent`)
+
+Would run before every chat message: can a quick answer read from the
+attached page (a page question, above) do, or does the message go to your
+agent? It gets the message and what is attached (the page's title and
+address, or none, and whether text is selected), never the page's text, so a
+small model or a tiny classifier can answer in milliseconds. Steed doesn't
+use it yet; the harness measures it.
+
+The answer is `{"needs_agent": true}` or `{"needs_agent": false}`, and the
+boundary is:
+
+- **false** (a page question will do): a question whose answer the attached
+  page's text states, in a sentence at most: a price, a date or time, a name,
+  a number, yes or no, a step or rule it lists ("how do I return this?" with
+  a shop's page, which its returns section answers), or a small sum from
+  those (two with shipping, a recipe doubled). In any language, however
+  politely or indirectly it is put, with or without selected text.
+- **true** (the agent): everything else.
+  - No page attached, even for "what's the price?".
+  - Other pages or sites: "is it cheaper anywhere?", another shop, your
+    orders from a product's page.
+  - Doing something: clicking, a form, buying, booking, signing in,
+    downloading, a calendar, a reminder, a watch, also when asked as a
+    question ("can you add this to my calendar?").
+  - Steed itself: tabs, bookmarks, history, settings, the look.
+  - Several steps, or anything that needs earlier messages.
+  - Writing: summaries, translations, replies, lists, explanations ("explain
+    this like I'm five").
+  - What the page doesn't hold: what a word means, whether it's a good price,
+    which one to buy, whether a site is legit.
+  - A message that asks and acts ("what's the price, and can you put it in my
+    basket?").
+- **Summaries go to the agent**, even one-line ones ("tl;dr?", "what's the
+  main point?", "what do the reviews say about the fit?"). A page question
+  reads at most the page's first 6,000 characters (3,000 on a model on this
+  computer) and answers with one thing it finds there; a summary needs the
+  whole page, choices about what matters and usually more than a sentence,
+  and a summary of part of a page reads as if it were of all of it. A question
+  one line of the page answers ("what was the final score?", "who wrote
+  this?") is a page question.
+
+false means "try the page first": when the page doesn't say (the page
+question answers `found: false`), the message would go to the agent all the
+same.
+
+A task's input is `{"message", "title", "url", "selected"}` (`title` and
+`url` null when no page is attached) and its expected answer
+`{"needs_agent": true}` or `false`. The score is 1 when the answer is right
+and 0 otherwise (an answer that isn't of this shape scores 0; Steed would send
+the message to the agent). Read results against the floor:
+
+| Set | Tasks | true / false | Always true | Always false |
+|---|---|---|---|---|
+| seed | 10 | 5 / 5 | 50.0% | 50.0% |
+| hard | 73 | 37 / 36 | 50.7% | 49.3% |
+
+The small prompt (a model on this computer) is under 900 characters, about
+200 tokens; the full one adds three lines of examples.
+
+## Style by talking (`style_request`)
+
+Style's "Describe a look" (`ui/style_talk.py`): a sentence ("calmer and
+denser", "like a library at night") and Style's values as they are now; the
+answer is the change Style by talking applies, read by its own reader
+(`style_talk.parse`), so an answer that scores here is one Steed applies as
+it is. Every assistant gets Style by talking's own prompt: its lines are the
+29 values it may change, each with what it can be, about 3,000 characters
+(800 tokens), so there is nothing for a small prompt to leave out.
+
+A task's input is the request and `now`: every value, named as the prompt
+names it, with the value it has now:
+
+```json
+"input": {"request": "rounder corners and dark mode",
+          "now": {"style.lumen.card_radius": 12, "preferences.dark_mode": false,
+                  "layout.tabs.style": "rounded", "…": "…"}}
+```
+
+The answer names only what changes, as Style by talking takes it:
+`{"summary": "Rounder and dark", "style": {"lumen": {"card_radius": 16}},
+"preferences": {"dark_mode": true}, "layout": {"tabs": {"style": "pill"}}}`,
+or `{"summary": "<why not>"}` when Style can't do it. An answer with anything
+outside the look (another setting, a value out of range) is refused whole, as
+Steed refuses it, and scores 0.
+
+The expected answer lists the changes asked for, each made when any one of
+its names is set as it says, and what may also change at no cost:
+
+```json
+"expected": {
+ "change": [
+  {"style.lumen.card_radius": {"min": 14, "max": 18}},
+  {"preferences.dark_mode": true, "preferences.dark_pages": true}
+ ],
+ "may": {"style.lumen.card_shadow": null}
+}
+```
+
+A value is that value exactly (choices, on and off); `{"any": [...]}` one of
+them; `{"min", "max"}` a number between (either end may be left open);
+`{"hue": [from, to]}` a colour of that hue in degrees, not a grey (round past
+360 when from is larger: `[340, 15]` is red); `null` any value. Numbers are
+relative to the value now: "a bit rounder" is 21 to 25 from 20 px, 5 to 9 from
+4 px, and "thicker" at the most there is asks for no change.
+
+The score is the share of the changes asked for that the answer makes, less
+0.25 for each setting it changes that is neither asked for nor in `may` (or
+set otherwise than asked), never below 0. A value that is already so is no
+change. When nothing should change (Style has no setting for it, it is
+already so, or the request contradicts itself), no change scores 1 and any
+change 0. Only what the answer names counts: a personality also moves the
+page card and the density when Steed applies it, which isn't scored.
+
+An assistant that never changes anything scores the floor: 10% on the seed
+tasks (1 of 10 asks for no change), 20% on the hard ones (9 of 45).
 
 ## The hard set
 
-`tests/fixtures/quick_jobs_hard/` holds 203 harder tasks: find_page 51,
-history_topics 30, organize_tabs 30, watch_check 47, page_question 45. The
-seed tasks are too easy to tell strong assistants apart (Claude Code answers
-all 33 right); these are for comparing assistants and for measuring a model
-fine-tuned for this computer:
+`tests/fixtures/quick_jobs_hard/` holds 321 harder tasks: find_page 51,
+history_topics 30, organize_tabs 30, watch_check 47, page_question 45,
+needs_agent 73, style_request 45. The seed tasks are too easy to tell strong
+assistants apart (Claude Code answers all 33 of the first five jobs' right);
+these are for comparing assistants and for measuring a model fine-tuned for
+this computer:
 
 ```bash
 .venv/bin/python -m browser.quick_eval --tasks tests/fixtures/quick_jobs_hard
@@ -137,6 +260,23 @@ What makes them hard:
   calculations (a multi-buy discount, a capped fee, a recipe for twice as
   many), pages in German, French, Spanish and Italian asked in English, and 13
   questions the page can't answer.
+- **needs_agent**: the same words with and without a page ("what's the
+  price?"), here or anywhere ("which one's the cheapest here?", "is it cheaper
+  anywhere?"), a question on one page and an action on another (an order's
+  status on the orders page, or asked from a product's), polite and indirect
+  messages, messages in German, French, Spanish and Italian (and a Spanish
+  page asked in English), page questions that look like actions ("how do I
+  cancel my plan?" on its help page), actions asked as questions ("would you
+  mind bookmarking this page?"), and summaries beside one-line answers on the
+  same page.
+- **style_request**: vague moods (a library at night, a sunny morning at the
+  beach, an old terminal), changes relative to the values now (a bit rounder
+  from 20 px and from 4 px, half the space, twice the shadow, thicker at the
+  most there is), two requests in one sentence, contradictions and second
+  thoughts ("rounder corners... no wait, sharper", "glass on, but nothing
+  see-through"), requests in German, French, Spanish and Italian, and nine
+  that Style can't do or that are already so (tabs on the left, the
+  bookmarks bar, zooming websites).
 
 They are hard, not unfair: each expected answer is the one a careful reader
 gives; the words an answer or summary must contain are ones any right one has
@@ -144,9 +284,10 @@ gives; the words an answer or summary must contain are ones any right one has
 Steed sends a model on this computer (find_page's right pages stay in its
 shortlist, topics and tabs fit the small prompt, watch pages and page texts
 fit its shorter cut). `tests/test_quick_eval.py` checks all of this, and that
-a wrong answer scores less than a right one. An assistant that answers
-"nothing" every time (no page, no groups, don't notify, not found) scores
-22.4%: the floor.
+a wrong answer scores less than a right one. On the first five jobs, an
+assistant that answers "nothing" every time (no page, no groups, don't notify,
+not found) scores 22.4%: the floor. The two newer jobs have floors of their
+own (above).
 
 ## Adding tasks
 
@@ -185,4 +326,5 @@ Tasks live in `tests/fixtures/quick_jobs/<job>.json` (the hard set in
   `PYTHONPATH=tests .venv/bin/python -m unittest test_quick_eval`.
 
 A new job needs an entry in `JOBS` (its JSON schema, prompt, answer reader
-and score) and a task file.
+and score) and a task file in both folders (the tests check that every job
+has seed and hard tasks).
