@@ -66,13 +66,16 @@ def fill_menu(window):
     menu.menuAction().setVisible(not private)
     if private:
         return
+    from ui import commands
+
     picker = getattr(window, "pick_container_action", None)
     if picker is not None:
-        menu.addAction(picker)
+        menu.addAction(commands.adopt(picker, "new_tab_in_container"))
         menu.addSeparator()
     # Each container by its name (yours, as you wrote it): a new tab in it.
     for item in containers(window):
         action = menu.addAction(item["name"])
+        action.setProperty("steed_user_text", True)
         action.setStatusTip(f"New tab in {item['name']}")
         action.setIcon(dot(color_hex(item["color"])))
         action.triggered.connect(
@@ -81,8 +84,10 @@ def fill_menu(window):
             )
         )
     menu.addSeparator()
-    menu.addAction("New container…", lambda: new_container(window))
-    menu.addAction("Manage containers…", lambda: manage(window))
+    made = menu.addAction("New container…", lambda: new_container(window))
+    commands.adopt(made, "new_container")
+    listed = menu.addAction("Manage containers…", lambda: manage(window))
+    commands.adopt(listed, "manage_containers")
 
 
 def containers(window):

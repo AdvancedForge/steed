@@ -26,6 +26,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from browser import webengine
+from browser.i18n import N_, tr
 from browser.utils import get_profile_path, load_json, save_json
 
 FILE = "containers.json"
@@ -45,10 +46,10 @@ COLORS = {
 # What a profile starts with, as Firefox's: none of them costs anything until
 # a tab uses it, and each can be renamed, recoloured or deleted.
 DEFAULTS = (
-    ("personal", "Personal", "blue"),
-    ("work", "Work", "orange"),
-    ("banking", "Banking", "green"),
-    ("shopping", "Shopping", "pink"),
+    ("personal", N_("Personal"), "blue"),
+    ("work", N_("Work"), "orange"),
+    ("banking", N_("Banking"), "green"),
+    ("shopping", N_("Shopping"), "pink"),
 )
 MAX_CONTAINERS = 40
 MAX_NAME = 40
@@ -146,9 +147,11 @@ class Containers(QObject):
             if path.exists():
                 state = _parse(load_json(path, {}))
             else:
+                # In the language Steed is shown in; saved as shown once you
+                # change anything.
                 state = {
                     "containers": [
-                        {"id": key, "name": name, "color": color}
+                        {"id": key, "name": tr(name), "color": color}
                         for key, name, color in DEFAULTS
                     ],
                     "sites": {},

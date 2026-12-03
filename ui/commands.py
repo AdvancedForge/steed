@@ -96,6 +96,11 @@ COMMANDS = {
     "manage_tab_groups": N_("Manage tab groups…"),
     "saved_groups": N_("Saved groups"),
     "workspaces": N_("Workspaces"),
+    # Tabs with their own sign-ins within a profile (browser/containers.py).
+    "containers": N_("Containers"),
+    "new_tab_in_container": N_("New tab in container…"),
+    "new_container": N_("New container…"),
+    "manage_containers": N_("Manage containers…"),
     "switch_workspace": N_("Switch workspace…"),
     "new_workspace": N_("New workspace…"),
     "rename_workspace": N_("Rename this workspace…"),

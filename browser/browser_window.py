@@ -1163,6 +1163,9 @@ class BrowserWindow(QMainWindow):
         from ui import container_tabs
 
         self.containers_menu = tabs_menu.addMenu("Containers")
+        from ui.commands import name as named_command
+
+        named_command(self.containers_menu.menuAction(), "containers")
         # As Firefox's containers add-on: Ctrl+. and the container's letter.
         pick = self.pick_container_action = QAction("New tab in container…", self)
         pick.setShortcut(QKeySequence("Ctrl+."))

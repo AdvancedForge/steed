@@ -790,3 +790,32 @@ class ContainerClearingTests(WindowHarness):
         said = self.clear(0, ["cookies"])
         self.assertNotIn("container", said)
         self.assertEqual(self.registry.containers.engines, {})
+
+
+class ContainerLanguageTests(WindowHarness):
+    """The Containers menu and the four defaults in the language Steed is
+    shown in (Canadian French here)."""
+
+    def setUp(self):
+        from browser import i18n
+
+        i18n.use("fr-CA")
+        self.addCleanup(i18n.use, i18n.ENGLISH)
+        super().setUp()
+
+    def test_the_menu_and_the_defaults_are_in_french(self):
+        menu = self.window.containers_menu
+        self.assertEqual(menu.title(), "Conteneurs")
+        names = [a.text() for a in menu.actions() if not a.isSeparator()]
+        self.assertEqual(
+            names,
+            [
+                "Nouvel onglet dans un conteneur…",
+                "Personnel",
+                "Travail",
+                "Banque",
+                "Magasinage",
+                "Nouveau conteneur…",
+                "Gérer les conteneurs…",
+            ],
+        )
