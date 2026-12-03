@@ -71,6 +71,43 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(lambda: not self.value(host, "$('empty').hidden"))
         self.assertTrue(self.value(host, "!!document.querySelector('#empty svg')"))
 
+    def test_a_lists_checkboxes_and_arrows_say_which_row_they_are_for(self):
+        # A screen reader heard "checkbox", "checkbox"… and "upwards arrow"
+        # beside Customize start pages' sections (accessibility audit, round
+        # 17): each names its row.
+        window, tab, host = self.opened("newtab-settings")
+        named = (
+            "[...document.querySelectorAll('tr[data-row]')].filter(tr =>"
+            " tr.querySelector('input[type=checkbox]')).map(tr => {"
+            " const title = tr.querySelector('td').textContent.replace(/[↑↓]/g, '');"
+            " return [title, tr.querySelector('input[type=checkbox]')"
+            ".getAttribute('aria-label'), [...tr.querySelectorAll('.row-button')]"
+            ".map(b => b.getAttribute('aria-label'))]; })"
+        )
+        self.wait_for(lambda: bool(self.value(host, named)))
+        rows = self.value(host, named)
+        for title, checkbox, arrows in rows:
+            self.assertTrue(title.strip())
+            self.assertIn(checkbox, title)
+            self.assertEqual(arrows, [f"Move {checkbox} up", f"Move {checkbox} down"])
+        # Its choices are named by their rows ("New photo"), not their value.
+        names = self.value(
+            host,
+            "[...document.querySelectorAll('.steed-segmented, .steed-select')]"
+            ".map(c => c.getAttribute('aria-label'))",
+        )
+        self.assertIn("New photo", names)
+        self.assertIn("Photo look", names)
+        # Its section tabs are named by the page.
+        self.assertEqual(
+            self.value(
+                host,
+                "document.querySelector('[role=tablist]')"
+                ".getAttribute('aria-labelledby')",
+            ),
+            "title",
+        )
+
     def test_a_bookmark_dragged_onto_a_folder_moves_into_it(self):
         # Everyday review, round 12: the manager was a flat list. Folders sit
         # beside the bookmarks, and a bookmark dragged onto one moves there.

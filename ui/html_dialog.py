@@ -52,6 +52,16 @@ from ui.html_surface import HtmlSurface
 from ui.interface_mode import native
 
 ROLES = ("quote", "note", "card", "warning", "result", "panes", "saved")
+# Fields a person fills or chooses in: each named on the page by its label.
+FIELDS = (
+    QLineEdit,
+    QPlainTextEdit,
+    QTextEdit,
+    QComboBox,
+    QSpinBox,
+    QDoubleSpinBox,
+    QSlider,
+)
 # A table row that heads the rows under it (History's Today, Yesterday…): its
 # first cell spans the row, and it is never selected.
 HEADING_ROLE = Qt.ItemDataRole.UserRole + 41
@@ -615,6 +625,13 @@ class HtmlDialog(QDialog):
         if widget.isHidden():
             return None
         node = {"id": self.token(widget), "enabled": widget.isEnabled()}
+        if isinstance(widget, FIELDS):
+            # What the field is called, for a screen reader on the page.
+            name = widget.accessibleName() or getattr(self, "buddies", {}).get(
+                id(widget), ""
+            )
+            if name:
+                node["name"] = name[:200]
         # A styling hint (dialog.css): "quote" for what is being acted on.
         role = widget.property("role")
         if role in ROLES:
@@ -972,6 +989,17 @@ class HtmlDialog(QDialog):
             return
         self.active_tokens = set()
         self.image_ids = set()
+        # The label naming each field (a form row's, or one whose buddy it
+        # is): what a screen reader calls the field on the page.
+        self.buddies = {
+            id(label.buddy()): label.text()
+            .replace("&&", "\0")
+            .replace("&", "")
+            .replace("\0", "&")
+            .rstrip(":")
+            for label in self.source.findChildren(QLabel)
+            if label.buddy() is not None and label.text().strip()
+        }
         tree = [] if self.existing_surface else self.children(self.source.layout())
         self.image_cache = {
             key: value

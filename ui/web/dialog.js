@@ -80,6 +80,11 @@ function update(entry, node) {
   element.className = 'control ' + (node.kind === 'group' ? 'form-group' : node.kind === 'label' ? 'form-label' : node.kind === 'table' ? 'table-wrap' : node.kind);
   if (node.kind === 'table') { element.classList.toggle('empty', !node.count); element.classList.toggle('drop-zone', !!node.drop_files); }
   element.disabled = !node.enabled;
+  // What a field is called (its form row's label, or its Qt accessible
+  // name): its name for a screen reader, a choice's radio group's too.
+  if (['input', 'text', 'number', 'combo'].includes(node.kind)) {
+    if (node.name) element.setAttribute('aria-label', node.name); else element.removeAttribute('aria-label');
+  }
   if (node.role) element.dataset.role = node.role; else delete element.dataset.role;
   if (node.kind === 'picture') {
     if (element.dataset.picture !== node.name || element.dataset.caption !== node.text) {
@@ -134,6 +139,9 @@ function update(entry, node) {
       const restoreFocus = entry.nav.contains(document.activeElement);
       entry.nav.replaceChildren();
       entry.nav.setAttribute('role', 'tablist');
+      // Named for a screen reader: by its group's title, else the page's.
+      if (node.title) entry.nav.setAttribute('aria-label', node.title);
+      else entry.nav.setAttribute('aria-labelledby', 'title');
       node.labels.forEach((name, index) => {
         const button = document.createElement('button'); button.textContent = name;
         button.disabled = !node.tab_enabled[index]; button.setAttribute('role', 'tab');
@@ -245,7 +253,10 @@ function update(entry, node) {
         if (index === 0) {
           // A folder inside a folder sits under it.
           if (row.depth > 0) td.style.paddingInlineStart = (12 + 18 * Math.min(row.depth, 12)) + 'px';
-          if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
+          // Named by the row, for a screen reader: "Skill: Summarize this
+          // page", not a bare "checkbox".
+          const named = row.cells.find(cell => String(cell || '').trim()) || 'this row';
+          if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.setAttribute('aria-label', named); checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           // A disclosure chevron, turned down while open (a "−" box read as
           // a control of its own: design review).
           if (row.expandable) {
@@ -254,7 +265,7 @@ function update(entry, node) {
             button.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
             button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button);
           } else if (node.rows.some(item => item.expandable)) td.classList.add('leaf');
-          if (node.reorder) for (const [label, direction] of [['↑', -1], ['↓', 1]]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
+          if (node.reorder) for (const [label, direction, way] of [['↑', -1, 'up'], ['↓', 1, 'down']]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.setAttribute('aria-label', `Move ${named} ${way}`); button.title = `Move ${way}`; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
         // A list's row of two lines (a bookmark's name, then its address):
         // the second smaller and quieter, under the first, past the icon.
