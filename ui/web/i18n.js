@@ -1,9 +1,10 @@
 // Steed's words in your language (browser/i18n.py): Steed puts its
 // translations for this page's script in window.STEED_I18N before the page's
-// own script runs. steedT('Text') is the text in the language Steed is shown
-// in (English when there is no translation), with each {name} filled from
-// values; steedT.n('{n} tab', '{n} tabs', count) the form for a count, as the
-// language counts. Numbers and dates go through the page's language (Intl).
+// own script runs. steedT(text, values) is the text in the language Steed is
+// shown in (English when there is no translation), with each {name} filled
+// from values; steedT.n(singular, plural, count, values) the form for a
+// count, as the language counts ({n} is the count). Numbers and dates go
+// through the page's language (Intl).
 (() => {
   const data = window.STEED_I18N || {};
   const strings = data.strings || {};
@@ -26,8 +27,7 @@
   steedT.n = (singular, plural, n, values) => {
     const forms = strings[singular];
     const chosen = Array.isArray(forms) ? forms[form(n)] : null;
-    return fill(chosen || (form(n) === 0 && !Array.isArray(data.plurals) ? singular : (Number(n) === 1 ? singular : plural)),
-      {n: number(n), ...(values || {})});
+    return fill(chosen || (Math.abs(Number(n)) === 1 ? singular : plural), {n: number(n), ...(values || {})});
   };
   steedT.number = number;
   steedT.date = (value, options) => {

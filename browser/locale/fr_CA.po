@@ -1,0 +1,1890 @@
+# Steed's words in this language. New texts come from
+# .venv/bin/python -m browser.i18n_extract --update; an empty msgstr
+# shows in English.
+msgid ""
+msgstr ""
+"Project-Id-Version: Steed\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr_CA\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Zoom"
+msgstr "Zoom"
+
+#: browser/browser_window.py
+msgid "Skill: {name}"
+msgstr "Compétence : {name}"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Manage skills…"
+msgstr "Gérer les compétences…"
+
+#: browser/browser_window.py
+msgid "Run automation: {name}"
+msgstr "Lancer l'automatisation : {name}"
+
+#: browser/browser_window.py ui/commands.py
+msgid "No automations yet"
+msgstr "Aucune automatisation pour l'instant"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Manage automations…"
+msgstr "Gérer les automatisations…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "No commands yet: add a user script set to run when you choose it"
+msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer quand vous le choisissez"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Manage commands…"
+msgstr "Gérer les commandes…"
+
+#: browser/browser_window.py
+msgid "Leave incognito"
+msgstr "Quitter la navigation privée"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Switch to incognito"
+msgstr "Passer en navigation privée"
+
+#: browser/browser_window.py
+msgid "{profile} (this window's profile)"
+msgstr "{profile} (profil de cette fenêtre)"
+
+#: browser/browser_window.py services/start_pages.py
+msgid "Incognito"
+msgstr "Navigation privée"
+
+#: browser/browser_window.py
+msgid "Incognito windows have no extensions"
+msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Pin to toolbar"
+msgstr "Épingler à la barre d'outils"
+
+#: browser/browser_window.py
+msgid "No extensions in {profile}: each profile has its own"
+msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Manage extensions…"
+msgstr "Gérer les extensions…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Browse Chrome Web Store"
+msgstr "Parcourir le Chrome Web Store"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Add from Chrome Web Store link…"
+msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Extensions"
+msgstr "Extensions"
+
+#: browser/browser_window.py
+msgid "Reset zoom ({percent}%)"
+msgstr "Réinitialiser le zoom ({percent} %)"
+
+#: browser/browser_window.py ui/commands.py
+msgid "New tab"
+msgstr "Nouvel onglet"
+
+#: browser/browser_window.py
+msgid "{title} and {n} more"
+msgid_plural "{title} and {n} more"
+msgstr[0] "{title} et {n} autre"
+msgstr[1] "{title} et {n} autres"
+
+#: browser/browser_window.py
+msgid "switched to {profile}"
+msgstr "passée à {profile}"
+
+#: browser/browser_window.py
+msgid "its window switched profile"
+msgstr "sa fenêtre a changé de profil"
+
+#: browser/browser_window.py
+msgid "from your last session"
+msgstr "de votre dernière session"
+
+#: browser/browser_window.py
+msgid "closed {time}"
+msgstr "fermée à {time}"
+
+#: browser/browser_window.py
+msgid "No closed windows"
+msgstr "Aucune fenêtre fermée"
+
+#: browser/browser_window.py
+msgid "Not in incognito"
+msgstr "Pas en navigation privée"
+
+#: browser/browser_window.py ui/commands.py
+msgid "New workspace…"
+msgstr "Nouvel espace de travail…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Rename this workspace…"
+msgstr "Renommer cet espace de travail…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Agents in this workspace"
+msgstr "Agents dans cet espace de travail"
+
+#: browser/browser_window.py
+msgid "As my settings say"
+msgstr "Selon mes paramètres"
+
+#: browser/browser_window.py
+msgid "Ask me about everything"
+msgstr "Me demander pour tout"
+
+#: browser/browser_window.py
+msgid "Not allowed"
+msgstr "Interdits"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Keep this tab in every workspace"
+msgstr "Garder cet onglet dans tous les espaces de travail"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Delete this workspace…"
+msgstr "Supprimer cet espace de travail…"
+
+#: browser/browser_window.py
+msgid "No saved groups (right-click a group → Save and close group)"
+msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
+
+#: browser/browser_window.py
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] "{name} ({n} onglet)"
+msgstr[1] "{name} ({n} onglets)"
+
+#: browser/browser_window.py
+msgid "Open"
+msgstr "Ouvrir"
+
+#: browser/browser_window.py
+msgid "Delete"
+msgstr "Supprimer"
+
+#: ui/command_palette.py
+msgid "other window"
+msgstr "autre fenêtre"
+
+#: ui/command_palette.py
+msgid "Settings › {heading}"
+msgstr "Paramètres › {heading}"
+
+#: ui/command_palette.py
+msgid "Saved group · {n} tab"
+msgid_plural "Saved group · {n} tabs"
+msgstr[0] "Groupe enregistré · {n} onglet"
+msgstr[1] "Groupe enregistré · {n} onglets"
+
+#: ui/command_palette.py
+msgid "Search everything: tabs, history, bookmarks, commands and settings  (> only commands and settings, % only tabs, # only history, * only bookmarks; @ asks your agent)"
+msgstr "Tout rechercher : onglets, historique, signets, commandes et paramètres  (> commandes et paramètres seulement, % onglets seulement, # historique seulement, * signets seulement; @ pose la question à votre agent)"
+
+#: ui/command_palette.py
+msgid "Search tabs and commands"
+msgstr "Rechercher les onglets et les commandes"
+
+#: ui/command_palette.py
+msgid "Matching tabs and commands"
+msgstr "Onglets et commandes correspondants"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Agents are off here (Settings → Agents, or an incognito window). % searches your tabs."
+msgstr "Les agents sont désactivés ici (Paramètres → Agents, ou une fenêtre de navigation privée). % recherche dans vos onglets."
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Ask {name}: “{question}”"
+msgstr "Demander à {name} : « {question} »"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Ask {name} about this page"
+msgstr "Demander à {name} à propos de cette page"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Ask {name}"
+msgstr "Demander à {name}"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Ask"
+msgstr "Demander"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Tab"
+msgstr "Onglet"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "History"
+msgstr "Historique"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Bookmark"
+msgstr "Signet"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Group"
+msgstr "Groupe"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Closed tab"
+msgstr "Onglet fermé"
+
+#: ui/command_palette.py ui/web/palette.js
+msgid "Setting"
+msgstr "Paramètre"
+
+#: ui/commands.py
+msgid "Tools"
+msgstr "Outils"
+
+#: ui/commands.py ui/web/settings.html
+msgid "Profile"
+msgstr "Profil"
+
+#: ui/commands.py ui/web/settings.html ui/web/palette.js
+msgid "Tabs"
+msgstr "Onglets"
+
+#: ui/commands.py ui/web/settings.html
+msgid "View"
+msgstr "Affichage"
+
+#: ui/commands.py
+msgid "Bookmarks and history"
+msgstr "Signets et historique"
+
+#: ui/commands.py ui/web/settings.html
+msgid "Agents"
+msgstr "Agents"
+
+#: ui/commands.py
+msgid "Print…"
+msgstr "Imprimer…"
+
+#: ui/commands.py
+msgid "Settings…"
+msgstr "Paramètres…"
+
+#: ui/commands.py
+msgid "Passwords…"
+msgstr "Mots de passe…"
+
+#: ui/commands.py
+msgid "Fill login"
+msgstr "Remplir la connexion"
+
+#: ui/commands.py
+msgid "Downloads…"
+msgstr "Téléchargements…"
+
+#: ui/commands.py
+msgid "Ad blocking…"
+msgstr "Blocage des publicités…"
+
+#: ui/commands.py
+msgid "Website permissions…"
+msgstr "Autorisations des sites…"
+
+#: ui/commands.py
+msgid "User scripts & styles…"
+msgstr "Scripts et styles personnels…"
+
+#: ui/commands.py
+msgid "Clear browsing data…"
+msgstr "Effacer les données de navigation…"
+
+#: ui/commands.py
+msgid "Dictation"
+msgstr "Dictée"
+
+#: ui/commands.py
+msgid "Dictate"
+msgstr "Dicter"
+
+#: ui/commands.py
+msgid "Dictation settings…"
+msgstr "Paramètres de dictée…"
+
+#: ui/commands.py
+msgid "Customize"
+msgstr "Personnaliser"
+
+#: ui/commands.py
+msgid "Customize New Tab…"
+msgstr "Personnaliser le Nouvel onglet…"
+
+#: ui/commands.py
+msgid "Layout settings…"
+msgstr "Paramètres de disposition…"
+
+#: ui/commands.py
+msgid "Keyboard shortcuts…"
+msgstr "Raccourcis clavier…"
+
+#: ui/commands.py
+msgid "Search keywords…"
+msgstr "Mots-clés de recherche…"
+
+#: ui/commands.py
+msgid "Import and sync"
+msgstr "Importer et synchroniser"
+
+#: ui/commands.py
+msgid "Import from another browser…"
+msgstr "Importer d'un autre navigateur…"
+
+#: ui/commands.py
+msgid "Sync…"
+msgstr "Synchronisation…"
+
+#: ui/commands.py
+msgid "Bitwarden…"
+msgstr "Bitwarden…"
+
+#: ui/commands.py
+msgid "Help"
+msgstr "Aide"
+
+#: ui/commands.py services/start_pages.py
+msgid "Welcome to Steed"
+msgstr "Bienvenue dans Steed"
+
+#: ui/commands.py
+msgid "Crash log…"
+msgstr "Journal des plantages…"
+
+#: ui/commands.py
+msgid "Quit Steed"
+msgstr "Quitter Steed"
+
+#: ui/commands.py
+msgid "Advanced"
+msgstr "Avancé"
+
+#: ui/commands.py
+msgid "Every setting by name (steed:config)…"
+msgstr "Tous les paramètres par nom (steed:config)…"
+
+#: ui/commands.py
+msgid "New profile…"
+msgstr "Nouveau profil…"
+
+#: ui/commands.py
+msgid "Switch profile…"
+msgstr "Changer de profil…"
+
+#: ui/commands.py
+msgid "Manage profiles…"
+msgstr "Gérer les profils…"
+
+#: ui/commands.py
+msgid "Rename profile…"
+msgstr "Renommer le profil…"
+
+#: ui/commands.py
+msgid "Delete profile…"
+msgstr "Supprimer le profil…"
+
+#: ui/commands.py
+msgid "New incognito window"
+msgstr "Nouvelle fenêtre de navigation privée"
+
+#: ui/commands.py
+msgid "Quick switch"
+msgstr "Changement rapide"
+
+#: ui/commands.py
+msgid "Open profile in new window"
+msgstr "Ouvrir un profil dans une nouvelle fenêtre"
+
+#: ui/commands.py
+msgid "New profile in new window…"
+msgstr "Nouveau profil dans une nouvelle fenêtre…"
+
+#: ui/commands.py
+msgid "New window"
+msgstr "Nouvelle fenêtre"
+
+#: ui/commands.py
+msgid "Restore closed tab"
+msgstr "Rouvrir l'onglet fermé"
+
+#: ui/commands.py
+msgid "Reopen closed window"
+msgstr "Rouvrir la fenêtre fermée"
+
+#: ui/commands.py
+msgid "Recently closed windows"
+msgstr "Fenêtres fermées récemment"
+
+#: ui/commands.py
+msgid "Close tab"
+msgstr "Fermer l'onglet"
+
+#: ui/commands.py
+msgid "Close window"
+msgstr "Fermer la fenêtre"
+
+#: ui/commands.py
+msgid "Back"
+msgstr "Précédent"
+
+#: ui/commands.py
+msgid "Forward"
+msgstr "Suivant"
+
+#: ui/commands.py
+msgid "Reload"
+msgstr "Actualiser"
+
+#: ui/commands.py
+msgid "Home"
+msgstr "Accueil"
+
+#: ui/commands.py
+msgid "Tab groups"
+msgstr "Groupes d'onglets"
+
+#: ui/commands.py
+msgid "Tab map"
+msgstr "Carte des onglets"
+
+#: ui/commands.py
+msgid "Set current tab group…"
+msgstr "Choisir le groupe de l'onglet actif…"
+
+#: ui/commands.py
+msgid "Remove current tab from group"
+msgstr "Retirer l'onglet actif du groupe"
+
+#: ui/commands.py
+msgid "Collapse / expand current group"
+msgstr "Réduire / développer le groupe actif"
+
+#: ui/commands.py
+msgid "Manage tab groups…"
+msgstr "Gérer les groupes d'onglets…"
+
+#: ui/commands.py
+msgid "Saved groups"
+msgstr "Groupes enregistrés"
+
+#: ui/commands.py
+msgid "Workspaces"
+msgstr "Espaces de travail"
+
+#: ui/commands.py
+msgid "Switch workspace…"
+msgstr "Changer d'espace de travail…"
+
+#: ui/commands.py
+msgid "Organize tabs with agent…"
+msgstr "Organiser les onglets avec l'agent…"
+
+#: ui/commands.py
+msgid "Compare tabs with agent…"
+msgstr "Comparer les onglets avec l'agent…"
+
+#: ui/commands.py
+msgid "More tab tools"
+msgstr "Autres outils d'onglets"
+
+#: ui/commands.py
+msgid "Duplicate tab"
+msgstr "Dupliquer l'onglet"
+
+#: ui/commands.py
+msgid "Pin tab"
+msgstr "Épingler l'onglet"
+
+#: ui/commands.py
+msgid "Mute tab"
+msgstr "Couper le son de l'onglet"
+
+#: ui/commands.py
+msgid "Move tab to new window"
+msgstr "Déplacer l'onglet dans une nouvelle fenêtre"
+
+#: ui/commands.py
+msgid "Next tab"
+msgstr "Onglet suivant"
+
+#: ui/commands.py
+msgid "Previous tab"
+msgstr "Onglet précédent"
+
+#: ui/commands.py
+msgid "Save all tabs as group…"
+msgstr "Enregistrer tous les onglets comme groupe…"
+
+#: ui/commands.py
+msgid "Session history…"
+msgstr "Historique des sessions…"
+
+#: ui/commands.py
+msgid "Send to your phone…"
+msgstr "Envoyer à votre téléphone…"
+
+#: ui/commands.py
+msgid "Group my recent history into topics…"
+msgstr "Regrouper mon historique récent par sujets…"
+
+#: ui/commands.py
+msgid "Site apps"
+msgstr "Applications de sites"
+
+#: ui/commands.py
+msgid "Install this site as an app…"
+msgstr "Installer ce site comme application…"
+
+#: ui/commands.py
+msgid "Site apps…"
+msgstr "Applications de sites…"
+
+#: ui/commands.py
+msgid "Find in page…"
+msgstr "Rechercher dans la page…"
+
+#: ui/commands.py
+msgid "Command palette…"
+msgstr "Palette de commandes…"
+
+#: ui/commands.py
+msgid "Zoom in"
+msgstr "Zoom avant"
+
+#: ui/commands.py
+msgid "Zoom out"
+msgstr "Zoom arrière"
+
+#: ui/commands.py
+msgid "Reset zoom"
+msgstr "Réinitialiser le zoom"
+
+#: ui/commands.py
+msgid "Reader view"
+msgstr "Mode lecture"
+
+#: ui/commands.py
+msgid "Read aloud"
+msgstr "Lecture à voix haute"
+
+#: ui/commands.py
+msgid "Translate page"
+msgstr "Traduire la page"
+
+#: ui/commands.py
+msgid "Save to reading list"
+msgstr "Ajouter à la liste de lecture"
+
+#: ui/commands.py
+msgid "Reading list…"
+msgstr "Liste de lecture…"
+
+#: ui/commands.py
+msgid "Full screen"
+msgstr "Plein écran"
+
+#: ui/commands.py
+msgid "Bookmarks bar"
+msgstr "Barre des signets"
+
+#: ui/commands.py
+msgid "Always show bookmarks bar"
+msgstr "Toujours afficher la barre des signets"
+
+#: ui/commands.py
+msgid "Show bookmarks bar on New Tab only"
+msgstr "Afficher la barre des signets dans le Nouvel onglet seulement"
+
+#: ui/commands.py
+msgid "Never show bookmarks bar"
+msgstr "Ne jamais afficher la barre des signets"
+
+#: ui/commands.py
+msgid "Save page as…"
+msgstr "Enregistrer la page sous…"
+
+#: ui/commands.py
+msgid "Take screenshot"
+msgstr "Capture d'écran"
+
+#: ui/commands.py
+msgid "Save full page…"
+msgstr "Enregistrer la page entière…"
+
+#: ui/commands.py
+msgid "Save visible area…"
+msgstr "Enregistrer la zone visible…"
+
+#: ui/commands.py
+msgid "Copy full page"
+msgstr "Copier la page entière"
+
+#: ui/commands.py
+msgid "Copy visible area"
+msgstr "Copier la zone visible"
+
+#: ui/commands.py
+msgid "Edit full page…"
+msgstr "Annoter la page entière…"
+
+#: ui/commands.py
+msgid "Edit visible area…"
+msgstr "Annoter la zone visible…"
+
+#: ui/commands.py
+msgid "Split view with next tab"
+msgstr "Écran partagé avec l'onglet suivant"
+
+#: ui/commands.py
+msgid "Close split view"
+msgstr "Fermer l'écran partagé"
+
+#: ui/commands.py
+msgid "Page style…"
+msgstr "Style de la page…"
+
+#: ui/commands.py
+msgid "Reset layout"
+msgstr "Réinitialiser la disposition"
+
+#: ui/commands.py
+msgid "Your pages…"
+msgstr "Vos pages…"
+
+#: ui/commands.py
+msgid "Packs…"
+msgstr "Ensembles…"
+
+#: ui/commands.py
+msgid "Your commands"
+msgstr "Vos commandes"
+
+#: ui/commands.py
+msgid "Keyboard navigation"
+msgstr "Navigation au clavier"
+
+#: ui/commands.py
+msgid "Find next"
+msgstr "Occurrence suivante"
+
+#: ui/commands.py
+msgid "Find previous"
+msgstr "Occurrence précédente"
+
+#: ui/commands.py
+msgid "Go to address bar"
+msgstr "Aller à la barre d'adresse"
+
+#: ui/commands.py
+msgid "Web search"
+msgstr "Recherche Web"
+
+#: ui/commands.py
+msgid "Search tabs…"
+msgstr "Rechercher dans les onglets…"
+
+#: ui/commands.py
+msgid "Search history…"
+msgstr "Rechercher dans l'historique…"
+
+#: ui/commands.py
+msgid "Follow a link with the keyboard"
+msgstr "Suivre un lien au clavier"
+
+#: ui/commands.py
+msgid "Open a link in a new tab with the keyboard"
+msgstr "Ouvrir un lien dans un nouvel onglet au clavier"
+
+#: ui/commands.py
+msgid "Appearance"
+msgstr "Apparence"
+
+#: ui/commands.py services/start_pages.py
+msgid "Liquid glass"
+msgstr "Verre liquide"
+
+#: ui/commands.py
+msgid "Compact mode"
+msgstr "Mode compact"
+
+#: ui/commands.py
+msgid "Tabs on the side"
+msgstr "Onglets sur le côté"
+
+#: ui/commands.py
+msgid "Show top menu bar"
+msgstr "Afficher la barre de menus en haut"
+
+#: ui/commands.py
+msgid "Show bottom status bar"
+msgstr "Afficher la barre d'état en bas"
+
+#: ui/commands.py
+msgid "App panel"
+msgstr "Panneau d'applications"
+
+#: ui/commands.py
+msgid "Find bar across the page"
+msgstr "Barre de recherche sur toute la largeur"
+
+#: ui/commands.py
+msgid "Reset page style…"
+msgstr "Réinitialiser le style de la page…"
+
+#: ui/commands.py
+msgid "Recover previous layout"
+msgstr "Récupérer la disposition précédente"
+
+#: ui/commands.py
+msgid "Import layout…"
+msgstr "Importer une disposition…"
+
+#: ui/commands.py
+msgid "Export layout…"
+msgstr "Exporter la disposition…"
+
+#: ui/commands.py
+msgid "Media"
+msgstr "Médias"
+
+#: ui/commands.py
+msgid "Play or pause media"
+msgstr "Lire ou mettre en pause"
+
+#: ui/commands.py
+msgid "Mini player"
+msgstr "Mini-lecteur"
+
+#: ui/commands.py
+msgid "Read aloud voice…"
+msgstr "Voix de lecture…"
+
+#: ui/commands.py
+msgid "View page source"
+msgstr "Afficher le code source"
+
+#: ui/commands.py
+msgid "Developer tools"
+msgstr "Outils de développement"
+
+#: ui/commands.py
+msgid "Toggle developer tools"
+msgstr "Afficher ou masquer les outils de développement"
+
+#: ui/commands.py
+msgid "JavaScript console"
+msgstr "Console JavaScript"
+
+#: ui/commands.py
+msgid "Inspect element"
+msgstr "Inspecter l'élément"
+
+#: ui/commands.py
+msgid "Dock to right"
+msgstr "Ancrer à droite"
+
+#: ui/commands.py
+msgid "Dock to bottom"
+msgstr "Ancrer en bas"
+
+#: ui/commands.py
+msgid "Separate window"
+msgstr "Fenêtre séparée"
+
+#: ui/commands.py
+msgid "Memory & performance…"
+msgstr "Mémoire et performances…"
+
+#: ui/commands.py
+msgid "Engine & features…"
+msgstr "Moteur et fonctionnalités…"
+
+#: ui/commands.py
+msgid "Bookmark this page…"
+msgstr "Ajouter cette page aux signets…"
+
+#: ui/commands.py
+msgid "Manage bookmarks…"
+msgstr "Gérer les signets…"
+
+#: ui/commands.py
+msgid "Browsing history…"
+msgstr "Historique de navigation…"
+
+#: ui/commands.py
+msgid "Search what you've read…"
+msgstr "Rechercher dans ce que vous avez lu…"
+
+#: ui/commands.py
+msgid "Find a page I saw…"
+msgstr "Retrouver une page vue…"
+
+#: ui/commands.py
+msgid "Clear browsing history…"
+msgstr "Effacer l'historique de navigation…"
+
+#: ui/commands.py
+msgid "View cookies…"
+msgstr "Voir les témoins…"
+
+#: ui/commands.py
+msgid "Clear all cookies"
+msgstr "Effacer tous les témoins"
+
+#: ui/commands.py
+msgid "Use global cookies for this site…"
+msgstr "Utiliser les témoins globaux pour ce site…"
+
+#: ui/commands.py
+msgid "Agent sidebar"
+msgstr "Panneau de l'agent"
+
+#: ui/commands.py
+msgid "Ask about this page"
+msgstr "Poser une question sur cette page"
+
+#: ui/commands.py
+msgid "Give tab control…"
+msgstr "Confier l'onglet…"
+
+#: ui/commands.py
+msgid "Take back tab"
+msgstr "Reprendre l'onglet"
+
+#: ui/commands.py
+msgid "Watches…"
+msgstr "Surveillances…"
+
+#: ui/commands.py
+msgid "Automations"
+msgstr "Automatisations"
+
+#: ui/commands.py
+msgid "Agent activity"
+msgstr "Activité des agents"
+
+#: ui/commands.py
+msgid "Pause all agents"
+msgstr "Mettre tous les agents en pause"
+
+#: ui/commands.py
+msgid "Approve all agent requests (unsafe)"
+msgstr "Approuver toutes les demandes des agents (risqué)"
+
+#: ui/commands.py
+msgid "What can my assistant do?"
+msgstr "Que peut faire mon assistant?"
+
+#: ui/commands.py
+msgid "Agent settings…"
+msgstr "Paramètres des agents…"
+
+#: ui/commands.py
+msgid "Agent settings"
+msgstr "Paramètres des agents"
+
+#: ui/commands.py
+msgid "Agents in a tab"
+msgstr "Agents dans un onglet"
+
+#: ui/commands.py
+msgid "Skills"
+msgstr "Compétences"
+
+#: ui/commands.py
+msgid "Agent dashboards"
+msgstr "Tableaux de bord des agents"
+
+#: ui/commands.py ui/web/settings.html
+msgid "Website chats"
+msgstr "Clavardages Web"
+
+#: ui/commands.py
+msgid "Current tab in chat sidebar"
+msgstr "Onglet actif dans le panneau de clavardage"
+
+#: ui/commands.py
+msgid "Share instructions with a chat…"
+msgstr "Partager des instructions avec un clavardage…"
+
+#: ui/commands.py
+msgid "Chatbot relay…"
+msgstr "Relais d'agent conversationnel…"
+
+#: ui/commands.py
+msgid "Add an assistant…"
+msgstr "Ajouter un assistant…"
+
+#: ui/commands.py
+msgid "Agent permissions…"
+msgstr "Autorisations des agents…"
+
+#: ui/commands.py
+msgid "Approvals…"
+msgstr "Approbations…"
+
+#: ui/commands.py
+msgid "App connections…"
+msgstr "Connexions aux applications…"
+
+#: ui/commands.py
+msgid "Agent file library…"
+msgstr "Bibliothèque de fichiers des agents…"
+
+#: ui/commands.py
+msgid "Agent connection setup…"
+msgstr "Configuration de la connexion des agents…"
+
+#: ui/commands.py
+msgid "Enable local agent access"
+msgstr "Activer l'accès local des agents"
+
+#: ui/commands.py
+msgid "Routines…"
+msgstr "Routines…"
+
+#: ui/menu_layout.py
+msgid "Open or close the chat with your assistant beside the page"
+msgstr "Ouvrir ou fermer le clavardage avec votre assistant à côté de la page"
+
+#: ui/menu_layout.py
+msgid "The agent sidebar, with your chats, in a tab of its own"
+msgstr "Le panneau de l'agent, avec vos conversations, dans un onglet à lui"
+
+#: ui/menu_layout.py
+msgid "Ask your assistant about the page in front, with the page attached"
+msgstr "Poser une question à votre assistant sur la page affichée, avec la page jointe"
+
+#: ui/menu_layout.py
+msgid "Let your assistant use the tab in front: read it, scroll and fill it in; you choose whether it may press buttons"
+msgstr "Laisser votre assistant utiliser l'onglet affiché : le lire, le faire défiler et le remplir; vous choisissez s'il peut appuyer sur des boutons"
+
+#: ui/menu_layout.py
+msgid "The tab in front comes back to you and the agent stops using it; the chat goes on"
+msgstr "L'onglet affiché vous revient et l'agent cesse de l'utiliser; la conversation continue"
+
+#: ui/menu_layout.py
+msgid "Everything else for agents: permissions, skills, dashboards, website chats, connections and files"
+msgstr "Tout le reste pour les agents : autorisations, compétences, tableaux de bord, clavardages Web, connexions et fichiers"
+
+#: ui/menu_layout.py
+msgid "Stop every agent until you resume: replies, tasks, automations and tab control"
+msgstr "Arrêter tous les agents jusqu'à la reprise : réponses, tâches, automatisations et contrôle des onglets"
+
+#: ui/menu_layout.py
+msgid "A short tour of what your assistant can do here"
+msgstr "Une courte visite de ce que votre assistant peut faire ici"
+
+#: ui/menu_layout.py
+msgid "Instructions you use often, saved to run in one go (type / in the chat)"
+msgstr "Des instructions que vous utilisez souvent, enregistrées pour s'exécuter d'un coup (tapez / dans le clavardage)"
+
+#: ui/menu_layout.py
+msgid "Use a chatbot website (ChatGPT, Claude, Gemini…) in the chat sidebar"
+msgstr "Utiliser un site d'agent conversationnel (ChatGPT, Claude, Gemini…) dans le panneau de clavardage"
+
+#: ui/menu_layout.py
+msgid "Connect another assistant: a model, a coding agent or your own"
+msgstr "Connecter un autre assistant : un modèle, un agent de programmation ou le vôtre"
+
+#: ui/menu_layout.py
+msgid "How much agents ask first, each site's rule, and what they may never do"
+msgstr "Ce que les agents demandent d'abord, la règle de chaque site, et ce qu'ils ne peuvent jamais faire"
+
+#: ui/menu_layout.py
+msgid "The permissions you gave each chat or task, their steps and receipts; revoke them here"
+msgstr "Les autorisations données à chaque conversation ou tâche, leurs étapes et leurs reçus; révoquez-les ici"
+
+#: ui/menu_layout.py
+msgid "Accounts and services agents may use through Steed"
+msgstr "Les comptes et services que les agents peuvent utiliser par Steed"
+
+#: ui/menu_layout.py
+msgid "Files and folders you share with your agents"
+msgstr "Les fichiers et dossiers que vous partagez avec vos agents"
+
+#: ui/menu_layout.py
+msgid "Connect an agent program from outside Steed (an editor or terminal agent)"
+msgstr "Connecter un programme d'agent de l'extérieur de Steed (un éditeur ou un agent en terminal)"
+
+#: ui/menu_layout.py
+msgid "Let agent programs on this computer connect to Steed for this browser run"
+msgstr "Permettre aux programmes d'agents de cet ordinateur de se connecter à Steed pour cette session"
+
+#: services/start_pages.py
+msgid "Profile: {name}"
+msgstr "Profil : {name}"
+
+#: services/start_pages.py
+msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New Tab. Switch with the profile button in the toolbar."
+msgstr "Cette fenêtre utilise {profile} : ses propres signets, historique, connexions et Nouvel onglet. Changez-en avec le bouton de profil de la barre d'outils."
+
+#: services/start_pages.py
+msgid "Temporary; nothing is saved"
+msgstr "Temporaire; rien n'est enregistré"
+
+#: services/start_pages.py
+msgid "On this computer"
+msgstr "Sur cet ordinateur"
+
+#: services/start_pages.py
+msgid "A local model: private, free, offline."
+msgstr "Un modèle local : privé, gratuit, hors ligne."
+
+#: services/start_pages.py
+msgid "With your API key"
+msgstr "Avec votre clé d'API"
+
+#: services/start_pages.py
+msgid "OpenAI, Anthropic, Gemini, OpenRouter…"
+msgstr "OpenAI, Anthropic, Gemini, OpenRouter…"
+
+#: services/start_pages.py
+msgid "A coding agent"
+msgstr "Un agent de programmation"
+
+#: services/start_pages.py
+msgid "Codex, Claude Code or another on this computer."
+msgstr "Codex, Claude Code ou un autre sur cet ordinateur."
+
+#: services/start_pages.py
+msgid "A chatbot website"
+msgstr "Un site d'agent conversationnel"
+
+#: services/start_pages.py
+msgid "ChatGPT, Claude or Gemini in the sidebar."
+msgstr "ChatGPT, Claude ou Gemini dans le panneau latéral."
+
+#: services/start_pages.py
+msgid "A cloud agent"
+msgstr "Un agent infonuagique"
+
+#: services/start_pages.py
+msgid "claude.ai or ChatGPT through a private link."
+msgstr "claude.ai ou ChatGPT par un lien privé."
+
+#: services/start_pages.py
+msgid "Connect {name}"
+msgstr "Connecter {name}"
+
+#: services/start_pages.py
+msgid "On this computer, ready now"
+msgstr "Sur cet ordinateur, prêt maintenant"
+
+#: services/start_pages.py
+msgid "Or another way:"
+msgstr "Ou autrement :"
+
+#: services/start_pages.py ui/web/settings.html
+msgid "Look"
+msgstr "Apparence"
+
+#: services/start_pages.py
+msgid "You"
+msgstr "Vous"
+
+#: services/start_pages.py
+msgid "Your things"
+msgstr "Vos choses"
+
+#: services/start_pages.py
+msgid "Agent"
+msgstr "Agent"
+
+#: services/start_pages.py
+msgid "Steed's own"
+msgstr "Celle de Steed"
+
+#: services/start_pages.py
+msgid "Balanced, as Steed comes"
+msgstr "Équilibrée, comme Steed est livré"
+
+#: services/start_pages.py
+msgid "Calm"
+msgstr "Calme"
+
+#: services/start_pages.py
+msgid "Softer colour, slower motion, more room"
+msgstr "Couleurs plus douces, mouvements plus lents, plus d'espace"
+
+#: services/start_pages.py
+msgid "Bold"
+msgstr "Audacieuse"
+
+#: services/start_pages.py
+msgid "Vivid accent, crisp lines, quick"
+msgstr "Accent vif, lignes nettes, rapide"
+
+#: services/start_pages.py
+msgid "Minimal"
+msgstr "Minimale"
+
+#: services/start_pages.py
+msgid "Quiet and compact"
+msgstr "Sobre et compacte"
+
+#: services/start_pages.py
+msgid "Rich"
+msgstr "Riche"
+
+#: services/start_pages.py
+msgid "Vivid and airy, deep glass"
+msgstr "Vive et aérée, verre profond"
+
+#: services/start_pages.py
+msgid "Next"
+msgstr "Suivant"
+
+#: services/start_pages.py
+msgid "Question {number} of {total} · answer any, or none"
+msgstr "Question {number} sur {total} · répondez à celles que vous voulez, ou à aucune"
+
+#: services/start_pages.py
+msgctxt "welcome"
+msgid "Back"
+msgstr "Retour"
+
+#: services/start_pages.py
+msgid "Chosen"
+msgstr "Choisi"
+
+#: services/start_pages.py
+msgid "{name}, step {number} of {total}"
+msgstr "{name}, étape {number} sur {total}"
+
+#: services/start_pages.py
+msgid "Agent (optional)"
+msgstr "Agent (facultatif)"
+
+#: services/start_pages.py ui/web/settings.html
+msgid "Style"
+msgstr "Style"
+
+#: services/start_pages.py
+msgid "Getting started"
+msgstr "Premiers pas"
+
+#: services/start_pages.py
+msgid "Start browsing now with Steed's defaults. Welcome stays in Settings → All pages."
+msgstr "Commencer à naviguer maintenant avec les réglages de Steed. Bienvenue reste dans Paramètres → Toutes les pages."
+
+#: services/start_pages.py
+msgid "I'll explore myself"
+msgstr "J'explorerai moi-même"
+
+#: services/start_pages.py
+msgid "Welcome to Steed."
+msgstr "Bienvenue dans Steed."
+
+#: services/start_pages.py
+msgid "Choose a personality; Steed takes it on as you choose."
+msgstr "Choisissez une personnalité; Steed l'adopte à mesure que vous choisissez."
+
+#: services/start_pages.py
+msgid "Personality"
+msgstr "Personnalité"
+
+#: services/start_pages.py
+msgid "Yours: a mix of your own."
+msgstr "La vôtre : un mélange de votre cru."
+
+#: services/start_pages.py
+msgid "Every part of it is yours to change in {style}."
+msgstr "Chaque détail se modifie à votre goût dans {style}."
+
+#: services/start_pages.py
+msgid "Your New Tab."
+msgstr "Votre Nouvel onglet."
+
+#: services/start_pages.py
+msgid "A photo that changes now and then, or a calm colour."
+msgstr "Une photo qui change de temps en temps, ou une couleur calme."
+
+#: services/start_pages.py
+msgid "Photo"
+msgstr "Photo"
+
+#: services/start_pages.py
+msgid "Colour"
+msgstr "Couleur"
+
+#: services/start_pages.py
+msgid "See-through bars and panels over the page"
+msgstr "Barres et panneaux transparents par-dessus la page"
+
+#: services/start_pages.py
+msgid "On"
+msgstr "Activé"
+
+#: services/start_pages.py
+msgid "Off"
+msgstr "Désactivé"
+
+#: services/start_pages.py
+msgid "Bring your things."
+msgstr "Apportez vos choses."
+
+#: services/start_pages.py
+msgid "Bookmarks and history from another browser, or a file you exported."
+msgstr "Les signets et l'historique d'un autre navigateur, ou un fichier que vous avez exporté."
+
+#: services/start_pages.py
+msgid "Import from a browser…"
+msgstr "Importer d'un navigateur…"
+
+#: services/start_pages.py
+msgid "Chrome, Firefox and others on this computer"
+msgstr "Chrome, Firefox et d'autres sur cet ordinateur"
+
+#: services/start_pages.py
+msgid "Import a bookmarks file…"
+msgstr "Importer un fichier de signets…"
+
+#: services/start_pages.py
+msgid "Exported from any browser; passwords come from a file too"
+msgstr "Exporté de n'importe quel navigateur; les mots de passe viennent aussi d'un fichier"
+
+#: services/start_pages.py
+msgid "Start browsing"
+msgstr "Commencer à naviguer"
+
+#: services/start_pages.py
+msgid "Next: an assistant (optional)"
+msgstr "Suivant : un assistant (facultatif)"
+
+#: services/start_pages.py
+msgid "Bring an assistant, or don't."
+msgstr "Ajoutez un assistant, ou non."
+
+#: services/start_pages.py
+msgid "Steed works fully without one, and it asks you before it acts."
+msgstr "Steed fonctionne pleinement sans assistant, et il vous demande avant d'agir."
+
+#: services/start_pages.py
+msgid "What asks first?"
+msgstr "Qu'est-ce qui demande d'abord?"
+
+#: services/start_pages.py
+msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in a private window doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
+msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans une fenêtre privée ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
+
+#: services/start_pages.py
+msgid "What can it do?"
+msgstr "Que peut-il faire?"
+
+#: services/start_pages.py
+msgid "Start browsing; the Agents menu connects one whenever you like."
+msgstr "Commencer à naviguer; le menu Agents en connecte un quand vous voulez."
+
+#: services/start_pages.py
+msgid "Set up later"
+msgstr "Configurer plus tard"
+
+#: services/start_pages.py
+msgid "A plain browser."
+msgstr "Un navigateur tout simple."
+
+#: services/start_pages.py
+msgid "Settings → Agents → Agent features brings agents back whenever you like."
+msgstr "Paramètres → Agents → Fonctions des agents les ramène quand vous voulez."
+
+#: services/start_pages.py
+msgid "Ask about any page"
+msgstr "Questions sur n'importe quelle page"
+
+#: services/start_pages.py
+msgid "Right-click → Ask agent ▸ About this page, or type @ in the address bar: the page in front of you goes with your question."
+msgstr "Clic droit → Demander à l'agent ▸ À propos de cette page, ou tapez @ dans la barre d'adresse : la page affichée accompagne votre question."
+
+#: services/start_pages.py
+msgid "Hand it errands"
+msgstr "Confiez-lui des courses"
+
+#: services/start_pages.py
+msgid "Errands are jobs you hand it in one click, like Watch a price. Right-click → Ask agent ▸ fills in forms and pulls out facts. New Tab suggests a few too: if you don't see them, turn them on in its Customize → More options → Suggestions."
+msgstr "Les courses sont des tâches que vous lui confiez en un clic, comme Surveiller un prix. Clic droit → Demander à l'agent ▸ remplit des formulaires et extrait des faits. Le Nouvel onglet en suggère aussi quelques-unes : si vous ne les voyez pas, activez-les dans son Personnaliser → Plus d'options → Suggestions."
+
+#: services/start_pages.py
+msgid "It asks you first"
+msgstr "Il vous demande d'abord"
+
+#: services/start_pages.py
+msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in a private window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
+msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans une fenêtre privée ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
+
+#: services/start_pages.py
+msgid "Keep an eye on things"
+msgstr "Garder un œil sur les choses"
+
+#: services/start_pages.py
+msgid "Right-click → Ask agent ▸ Watch this page: it tells you when the page changes the way you care about."
+msgstr "Clic droit → Demander à l'agent ▸ Surveiller cette page : il vous avertit quand la page change comme vous le souhaitez."
+
+#: services/start_pages.py
+msgid "See what it did"
+msgstr "Voir ce qu'il a fait"
+
+#: services/start_pages.py
+msgid "Agents → Agent activity: each day's sites, steps and permissions, and the cost its app reported."
+msgstr "Agents → Activité des agents : les sites, étapes et autorisations de chaque jour, et le coût déclaré par son application."
+
+#: services/start_pages.py
+msgid "What your assistant can do."
+msgstr "Ce que votre assistant peut faire."
+
+#: services/start_pages.py
+msgid "Five things worth knowing; the rest waits in the Agents menu."
+msgstr "Cinq choses à savoir; le reste attend dans le menu Agents."
+
+#: services/welcome_questions.py
+msgid "How often do you use AI?"
+msgstr "À quelle fréquence utilisez-vous l'IA?"
+
+#: services/welcome_questions.py
+msgid "Every day"
+msgstr "Tous les jours"
+
+#: services/welcome_questions.py
+msgid "Now and then"
+msgstr "De temps en temps"
+
+#: services/welcome_questions.py
+msgid "Rarely"
+msgstr "Rarement"
+
+#: services/welcome_questions.py
+msgid "Never: a plain browser"
+msgstr "Jamais : un navigateur tout simple"
+
+#: services/welcome_questions.py
+msgid "More features, or lighter on memory?"
+msgstr "Plus de fonctions, ou plus léger en mémoire?"
+
+#: services/welcome_questions.py
+msgid "Everything on"
+msgstr "Tout activé"
+
+#: services/welcome_questions.py
+msgid "Balanced"
+msgstr "Équilibré"
+
+#: services/welcome_questions.py
+msgid "Light on memory"
+msgstr "Léger en mémoire"
+
+#: services/welcome_questions.py
+msgid "How should Steed tell you things?"
+msgstr "Comment Steed doit-il vous avertir?"
+
+#: services/welcome_questions.py
+msgid "On my desktop"
+msgstr "Sur mon bureau"
+
+#: services/welcome_questions.py
+msgid "Only inside Steed"
+msgstr "Seulement dans Steed"
+
+#: services/welcome_questions.py
+msgid "Only when it needs me"
+msgstr "Seulement quand il a besoin de moi"
+
+#: services/welcome_questions.py
+msgid "Not at all"
+msgstr "Pas du tout"
+
+#: services/welcome_questions.py
+msgid "Block ads and trackers?"
+msgstr "Bloquer les publicités et les traqueurs?"
+
+#: services/welcome_questions.py
+msgid "Block most"
+msgstr "Bloquer la plupart"
+
+#: services/welcome_questions.py
+msgid "Only the main networks"
+msgstr "Seulement les grands réseaux"
+
+#: services/welcome_questions.py
+msgid "Don't block"
+msgstr "Ne pas bloquer"
+
+#: services/welcome_questions.py
+msgid "Agents first, errands on New Tab"
+msgstr "Les agents d'abord, des courses dans le Nouvel onglet"
+
+#: services/welcome_questions.py
+msgid "Agents there when you want them"
+msgstr "Les agents sont là quand vous les voulez"
+
+#: services/welcome_questions.py
+msgid "No errands, no agent notifications"
+msgstr "Pas de courses, pas de notifications des agents"
+
+#: services/welcome_questions.py
+msgid "No agent features at all"
+msgstr "Aucune fonction d'agent"
+
+#: services/welcome_questions.py
+msgid "Tabs stay loaded, every effect on"
+msgstr "Les onglets restent chargés, tous les effets activés"
+
+#: services/welcome_questions.py
+msgid "Tabs unused for 4 hours unload"
+msgstr "Les onglets inutilisés depuis 4 heures sont déchargés"
+
+#: services/welcome_questions.py
+msgid "Tabs sleep sooner, fewer effects"
+msgstr "Les onglets dorment plus tôt, moins d'effets"
+
+#: services/welcome_questions.py
+msgid "Desktop notifications"
+msgstr "Notifications sur le bureau"
+
+#: services/welcome_questions.py
+msgid "A note in Steed's corner"
+msgstr "Une note dans le coin de Steed"
+
+#: services/welcome_questions.py
+msgid "Only what needs you"
+msgstr "Seulement ce qui a besoin de vous"
+
+#: services/welcome_questions.py
+msgid "No notifications"
+msgstr "Aucune notification"
+
+#: services/welcome_questions.py
+msgid "EasyList and EasyPrivacy"
+msgstr "EasyList et EasyPrivacy"
+
+#: services/welcome_questions.py
+msgid "Steed's short list, on now"
+msgstr "La courte liste de Steed, active dès maintenant"
+
+#: services/welcome_questions.py
+msgid "Ads and trackers load"
+msgstr "Les publicités et traqueurs se chargent"
+
+#: services/welcome_questions.py
+msgid "The Agents menu comes first, New Tab offers errands for your assistant, and agents tell you when they reply."
+msgstr "Le menu Agents passe en premier, le Nouvel onglet propose des courses pour votre assistant, et les agents vous avertissent quand ils répondent."
+
+#: services/welcome_questions.py
+msgid "Agents stay in their menu, New Tab offers a few errands, and agents tell you when they reply."
+msgstr "Les agents restent dans leur menu, le Nouvel onglet propose quelques courses, et les agents vous avertissent quand ils répondent."
+
+#: services/welcome_questions.py
+msgid "New Tab shows your most visited sites without errands, and no agent notifications. Steed works fully without an assistant."
+msgstr "Le Nouvel onglet affiche vos sites les plus visités sans courses, et sans notifications des agents. Steed fonctionne pleinement sans assistant."
+
+#: services/welcome_questions.py
+msgid "Agent features are hidden: no Agents menu, agent sidebar or errands. Settings → Agents → Agent features brings them back."
+msgstr "Les fonctions des agents sont masquées : pas de menu Agents, de panneau de l'agent ni de courses. Paramètres → Agents → Fonctions des agents les ramène."
+
+#: services/welcome_questions.py
+msgid "Tabs stay loaded and every effect is on (Memory: Performance)."
+msgstr "Les onglets restent chargés et tous les effets sont activés (Mémoire : Performance)."
+
+#: services/welcome_questions.py
+msgid "Tabs you haven't used for 4 hours are unloaded; effects stay on (Memory: Balanced)."
+msgstr "Les onglets inutilisés depuis 4 heures sont déchargés; les effets restent activés (Mémoire : Équilibré)."
+
+#: services/welcome_questions.py
+msgid "Background tabs pause after 2 minutes and unload after 15, with fewer effects and no tab previews (Memory: Memory saver)."
+msgstr "Les onglets en arrière-plan se mettent en pause après 2 minutes et se déchargent après 15, avec moins d'effets et sans aperçus d'onglets (Mémoire : Économie de mémoire)."
+
+#: services/welcome_questions.py
+msgid "Notifications on your desktop, every time."
+msgstr "Des notifications sur votre bureau, à chaque fois."
+
+#: services/welcome_questions.py
+msgid "A note in the corner of the window instead of the desktop."
+msgstr "Une note dans le coin de la fenêtre au lieu du bureau."
+
+#: services/welcome_questions.py
+msgid "Only approvals and pages that need you, on your desktop."
+msgstr "Seulement les approbations et les pages qui ont besoin de vous, sur votre bureau."
+
+#: services/welcome_questions.py
+msgid "No notifications. Steed's own bars still show what needs you."
+msgstr "Aucune notification. Les barres de Steed montrent quand même ce qui a besoin de vous."
+
+#: services/welcome_questions.py
+msgid "Steed downloads EasyList and EasyPrivacy now, and they update by themselves every few days. Video ads a site plays from its own servers, as YouTube does, still show."
+msgstr "Steed télécharge EasyList et EasyPrivacy maintenant, et elles se mettent à jour d'elles-mêmes tous les quelques jours. Les publicités vidéo qu'un site diffuse de ses propres serveurs, comme YouTube, s'affichent encore."
+
+#: services/welcome_questions.py
+msgid "Steed's short starter list blocks the big ad and tracker networks (on from the start). Tools → Ad blocking downloads fuller lists or takes rules of your own."
+msgstr "La courte liste de départ de Steed bloque les grands réseaux de publicités et de traqueurs (active dès le départ). Outils → Blocage des publicités télécharge des listes plus complètes ou accepte vos propres règles."
+
+#: services/welcome_questions.py
+msgid "No ad blocking. Tools → Ad blocking turns it on again."
+msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
+
+#: ui/web/palette.html
+msgid "Steed palette"
+msgstr "Palette de Steed"
+
+#: ui/web/palette.html ui/web/palette.js
+msgid "Nothing matches"
+msgstr "Aucun résultat"
+
+#: ui/web/palette.html
+msgid "↑↓ choose · Enter run · Esc close"
+msgstr "↑↓ choisir · Entrée lancer · Échap fermer"
+
+#: ui/web/palette.html
+msgid "Type to search everything · only:"
+msgstr "Tapez pour tout rechercher · seulement :"
+
+#: ui/web/palette.html
+msgid "commands"
+msgstr "commandes"
+
+#: ui/web/palette.html
+msgid "tabs"
+msgstr "onglets"
+
+#: ui/web/palette.html
+msgid "history"
+msgstr "historique"
+
+#: ui/web/palette.html
+msgid "bookmarks"
+msgstr "signets"
+
+#: ui/web/palette.html
+msgid "agent"
+msgstr "agent"
+
+#: ui/web/palette.html
+msgid "Search everything again"
+msgstr "Tout rechercher de nouveau"
+
+#: ui/web/palette.html
+msgid "Search everything again (Backspace)"
+msgstr "Tout rechercher de nouveau (Retour arrière)"
+
+#: ui/web/palette.html
+msgid "Search tabs, history, bookmarks, commands and settings"
+msgstr "Rechercher les onglets, l'historique, les signets, les commandes et les paramètres"
+
+#: ui/web/palette.html ui/web/palette.js
+msgid "Search tabs, history, commands and settings, or @ to ask your agent"
+msgstr "Rechercher les onglets, l'historique, les commandes et les paramètres, ou @ pour demander à votre agent"
+
+#: ui/web/palette.html
+msgid "Results"
+msgstr "Résultats"
+
+#: ui/web/palette.html
+msgid "Search only"
+msgstr "Rechercher seulement"
+
+#: ui/web/settings.html
+msgid "Settings"
+msgstr "Paramètres"
+
+#: ui/web/settings.html
+msgid "General"
+msgstr "Général"
+
+#: ui/web/settings.html
+msgid "Privacy & security"
+msgstr "Confidentialité et sécurité"
+
+#: ui/web/settings.html
+msgid "All pages"
+msgstr "Toutes les pages"
+
+#: ui/web/settings.html
+msgid "Your everyday browser"
+msgstr "Votre navigateur de tous les jours"
+
+#: ui/web/settings.html
+msgid "Choose where you start and how you search."
+msgstr "Choisissez où vous commencez et comment vous cherchez."
+
+#: ui/web/settings.html
+msgid "Default browser"
+msgstr "Navigateur par défaut"
+
+#: ui/web/settings.html
+msgid "Import from another browser"
+msgstr "Importer d'un autre navigateur"
+
+#: ui/web/settings.html
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
+
+#: ui/web/settings.html
+msgid "Language"
+msgstr "Langue"
+
+#: ui/web/settings.html
+msgid "The language of Steed's menus and pages. Takes effect the next time Steed starts."
+msgstr "La langue des menus et des pages de Steed. S'applique au prochain démarrage de Steed."
+
+#: ui/web/settings.html
+msgid "Websites' languages and the spell-check dictionary are set on their own. A language of your own: a .po file in the locale folder of Steed's data (docs/translation.md)."
+msgstr "Les langues des sites Web et le dictionnaire de l'orthographe se règlent à part. Une langue à vous : un fichier .po dans le dossier locale des données de Steed (docs/translation.md)."
+
+#: ui/web/settings.html
+msgid "One browser, separate profiles"
+msgstr "Un navigateur, des profils distincts"
+
+#: ui/web/settings.html
+msgid "Profiles"
+msgstr "Profils"
+
+#: ui/web/settings.html
+msgid "Each profile keeps its own sign-ins, history and tabs. Global is the profile Steed comes with."
+msgstr "Chaque profil garde ses propres connexions, son historique et ses onglets. Global est le profil fourni avec Steed."
+
+#: ui/web/settings.html
+msgid "New profile"
+msgstr "Nouveau profil"
+
+#: ui/web/settings.html
+msgid "A fresh place to begin"
+msgstr "Un nouveau point de départ"
+
+#: ui/web/settings.html
+msgid "Set up new tabs and pick up where you left off."
+msgstr "Configurez les nouveaux onglets et reprenez où vous en étiez."
+
+#: ui/web/settings.html
+msgid "Make your new tab yours"
+msgstr "Faites votre Nouvel onglet à votre image"
+
+#: ui/web/settings.html
+msgid "Room for your work"
+msgstr "De la place pour votre travail"
+
+#: ui/web/settings.html
+msgid "Choose an appearance and arrange your browser."
+msgstr "Choisissez une apparence et organisez votre navigateur."
+
+#: ui/web/settings.html
+msgid "Yours to keep"
+msgstr "À vous de garder"
+
+#: ui/web/settings.html
+msgid "Cookies, tracking, ad blocking, what sites may use, and keeping you safe."
+msgstr "Témoins, pistage, blocage des publicités, ce que les sites peuvent utiliser, et votre sécurité."
+
+#: ui/web/settings.html
+msgid "Cookies"
+msgstr "Témoins"
+
+#: ui/web/settings.html
+msgid "Cookies sites have stored"
+msgstr "Témoins enregistrés par les sites"
+
+#: ui/web/settings.html
+msgid "Tracking"
+msgstr "Pistage"
+
+#: ui/web/settings.html
+msgid "Ad blocking"
+msgstr "Blocage des publicités"
+
+#: ui/web/settings.html
+msgid "Security"
+msgstr "Sécurité"
+
+#: ui/web/settings.html
+msgid "Website permissions"
+msgstr "Autorisations des sites"
+
+#: ui/web/settings.html
+msgid "Passwords"
+msgstr "Mots de passe"
+
+#: ui/web/settings.html
+msgid "Clear browsing data"
+msgstr "Effacer les données de navigation"
+
+#: ui/web/settings.html
+msgid "Any assistant you like"
+msgstr "L'assistant de votre choix"
+
+#: ui/web/settings.html
+msgid "Use any assistant, and keep what it may do in your hands."
+msgstr "Utilisez n'importe quel assistant, et gardez en main ce qu'il peut faire."
+
+#: ui/web/settings.html
+msgid "Your agent workspace"
+msgstr "Votre espace des agents"
+
+#: ui/web/settings.html
+msgid "More for your agents"
+msgstr "Plus pour vos agents"
+
+#: ui/web/settings.html
+msgid "What you allowed each chat"
+msgstr "Ce que vous avez permis à chaque conversation"
+
+#: ui/web/settings.html
+msgid "Spending"
+msgstr "Dépenses"
+
+#: ui/web/settings.html
+msgid "New chats"
+msgstr "Nouvelles conversations"
+
+#: ui/web/settings.html
+msgid "Chats"
+msgstr "Conversations"
+
+#: ui/web/settings.html
+msgid "Connection setup"
+msgstr "Configuration de la connexion"
+
+#: ui/web/settings.html
+msgid "‹ Agents"
+msgstr "‹ Agents"
+
+#: ui/web/settings.html
+msgid "A chatbot's own website in the chat sidebar, beside your agent."
+msgstr "Le site d'un agent conversationnel dans le panneau de clavardage, à côté de votre agent."
+
+#: ui/web/settings.html
+msgid "With the page you're on"
+msgstr "Avec la page affichée"
+
+#: ui/web/settings.html
+msgid "Every Steed page, one click away; the ones you open most come first."
+msgstr "Chaque page de Steed, à un clic; celles que vous ouvrez le plus viennent en premier."
+
+#: ui/web/settings.html
+msgid "Most used"
+msgstr "Les plus utilisées"
+
+#: ui/web/settings.html
+msgid "Browsing"
+msgstr "Navigation"
+
+#: ui/web/settings.html
+msgid "Privacy and security"
+msgstr "Confidentialité et sécurité"
+
+#: ui/web/settings.html
+msgid "More"
+msgstr "Plus"
+
+#: ui/web/settings.html
+msgid "Turn off agent features?"
+msgstr "Désactiver les fonctions des agents?"
+
+#: ui/web/settings.html
+msgid "Review profile change"
+msgstr "Vérifier le changement de profil"
+
+#: ui/web/settings.html
+msgid "Settings sections"
+msgstr "Sections des paramètres"
+
+#: ui/web/settings.html
+msgid "Search settings"
+msgstr "Rechercher dans les paramètres"
+
+#: ui/web/palette.js
+msgid "Commands and settings"
+msgstr "Commandes et paramètres"
+
+#: ui/web/palette.js
+msgid "Bookmarks"
+msgstr "Signets"
+
+#: ui/web/palette.js
+msgid "Ask your agent"
+msgstr "Demander à votre agent"
+
+#: ui/web/palette.js
+msgid "Search commands and settings"
+msgstr "Rechercher les commandes et les paramètres"
+
+#: ui/web/palette.js
+msgid "Search your tabs"
+msgstr "Rechercher dans vos onglets"
+
+#: ui/web/palette.js
+msgid "Search your history"
+msgstr "Rechercher dans votre historique"
+
+#: ui/web/palette.js
+msgid "Search your bookmarks"
+msgstr "Rechercher dans vos signets"
+
+#: ui/web/palette.js
+msgid "Ask your agent about this page"
+msgstr "Demander à votre agent à propos de cette page"
+
+#: ui/web/palette.js
+msgid "another"
+msgstr "un autre"
+
+#: ui/web/palette.js
+msgid "your {sites} tab"
+msgid_plural "your {sites} tabs"
+msgstr[0] "votre onglet {sites}"
+msgstr[1] "vos onglets {sites}"
+
+#: ui/web/palette.js
+msgid "{n} of your tabs"
+msgid_plural "{n} of your tabs"
+msgstr[0] "{n} de vos onglets"
+msgstr[1] "{n} de vos onglets"
+
+#: ui/web/palette.js
+msgid "this page and {tabs}"
+msgstr "cette page et {tabs}"
+
+#: ui/web/palette.js
+msgid "your assistant"
+msgstr "votre assistant"
+
+#: ui/web/palette.js
+msgid "Your assistant answers, with {pages}"
+msgstr "Votre assistant répond, avec {pages}"
+
+#: ui/web/palette.js
+msgid "Your assistant answers, with this page"
+msgstr "Votre assistant répond, avec cette page"
+
+#: ui/web/palette.js
+msgid "Your assistant answers"
+msgstr "Votre assistant répond"
+
+#: ui/web/palette.js
+msgid "Nothing matches “{typed}”"
+msgstr "Aucun résultat pour « {typed} »"
+
+#: ui/web/palette.js
+msgid "Command"
+msgstr "Commande"
+
+#: ui/web/palette.js
+msgid "On: click to turn off"
+msgstr "Activé : cliquez pour désactiver"
+
+#: ui/web/palette.js
+msgid "Off: click to turn on"
+msgstr "Désactivé : cliquez pour activer"
+
+#: ui/web/palette.js
+msgid "Search the web for “{typed}”"
+msgstr "Rechercher « {typed} » sur le Web"

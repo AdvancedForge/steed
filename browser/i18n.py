@@ -418,6 +418,16 @@ def trn(singular, plural, n, context=None):
     return _current.plural_text(singular, plural, n, context)
 
 
+def tr_html(text, context=None):
+    """tr(text) as HTML text, for a page Steed writes in Python (Welcome)."""
+    return html.escape(tr(text, context), quote=False)
+
+
+def tr_attr(text, context=None):
+    """tr(text) for a "double-quoted" HTML attribute."""
+    return tr_html(text, context).replace('"', "&quot;")
+
+
 def language():
     """The language Steed is shown in ("en", "fr-CA")."""
     return _current.language

@@ -20,6 +20,7 @@ from browser.bookmark_format import (
     parse_bookmarks,
 )
 from browser.config import agent_features
+from browser.i18n import N_, fill, html_attributes, tr, tr_attr, tr_html
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
@@ -184,14 +185,19 @@ def profile_note(profile, profiles):
     """What New Tab says about its profile, and its tooltip: nothing while
     there is only one profile to mean; "Profile: Work" once there are more."""
     if profile == "search":
-        return "Incognito", ""
+        return tr("Incognito"), ""
     if profiles < 2:
         return "", ""
     name = profile_title(profile)
     return (
-        f"Profile: {name}",
-        f"This window uses {profile_named(profile)}: its own bookmarks, history, "
-        "sign-ins and New Tab. Switch with the profile button in the toolbar.",
+        fill(tr("Profile: {name}"), name=name),
+        fill(
+            tr(
+                "This window uses {profile}: its own bookmarks, history, sign-ins "
+                "and New Tab. Switch with the profile button in the toolbar."
+            ),
+            profile=profile_named(profile),
+        ),
     )
 
 
@@ -1131,7 +1137,7 @@ class StartPages(QObject):
         ).read_text(encoding="utf-8")
         css += root_css + PAGES_CSS + ONBOARD_CSS
         theme = "dark" if styles.dark(profile) else "light"
-        private_note = " · Temporary; nothing is saved" if private else ""
+        private_note = " · " + tr("Temporary; nothing is saved") if private else ""
         if private:
             profile_help = ""  # Said in full beside it.
         template = Template(
@@ -1144,18 +1150,23 @@ class StartPages(QObject):
         )
         from ui.lumen import level
 
-        return template.substitute(
-            theme=theme,
-            effects=level(self.registry.config),
-            title="Welcome to Steed",
-            css=css,
-            body=body,
-            # The ☰ menu is the toolbar's, one for every page.
-            menu="",
-            profile=escape(profile_label + private_note),
-            profile_help=escape(profile_help),
-            body_class="onboarding",
-        ).encode()
+        return (
+            template.substitute(
+                theme=theme,
+                effects=level(self.registry.config),
+                title=escape(tr("Welcome to Steed")),
+                css=css,
+                body=body,
+                # The ☰ menu is the toolbar's, one for every page.
+                menu="",
+                profile=escape(profile_label + private_note),
+                profile_help=escape(profile_help),
+                body_class="onboarding",
+            )
+            # In the language Steed is shown in, and its direction.
+            .replace('<html lang="en"', f"<html {html_attributes()}", 1)
+            .encode()
+        )
 
     def sections(self, profile, state):
         """Classic New Tab's sections, in your order, as cards."""
@@ -1590,11 +1601,19 @@ BOOLEAN_CHOICES = ("match_theme", "gear_in_menu", "errands", "top_sites", "searc
 
 # The ways to bring an assistant, as in Agents → Add an Assistant.
 ASSISTANT_CARDS = (
-    ("local", "On this computer", "A local model: private, free, offline."),
-    ("key", "With your API key", "OpenAI, Anthropic, Gemini, OpenRouter…"),
-    ("coding", "A coding agent", "Codex, Claude Code or another on this computer."),
-    ("website", "A chatbot website", "ChatGPT, Claude or Gemini in the sidebar."),
-    ("cloud", "A cloud agent", "claude.ai or ChatGPT through a private link."),
+    ("local", N_("On this computer"), N_("A local model: private, free, offline.")),
+    ("key", N_("With your API key"), N_("OpenAI, Anthropic, Gemini, OpenRouter…")),
+    (
+        "coding",
+        N_("A coding agent"),
+        N_("Codex, Claude Code or another on this computer."),
+    ),
+    (
+        "website",
+        N_("A chatbot website"),
+        N_("ChatGPT, Claude or Gemini in the sidebar."),
+    ),
+    ("cloud", N_("A cloud agent"), N_("claude.ai or ChatGPT through a private link.")),
 )
 
 
@@ -1609,21 +1628,24 @@ def assistant_cards(ready=()):
     connect = "".join(
         f'<a class="answer connect" href="steed://action/welcome-agent?name={key}">'
         + welcome_art("agent.connect")
-        + f'<span class="answer-label">Connect {escape(name)}</span>'
-        '<span class="answer-caption">On this computer, ready now</span></a>'
+        + f'<span class="answer-label">{escape(fill(tr("Connect {name}"), name=name))}'
+        "</span>"
+        f'<span class="answer-caption">{escape(tr("On this computer, ready now"))}'
+        "</span></a>"
         for name, key in READY_AGENTS.items()
         if name in ready
     )
     cards = "".join(
         f'<a class="assistant" href="steed://action/assistant?kind={kind}">'
-        f"<strong>{escape(title)}</strong><span>{escape(text)}</span></a>"
+        f"<strong>{escape(tr(title))}</strong><span>{escape(tr(text))}</span></a>"
         for kind, title, text in ASSISTANT_CARDS
     )
     if not connect:
         return f'<div class="assistants">{cards}</div>'
     return (
         f'<div class="answers two ready">{connect}</div>'
-        f'<p class="also">Or another way:</p><div class="assistants">{cards}</div>'
+        f'<p class="also">{escape(tr("Or another way:"))}</p>'
+        f'<div class="assistants">{cards}</div>'
     )
 
 
@@ -1640,10 +1662,10 @@ def installed_assistants():
 # Welcome's four dots: where you are of the look, a few questions, your
 # things and your agent. Each screen belongs to one (data-dot).
 WELCOME_DOTS = (
-    ("look", "Look"),
-    ("you", "You"),
-    ("bring", "Your things"),
-    ("agent", "Agent"),
+    ("look", N_("Look")),
+    ("you", N_("You")),
+    ("bring", N_("Your things")),
+    ("agent", N_("Agent")),
 )
 # Line pictures for Welcome's choices (24 px boxes, drawn in the accent).
 WELCOME_ART = {
@@ -1680,11 +1702,11 @@ def welcome_art(name):
 # Welcome's looks: Steed's own and Style's four personalities
 # (ui/personality.py), each with what it does in a few words.
 WELCOME_LOOKS = (
-    ("own", "Steed's own", "Balanced, as Steed comes"),
-    ("calm", "Calm", "Softer colour, slower motion, more room"),
-    ("bold", "Bold", "Vivid accent, crisp lines, quick"),
-    ("minimal", "Minimal", "Quiet and compact"),
-    ("rich", "Rich", "Vivid and airy, deep glass"),
+    ("own", N_("Steed's own"), N_("Balanced, as Steed comes")),
+    ("calm", N_("Calm"), N_("Softer colour, slower motion, more room")),
+    ("bold", N_("Bold"), N_("Vivid accent, crisp lines, quick")),
+    ("minimal", N_("Minimal"), N_("Quiet and compact")),
+    ("rich", N_("Rich"), N_("Vivid and airy, deep glass")),
 )
 # What every look's card sets, so each draws in its own (not the page's).
 LOOK_DEFAULTS = {
@@ -1733,8 +1755,8 @@ def welcome_looks(chosen, styles=None):
         f' aria-pressed="{str(name == chosen).lower()}"'
         f' href="steed://action/welcome-look?personality={name}">'
         f'<span class="look-art" style="{escape(styles[name])}"><i></i><i></i><i></i></span>'
-        f'<span class="look-text"><span class="answer-label">{escape(label)}</span>'
-        f'<span class="answer-caption">{escape(caption)}</span></span></a>'
+        f'<span class="look-text"><span class="answer-label">{escape(tr(label))}</span>'
+        f'<span class="answer-caption">{escape(tr(caption))}</span></span></a>'
         for name, label, caption in WELCOME_LOOKS
     )
 
@@ -1763,29 +1785,40 @@ def welcome_questions(given):
             f' aria-pressed="{str(value == chosen).lower()}"'
             f' href="steed://action/welcome-answer?q={key}&amp;a={value}">'
             + welcome_art(f"{key}.{value}")
-            + f'<span class="answer-label">{escape(label)}</span>'
-            f'<span class="answer-caption">{escape(CAPTIONS[key][value])}</span></a>'
+            + f'<span class="answer-label">{escape(tr(label))}</span>'
+            f'<span class="answer-caption">{escape(tr(CAPTIONS[key][value]))}</span></a>'
             for value, label in choices
         )
         back = "#look-new-tab" if index == 0 else "#" + screens[index - 1]
         on = "#" + screens[index + 1] if index + 1 < len(screens) else "#bring"
         # Always there (empty until answered), so answering never moves
         # anything below it.
-        said = (
-            f'<p class="sets">{escape(EFFECTS[key][chosen][4]) if chosen else ""}</p>'
-        )
+        said = f'<p class="sets">{escape(tr(EFFECTS[key][chosen][4])) if chosen else ""}</p>'
         parts.append(
             f'<section id="{screens[index]}" class="step question" data-dot="2"'
             f' aria-labelledby="q-{key}">'
-            f'<p class="eyebrow">Question {index + 1} of {len(QUESTIONS)} · '
-            "answer any, or none</p>"
-            f'<h1 id="q-{key}">{escape(question)}</h1>'
+            f'<p class="eyebrow">{escape(asked(index + 1, len(QUESTIONS)))}</p>'
+            f'<h1 id="q-{key}">{escape(tr(question))}</h1>'
             f'<div class="answers" role="group" aria-labelledby="q-{key}">'
             f"{options}</div>{said}"
-            f'<div class="actions"><a class="back" href="{back}">Back</a>'
-            f'<a class="button" href="{on}">Next</a></div></section>'
+            f'<div class="actions"><a class="back" href="{back}">{BACK()}</a>'
+            f'<a class="button" href="{on}">{escape(tr("Next"))}</a></div></section>'
         )
     return "".join(parts)
+
+
+def asked(number, total):
+    """Welcome's question screens' line above each question."""
+    return fill(
+        tr("Question {number} of {total} · answer any, or none"),
+        number=number,
+        total=total,
+    )
+
+
+def BACK():  # noqa: N802 (a word, as the constants around it)
+    """Welcome's Back link (a step back in Welcome, not a page back)."""
+    return tr_html("Back", "welcome")
 
 
 def welcome_steps(
@@ -1798,62 +1831,87 @@ def welcome_steps(
     personality ("own", a preset, "" for your own mix); looks: each one's
     tokens (welcome_look_styles). No script:
     the address's #fragment picks the screen (and survives the page being
-    shown again); Steed's own script world slides them (WELCOME_SLIDES)."""
+    shown again); Steed's own script world slides them (WELCOME_SLIDES).
+    Its words are in the language Steed is shown in (tr())."""
 
     def tile(label, href, kind, on):
         state = " on" if on else ""
-        chosen = '<span class="chosen">Chosen</span>' if on else ""
+        chosen = f'<span class="chosen">{tr_html("Chosen")}</span>' if on else ""
         return (
             f'<a class="tile {kind}{state}" aria-pressed="{str(bool(on)).lower()}"'
             f' href="{href}"><span class="tile-art"></span>'
-            f'<span class="tile-label">{label}{chosen}</span></a>'
+            f'<span class="tile-label">{escape(label)}{chosen}</span></a>'
         )
 
     dots = "".join(
-        f'<li><a class="pip" href="#{place}" title="{name}">'
-        f'<span class="sr-only">{name}, step {number} of {len(WELCOME_DOTS)}'
-        "</span></a></li>"
+        f'<li><a class="pip" href="#{place}" title="{escape(name)}">'
+        '<span class="sr-only">'
+        + escape(
+            fill(
+                tr("{name}, step {number} of {total}"),
+                name=name,
+                number=number,
+                total=len(WELCOME_DOTS),
+            )
+        )
+        + "</span></a></li>"
         for number, (place, name) in enumerate(
             (
-                (place, "Agent (optional)" if place == "agent" and agents else name)
+                (
+                    place,
+                    tr("Agent (optional)") if place == "agent" and agents else tr(name),
+                )
                 for place, name in WELCOME_DOTS
             ),
             1,
         )
     )
+    style = '<a href="steed://style/">' + tr_html("Style") + "</a>"
     return (
         '<div class="onboard">'
         # First in the page (and beside the dots on every screen): the way
         # past all of it, with Steed's defaults (all three reviewers missed a
         # small "Skip the tour" in the corner).
         '<div class="onboard-top">'
-        '<ol class="progress" aria-label="Getting started">' + dots + "</ol>"
-        '<a class="skip" href="steed://action/start" title="Start browsing now with '
-        "Steed's defaults. Welcome stays in Settings → All pages.\">"
-        "I'll explore myself</a></div>"
-        '<section id="look" class="step look" data-dot="1"><h1>Welcome to Steed.</h1>'
-        "<p>Choose a personality; Steed takes it on as you choose.</p>"
-        '<div class="split"><div><div class="looks" role="group" aria-label="Personality">'
+        f'<ol class="progress" aria-label="{tr_html("Getting started")}">'
+        + dots
+        + "</ol>"
+        '<a class="skip" href="steed://action/start" title="'
+        + tr_attr(
+            "Start browsing now with Steed's defaults. Welcome stays in "
+            "Settings → All pages."
+        )
+        + '">'
+        + tr_html("I'll explore myself")
+        + "</a></div>"
+        '<section id="look" class="step look" data-dot="1">'
+        f"<h1>{tr_html('Welcome to Steed.')}</h1>"
+        f"<p>{tr_html('Choose a personality; Steed takes it on as you choose.')}</p>"
+        '<div class="split"><div><div class="looks" role="group"'
+        f' aria-label="{tr_html("Personality")}">'
         + welcome_looks(look, looks)
         + "</div>"
         # Bring your own: every value one by one, in Style.
         + '<p class="byo">'
-        + ("Yours: a mix of your own. " if look == "" else "")
-        + 'Every part of it is yours to change in <a href="steed://style/">Style</a>.</p>'
+        + (tr_html("Yours: a mix of your own.") + " " if look == "" else "")
+        + fill(tr_html("Every part of it is yours to change in {style}."), style=style)
+        + "</p>"
         "</div>" + welcome_preview(background, glass) + "</div>"
-        '<div class="actions"><a class="button" href="#look-new-tab">Next</a></div>'
+        '<div class="actions"><a class="button" href="#look-new-tab">'
+        f"{tr_html('Next')}</a></div>"
         "</section>"
-        '<section id="look-new-tab" class="step look" data-dot="1"><h1>Your New Tab.</h1>'
-        "<p>A photo that changes now and then, or a calm colour.</p>"
+        '<section id="look-new-tab" class="step look" data-dot="1">'
+        f"<h1>{tr_html('Your New Tab.')}</h1>"
+        f"<p>{tr_html('A photo that changes now and then, or a calm colour.')}</p>"
         '<div class="split"><div><div class="tiles">'
         + tile(
-            "Photo",
+            tr("Photo"),
             "steed://action/newtab-set?background=photo",
             "photo",
             background == "photo",
         )
         + tile(
-            "Colour",
+            tr("Colour"),
             "steed://action/newtab-set?background=color",
             "colour",
             background == "color",
@@ -1863,75 +1921,109 @@ def welcome_steps(
         + f'<a class="switch{" on" if glass else ""}" role="switch"'
         f' aria-checked="{str(bool(glass)).lower()}"'
         f' href="steed://action/newtab-set?glass={"0" if glass else "1"}">'
-        '<span class="switch-text"><strong>Liquid glass</strong>'
-        "<span>See-through bars and panels over the page</span></span>"
+        f'<span class="switch-text"><strong>{tr_html("Liquid glass")}</strong>'
+        f"<span>{tr_html('See-through bars and panels over the page')}</span></span>"
         '<span class="track"><span class="knob"></span></span>'
-        f'<span class="state">{"On" if glass else "Off"}</span></a></div>'
+        f'<span class="state">{tr_html("On") if glass else tr_html("Off")}</span></a></div>'
         + welcome_preview(background, glass)
         + "</div>"
-        '<div class="actions"><a class="back" href="#look">Back</a>'
-        '<a class="button" href="#you">Next</a></div></section>'
+        f'<div class="actions"><a class="back" href="#look">{BACK()}</a>'
+        f'<a class="button" href="#you">{tr_html("Next")}</a></div></section>'
         + welcome_questions(given or {})
-        + '<section id="bring" class="step" data-dot="3"><h1>Bring your things.</h1>'
-        "<p>Bookmarks and history from another browser, or a file you exported.</p>"
+        + '<section id="bring" class="step" data-dot="3">'
+        f"<h1>{tr_html('Bring your things.')}</h1>"
+        "<p>"
+        + tr_html("Bookmarks and history from another browser, or a file you exported.")
+        + "</p>"
         '<div class="answers two">'
         '<a class="answer" href="steed://action/import">'
         + welcome_art("bring.browser")
-        + '<span class="answer-label">Import from a browser…</span>'
-        '<span class="answer-caption">Chrome, Firefox and others on this computer'
-        "</span></a>"
+        + f'<span class="answer-label">{tr_html("Import from a browser…")}</span>'
+        '<span class="answer-caption">'
+        + tr_html("Chrome, Firefox and others on this computer")
+        + "</span></a>"
         '<a class="answer" href="steed://action/import-file">'
         + welcome_art("bring.file")
-        + '<span class="answer-label">Import a bookmarks file…</span>'
-        '<span class="answer-caption">Exported from any browser; passwords come'
-        " from a file too</span></a></div>"
+        + f'<span class="answer-label">{tr_html("Import a bookmarks file…")}</span>'
+        '<span class="answer-caption">'
+        + tr_html("Exported from any browser; passwords come from a file too")
+        + "</span></a></div>"
         # The agent step is skipped on its own: browsing starts here.
-        f'<div class="actions"><a class="back" href="#{welcome_screens()[-1]}">Back</a>'
-        '<a class="button secondary" href="steed://action/start">Start browsing</a>'
+        f'<div class="actions"><a class="back" href="#{welcome_screens()[-1]}">'
+        f"{BACK()}</a>"
+        '<a class="button secondary" href="steed://action/start">'
+        f"{tr_html('Start browsing')}</a>"
         + (
-            '<a class="button" href="#agent">Next: an assistant (optional)</a>'
+            '<a class="button" href="#agent">'
+            f"{tr_html('Next: an assistant (optional)')}</a>"
             if agents
-            else '<a class="button" href="#agent">Next</a>'
+            else f'<a class="button" href="#agent">{tr_html("Next")}</a>'
         )
         + "</div></section>"
         + (
-            AGENT_STEP + assistant_cards(ready) + AGENT_ACTIONS + AGENT_TOUR
+            agent_step() + assistant_cards(ready) + agent_actions() + agent_tour()
             if agents
-            else PLAIN_STEP
+            else plain_step()
         )
         + "</div>"
     )
 
 
-AGENT_STEP = (
-    '<section id="agent" class="step" data-dot="4">'
-    "<h1>Bring an assistant, or don't.</h1>"
-    "<p>Steed works fully without one, and it asks you before it acts.</p>"
-    # The whole of what asks first, one click away (one sentence a step).
-    '<details class="more"><summary>What asks first?</summary>'
-    "<p>At first it asks before it uses your own tabs or sign-ins, presses a "
-    "button or sends a form; reading public websites in a private window "
-    "doesn't ask. How much it asks first is yours to choose in Settings → "
-    "Agents. Codex and Claude Code can also search the web with their own "
-    "tools, outside Steed (Agent permissions turns that off).</p></details>"
-)
-# Skipping it is a choice you can see (design review): Set up later starts
-# browsing; the Agents menu and the agent panel's Add an assistant wait.
-AGENT_ACTIONS = (
-    '<div class="actions"><a class="back" href="#bring">Back</a>'
-    '<a class="button secondary" href="#tour">What can it do?</a>'
-    '<a class="button later" href="steed://action/start"'
-    ' title="Start browsing; the Agents menu connects one whenever you like.">'
-    "Set up later</a></div></section>"
-)
-# Agent features off (Never, a plain browser): the way back, not assistants.
-PLAIN_STEP = (
-    '<section id="agent" class="step" data-dot="4"><h1>A plain browser.</h1>'
-    "<p>Settings → Agents → Agent features brings agents back whenever you like.</p>"
-    '<div class="actions"><a class="back" href="#bring">Back</a>'
-    '<a class="button" href="steed://action/start">Start browsing</a>'
-    "</div></section>"
-)
+def agent_step():
+    """Welcome's last step's start: an assistant, or none."""
+    return (
+        '<section id="agent" class="step" data-dot="4">'
+        "<h1>" + tr_html("Bring an assistant, or don't.") + "</h1>"
+        "<p>"
+        + tr_html("Steed works fully without one, and it asks you before it acts.")
+        + "</p>"
+        # The whole of what asks first, one click away (one sentence a step).
+        f'<details class="more"><summary>{tr_html("What asks first?")}</summary>'
+        "<p>"
+        + tr_html(
+            "At first it asks before it uses your own tabs or sign-ins, presses "
+            "a button or sends a form; reading public websites in a private "
+            "window doesn't ask. How much it asks first is yours to choose in "
+            "Settings → Agents. Codex and Claude Code can also search the web "
+            "with their own tools, outside Steed (Agent permissions turns that "
+            "off)."
+        )
+        + "</p></details>"
+    )
+
+
+def agent_actions():
+    """Skipping it is a choice you can see (design review): Set up later
+    starts browsing; the Agents menu and the agent panel's Add an assistant
+    wait."""
+    return (
+        f'<div class="actions"><a class="back" href="#bring">{BACK()}</a>'
+        '<a class="button secondary" href="#tour">'
+        f"{tr_html('What can it do?')}</a>"
+        '<a class="button later" href="steed://action/start" title="'
+        + tr_attr("Start browsing; the Agents menu connects one whenever you like.")
+        + f'">{tr_html("Set up later")}</a></div></section>'
+    )
+
+
+def plain_step():
+    """Agent features off (Never, a plain browser): the way back, not
+    assistants."""
+    return (
+        '<section id="agent" class="step" data-dot="4">'
+        f"<h1>{tr_html('A plain browser.')}</h1>"
+        "<p>"
+        + tr_html(
+            "Settings → Agents → Agent features brings agents back whenever you like."
+        )
+        + "</p>"
+        f'<div class="actions"><a class="back" href="#bring">{BACK()}</a>'
+        '<a class="button" href="steed://action/start">'
+        f"{tr_html('Start browsing')}</a>"
+        "</div></section>"
+    )
+
+
 # Steed's own script world (the page runs none) slides Welcome's screens:
 # forward from the right, back from the left. A screen shown again (an
 # answer reloads the page) doesn't move.
@@ -1963,46 +2055,67 @@ WELCOME_SLIDES = """(() => {
 # and Settings → Agents.
 TOUR = (
     (
-        "Ask about any page",
-        "Right-click → Ask agent ▸ About this page, or type @ in the address bar: "
-        "the page in front of you goes with your question.",
+        N_("Ask about any page"),
+        N_(
+            "Right-click → Ask agent ▸ About this page, or type @ in the address "
+            "bar: the page in front of you goes with your question."
+        ),
     ),
     (
-        "Hand it errands",
-        "Errands are jobs you hand it in one click, like Watch a price. "
-        "Right-click → Ask agent ▸ fills in forms and pulls out facts. New "
-        "Tab suggests a few too: if you don't see them, turn them on in its "
-        "Customize → More options → Suggestions.",
+        N_("Hand it errands"),
+        N_(
+            "Errands are jobs you hand it in one click, like Watch a price. "
+            "Right-click → Ask agent ▸ fills in forms and pulls out facts. New "
+            "Tab suggests a few too: if you don't see them, turn them on in its "
+            "Customize → More options → Suggestions."
+        ),
     ),
     (
-        "It asks you first",
-        "A popup asks before it uses your own tabs or sign-ins, presses a "
-        "button or sends a form. Reading public websites in a private window "
-        "doesn't ask. How much agents ask first (Settings → Agents) changes "
-        "that, from Always ask to YOLO (nothing asks). Codex and Claude Code "
-        "also search the web with their own tools, outside Steed.",
+        N_("It asks you first"),
+        N_(
+            "A popup asks before it uses your own tabs or sign-ins, presses a "
+            "button or sends a form. Reading public websites in a private window "
+            "doesn't ask. How much agents ask first (Settings → Agents) changes "
+            "that, from Always ask to YOLO (nothing asks). Codex and Claude Code "
+            "also search the web with their own tools, outside Steed."
+        ),
     ),
     (
-        "Keep an eye on things",
-        "Right-click → Ask agent ▸ Watch this page: it tells you when the page "
-        "changes the way you care about.",
+        N_("Keep an eye on things"),
+        N_(
+            "Right-click → Ask agent ▸ Watch this page: it tells you when the page "
+            "changes the way you care about."
+        ),
     ),
     (
-        "See what it did",
-        "Agents → Agent activity: each day's sites, steps and permissions, and "
-        "the cost its app reported.",
+        N_("See what it did"),
+        N_(
+            "Agents → Agent activity: each day's sites, steps and permissions, and "
+            "the cost its app reported."
+        ),
     ),
 )
-AGENT_TOUR = (
-    '<section id="tour" class="step" data-dot="4"><h1>What your assistant can do.</h1>'
-    "<p>Five things worth knowing; the rest waits in the Agents menu.</p>"
-    '<dl class="tour">'
-    + "".join(f"<dt>{title}</dt><dd>{text}</dd>" for title, text in TOUR)
-    + "</dl>"
-    # The last step: the way out is here, not a page back.
-    '<div class="actions"><a class="back" href="#agent">Back</a>'
-    '<a class="button" href="steed://action/start">Start browsing</a></div></section>'
-)
+
+
+def agent_tour():
+    """Welcome → What can it do?: TOUR, then the way out (the last step)."""
+    return (
+        '<section id="tour" class="step" data-dot="4">'
+        "<h1>" + tr_html("What your assistant can do.") + "</h1>"
+        "<p>"
+        + tr_html("Five things worth knowing; the rest waits in the Agents menu.")
+        + "</p>"
+        '<dl class="tour">'
+        + "".join(
+            f"<dt>{tr_html(title)}</dt><dd>{tr_html(text)}</dd>" for title, text in TOUR
+        )
+        + "</dl>"
+        # The last step: the way out is here, not a page back.
+        + f'<div class="actions"><a class="back" href="#agent">{BACK()}</a>'
+        '<a class="button" href="steed://action/start">'
+        + tr_html("Start browsing")
+        + "</a></div></section>"
+    )
 
 
 # A click elsewhere or Escape closes them, as a popup closes. Steed runs this

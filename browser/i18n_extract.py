@@ -5,7 +5,8 @@ language's catalog in step with it.
     .venv/bin/python -m browser.i18n_extract --update   # and add new texts to each .po
     .venv/bin/python -m browser.i18n_extract --check    # exit 1 if steed.pot is stale
 
-Marked text: tr(), trn() and N_() in Python (browser/, ui/, services/),
+Marked text: tr(), trn(), N_(), tr_html() and tr_attr() in Python (browser/,
+ui/, services/),
 data-i18n elements and data-i18n-attrs attributes in Steed's pages
 (ui/web/*.html, ui/assets/*.html), steedT() and steedT.n() in their scripts.
 Each entry says which files use it (no line numbers, so moving code never
@@ -21,7 +22,7 @@ from browser import i18n
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = ("browser", "ui", "services")
-FUNCTIONS = {"tr": 1, "N_": 1, "trn": 2}
+FUNCTIONS = {"tr": 1, "N_": 1, "trn": 2, "tr_html": 1, "tr_attr": 1}
 
 
 def _python(path):
@@ -60,7 +61,7 @@ def _python(path):
             ),
             None,
         )
-        if name == "tr" and len(node.args) > 1:
+        if name in ("tr", "tr_html", "tr_attr") and len(node.args) > 1:
             second = node.args[1]
             if isinstance(second, ast.Constant) and isinstance(second.value, str):
                 context = second.value

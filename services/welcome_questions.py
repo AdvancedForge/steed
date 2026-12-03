@@ -4,46 +4,49 @@ like notifications, and how much to block ads. Each is optional and has a
 screen of its own; each answer is a card that says in a few words what it
 sets (CAPTIONS), and in full under the cards once chosen, so nothing is
 hidden; all of them can be changed later in Settings. The answers are kept
-in config.json as welcome_answers.
+in config.json as welcome_answers. Their words are marked for translation
+(N_) and shown with tr().
 """
+
+from browser.i18n import N_
 
 QUESTIONS = (
     (
         "ai",
-        "How often do you use AI?",
+        N_("How often do you use AI?"),
         (
-            ("daily", "Every day"),
-            ("sometimes", "Now and then"),
-            ("rarely", "Rarely"),
-            ("never", "Never: a plain browser"),
+            ("daily", N_("Every day")),
+            ("sometimes", N_("Now and then")),
+            ("rarely", N_("Rarely")),
+            ("never", N_("Never: a plain browser")),
         ),
     ),
     (
         "weight",
-        "More features, or lighter on memory?",
+        N_("More features, or lighter on memory?"),
         (
-            ("full", "Everything on"),
-            ("balanced", "Balanced"),
-            ("light", "Light on memory"),
+            ("full", N_("Everything on")),
+            ("balanced", N_("Balanced")),
+            ("light", N_("Light on memory")),
         ),
     ),
     (
         "notify",
-        "How should Steed tell you things?",
+        N_("How should Steed tell you things?"),
         (
-            ("desktop", "On my desktop"),
-            ("steed", "Only inside Steed"),
-            ("needs_me", "Only when it needs me"),
-            ("off", "Not at all"),
+            ("desktop", N_("On my desktop")),
+            ("steed", N_("Only inside Steed")),
+            ("needs_me", N_("Only when it needs me")),
+            ("off", N_("Not at all")),
         ),
     ),
     (
         "ads",
-        "Block ads and trackers?",
+        N_("Block ads and trackers?"),
         (
-            ("lists", "Block most"),
-            ("starter", "Only the main networks"),
-            ("off", "Don't block"),
+            ("lists", N_("Block most")),
+            ("starter", N_("Only the main networks")),
+            ("off", N_("Don't block")),
         ),
     ),
 )
@@ -52,26 +55,26 @@ QUESTIONS = (
 # under the cards once chosen).
 CAPTIONS = {
     "ai": {
-        "daily": "Agents first, errands on New Tab",
-        "sometimes": "Agents there when you want them",
-        "rarely": "No errands, no agent notifications",
-        "never": "No agent features at all",
+        "daily": N_("Agents first, errands on New Tab"),
+        "sometimes": N_("Agents there when you want them"),
+        "rarely": N_("No errands, no agent notifications"),
+        "never": N_("No agent features at all"),
     },
     "weight": {
-        "full": "Tabs stay loaded, every effect on",
-        "balanced": "Tabs unused for 4 hours unload",
-        "light": "Tabs sleep sooner, fewer effects",
+        "full": N_("Tabs stay loaded, every effect on"),
+        "balanced": N_("Tabs unused for 4 hours unload"),
+        "light": N_("Tabs sleep sooner, fewer effects"),
     },
     "notify": {
-        "desktop": "Desktop notifications",
-        "steed": "A note in Steed's corner",
-        "needs_me": "Only what needs you",
-        "off": "No notifications",
+        "desktop": N_("Desktop notifications"),
+        "steed": N_("A note in Steed's corner"),
+        "needs_me": N_("Only what needs you"),
+        "off": N_("No notifications"),
     },
     "ads": {
-        "lists": "EasyList and EasyPrivacy",
-        "starter": "Steed's short list, on now",
-        "off": "Ads and trackers load",
+        "lists": N_("EasyList and EasyPrivacy"),
+        "starter": N_("Steed's short list, on now"),
+        "off": N_("Ads and trackers load"),
     },
 }
 
@@ -84,24 +87,30 @@ EFFECTS = {
             True,
             True,
             None,
-            "The Agents menu comes first, New Tab offers errands for your "
-            "assistant, and agents tell you when they reply.",
+            N_(
+                "The Agents menu comes first, New Tab offers errands for your "
+                "assistant, and agents tell you when they reply."
+            ),
         ),
         "sometimes": (
             {"agent_features": True, "agent_notifications": True},
             True,
             False,
             None,
-            "Agents stay in their menu, New Tab offers a few errands, and agents "
-            "tell you when they reply.",
+            N_(
+                "Agents stay in their menu, New Tab offers a few errands, and agents "
+                "tell you when they reply."
+            ),
         ),
         "rarely": (
             {"agent_features": True, "agent_notifications": False},
             False,
             False,
             None,
-            "New Tab shows your most visited sites without errands, and no "
-            "agent notifications. Steed works fully without an assistant.",
+            N_(
+                "New Tab shows your most visited sites without errands, and no "
+                "agent notifications. Steed works fully without an assistant."
+            ),
         ),
         # A plain browser: Settings → Agents → Agent features, off.
         "never": (
@@ -109,8 +118,10 @@ EFFECTS = {
             False,
             False,
             None,
-            "Agent features are hidden: no Agents menu, agent sidebar or "
-            "errands. Settings → Agents → Agent features brings them back.",
+            N_(
+                "Agent features are hidden: no Agents menu, agent sidebar or "
+                "errands. Settings → Agents → Agent features brings them back."
+            ),
         ),
     },
     "weight": {
@@ -119,23 +130,27 @@ EFFECTS = {
             None,
             None,
             "performance",
-            "Tabs stay loaded and every effect is on (Memory: Performance).",
+            N_("Tabs stay loaded and every effect is on (Memory: Performance)."),
         ),
         "balanced": (
             {"visual_effects": "full", "tab_previews": True},
             None,
             None,
             "balanced",
-            "Tabs you haven't used for 4 hours are unloaded; effects stay on "
-            "(Memory: Balanced).",
+            N_(
+                "Tabs you haven't used for 4 hours are unloaded; effects stay on "
+                "(Memory: Balanced)."
+            ),
         ),
         "light": (
             {"visual_effects": "minimal", "tab_previews": False},
             None,
             None,
             "saver",
-            "Background tabs pause after 2 minutes and unload after 15, with "
-            "fewer effects and no tab previews (Memory: Memory saver).",
+            N_(
+                "Background tabs pause after 2 minutes and unload after 15, with "
+                "fewer effects and no tab previews (Memory: Memory saver)."
+            ),
         ),
     },
     "notify": {
@@ -144,28 +159,28 @@ EFFECTS = {
             None,
             None,
             None,
-            "Notifications on your desktop, every time.",
+            N_("Notifications on your desktop, every time."),
         ),
         "steed": (
             {"notifications_where": "steed", "notifications_often": "every"},
             None,
             None,
             None,
-            "A note in the corner of the window instead of the desktop.",
+            N_("A note in the corner of the window instead of the desktop."),
         ),
         "needs_me": (
             {"notifications_where": "desktop", "notifications_often": "needs_me"},
             None,
             None,
             None,
-            "Only approvals and pages that need you, on your desktop.",
+            N_("Only approvals and pages that need you, on your desktop."),
         ),
         "off": (
             {"notifications_where": "off", "notifications_often": "every"},
             None,
             None,
             None,
-            "No notifications. Steed's own bars still show what needs you.",
+            N_("No notifications. Steed's own bars still show what needs you."),
         ),
     },
     # Blocking is on from the start with Steed's starter list; asking says so,
@@ -176,25 +191,29 @@ EFFECTS = {
             None,
             None,
             None,
-            "Steed downloads EasyList and EasyPrivacy now, and they update by "
-            "themselves every few days. Video ads a site plays from its own "
-            "servers, as YouTube does, still show.",
+            N_(
+                "Steed downloads EasyList and EasyPrivacy now, and they update by "
+                "themselves every few days. Video ads a site plays from its own "
+                "servers, as YouTube does, still show."
+            ),
         ),
         "starter": (
             {"adblock_enabled": True},
             None,
             None,
             None,
-            "Steed's short starter list blocks the big ad and tracker networks "
-            "(on from the start). Tools → Ad blocking downloads fuller lists or "
-            "takes rules of your own.",
+            N_(
+                "Steed's short starter list blocks the big ad and tracker networks "
+                "(on from the start). Tools → Ad blocking downloads fuller lists or "
+                "takes rules of your own."
+            ),
         ),
         "off": (
             {"adblock_enabled": False},
             None,
             None,
             None,
-            "No ad blocking. Tools → Ad blocking turns it on again.",
+            N_("No ad blocking. Tools → Ad blocking turns it on again."),
         ),
     },
 }

@@ -4,10 +4,14 @@ let bridge = null, state = null, shown = [], selected = 0;
 // or Backspace), not characters in it ("%>theme" found nothing: design
 // review). Typed at the start, or chosen in the footer, a prefix becomes one.
 let scope = '';
-const SCOPES = {'>': ['Commands and settings', 'command'], '%': ['Tabs', 'tab'], '#': ['History', 'history'],
-  '*': ['Bookmarks', 'bookmark'], '@': ['Ask your agent', null]};
-const PLACEHOLDERS = {'>': 'Search commands and settings', '%': 'Search your tabs', '#': 'Search your history',
-  '*': 'Search your bookmarks', '@': 'Ask your agent about this page'};
+const SCOPES = {'>': [steedT('Commands and settings'), 'command'], '%': [steedT('Tabs'), 'tab'],
+  '#': [steedT('History'), 'history'], '*': [steedT('Bookmarks'), 'bookmark'], '@': [steedT('Ask your agent'), null]};
+const PLACEHOLDERS = {'>': steedT('Search commands and settings'), '%': steedT('Search your tabs'),
+  '#': steedT('Search your history'), '*': steedT('Search your bookmarks'), '@': steedT('Ask your agent about this page')};
+const EVERYTHING = steedT('Search tabs, history, commands and settings, or @ to ask your agent');
+// What each row is, said beside it (and to screen readers).
+const BADGES = {tab: steedT('Tab'), closed: steedT('Closed tab'), history: steedT('History'), bookmark: steedT('Bookmark'),
+  group: steedT('Group'), ask: steedT('Ask'), setting: steedT('Setting')};
 // 16 px line icons for what each row is (a column of TAB / SETTING labels
 // read as a table: design review); the words stay for screen readers.
 const KIND_ICONS = {
@@ -31,7 +35,7 @@ function setScope(next) {
   $('scope').hidden = !scope;
   $('scope-key').textContent = scope;
   $('scope-name').textContent = scope ? SCOPES[scope][0] : '';
-  $('query').placeholder = PLACEHOLDERS[scope] || 'Search tabs, history, commands and settings, or @ to ask your agent';
+  $('query').placeholder = PLACEHOLDERS[scope] || EVERYTHING;
   for (const button of document.querySelectorAll('[data-scope]')) button.setAttribute('aria-pressed', button.dataset.scope === scope ? 'true' : 'false');
 }
 // A prefix at the start of the box (typed, or set as the box's value) goes
@@ -110,10 +114,15 @@ function namedPages(question) {
   if (current !== null && !named.includes(current) && / (?:this|here) /.test(words)) named.unshift(current);
   if (named.includes(current)) named = [current, ...named.filter(i => i !== current)];
   named = named.slice(0, 3);
-  const others = [...new Set(named.filter(i => i !== current).map(i => tabs[i].site || 'another'))];
+  const others = [...new Set(named.filter(i => i !== current).map(i => tabs[i].site || steedT('another')))];
   const count = named.filter(i => i !== current).length;
-  const tabsWords = count < 3 ? `your ${others.join(' and ')} tab${count > 1 ? 's' : ''}` : `${count} of your tabs`;
-  return (named.includes(current) ? 'this page and ' : '') + tabsWords;
+  const tabsWords = count < 3 ? steedT.n('your {sites} tab', 'your {sites} tabs', count, {sites: listOf(others)})
+    : steedT.n('{n} of your tabs', '{n} of your tabs', count);
+  return named.includes(current) ? steedT('this page and {tabs}', {tabs: tabsWords}) : tabsWords;
+}
+// "a and b", as the language joins a list.
+function listOf(items) {
+  try { return new Intl.ListFormat(steedT.lang, {type: 'conjunction'}).format(items); } catch (error) { return items.join(', '); }
 }
 
 // "@question" asks your agent, as in the address bar: "@codex question" asks
@@ -123,15 +132,17 @@ function askRows(body) {
   const named = agents.filter(([token]) => lower === token || lower.startsWith(token + ' '));
   const asks = named.length ? [[named[0][0], named[0][1], body.slice(named[0][0].length).trim()]]
     : agents.length ? agents.map(([token, name]) => [token, name, body.trim()])
-    : [['', 'your assistant', body.trim()]];
+    : [['', steedT('your assistant'), body.trim()]];
   // "With this page" only where a web page goes with it (not on New Tab).
   const page = state.ask.page;
   return asks.map(([token, name, question], index) => {
     const pages = question ? namedPages(question) : '';
     return {
     id: 'ask-' + index, kind: 'ask',
-    title: question ? 'Ask ' + name + ': “' + question + '”' : 'Ask ' + name + (page ? ' about this page' : ''),
-    detail: pages ? 'Your assistant answers, with ' + pages : page ? 'Your assistant answers, with this page' : 'Your assistant answers',
+    title: question ? steedT('Ask {name}: “{question}”', {name, question})
+      : page ? steedT('Ask {name} about this page', {name}) : steedT('Ask {name}', {name}),
+    detail: pages ? steedT('Your assistant answers, with {pages}', {pages})
+      : page ? steedT('Your assistant answers, with this page') : steedT('Your assistant answers'),
     text: token ? ('@' + token + ' ' + question).trimEnd() : '@' + body.trim(),
   };
   });
@@ -143,10 +154,11 @@ function filter() {
   const kind = scope ? SCOPES[scope][1] : null;
   if (scope === '@') {
     shown = state.ask ? askRows(typed) : [];
-    $('empty-text').textContent = state.ask ? 'Nothing matches' : 'Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.';
+    $('empty-text').textContent = state.ask ? steedT('Nothing matches')
+      : steedT('Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.');
     selected = 0; draw(); return;
   }
-  $('empty-text').textContent = typed ? `Nothing matches “${typed}”` : 'Nothing matches';
+  $('empty-text').textContent = typed ? steedT('Nothing matches “{typed}”', {typed}) : steedT('Nothing matches');
   const ranked = [];
   for (const row of state.rows) {
     // * lists saved tab groups with the bookmarks.
@@ -182,7 +194,7 @@ function draw() {
     item.setAttribute('role', 'option');
     item.setAttribute('aria-selected', index === selected ? 'true' : 'false');
     item.className = row.kind + (index === selected ? ' selected' : '') + (row.current ? ' current' : '');
-    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = {tab: 'Tab', closed: 'Closed tab', history: 'History', bookmark: 'Bookmark', group: 'Group', ask: 'Ask', setting: 'Setting'}[row.kind] || 'Command';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = BADGES[row.kind] || steedT('Command');
     const text = document.createElement('span'); text.className = 'text';
     const title = document.createElement('span'); title.className = 'title'; title.textContent = row.title;
     const detail = document.createElement('span'); detail.className = 'detail'; detail.textContent = row.detail || '';
@@ -193,7 +205,7 @@ function draw() {
       // A setting that is on or off shows which, and changes here.
       const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'switch';
       toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-checked', row.on ? 'true' : 'false');
-      toggle.setAttribute('aria-label', row.title); toggle.title = (row.on ? 'On' : 'Off') + ': click to turn ' + (row.on ? 'off' : 'on');
+      toggle.setAttribute('aria-label', row.title); toggle.title = row.on ? steedT('On: click to turn off') : steedT('Off: click to turn on');
       toggle.onclick = event => { event.stopPropagation(); command('toggle', {id: row.id}); };
       item.append(toggle);
     }
@@ -205,7 +217,7 @@ function draw() {
   const typed = $('query').value.trim();
   const web = !shown.length && !!typed && scope !== '@';
   $('search-web').hidden = !web;
-  $('search-web').textContent = web ? `Search the web for “${typed}”` : '';
+  $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed}) : '';
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
 }
 

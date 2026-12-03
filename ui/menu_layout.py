@@ -12,6 +12,7 @@ your language, while a command's id stays.
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
+from browser.i18n import N_, tr
 from ui import commands, terms
 from ui.commands import id_of, key, label, shown  # noqa: F401 (menu_layout.key)
 
@@ -207,22 +208,32 @@ def _place_tip(command):
 
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
-    "agent_sidebar": "Open or close the chat with your assistant beside the page",
-    "agents_in_a_tab": "The agent sidebar, with your chats, in a tab of its own",
+    "agent_sidebar": N_("Open or close the chat with your assistant beside the page"),
+    "agents_in_a_tab": N_("The agent sidebar, with your chats, in a tab of its own"),
     "watches": _place_tip("watches"),
     "agent_activity": _place_tip("agent_activity"),
-    "ask_about_this_page": "Ask your assistant about the page in front, with the "
-    "page attached",
-    "give_tab_control": "Let your assistant use the tab in front: read it, "
-    "scroll and fill it in; you choose whether it may press buttons",
-    "take_back_tab": "The tab in front comes back to you and the agent stops "
-    "using it; the chat goes on",
-    "agent_settings": "Everything else for agents: permissions, skills, "
-    "dashboards, website chats, connections and files",
-    "pause_all_agents": "Stop every agent until you resume: replies, tasks, "
-    "automations and tab control",
-    "assistant_tour": "A short tour of what your assistant can do here",
-    "skills": "Instructions you use often, saved to run in one go (type / in the chat)",
+    "ask_about_this_page": N_(
+        "Ask your assistant about the page in front, with the page attached"
+    ),
+    "give_tab_control": N_(
+        "Let your assistant use the tab in front: read it, scroll and fill it "
+        "in; you choose whether it may press buttons"
+    ),
+    "take_back_tab": N_(
+        "The tab in front comes back to you and the agent stops using it; the "
+        "chat goes on"
+    ),
+    "agent_settings": N_(
+        "Everything else for agents: permissions, skills, dashboards, website "
+        "chats, connections and files"
+    ),
+    "pause_all_agents": N_(
+        "Stop every agent until you resume: replies, tasks, automations and tab control"
+    ),
+    "assistant_tour": N_("A short tour of what your assistant can do here"),
+    "skills": N_(
+        "Instructions you use often, saved to run in one go (type / in the chat)"
+    ),
     "automations": _place_tip("automations"),
     # Steed's own words, each with an example (ui/terms.py; design reviews).
     "agent_dashboards": terms.tip("panels"),
@@ -232,20 +243,27 @@ TIPS = {
     "app_panel": "Show your panel apps: "
     + terms.tip("apps")[0].lower()
     + terms.tip("apps")[1:],
-    "website_chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
-    "chat sidebar",
-    "add_an_assistant": "Connect another assistant: a model, a coding agent or "
-    "your own",
-    "agent_permissions": "How much agents ask first, each site's rule, and what "
-    "they may never do",
-    "approvals": "The permissions you gave each chat or task, their "
-    "steps and receipts; revoke them here",
-    "app_connections": "Accounts and services agents may use through Steed",
-    "agent_file_library": "Files and folders you share with your agents",
-    "agent_connection_setup": "Connect an agent program from outside Steed (an "
-    "editor or terminal agent)",
-    "enable_local_agent_access": "Let agent programs on this computer connect to "
-    "Steed for this browser run",
+    "website_chats": N_(
+        "Use a chatbot website (ChatGPT, Claude, Gemini…) in the chat sidebar"
+    ),
+    "add_an_assistant": N_(
+        "Connect another assistant: a model, a coding agent or your own"
+    ),
+    "agent_permissions": N_(
+        "How much agents ask first, each site's rule, and what they may never do"
+    ),
+    "approvals": N_(
+        "The permissions you gave each chat or task, their steps and receipts; "
+        "revoke them here"
+    ),
+    "app_connections": N_("Accounts and services agents may use through Steed"),
+    "agent_file_library": N_("Files and folders you share with your agents"),
+    "agent_connection_setup": N_(
+        "Connect an agent program from outside Steed (an editor or terminal agent)"
+    ),
+    "enable_local_agent_access": N_(
+        "Let agent programs on this computer connect to Steed for this browser run"
+    ),
 }
 LAST = ("close_window", "quit")
 
@@ -379,15 +397,16 @@ def tidy_separators(menu):
 
 
 def tip(action):
-    """Give an item its line saying what it does, unless it has one."""
+    """Give an item its line saying what it does, unless it has one (in the
+    language Steed is shown in: those of ui/terms.py stay in English)."""
     text = TIPS.get(id_of(action))
     if text and not action.statusTip():
-        action.setStatusTip(text)
+        action.setStatusTip(tr(text))
 
 
 def submenu(command, parent):
     """A sub-menu for a command (SUBMENUS, PALETTE_ONLY), titled and named."""
-    menu = QMenu(commands.COMMANDS[command].replace("&", "&&"), parent)
+    menu = QMenu(commands.text(command), parent)
     commands.name(menu.menuAction(), command)
     return menu
 
