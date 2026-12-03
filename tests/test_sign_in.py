@@ -7,6 +7,7 @@ computer without asking any name server.
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -252,6 +253,29 @@ class RestartTests(unittest.TestCase):
         self.start("write", restore="off")
         read = self.start("read", restore="off")
         self.assertEqual(read["default"]["page"], "rp:default-user:-")
+
+
+class FedCmTests(unittest.TestCase):
+    """Qt WebEngine 6.11 has FedCM but no account chooser: a request fetches
+    the provider's accounts and is then dismissed (a NetworkError at once)."""
+
+    def flags(self, given):
+        from main import configure_chromium_flags
+
+        with patch.dict(os.environ, {"QTWEBENGINE_CHROMIUM_FLAGS": given}):
+            configure_chromium_flags()
+            return os.environ["QTWEBENGINE_CHROMIUM_FLAGS"].split()
+
+    def test_sites_see_no_fedcm_and_take_their_own_sign_in(self):
+        self.assertIn("--disable-features=FedCm", self.flags(""))
+        # Merged into features you turned off yourself, once.
+        flags = self.flags("--disable-features=Mine")
+        self.assertIn("--disable-features=Mine,FedCm", flags)
+        self.assertEqual(sum(f.startswith("--disable-features=") for f in flags), 1)
+
+    def test_your_own_flag_keeps_fedcm(self):
+        flags = self.flags("--enable-features=FedCm")
+        self.assertFalse(any("FedCm" in f for f in flags if "disable" in f))
 
 
 class PopupSignInTests(WindowTestCase):
