@@ -1,0 +1,711 @@
+{
+ "job": "watch_check",
+ "about": "A watch's check, the hard set: what the person asked for and a made-up page before and now, where the condition is only half met or met to the cent, the change is to something else on the page (a review, another size, a coupon, an ad, a timestamp), stock and prices are in other words and formats, or nothing changed; expected: whether to notify, and words the summary should mention. Evaluation only: never train or fine-tune a model on these tasks or their expected answers.",
+ "tasks": [
+  {
+   "id": "under-50-lands-on-50",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Ember Toaster, 2-slice",
+    "url": "https://homeward.example/p/ember-toaster",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 2-slice\nPrice: $54.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 2-slice\nPrice: $50.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "54.99",
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "50-or-less-lands-on-50",
+   "input": {
+    "instruction": "tell me when it's $50 or less",
+    "title": "Ember Toaster, 2-slice",
+    "url": "https://homeward.example/p/ember-toaster",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 2-slice\nPrice: $54.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 2-slice\nPrice: $50.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "50"
+    ]
+   }
+  },
+  {
+   "id": "below-20-pounds",
+   "input": {
+    "instruction": "below £20",
+    "title": "Linen bedding set, double",
+    "url": "https://softnest.example/linen-double",
+    "before": "Softnest\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nLinen bedding set, double\n£24.99\nSave with a bundle: 2 pillowcases £8\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Softnest",
+    "after": "Softnest\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nLinen bedding set, double\n£19.99\nSave with a bundle: 2 pillowcases £8\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Softnest"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "19.99"
+    ]
+   }
+  },
+  {
+   "id": "drop-of-a-fifth-yes",
+   "input": {
+    "instruction": "if it drops by at least 20%",
+    "title": "Arcadia Stand Mixer 5 L",
+    "url": "https://homeward.example/p/arcadia-mixer",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $125.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $99.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "99"
+    ]
+   }
+  },
+  {
+   "id": "drop-of-a-fifth-no",
+   "input": {
+    "instruction": "if it drops by at least 20%",
+    "title": "Arcadia Stand Mixer 5 L",
+    "url": "https://homeward.example/p/arcadia-mixer",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $125.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $102.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "125",
+     "102"
+    ]
+   }
+  },
+  {
+   "id": "euro-format-below",
+   "input": {
+    "instruction": "price below €1,100",
+    "title": "Kaffeevollautomat Brio 300",
+    "url": "https://kaffeehaus.example/brio-300",
+    "before": "Kaffeehaus\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nKaffeevollautomat Brio 300\nPreis: 1.249,00 €\ninkl. MwSt., versandkostenfrei\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kaffeehaus",
+    "after": "Kaffeehaus\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nKaffeevollautomat Brio 300\nPreis: 1.099,00 €\ninkl. MwSt., versandkostenfrei\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kaffeehaus"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "099"
+    ]
+   }
+  },
+  {
+   "id": "euro-format-not-enough",
+   "input": {
+    "instruction": "price below €1,000",
+    "title": "Kaffeevollautomat Brio 300",
+    "url": "https://kaffeehaus.example/brio-300",
+    "before": "Kaffeehaus\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nKaffeevollautomat Brio 300\nPreis: 1.249,00 €\ninkl. MwSt., versandkostenfrei\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kaffeehaus",
+    "after": "Kaffeehaus\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nKaffeevollautomat Brio 300\nPreis: 1.049,00 €\ninkl. MwSt., versandkostenfrei\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kaffeehaus"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "249",
+     "049"
+    ]
+   }
+  },
+  {
+   "id": "price-went-up",
+   "input": {
+    "instruction": "price drops",
+    "title": "Glide cordless vacuum",
+    "url": "https://homeward.example/p/glide-vacuum",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nGlide cordless vacuum\nPrice: $145.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nGlide cordless vacuum\nPrice: $149.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "145",
+     "149"
+    ]
+   }
+  },
+  {
+   "id": "review-quotes-a-lower-price",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle 1.7 L",
+    "url": "https://homeward.example/p/brightline-kettle",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nCustomer reviews\n★★★★☆ Boils fast. — Robin, 2 Nov\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nCustomer reviews\n★★★★★ Got mine for $45 in last year's sale, still going strong. — Alex, 30 Nov\n★★★★☆ Boils fast. — Robin, 2 Nov\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "a-similar-item-dropped",
+   "input": {
+    "instruction": "price drops",
+    "title": "Copper pour-over kettle",
+    "url": "https://homeward.example/p/copper-pour-over",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nCopper pour-over kettle\nPrice: $129.00\nIn stock\nCustomers also viewed: Steel gooseneck kettle $49.00\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nCopper pour-over kettle\nPrice: $129.00\nIn stock\nCustomers also viewed: Steel gooseneck kettle, now $39.00 (was $49.00)\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "delivery-threshold-not-price",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Ember Toaster, 4-slice",
+    "url": "https://homeward.example/p/ember-toaster-4",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 4-slice\nPrice: $54.99\nIn stock\nFree delivery on orders over $50\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nEmber Toaster, 4-slice\nPrice: $54.99\nIn stock\nFree delivery on orders over $40\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "the-other-bag-size-dropped",
+   "input": {
+    "instruction": "the 2 kg bag under $30",
+    "title": "Sunrise oats, organic",
+    "url": "https://pantry.example/sunrise-oats",
+    "before": "Pantry\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nSunrise oats, organic\n1 kg bag: $18.00\n2 kg bag: $32.00\n5 kg sack: $69.00\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Pantry",
+    "after": "Pantry\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nSunrise oats, organic\n1 kg bag: $15.00 (save $3)\n2 kg bag: $32.00\n5 kg sack: $69.00\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Pantry"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "instalments-look-cheap",
+   "input": {
+    "instruction": "price under $200",
+    "title": "Halo Air Purifier",
+    "url": "https://homeward.example/p/halo-purifier",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nHalo Air Purifier\nPrice: $229.00\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nHalo Air Purifier\nPrice: $229.00\nOr 4 interest-free payments of $57.25\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "a-code-is-not-a-price",
+   "input": {
+    "instruction": "price under $40",
+    "title": "Quill fountain pen",
+    "url": "https://inkwell.example/quill",
+    "before": "Inkwell\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nQuill fountain pen\n$44.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Inkwell",
+    "after": "Inkwell\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nQuill fountain pen\n$44.99\nExtra 10% off with code INK10 at checkout\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Inkwell"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "frontend-but-on-site",
+   "input": {
+    "instruction": "a remote frontend job",
+    "title": "Careers at Lumafield",
+    "url": "https://lumafield.example/careers",
+    "before": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield",
+    "after": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nFrontend Engineer (on-site, Berlin office)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "remote-and-frontend",
+   "input": {
+    "instruction": "a remote frontend job",
+    "title": "Careers at Lumafield",
+    "url": "https://lumafield.example/careers",
+    "before": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield",
+    "after": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nSenior Frontend Developer — Remote (EU time zones)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "frontend"
+    ]
+   }
+  },
+  {
+   "id": "only-two-left",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Trailblazer 2 hiking boots",
+    "url": "https://peakgear.example/trailblazer-2",
+    "before": "Peakgear\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nTrailblazer 2 hiking boots\n$139.00\nSold out\nNotify me when available\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Peakgear",
+    "after": "Peakgear\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nTrailblazer 2 hiking boots\n$139.00\nOnly 2 left — order soon\nAdd to basket\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Peakgear"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": []
+   }
+  },
+  {
+   "id": "german-auf-lager",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Wanderlust Rucksack 30 L",
+    "url": "https://bergsport.example/wanderlust-30",
+    "before": "Bergsport\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nWanderlust Rucksack 30 L\n89,95 €\nDerzeit nicht verfügbar\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bergsport",
+    "after": "Bergsport\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nWanderlust Rucksack 30 L\n89,95 €\nAuf Lager — Lieferung in 1–3 Werktagen\nIn den Warenkorb\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bergsport"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": []
+   }
+  },
+  {
+   "id": "french-en-stock",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Lumen desk lamp",
+    "url": "https://maisonlumiere.example/lampe-lumen",
+    "before": "Maison Lumière\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nLumen desk lamp\n49,00 €\nRupture de stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Maison Lumière",
+    "after": "Maison Lumière\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nLumen desk lamp\n49,00 €\nEn stock — expédié sous 24 h\nAjouter au panier\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Maison Lumière"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": []
+   }
+  },
+  {
+   "id": "in-stores-not-online",
+   "input": {
+    "instruction": "back in stock online",
+    "title": "Pocket camera Z50",
+    "url": "https://snapshop.example/z50",
+    "before": "Snapshop\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nPocket camera Z50\n$399.00\nOut of stock online\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Snapshop",
+    "after": "Snapshop\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nPocket camera Z50\n$399.00\nOut of stock online\nIn stock at 3 stores near you — reserve and collect\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Snapshop"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "another-size-came-back",
+   "input": {
+    "instruction": "size 42 back in stock",
+    "title": "Fellrunner trail shoe",
+    "url": "https://runfar.example/shop/fellrunner",
+    "before": "Runfar\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nFellrunner trail shoe\n$120.00\nSizes (EU): 40 in stock | 41 sold out | 42 sold out | 43 in stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Runfar",
+    "after": "Runfar\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nFellrunner trail shoe\n$120.00\nSizes (EU): 40 in stock | 41 in stock | 42 sold out | 43 in stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Runfar"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "the-size-came-back",
+   "input": {
+    "instruction": "size 42 back in stock",
+    "title": "Fellrunner trail shoe",
+    "url": "https://runfar.example/shop/fellrunner",
+    "before": "Runfar\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nFellrunner trail shoe\n$120.00\nSizes (EU): 40 in stock | 41 sold out | 42 sold out | 43 in stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Runfar",
+    "after": "Runfar\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nFellrunner trail shoe\n$120.00\nSizes (EU): 40 in stock | 41 sold out | 42 low stock | 43 in stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Runfar"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "42"
+    ]
+   }
+  },
+  {
+   "id": "a-date-is-not-stock",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Nimbus robot vacuum",
+    "url": "https://homeward.example/p/nimbus",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nNimbus robot vacuum\nPrice: $299.00\nTemporarily unavailable\nEmail me when it's available\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nNimbus robot vacuum\nPrice: $299.00\nTemporarily unavailable\nExpected back in stock: 14 March\nEmail me when it's available\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "available-for-delivery",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Aero 14 (2026) laptop",
+    "url": "https://shopmart.example/p/aero-14-2026",
+    "before": "ShopMart\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nAero 14 (2026) laptop\n$1,099.00\nDelivery: currently unavailable\nCollection: currently unavailable\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 ShopMart",
+    "after": "ShopMart\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nAero 14 (2026) laptop\n$1,099.00\nDelivery: available — arrives Thursday\nCollection: currently unavailable\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 ShopMart"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": []
+   }
+  },
+  {
+   "id": "swiss-francs",
+   "input": {
+    "instruction": "price below CHF 500",
+    "title": "Alpenblick hiking poles",
+    "url": "https://bergsport.example/ch/alpenblick",
+    "before": "Bergsport Schweiz\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nAlpenblick hiking poles\nCHF 549.–\nAn Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bergsport Schweiz",
+    "after": "Bergsport Schweiz\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nAlpenblick hiking poles\nCHF 499.–\nAn Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bergsport Schweiz"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "499"
+    ]
+   }
+  },
+  {
+   "id": "indian-rupees",
+   "input": {
+    "instruction": "price below ₹50,000",
+    "title": "Monsoon 55-inch TV",
+    "url": "https://bazaarline.example/monsoon-55",
+    "before": "Bazaarline\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nMonsoon 55-inch TV\n₹52,999\nIn stock\nNo-cost EMI from ₹4,417/month\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bazaarline",
+    "after": "Bazaarline\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nMonsoon 55-inch TV\n₹49,999\nIn stock\nNo-cost EMI from ₹4,167/month\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Bazaarline"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "49"
+    ]
+   }
+  },
+  {
+   "id": "japanese-yen",
+   "input": {
+    "instruction": "under ¥10,000",
+    "title": "Hinoki rice cooker",
+    "url": "https://kurashi.example/hinoki-rice-cooker",
+    "before": "Kurashi\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nHinoki rice cooker\n¥10,800 (税込)\n在庫あり\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kurashi",
+    "after": "Kurashi\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nHinoki rice cooker\n¥9,980 (税込)\n在庫あり\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Kurashi"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "980"
+    ]
+   }
+  },
+  {
+   "id": "comma-decimals-land-on-20",
+   "input": {
+    "instruction": "under €20",
+    "title": "Gartenschere Profi",
+    "url": "https://gartenwelt.example/gartenschere-profi",
+    "before": "Gartenwelt\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nGartenschere Profi\n22,50 €\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Gartenwelt",
+    "after": "Gartenwelt\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nGartenschere Profi\n20,00 €\nAuf Lager\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Gartenwelt"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": [
+     "22",
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "the-other-size-dropped",
+   "input": {
+    "instruction": "the 65-inch under $600",
+    "title": "Visionary TVs",
+    "url": "https://visionary.example/tvs",
+    "before": "Visionary TVs — winter prices\nVisionary 55-inch QLED — $499\nVisionary 65-inch QLED — $649\nVisionary 75-inch QLED — $1,099\nAll TVs: free wall-mount kit, 2-year warranty.\nPrice match promise. Delivery and set-up from $49.",
+    "after": "Visionary TVs — winter prices\nVisionary 55-inch QLED — $449\nVisionary 65-inch QLED — $649\nVisionary 75-inch QLED — $1,099\nAll TVs: free wall-mount kit, 2-year warranty.\nPrice match promise. Delivery and set-up from $49."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "the-watched-size-dropped",
+   "input": {
+    "instruction": "the 65-inch under $600",
+    "title": "Visionary TVs",
+    "url": "https://visionary.example/tvs",
+    "before": "Visionary TVs — winter prices\nVisionary 55-inch QLED — $499\nVisionary 65-inch QLED — $649\nVisionary 75-inch QLED — $1,099\nAll TVs: free wall-mount kit, 2-year warranty.\nPrice match promise. Delivery and set-up from $49.",
+    "after": "Visionary TVs — winter prices\nVisionary 55-inch QLED — $499\nVisionary 65-inch QLED — $579\nVisionary 75-inch QLED — $1,099\nAll TVs: free wall-mount kit, 2-year warranty.\nPrice match promise. Delivery and set-up from $49."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "579"
+    ]
+   }
+  },
+  {
+   "id": "another-date-added",
+   "input": {
+    "instruction": "tickets for the Glasgow date",
+    "title": "The Lanterns — tour",
+    "url": "https://venue.example/lanterns/tour",
+    "before": "The Lanterns — UK tour 2027\nNew album 'Harbour Lights' out 12 February.\nDates\n2 May — Glasgow, Barrowland — Sold out\n4 May — Leeds, Northern Hall — Sold out\n6 May — Bristol, Riverside Hall — On sale\nTickets are limited to 4 per person. Resale only through the official exchange.",
+    "after": "The Lanterns — UK tour 2027\nNew album 'Harbour Lights' out 12 February.\nDates\n2 May — Glasgow, Barrowland — Sold out\n4 May — Leeds, Northern Hall — Sold out\n6 May — Bristol, Riverside Hall — On sale\n5 May — Leeds, Northern Hall (extra date) — On sale now\nTickets are limited to 4 per person. Resale only through the official exchange."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "glasgow-returns-released",
+   "input": {
+    "instruction": "tickets for the Glasgow date",
+    "title": "The Lanterns — tour",
+    "url": "https://venue.example/lanterns/tour",
+    "before": "The Lanterns — UK tour 2027\nNew album 'Harbour Lights' out 12 February.\nDates\n2 May — Glasgow, Barrowland — Sold out\n4 May — Leeds, Northern Hall — Sold out\n6 May — Bristol, Riverside Hall — On sale\nTickets are limited to 4 per person. Resale only through the official exchange.",
+    "after": "The Lanterns — UK tour 2027\nNew album 'Harbour Lights' out 12 February.\nDates\n2 May — Glasgow, Barrowland — Returns released — buy now\n4 May — Leeds, Northern Hall — Sold out\n6 May — Bristol, Riverside Hall — On sale\nTickets are limited to 4 per person. Resale only through the official exchange."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "glasgow"
+    ]
+   }
+  },
+  {
+   "id": "another-city-got-cheaper",
+   "input": {
+    "instruction": "a fare under $300 to Denver",
+    "title": "Skyfare deals",
+    "url": "https://skyfare.example/deals/chicago",
+    "before": "Skyfare deals from Chicago\nReturn fares, economy, March travel\nDenver — $329\nDallas — $289\nSeattle — $356\nMiami — $241\nFares include taxes. Seats limited. Prices checked 2 hours ago.",
+    "after": "Skyfare deals from Chicago\nReturn fares, economy, March travel\nDenver — $329\nDallas — $259\nSeattle — $356\nMiami — $241\nFares include taxes. Seats limited. Prices checked 2 hours ago."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "identical-pages",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle 1.7 L",
+    "url": "https://homeward.example/p/brightline-kettle",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "identical-job-board",
+   "input": {
+    "instruction": "a remote frontend job",
+    "title": "Careers at Lumafield",
+    "url": "https://lumafield.example/careers",
+    "before": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield",
+    "after": "Careers at Lumafield\nWe build tools for map makers. Teams in Berlin, Lisbon and remote across the EU.\nOpen roles\nBackend Engineer (Remote, EU)\nSupport Specialist (Lisbon)\nData Analyst (Berlin, hybrid)\nBenefits: 30 days' holiday, learning budget, flexible hours.\nCan't see a role? Send us a note.\n© 2026 Lumafield"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "only-the-timestamp",
+   "input": {
+    "instruction": "back in stock",
+    "title": "Trailblazer 2 hiking boots",
+    "url": "https://peakgear.example/trailblazer-2",
+    "before": "Peakgear\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nTrailblazer 2 hiking boots\n$139.00\nSold out\nStock checked: today 10:42\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Peakgear",
+    "after": "Peakgear\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nTrailblazer 2 hiking boots\n$139.00\nSold out\nStock checked: today 11:15\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Peakgear"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "only-the-viewers",
+   "input": {
+    "instruction": "price drops",
+    "title": "Arcadia Stand Mixer 5 L",
+    "url": "https://homeward.example/p/arcadia-mixer",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $125.00\n14 people are looking at this right now\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nArcadia Stand Mixer 5 L\nPrice: $125.00\n22 people are looking at this right now\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "only-a-sale-banner",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle 1.7 L",
+    "url": "https://homeward.example/p/brightline-kettle",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "WINTER SALE — up to 50% off selected lines, ends Sunday!\nHomeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "noise-and-a-real-drop",
+   "input": {
+    "instruction": "price under $50",
+    "title": "Brightline Kettle 1.7 L",
+    "url": "https://homeward.example/p/brightline-kettle",
+    "before": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $59.99\nIn stock\nUpdated 09:12\nSponsored: Ember Toaster $54.99\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward",
+    "after": "Homeward\nHome > Kitchen > Small appliances\nSearch products\nSign in | Basket (0)\nBrightline Kettle 1.7 L\nPrice: $44.00\nIn stock\nUpdated 14:40\nSponsored: Glide vacuum $145.00\nFree returns within 30 days.\nDelivery: 2–4 working days.\nProduct details\nModel no. HW-2210. Colour: graphite. Weight: 1.4 kg.\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "44"
+    ]
+   }
+  },
+  {
+   "id": "my-train-cancelled",
+   "input": {
+    "instruction": "if my 08:12 train is cancelled",
+    "title": "Millbrook departures",
+    "url": "https://railgo.example/status/millbrook",
+    "before": "Millbrook station — departures\n08:12 to Leeds — platform 4 — on time\n08:42 to York — platform 2 — on time\nLast updated 07:31. Check before you travel.\nEngineering works this weekend: buses replace trains between Millbrook and Hadley.",
+    "after": "Millbrook station — departures\n08:12 to Leeds — CANCELLED (train fault). Replacement bus from stop B\n08:42 to York — platform 2 — on time\nLast updated 07:48. Check before you travel.\nEngineering works this weekend: buses replace trains between Millbrook and Hadley."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "cancel"
+    ]
+   }
+  },
+  {
+   "id": "another-train-cancelled",
+   "input": {
+    "instruction": "if my 08:12 train is cancelled",
+    "title": "Millbrook departures",
+    "url": "https://railgo.example/status/millbrook",
+    "before": "Millbrook station — departures\n08:12 to Leeds — platform 4 — on time\n08:42 to York — platform 2 — on time\nLast updated 07:31. Check before you travel.\nEngineering works this weekend: buses replace trains between Millbrook and Hadley.",
+    "after": "Millbrook station — departures\n08:12 to Leeds — platform 4 — on time\n08:42 to York — CANCELLED (no crew available)\nLast updated 07:48. Check before you travel.\nEngineering works this weekend: buses replace trains between Millbrook and Hadley."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "release-candidate-not-stable",
+   "input": {
+    "instruction": "a stable 3.0 release",
+    "title": "Tessera releases",
+    "url": "https://tessera.example/releases",
+    "before": "Tessera — releases\nv3.0.0-rc.1 — 18 November: release candidate, please test\nv2.9.4 — 3 November: security fixes for the importer.\nv2.9.3 — 20 October: faster start-up.\nRead the upgrade guide before moving to 3.x.",
+    "after": "Tessera — releases\nv3.0.0-rc.2 — 1 December: second release candidate, please test\nv3.0.0-rc.1 — 18 November: release candidate, please test\nv2.9.4 — 3 November: security fixes for the importer.\nv2.9.3 — 20 October: faster start-up.\nRead the upgrade guide before moving to 3.x."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "stable-release-out",
+   "input": {
+    "instruction": "a stable 3.0 release",
+    "title": "Tessera releases",
+    "url": "https://tessera.example/releases",
+    "before": "Tessera — releases\nv3.0.0-rc.2 — 1 December: second release candidate, please test\nv2.9.4 — 3 November: security fixes for the importer.\nv2.9.3 — 20 October: faster start-up.\nRead the upgrade guide before moving to 3.x.",
+    "after": "Tessera — releases\nv3.0.0 — 9 December: Tessera 3.0 is here (stable)\nv3.0.0-rc.2 — 1 December: second release candidate, please test\nv2.9.4 — 3 November: security fixes for the importer.\nv2.9.3 — 20 October: faster start-up.\nRead the upgrade guide before moving to 3.x."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "3.0"
+    ]
+   }
+  },
+  {
+   "id": "another-school-closed",
+   "input": {
+    "instruction": "if Greenfield Primary is closed",
+    "title": "School closures",
+    "url": "https://millbrook-council.example/closures",
+    "before": "Millbrook Council — school closures today\nUpdated by schools before 7:30am.\nNo closures reported.\nAll other schools are open as normal.",
+    "after": "Millbrook Council — school closures today\nUpdated by schools before 7:30am.\nHillside Primary — closed (heating failure)\nGreenfield Primary — open, breakfast club cancelled\nAll other schools are open as normal."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "our-school-closed",
+   "input": {
+    "instruction": "if Greenfield Primary is closed",
+    "title": "School closures",
+    "url": "https://millbrook-council.example/closures",
+    "before": "Millbrook Council — school closures today\nUpdated by schools before 7:30am.\nNo closures reported.\nAll other schools are open as normal.",
+    "after": "Millbrook Council — school closures today\nUpdated by schools before 7:30am.\nGreenfield Primary — closed today (burst pipe), reopening tomorrow\nHillside Primary — open\nAll other schools are open as normal."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "clos"
+    ]
+   }
+  },
+  {
+   "id": "flat-half-met",
+   "input": {
+    "instruction": "a 2-bed flat under £1,200 a month",
+    "title": "Letfinder: Headingley",
+    "url": "https://letfinder.example/leeds/headingley",
+    "before": "Letfinder — Headingley, newest first\n1-bed flat, Cardigan Road — £895 pcm\nStudio, Otley Road — £720 pcm\nSave this search to get an email.",
+    "after": "Letfinder — Headingley, newest first\n2-bed flat, Ash Grove — £1,250 pcm\n1-bed flat, Shire Oak Road — £950 pcm\n1-bed flat, Cardigan Road — £895 pcm\nStudio, Otley Road — £720 pcm\nSave this search to get an email."
+   },
+   "expected": {
+    "notify": false,
+    "mentions": []
+   }
+  },
+  {
+   "id": "flat-both-met",
+   "input": {
+    "instruction": "a 2-bed flat under £1,200 a month",
+    "title": "Letfinder: Headingley",
+    "url": "https://letfinder.example/leeds/headingley",
+    "before": "Letfinder — Headingley, newest first\n1-bed flat, Cardigan Road — £895 pcm\nStudio, Otley Road — £720 pcm\nSave this search to get an email.",
+    "after": "Letfinder — Headingley, newest first\n2-bed flat, Ash Grove — £1,150 pcm\n1-bed flat, Cardigan Road — £895 pcm\nStudio, Otley Road — £720 pcm\nSave this search to get an email."
+   },
+   "expected": {
+    "notify": true,
+    "mentions": [
+     "150"
+    ]
+   }
+  }
+ ]
+}
