@@ -1105,6 +1105,40 @@ class LiveTabsTests(unittest.TestCase):
         self.service.revoke_grant(task, private_id)
         self.assertEqual(self.service.store.get(task).status, "cancelled")
 
+    def test_approvals_lists_both_grants_each_with_its_own_revoke(self):
+        from ui.task_dialog import TaskDialog
+
+        window, view = self.window()
+        task, grant, tab = self.share(window)
+        private_id, private = self.private_window(task)
+        dialog = TaskDialog(self.service)
+        try:
+            rows = {
+                dialog.table.item(row, 2).text(): row
+                for row in range(dialog.table.rowCount())
+                if dialog._rows[row][0].task_id == task
+            }
+            self.assertEqual(
+                set(rows), {"Allowed · your tabs", "Allowed · private window"}
+            )
+            dialog.table.selectRow(rows["Allowed · private window"])
+            self.assertEqual(dialog.selection()[1].grant_id, private_id)
+            self.assertIn("Profile: private", dialog.details.toPlainText())
+            dialog.perform("revoke")
+            self.assertNotIn(private, self.service._sessions)
+            self.assertEqual(self.service.backend.live_session(view), tab)
+            dialog.refresh()
+            (row,) = [
+                row
+                for row in range(dialog.table.rowCount())
+                if dialog._rows[row][0].task_id == task
+            ]
+            self.assertEqual(dialog._rows[row][1].grant_id, grant.grant_id)
+            self.assertEqual(dialog.table.item(row, 2).text(), "Allowed")
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+
     def test_take_back_expiry_and_pause_all_leave_the_private_window(self):
         window, view = self.window()
         task, _, _ = self.share(window)

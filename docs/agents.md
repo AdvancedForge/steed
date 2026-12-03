@@ -332,7 +332,10 @@ offer no tools.
 (a chat's title, from its first message, as the chat list shows it), the agent
 and when they started ("How long do horses live? · Claude Code · 1 Dec 23:24"),
 with their state in plain words (Open, Done, Stopped when Steed closed…) and
-what access they have.
+what access they have. A chat holding both a grant for your tabs and one for a
+private window has a row for each ("Allowed · your tabs", "Allowed · private
+window"), each with its own details and **Revoke Access**; a request waiting
+for you comes first.
 Below, **Permissions**, **Activity** and **Steps** are always there; the other
 sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
 Page suggestions, Programs, Downloads, Receipts, Saved approvals, Follow-up)

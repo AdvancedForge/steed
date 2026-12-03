@@ -1406,18 +1406,19 @@ class AgentSidebar(QDockWidget):
             if not page["has_more"]:
                 break
         grants = self.service.store.grants(task_id)
-        permission = grants[-1] if grants else None
-        profile = (
-            permission.scope.get("profile", "isolated task profile")
-            if permission
-            else "No profile access"
-        )
+        # Its tabs' grant and its private window's, when it holds both.
+        live = [g for g in grants if g.status in ("requested", "approved")]
+        shown = live or grants[-1:]
         # Paused agents neither reply nor act; messages wait until you resume.
         paused = active and getattr(self.service, "agents_paused", False)
         reach = "Paused" if paused else "Connected"
-        status = (
-            f"{reach if active else 'Read-only history · ' + task.status}\n"
-            f"{profile} · Permission: {permission.status if permission else 'not requested'}"
+        status = f"{reach if active else 'Read-only history · ' + task.status}\n" + (
+            "; ".join(
+                f"{g.scope.get('profile', 'isolated task profile')} · "
+                f"Permission: {g.status}"
+                for g in shown
+            )
+            or "No profile access · Permission: not requested"
         )
         if self.providers is not None and self.providers.status(task_id):
             line = self.providers.status(task_id)

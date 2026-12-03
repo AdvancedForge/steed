@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
 from uuid import uuid4
@@ -75,6 +76,14 @@ ACCESS_STATES = {
 }
 # Shown whether or not there is anything in them yet.
 ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
+
+
+def grant_place(grant):
+    """Where a grant lets an agent work, in words: "your tabs" (your own
+    signed-in profile) or "private window"."""
+    if grant.scope.get("profile", "private") == "private":
+        return "private window"
+    return "your tabs"
 
 
 def task_name(task, opener=None):
@@ -488,6 +497,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.refresh_saved_rules()
         selected = self.selection()
         selected_id = selected[0].task_id if selected else None
+        selected_grant = selected[1].grant_id if selected and selected[1] else None
         self.table.blockSignals(True)
         try:
             self._rows = []
@@ -495,22 +505,41 @@ class TaskDialog(HtmlSettingsDialog):
             if not self.service._closed and not self.service.failure:
                 for task in self.service.store.list_tasks():
                     grants = self.service.store.grants(task.task_id)
-                    self._rows.append((task, grants[-1] if grants else None))
+                    # A chat may hold a grant for your tabs and one for a
+                    # private window side by side: a row each, each with
+                    # its own Revoke.
+                    live = [g for g in grants if g.status in ("requested", "approved")]
+                    if live:
+                        # What waits for you first.
+                        live.sort(key=lambda g: g.status != "requested")
+                        self._rows.extend((task, grant) for grant in live)
+                    else:
+                        self._rows.append((task, grants[-1] if grants else None))
                 openers = self.service.messages.openers()
             self.table.setRowCount(len(self._rows))
             selected_row = -1
+            rows_of = Counter(task.task_id for task, _ in self._rows)
             for row, (task, grant) in enumerate(self._rows):
+                access = (
+                    ACCESS_STATES.get(grant.status, grant.status)
+                    if grant
+                    else "None asked"
+                )
+                if grant and rows_of[task.task_id] > 1:
+                    access += " · " + grant_place(grant)
                 for column, text in enumerate(
                     (
                         task_name(task, openers.get(task.task_id)),
                         task_state(self.service, task),
-                        ACCESS_STATES.get(grant.status, grant.status)
-                        if grant
-                        else "None asked",
+                        access,
                     )
                 ):
                     self.table.setItem(row, column, QTableWidgetItem(text))
-                if task.task_id == selected_id:
+                if task.task_id == selected_id and (
+                    selected_row < 0
+                    or grant is not None
+                    and grant.grant_id == selected_grant
+                ):
                     selected_row = row
             if selected_row >= 0:
                 self.table.selectRow(selected_row)
