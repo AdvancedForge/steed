@@ -7,6 +7,20 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Sentence case and a harder test for small models — December 3, 2026.**
+- *Sentence case*: about 430 labels (menus, the palette, right-click menus,
+  dialogs, buttons, tips and Steed's pages) now read in sentence case ("Tab
+  map", "Reader view"). Labels are matched whatever their case, so shortcuts
+  saved under the old names keep working, and a test keeps new labels in
+  sentence case.
+- *Shifted shortcuts*: a Shift shortcut whose key arrives as its shifted
+  character (Ctrl+Shift+| for Ctrl+Shift+\) runs, with a menu open too.
+- *Quick jobs*: 203 hard tasks, for evaluation only, beside the 33 seed tasks;
+  Claude Code scores 99.5% on them (its misses are how finely to split
+  topics), so a small model on this computer can be measured against it. Two
+  more jobs in the harness, not yet used by Steed: whether a chat message
+  needs the agent (83 tasks) and Style by talking (55).
+
 **Round 14's leftovers and better agents on websites — December 2, 2026.**
 - *Page tools*: an agent can ask a page for the words it needs and get only
   the passages that mention them, read a page as text by section, and use
