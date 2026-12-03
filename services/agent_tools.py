@@ -841,11 +841,12 @@ TOOLS = (
     ),
     tool(
         "session.open",
-        "Open a task page after approval using the exact granted profile (grant_id picks the grant, else the latest). profile=private creates isolated off-the-record storage. mode=live runs normal JavaScript/background traffic with live/read approval; omitted, live when granted. mode=restricted disables website scripts. Show it with session.watch before screenshots.",
+        "Open a task page under an approved grant's exact profile (grant_id picks the grant, else the latest; url goes there at once). profile=private is isolated, off the record. mode=live runs normal JavaScript and background traffic (with live/read; the default when granted); mode=restricted disables site scripts. Show it with session.watch before screenshots.",
         {
             "profile": string(140),
             "mode": {**string(), "enum": ["restricted", "live"]},
             "grant_id": string(64),
+            "url": string(8192),
         },
     ),
     tool(

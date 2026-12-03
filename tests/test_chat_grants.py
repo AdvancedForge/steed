@@ -93,6 +93,38 @@ class ChatGrantsTests(unittest.TestCase):
         self.assertIn("Opened a private window, under its access to 127.0.0.1", steps)
         self.assertIn("Opened a private window, under its access to localhost", steps)
 
+    def test_a_page_opens_at_its_address_under_the_narrowest_grant_for_it(self):
+        # Asked by r15-pagetools: grant, open and navigate in fewer calls.
+        task = self.task()
+        first = self.grant(task, self.origin)
+        second = self.grant(task, self.other())
+        self.page_fixtures["/page"] = PAGE
+        going = self.command(
+            "session.open",
+            task_id=task,
+            profile="private",
+            url=self.origin + "/page",
+        )
+        self.wait_for(
+            lambda: self.service.backend.inspect(going.session_id).load_success
+        )
+        self.assertEqual(
+            self.service.session_grant(task, going.session_id)[0], first.grant_id
+        )
+        self.assertEqual(self.title(task, going.session_id), "Grant fixture")
+        # A site none of its grants allows: refused before a page opens.
+        before = set(self.service._sessions)
+        with self.assertRaises(TaskPermissionError) as refused:
+            self.command(
+                "session.open",
+                task_id=task,
+                profile="private",
+                grant_id=second.grant_id,
+                url=self.origin + "/page",
+            )
+        self.assertEqual(refused.exception.code, "origin_out_of_scope")
+        self.assertEqual(set(self.service._sessions), before)
+
     def test_the_same_sites_widen_their_grant_and_its_pages_go_on(self):
         task = self.task()
         first = self.grant(task, self.origin)

@@ -427,7 +427,9 @@ chat holds at most six grants besides your tabs (each keeps its own pages
 open, and pages use memory): a seventh is refused with `grant_limit`, in
 plain words, until the person revokes one. A page works under the grant it
 was opened with (`session.open` takes a `grant_id`, else the chat's latest
-for that profile) and goes only to that grant's sites; an action that names
+for that profile; with a `url` it goes there at once, under the narrowest
+grant that may, and answers as `session.navigate` does, so grant, open and
+go take two calls) and goes only to that grant's sites; an action that names
 no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
 → Steps says which: "Opened a private window, under its access to
 wikipedia.org", "Used its access to save notes and drafts". A different

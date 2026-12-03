@@ -2591,8 +2591,9 @@ class TaskService(QObject):
             },
         )
 
-    def _page_grant(self, task_id, profile, grant_id=None):
-        """The grant a new page opens under: the one named, else the chat's
+    def _page_grant(self, task_id, profile, grant_id=None, url=None):
+        """The grant a new page opens under: the one named; else, for a page
+        opened at url, the narrowest that may go there; else the chat's
         latest of its own for that profile (the one it last asked for; the
         tabs you handed over only when it has no other). None if none."""
         held = [
@@ -2604,6 +2605,16 @@ class TaskService(QObject):
             return next((entry for entry in held if entry[0] == grant_id), None)
         own = [entry for entry in held if self._grants.kind(entry[0]) != TABS]
         held = own or held
+        if url is not None:
+            going = []
+            for entry in held:
+                try:
+                    entry[1].check("navigate", url=url)
+                except TaskPermissionError:
+                    continue
+                going.append(entry)
+            if going:
+                return min(going, key=lambda entry: narrowness(entry[1].scope))
         return held[-1] if held else None
 
     def session_grant(self, task_id, session_id):
@@ -2633,16 +2644,22 @@ class TaskService(QObject):
                 continue
         return count
 
-    def _open_session(self, task_id, profile="private", mode=None, grant_id=None):
+    def _open_session(
+        self, task_id, profile="private", mode=None, grant_id=None, url=None
+    ):
         """A new page under one of the chat's grants: grant_id (grant.list
-        names them), else its latest for that profile (_page_grant)."""
+        names them), else the narrowest that may go to url, else its latest
+        for that profile (_page_grant). url: it goes there at once, and the
+        answer is session.navigate's (one call instead of two)."""
         if not isinstance(profile, str):
             self._deny(task_id, "profile_out_of_scope")
         if grant_id is not None and not isinstance(grant_id, str):
             raise AgentRequestError(
                 "invalid_grant_id", "Use a grant_id from grant.list.", "grant_id"
             )
-        chosen = self._page_grant(task_id, profile, grant_id)
+        if url is not None:
+            navigation_url(url)
+        chosen = self._page_grant(task_id, profile, grant_id, url)
         if grant_id is not None and chosen is None:
             raise AgentRequestError(
                 "grant_not_found",
@@ -2662,6 +2679,12 @@ class TaskService(QObject):
         grant = self._authorize(
             task_id, "open", grant_id=chosen[0] if chosen else None, profile=profile
         )
+        if url is not None:
+            # Refused before any page opens when it may not go there.
+            try:
+                grant.check("navigate", url=url)
+            except TaskPermissionError as error:
+                self._deny(task_id, error.code)
         if mode == "live":
             grant.check("live", profile=profile)
             grant.check("read")
@@ -2695,6 +2718,8 @@ class TaskService(QObject):
         # A page of its own (private, or in your profile): ui/agent_pages may
         # show it as a tab you watch.
         self.page_opened.emit(task_id, snapshot.session_id)
+        if url is not None:
+            return self._navigate(task_id, snapshot.session_id, url)
         return snapshot
 
     def watch_view(self, task_id, session_id):
