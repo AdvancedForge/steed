@@ -137,6 +137,100 @@ class CompactSnapshotTests(unittest.TestCase):
             ["Subscribe"],
         )
 
+    def test_targets_have_short_ids_and_one_from_an_earlier_look_is_refused(self):
+        # Round 14: page.inspect's 32-character target IDs were most of what
+        # its controls cost (controls were 54-73% of a compact look).
+        import re
+
+        from services.agent_errors import AgentRequestError
+        from services.page_inspector import PageInspectionError
+
+        task, _, session, page = self.session(
+            actions=["navigate", "inspect", "read", "attach", "edit"]
+        )
+        self.load(session, page, HTML)
+        first = self.client(task, session_id=session)
+        lines = first["frames"][0]["targets"].splitlines()
+        ids = [line.split("]")[0][1:] for line in lines]
+        # A letter for the kind of control and a number, each one once.
+        self.assertTrue(all(re.fullmatch(r"[a-z][0-9]{1,3}", i) for i in ids), ids)
+        self.assertEqual(len(set(ids)), len(ids))
+        for letter, label in (
+            ("l", '"Home"'),
+            ("b", '"Find"'),
+            ("t", '"Search orders"'),
+            ("c", '"Only open orders"'),
+        ):
+            self.assertTrue(
+                any(line.startswith(f"[{letter}") and label in line for line in lines),
+                (letter, label),
+            )
+        home = next(i for i, line in zip(ids, lines, strict=True) if '"Home"' in line)
+        search = next(
+            i for i, line in zip(ids, lines, strict=True) if '"Search orders"' in line
+        )
+        # A later look gives every control a new ID: one from the earlier look
+        # is refused plainly, with the new snapshot or without one, never taken
+        # for another control.
+        second = self.client(task, session_id=session)
+        later = [
+            line.split("]")[0][1:]
+            for line in second["frames"][0]["targets"].splitlines()
+        ]
+        self.assertFalse(set(ids) & set(later))
+
+        def call(command, **arguments):
+            future = self.service.client(task).submit(
+                command, session_id=session, **arguments
+            )
+            self.wait_for(future.done)
+            return future.exception()
+
+        refused = call(
+            "page.act",
+            snapshot_id=second["snapshot_id"],
+            target_id=search,
+            operation="enter",
+            text="order 42",
+        )
+        self.assertIsInstance(refused, AgentRequestError)
+        self.assertEqual(refused.code, "stale_snapshot")
+        self.assertIn(f"{search} is from an earlier page.inspect", str(refused))
+        self.assertIn(second["snapshot_id"], str(refused))
+        refused = call("page.navigate", target_id=home)
+        self.assertEqual(refused.code, "stale_snapshot")
+        refused = call(
+            "page.fill",
+            snapshot_id=second["snapshot_id"],
+            fields=[{"target_id": search, "operation": "enter", "text": "x"}],
+        )
+        self.assertEqual(refused.code, "stale_snapshot")
+        # An ID never given is unknown, as before; the page is as it was.
+        unknown = call(
+            "page.act",
+            snapshot_id=second["snapshot_id"],
+            target_id="t99999",
+            operation="enter",
+            text="x",
+        )
+        self.assertIsInstance(unknown, PageInspectionError)
+        self.assertEqual(unknown.code, "target_unknown")
+        # The new IDs work.
+        fresh = next(
+            line.split("]")[0][1:]
+            for line in second["frames"][0]["targets"].splitlines()
+            if '"Search orders"' in line
+        )
+        self.assertIsNone(
+            call(
+                "page.act",
+                snapshot_id=second["snapshot_id"],
+                target_id=fresh,
+                operation="enter",
+                text="order 42",
+            )
+        )
+
     def test_text_only_reads_the_words_by_section_in_larger_parts(self):
         # Round 14: controls were 54-73% of a compact look, and an agent
         # reading a page (not acting on it) needs none of them.

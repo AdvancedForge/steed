@@ -106,6 +106,7 @@ def fill(service, task_id, session_id, snapshot_id, fields):
     for field in fields:
         place = where(snapshot, field["target_id"])
         if place is None:
+            service.backend.inspector.check_stale(session_id, field["target_id"])
             raise PageInspectionError("target_unknown")
         target = place[3]
         if (

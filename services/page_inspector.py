@@ -208,11 +208,32 @@ class PageSnapshot:
     guidance: tuple[str, ...] = ()
 
 
+# Short target IDs (round 14: the 32-character ones were most of what a
+# compact look's controls cost): a letter for the kind of control, then a
+# number that keeps counting up through all of a task's looks, in any of its
+# pages, so an ID from an earlier look (or another of its pages) is never one
+# of a later look's: it is refused, never taken for another control.
+ID_LETTERS = {
+    "link": "l",
+    "button": "b",
+    "input": "t",
+    "textarea": "t",
+    "editable": "t",
+    "select": "s",
+    "checkbox": "c",
+    "radio": "r",
+    "custom": "w",
+}
+SHORT_ID = re.compile(r"[a-z]([1-9][0-9]{0,8})")
+
+
 @dataclass
 class InspectionState:
     state_key: str = field(default_factory=lambda: "__steed_read_" + uuid4().hex)
     snapshot: PageSnapshot | None = None
     targets: dict = field(default_factory=dict)
+    # The number of the current snapshot's first target ID.
+    first: int = 1
     pending: set[Future] = field(default_factory=set)
     # Live cross-origin frames whose controls are actionable: route key ->
     # {frame, state_key, snapshot_id, frame_id, path}. Target node ids for
@@ -270,6 +291,8 @@ class PageInspector(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._states: dict[str, InspectionState] = {}
+        # task_id -> target IDs given so far in its pages.
+        self._issued: dict[str, int] = {}
         # session_id -> (revision, content_signature) of the last full read.
         self.observed: dict[str, tuple] = {}
         self.timeout_ms = 5000
@@ -355,6 +378,11 @@ class PageInspector(QObject):
             result.set_exception(error)
         return result
 
+    def _new_id(self, task_id, kind):
+        """The task's next short target ID: "b12", "l40"."""
+        number = self._issued[task_id] = self._issued.get(task_id, 0) + 1
+        return ID_LETTERS.get(kind, "x") + str(number)
+
     def inspect(self, metadata, page, grant, validate, wide=False):
         """wide: further down a long page (more nodes, text and controls than
         a first look reads), for a search or reading on."""
@@ -368,10 +396,11 @@ class PageInspector(QObject):
             if data.get("snapshot_id") != snapshot_id:
                 raise PageInspectionError("stale_snapshot")
             frames, targets = [], {}
+            state.first = self._issued.get(metadata.task_id, 0) + 1
             for frame in data["frames"]:
                 descriptors = []
                 for target in frame["targets"]:
-                    target_id = uuid4().hex
+                    target_id = self._new_id(metadata.task_id, target.get("kind"))
                     described = descriptor(target_id, frame["frame_id"], target)
                     targets[target_id] = (target["node_id"], described)
                     descriptors.append(described)
@@ -583,7 +612,7 @@ class PageInspector(QObject):
                 if "pointer_activation" in constraints and not pointer:
                     operations = [op for op in operations if op != "activate"]
                     constraints.append("nested_frame_pointer_unavailable")
-                target_id = uuid4().hex
+                target_id = self._new_id(metadata.task_id, target.get("kind"))
                 item = descriptor(
                     target_id, outer.frame_id, target, operations, constraints
                 )
@@ -756,8 +785,32 @@ class PageInspector(QObject):
     def _target_reference(self, session_id, snapshot_id, target_id):
         state = self._snapshot_state(session_id, snapshot_id)
         if not isinstance(target_id, str) or target_id not in state.targets:
+            self.check_stale(session_id, target_id)
             raise PageInspectionError("target_unknown")
         return state.targets[target_id]
+
+    def check_stale(self, session_id, target_id):
+        """Refuse, saying so plainly, a target ID this session gave in an
+        earlier look at the page (a later look's IDs are all new)."""
+        state = self._states.get(session_id)
+        found = SHORT_ID.fullmatch(target_id) if isinstance(target_id, str) else None
+        if (
+            state is not None
+            and found
+            and int(found[1]) < state.first
+            and target_id not in state.targets
+        ):
+            from services.agent_errors import AgentRequestError
+
+            latest = state.snapshot.snapshot_id if state.snapshot else None
+            raise AgentRequestError(
+                "stale_snapshot",
+                f"{target_id} is from an earlier page.inspect of this page: each "
+                "look gives the controls new IDs. Nothing was done. Use the IDs "
+                "from your latest page.inspect"
+                + (f" (snapshot {latest})" if latest else "")
+                + ", or inspect again.",
+            )
 
     def submission_request(self, session_id, snapshot_id, target_id, *, uploads=False):
         node_id, descriptor = self._target_reference(session_id, snapshot_id, target_id)
