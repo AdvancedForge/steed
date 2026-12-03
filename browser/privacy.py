@@ -337,3 +337,42 @@ def install_fingerprint_guard(profile, on: bool) -> None:
                 frames=True,
             )
         )
+
+
+# The Storage Access API: a frame from another site (an account provider's
+# sign-in frame, a comment widget) asks for its cookies. Qt WebEngine 6.11 has
+# no storage-access permission, so it refused every request, even from a
+# frame that has its cookies (third-party cookies allowed, everywhere or on
+# that site): sites that ask first stayed signed out. Such a frame now hears
+# yes, as in Chrome; one without its cookies is still refused.
+STORAGE_ACCESS = r"""
+(() => {
+  const proto = Document.prototype;
+  const ask = proto.requestStorageAccess;
+  const has = proto.hasStorageAccess;
+  if (typeof ask !== "function" || typeof has !== "function") return;
+  Object.defineProperty(proto, "requestStorageAccess", {
+    configurable: true,
+    writable: true,
+    value: function requestStorageAccess(...kinds) {
+      // Storage beyond cookies ({all: true}...) stays the engine's answer.
+      if (kinds.length) return ask.apply(this, kinds);
+      return has.call(this).then((granted) => (granted ? undefined : ask.call(this)));
+    },
+  });
+})();
+"""
+
+
+def install_storage_access(profile) -> None:
+    """Answer the Storage Access API in a profile's pages and frames."""
+    from browser import webengine
+
+    webengine.add_profile_script(
+        profile,
+        "steed-storage-access",
+        STORAGE_ACCESS,
+        world=webengine.PAGE_WORLD,
+        when="start",
+        frames=True,
+    )

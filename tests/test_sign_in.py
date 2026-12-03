@@ -114,6 +114,42 @@ class SignInSite(BaseHTTPRequestHandler):
                 f"'{idp}/authorize', 'signin', 'width=480,height=600'); }};"
                 "</script>"
             )
+        if route == ("rp.localhost", "/embed"):
+            # The provider's frame in the site's page (silent sign-in, one-tap,
+            # comment widgets): what it reports goes to window.frame.
+            return self.send(
+                "<title>rp-embed</title><script>"
+                "addEventListener('message', e => {"
+                f"if (e.origin === '{idp}') window.frame = JSON.stringify(e.data);"
+                "});</script>"
+                f"<iframe src='{idp}/frame'></iframe>"
+            )
+        if route == ("idp.localhost", "/login"):
+            # Signed in at the provider itself (its own tab, first party).
+            return self.send(
+                "<title>idp-signed-in</title>",
+                headers=[
+                    (
+                        "Set-Cookie",
+                        "idp_session=alice; Max-Age=3600; Path=/; Secure;"
+                        " SameSite=None",
+                    )
+                ],
+            )
+        if route == ("idp.localhost", "/frame"):
+            return self.send(
+                "<title>idp-frame</title><script>(async () => {"
+                "const seen = {has: await document.hasStorageAccess()};"
+                "try { await document.requestStorageAccess(); seen.asked = 'granted'; }"
+                " catch (e) { seen.asked = e.name; }"
+                "const answer = await fetch('/whoami', {credentials: 'include'});"
+                "seen.user = await answer.text();"
+                "parent.postMessage(seen, '*');"
+                "})();</script>"
+            )
+        if route == ("idp.localhost", "/whoami"):
+            user = "alice" if "idp_session=alice" in cookies else "nobody"
+            return self.send(user, kind="text/plain")
         if route == ("idp.localhost", "/authorize"):
             # The provider answers its opener and closes, as "Sign in with
             # Google/GitHub/Microsoft" pop-ups do.
@@ -358,6 +394,32 @@ class PasskeyTests(WindowTestCase):
         self.assertFalse(bar.isVisible())
         self.wait(lambda: self.evaluate(tab, "window.failed || ''"))
         self.assertEqual(self.evaluate(tab, "window.failed"), "NotAllowedError")
+
+
+class ProviderFrameTests(WindowTestCase):
+    """The account provider's frame inside the site's page, with Block
+    third-party cookies on (a new install's choice)."""
+
+    def frame_report(self):
+        self.open(self.site.idp + "/login", "idp-signed-in")
+        tab = self.open(self.site.rp + "/embed", "rp-embed")
+        self.wait(lambda: self.evaluate(tab, "window.frame || ''"))
+        return json.loads(self.evaluate(tab, "window.frame"))
+
+    def test_blocked_the_frame_has_no_cookies_and_no_access(self):
+        self.assertEqual(
+            self.frame_report(),
+            {"has": False, "asked": "NotAllowedError", "user": "nobody"},
+        )
+
+    def test_allowed_on_the_site_the_frame_has_access_when_it_asks(self):
+        # Site menu → Allow third-party cookies: the frame has its cookies,
+        # and asking for them (Storage Access API) says yes, as in Chrome.
+        # Qt 6.11 refused every request, so sites that ask stayed signed out.
+        self.window._site_settings().set("rp.localhost", "third_party_cookies", "allow")
+        self.assertEqual(
+            self.frame_report(), {"has": True, "asked": "granted", "user": "alice"}
+        )
 
 
 class PopupSignInTests(WindowTestCase):
