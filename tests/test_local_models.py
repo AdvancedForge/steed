@@ -320,6 +320,9 @@ class QuickJobSettingsTests(unittest.TestCase):
     def note(self, dialog):
         return self.value(dialog, "$('quick_local_note').textContent")
 
+    def more(self, dialog):
+        return self.value(dialog, "$('quick_local_more').textContent")
+
     def test_models_found_here_your_own_endpoint_and_what_leaves(self):
         server = serve()
         self.addCleanup(server.server_close)
@@ -344,9 +347,9 @@ class QuickJobSettingsTests(unittest.TestCase):
             )
             self.assertEqual(
                 self.note(dialog),
-                "Found on this computer: Ollama (2 models). Choose one above and "
-                "nothing leaves this computer.",
+                "2 models found on this computer; with one, nothing leaves it.",
             )
+            self.assertIn("Found: Ollama (2 models).", self.more(dialog))
             self.assertTrue(self.value(dialog, "$('quick_fallback_row').hidden"))
             # One of them: answered here, and said so.
             chosen = local_models.key(base, "qwen3:4b")
@@ -355,8 +358,8 @@ class QuickJobSettingsTests(unittest.TestCase):
             self.wait_for(
                 lambda: (
                     self.note(dialog)
-                    == "Answered on this computer: nothing leaves it, unless an "
-                    "answer doesn't fit and Claude Code answers instead."
+                    == "Answered on this computer: nothing leaves it unless Claude "
+                    "Code answers instead."
                 )
             )
             self.assertFalse(self.value(dialog, "$('quick_fallback_row').hidden"))
@@ -389,9 +392,12 @@ class QuickJobSettingsTests(unittest.TestCase):
             self.wait_for(lambda: self.value(dialog, "$('quick_local_own').hidden"))
             self.assertEqual(self.value(dialog, "$('quick_jobs').value"), own)
             self.assertEqual(
-                self.note(dialog),
-                "Answered by your server at 192.168.1.20: nothing goes beyond your "
-                "network. It isn't answering now: start it, then Look again.",
+                self.note(dialog), "It isn't answering now: start it, then Look again."
+            )
+            self.assertEqual(
+                self.more(dialog),
+                " Answered by your server at 192.168.1.20: nothing goes beyond your "
+                "network.",
             )
             # Look again: what is running now.
             server.shutdown()
@@ -400,8 +406,10 @@ class QuickJobSettingsTests(unittest.TestCase):
             self.wait_for(lambda: not local_models.found())
             self.choose(dialog, "quick_jobs", "")
             self.wait_for(lambda: window.config.get("watch_agent") == "")
-            self.wait_for(lambda: self.note(dialog).startswith("No model found"))
-            self.assertIn("Steed never downloads one", self.note(dialog))
+            self.wait_for(
+                lambda: self.note(dialog) == "No model found on this computer."
+            )
+            self.assertIn("Steed never downloads one", self.more(dialog))
 
 
 class AnswerShapeTests(unittest.TestCase):

@@ -490,6 +490,14 @@ if ($('chat_cost_ask')) {
 // on this computer, or your own endpoint: its address and model, here); what
 // happens when a model of yours gives an answer that doesn't fit; and how
 // hard they think (as each agent is set, by default).
+// A line's details that change with what is chosen (its ⓘ shows when there
+// are some).
+function moreText(id, text) {
+  const more = $(id);
+  if (!more) return;
+  more.textContent = text ? ' ' + text : '';
+  if (more.nextElementSibling?.classList.contains('more-toggle')) more.nextElementSibling.hidden = !text;
+}
 let quickOwn = false;  // "Your own endpoint…" chosen: its fields show.
 let quickUsed = null;  // Its address and model, sent with Use it.
 function syncQuickJobs(next) {
@@ -512,6 +520,7 @@ function syncQuickJobs(next) {
   $('quick_local_own').hidden = !quickOwn;
   $('quick_fallback_row').hidden = !local.chosen || quickOwn;
   $('quick_local_note').textContent = local.note || '';
+  moreText('quick_local_more', local.more);
   $('quick_local_look').disabled = !!local.looking;
   for (const [id, key] of [['quick_local_address', 'address'], ['quick_local_model', 'model']])
     if (document.activeElement !== $(id) && !$(id).value) $(id).value = local[key] || '';
@@ -564,6 +573,7 @@ function syncNewChats(next) {
   if (chats.keep_ready && $('new_chat_ready')) {
     $('new_chat_ready').checked = !!chats.keep_ready.value;
     $('new_chat_ready_note').textContent = chats.keep_ready.note || '';
+    moreText('new_chat_ready_more', chats.keep_ready.more);
   }
   $('new_chat_model_row').hidden = (chats.model?.choices || []).length < 2;
   // What the chosen model is for, in plain words ("Fast, for everyday questions.").

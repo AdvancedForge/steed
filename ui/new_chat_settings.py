@@ -83,24 +83,34 @@ def keep_ready_state(config, providers):
 
     on = keep_ready(config)
     minutes = rest_minutes(config)
-    stops = f" and stops after {minutes:g} minutes unused" if minutes else ""
+    stops = (
+        f"Unused, it stops after {minutes:g} minutes; the next reply starts another."
+        if minutes
+        else "It waits until Steed closes (Stop unused agents: Never)."
+    )
     held = getattr(providers, "ready_memory", lambda: None)() if on else None
     if held is not None:
-        note = f"One chat is ready, holding {held:,} MB of memory{stops}."
+        note, more = f"One chat is ready, holding {held:,} MB of memory.", stops
     elif on:
         note = (
-            "A chat gets ready after your next reply, when there is room for "
-            f"another chat and {READY_ROOM_MB // 1024} GB of memory is free. It "
-            f"holds about {READY_MB} MB while it waits{stops}."
+            f"Ready after your next reply, when there is room; it holds about "
+            f"{READY_MB} MB."
+        )
+        more = (
+            "There is room when fewer than two chats are going and "
+            f"{READY_ROOM_MB // 1024} GB of memory is free. " + stops
         )
     else:
         note = (
-            "After a reply, one chat starts out of sight, so your next new "
-            "chat (Ask Agent on another page) answers without a 1-3 second "
-            f"wait to connect. It holds about {READY_MB} MB of memory while it "
-            "waits, and stops when unused like any chat."
+            "A chat waits, connected, so the next one starts at once; it holds "
+            f"about {READY_MB} MB."
         )
-    return {"value": on, "note": note}
+        more = (
+            "After a reply, one chat starts out of sight with the agent and model "
+            "above, so your next new chat (Ask Agent on another page) answers "
+            "without a 1-3 second wait to connect. Unused, it stops like any chat."
+        )
+    return {"value": on, "note": note, "more": more}
 
 
 def claude_tools_state(config):

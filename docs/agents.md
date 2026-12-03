@@ -730,8 +730,8 @@ is listed in that window's profile like any chat; until then no list shows it
 and nothing is sent in it. One is kept ready at a time. Unused, it stops after
 the time **Stop unused agents** says and leaves nothing listed; the next
 reply starts another. It holds an idle agent's memory (about 500 MB): the
-setting says what the one ready now holds ("One chat is ready, holding
-512 MB of memory and stops after 10 minutes unused.").
+setting says so, and what the one ready now holds ("One chat is ready,
+holding 512 MB of memory.").
 The sidebar's own page (an engine process of its own) is freed too a minute
 after you hide it, as the command palette's is; shown again it loads at once,
 with the chat and your draft as they were (chats keep running meanwhile).

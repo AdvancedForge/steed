@@ -51,7 +51,8 @@ class KeepOneChatReadyTests(unittest.TestCase):
         self.assertEqual(self.manager.spares, set())
         state = new_chat_settings.keep_ready_state(self.config, self.manager)
         self.assertFalse(state["value"])
-        self.assertIn("about 500 MB of memory", state["note"])
+        self.assertIn("it holds about 500 MB", state["note"])
+        self.assertIn("1-3 second wait", state["more"])
 
     def test_a_chat_gets_ready_after_a_reply_and_the_next_new_chat_takes_it(self):
         self.configure(agent_keep_ready=True)
@@ -73,11 +74,8 @@ class KeepOneChatReadyTests(unittest.TestCase):
         # Settings says what it holds now.
         with patch.object(agent_providers, "tree_mb", return_value=512):
             note = new_chat_settings.keep_ready_state(self.config, self.manager)
-        self.assertEqual(
-            note["note"],
-            "One chat is ready, holding 512 MB of memory and stops after 10 "
-            "minutes unused.",
-        )
+        self.assertEqual(note["note"], "One chat is ready, holding 512 MB of memory.")
+        self.assertIn("it stops after 10 minutes", note["more"])
         # A new chat (Ask Agent on another page): that one, already connected.
         drivers = len(self.drivers)
         started = time.monotonic()
@@ -145,7 +143,7 @@ class KeepReadySettingsTests(unittest.TestCase):
         window, dialog = self.loaded(section="agents")
         note = "$('new_chat_ready_note').textContent"
         self.assertFalse(self.value(dialog, "$('new_chat_ready').checked"))
-        self.assertIn("about 500 MB of memory", self.value(dialog, note))
+        self.assertIn("it holds about 500 MB", self.value(dialog, note))
         self.value(dialog, "$('new_chat_ready').click(); true")
         self.wait_for(lambda: window.config.get("agent_keep_ready") is True)
         self.wait_for(lambda: "when there is room" in self.value(dialog, note))

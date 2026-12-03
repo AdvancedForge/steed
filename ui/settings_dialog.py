@@ -463,42 +463,58 @@ class SettingsDialog(QDialog):
         last = self.config.get("quick_job_local")
         last = last if isinstance(last, dict) else {}
         looking = self._finder is not None and not self._finder.finished
+        found = local_models.found()
+        more = ""
         if looking:
             note = "Looking for a model on this computer…"
         elif picked is not None:
             host = urlsplit(picked[0]).hostname
+            instead = fallback == "agent" and sidebar
             note = {
-                "computer": "Answered on this computer: nothing leaves it.",
-                "network": f"Answered by your server at {host}: nothing goes "
-                "beyond your network.",
-                "remote": f"Answered at {host}: each question goes there.",
-            }[local_models.where(picked[0])]
-            if fallback == "agent" and sidebar:
-                note = (
-                    note[:-1] + ", unless an answer doesn't fit and "
-                    f"{name} answers instead."
+                "computer": "Answered on this computer: nothing leaves it"
+                + (f" unless {name} answers instead." if instead else "."),
+                "network": f"Answered by your server at {host}"
+                + (f", or {name} when it can't." if instead else ": nothing goes "
+                   "beyond your network."),
+                "remote": f"Answered at {host}"
+                + (f", or {name} when it can't." if instead else "."),
+            }[local_models.where(picked[0])]  # fmt: skip
+            if instead:
+                more = (
+                    f"{name} answers when its answer isn't the shape the job asked "
+                    "for, or it doesn't answer: then the question goes to it."
                 )
             if local_models.looked() and not local_models.running(*picked):
-                note += " It isn't answering now: start it, then Look again."
-        else:
-            found = local_models.found()
+                note, more = (
+                    "It isn't answering now: start it, then Look again.",
+                    note + (" " + more if more else ""),
+                )
+        elif found:
+            count = sum(len(s["models"]) for s in found)
             note = (
-                "Found on this computer: "
+                f"{count} model{'s' * (count != 1)} found on this computer; with "
+                "one, nothing leaves it."
+            )
+            more = (
+                "Found: "
                 + ", ".join(
                     f"{s['server']} ({len(s['models'])} model"
                     f"{'s' * (len(s['models']) != 1)})"
                     for s in found
                 )
-                + ". Choose one above and nothing leaves this computer."
-                if found
-                else "No model found on this computer. Start Ollama, LM Studio, "
-                "llama.cpp's server or vLLM with a model you have, then Look "
-                "again (Steed never downloads one)."
+                + ". Start another server, then Look again to add its models."
+            )
+        else:
+            note = "No model found on this computer."
+            more = (
+                "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model "
+                "you have, then Look again. Steed never downloads one."
             )
         return {
             "chosen": picked is not None,
             "looking": looking,
             "note": note,
+            "more": more,
             "address": picked[0] if picked else last.get("base_url", ""),
             "model": picked[1] if picked else last.get("model", ""),
             "fallback": {
