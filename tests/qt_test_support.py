@@ -57,6 +57,12 @@ def application():
         safety.BASE = "http://127.0.0.1:9/"
         safety.LISTS = {kind: safety.BASE + kind for kind in safety.LISTS}
         download_manager.confirm_program = lambda name, parent: True
+        # Nor uBlock Origin's lists (tests of them serve their own).
+        from browser import ad_blocker
+
+        ad_blocker.UBLOCK = tuple(
+            f"http://127.0.0.1:9/ublock-{n}.txt" for n in range(len(ad_blocker.UBLOCK))
+        )
         # Downloads saved without asking go to a folder of the test run, never
         # the person's own Downloads.
         _downloads = Path(tempfile.mkdtemp(prefix="steed-test-downloads-"))

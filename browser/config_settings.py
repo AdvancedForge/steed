@@ -526,6 +526,9 @@ SETTINGS = (
       "Offer to save addresses and cards you enter.", page="passwords"),
     # Ad blocking (steed:adblock)
     S("adblock_enabled", "bool", True, "Block ads and trackers.", page="adblock"),
+    S("adblock_ublock", "bool", True,
+      "Also block video ads such as YouTube's, with uBlock Origin's lists.",
+      page="adblock"),
     S("adblock_annoyances", "bool", False,
       "Also hide sites' own pop-ups, newsletter boxes and social buttons (Fanboy's list).",
       page="adblock"),
