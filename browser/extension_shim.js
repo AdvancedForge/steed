@@ -1154,12 +1154,17 @@
         answer(badgeOf(details.tabId).title ?? manifest.name ?? "", callback),
     });
 
+    // Frames below the top one are found by their address (Steed's frames
+    // and the stand-ins' ids meet there).
     const injection = (spec = {}) => {
       const target = spec.target || {};
       const func = spec.func || spec.function;
       return {
         tabId: target.tabId,
         allFrames: Boolean(target.allFrames),
+        frames: Array.isArray(target.frameIds)
+          ? target.frameIds.map((id) => ({ id, url: id === 0 ? "" : frames.get(id)?.url }))
+          : null,
         world: spec.world === "MAIN" ? "MAIN" : "ISOLATED",
         func: typeof func === "function" ? func.toString() : spec.funcSource || null,
         args: spec.args || [],
@@ -1167,8 +1172,26 @@
         css: spec.css || null,
       };
     };
+    // Each result's frame: the top one, or the one at that address.
+    const labelled = (tabId, results) => {
+      if (!Array.isArray(results)) return results;
+      const taken = new Set();
+      return results.map(({ frameId, url, result }) => {
+        if (frameId === 0) return { frameId: 0, result };
+        const found = [...frames.entries()].find(
+          ([id, known]) => known.tabId === tabId && known.url === url && !taken.has(id),
+        );
+        if (found) taken.add(found[0]);
+        return { frameId: found ? found[0] : -1, result };
+      });
+    };
     own("scripting", {
-      executeScript: (...args) => settle(args, ([spec]) => askSteed({ type: "execute", ...injection(spec) })),
+      executeScript: (...args) =>
+        settle(args, ([spec = {}]) =>
+          askSteed({ type: "execute", ...injection(spec) }).then((results) =>
+            labelled((spec.target || {}).tabId, results),
+          ),
+        ),
       insertCSS: (...args) => settle(args, ([spec]) => askSteed({ type: "css", op: "insert", ...injection(spec) })),
       removeCSS: (...args) => settle(args, ([spec]) => askSteed({ type: "css", op: "remove", ...injection(spec) })),
       registerContentScripts: (...args) =>

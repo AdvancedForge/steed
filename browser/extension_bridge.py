@@ -9,7 +9,8 @@ Through it the stand-ins in extension_shim.js reach Steed:
   across restarts), shown in the page menu; clicks go back to the extension.
 - action: badge text, colour and title per tab, shown on pinned buttons.
 - scripting: executeScript, insertCSS/removeCSS and registered content
-  scripts, run by Steed in the tab, in a script world of the extension's own
+  scripts, run by Steed in the tab (its top frame, every frame or those
+  named: QWebEngineFrame), in a script world of the extension's own
   (ISOLATED) or the page's (MAIN). Steed's worlds have no chrome.* APIs.
 - commands and action.onClicked: shortcuts and toolbar clicks.
 - offscreen: Qt WebEngine's own offscreen documents end the browser, so
@@ -946,12 +947,62 @@ class Bridges(QObject):
             raise ValueError(f"Could not load file: '{file}'.")
         return path.read_text("utf-8")
 
+    def _frames(self, tab, message):
+        """Where an injection goes: the top frame, every frame (allFrames), or
+        the frames named (frameIds: the stand-ins give each one's address)."""
+        found, queue = [], [tab.page().mainFrame()]
+        while queue:
+            frame = queue.pop(0)
+            found.append(frame)
+            queue.extend(frame.children())
+        if message.get("allFrames"):
+            return found
+        wanted = message.get("frames")
+        if not isinstance(wanted, list):
+            return found[:1]
+        chosen = []
+        for item in wanted:
+            item = item if isinstance(item, dict) else {}
+            at = (
+                0
+                if item.get("id") == 0
+                else next(
+                    (
+                        n
+                        for n in range(1, len(found))
+                        if n not in chosen
+                        and found[n].url().toString() == item.get("url")
+                    ),
+                    None,
+                )
+            )
+            if at is not None and at not in chosen:
+                chosen.append(at)
+        return [found[n] for n in chosen]
+
+    @staticmethod
+    def _result(frame, value):
+        """One frame's result; the stand-ins name a frame below the top one
+        by its address."""
+        top = frame.isMainFrame()
+        return {
+            "frameId": 0 if top else None,
+            "url": "" if top else frame.url().toString(),
+            "result": value,
+        }
+
     def _inject(self, key, message):
         name, extension_id = key
         ask = message.get("ask")
         tab = self.browser_tab(name, extension_id, message.get("tabId"))
         if tab is None:
             self._answer(key, ask, error=f"No tab with id: {message.get('tabId')}.")
+            return
+        frames = self._frames(tab, message)
+        if not frames:
+            self._answer(
+                key, ask, error=f"No frame with the given id in tab {message['tabId']}."
+            )
             return
         world = (
             webengine.PAGE_WORLD
@@ -981,67 +1032,106 @@ class Bridges(QObject):
                     f" style.textContent = {json.dumps(css)};"
                     " (document.head || document.documentElement).append(style); })();"
                 )
-            webengine.run_script(tab.page(), source, world=world)
+            for frame in frames:
+                webengine.run_script(frame, source, world=world)
             self._answer(key, ask, None)
             return
         if world != webengine.PAGE_WORLD:
-            webengine.run_script(
-                tab.page(), self.world_api(name, extension_id), world=world
-            )
+            for frame in frames:
+                webengine.run_script(
+                    frame, self.world_api(name, extension_id), world=world
+                )
         if message.get("func"):
             args = json.dumps(message.get("args") or [])
-            self._run_async(key, ask, tab, f"({message['func']})(...{args})", world)
-        else:
+            self._run_async(key, ask, frames, f"({message['func']})(...{args})", world)
+            return
+        results = [None] * len(frames)
+        left = [len(frames)]
+
+        def ran(at, frame, value):
+            results[at] = self._result(frame, value)
+            left[0] -= 1
+            if not left[0]:
+                self._answer(key, ask, results)
+
+        for at, frame in enumerate(frames):
             webengine.run_script(
-                tab.page(),
+                frame,
                 ";\n".join(files),
-                lambda result: self._answer(
-                    key, ask, [{"frameId": 0, "result": result}]
-                ),
+                lambda value, at=at, frame=frame: ran(at, frame, value),
                 world=world,
             )
 
-    def _run_async(self, key, ask, tab, expression, world):
-        """Run an expression that may return a promise; answer with its value."""
+    def _run_async(self, key, ask, frames, expression, world):
+        """Run an expression that may return a promise in each frame; answer
+        with their values (an error in the top frame fails the call, as in
+        Chrome; a frame below it failing is left out)."""
         self._results += 1
         slot = self._results
-        webengine.run_script(
-            tab.page(),
-            "(() => { const store = (window.__steedResults ||= {});"
-            f" try {{ Promise.resolve({expression}).then("
-            f"(value) => {{ store[{slot}] = {{ ok: true, value: value ?? null }}; }},"
-            f" (error) => {{ store[{slot}] = {{ ok: false, error: String(error && error.message || error) }}; }}); }}"
-            f" catch (error) {{ store[{slot}] = {{ ok: false, error: String(error && error.message || error) }}; }} }})();",
-            world=world,
-        )
-        end = time.monotonic() + RESULT_TIMEOUT_SECONDS
-        page = tab.page()
-
-        def poll():
-            if page is None:
-                return
+        for frame in frames:
             webengine.run_script(
-                page,
-                f"(() => {{ const store = window.__steedResults || {{}};"
-                f" const found = store[{slot}]; delete store[{slot}]; return found ?? null; }})()",
-                got,
+                frame,
+                "(() => { const store = (window.__steedResults ||= {});"
+                f" try {{ Promise.resolve({expression}).then("
+                f"(value) => {{ store[{slot}] = {{ ok: true, value: value ?? null }}; }},"
+                f" (error) => {{ store[{slot}] = {{ ok: false, error: String(error && error.message || error) }}; }}); }}"
+                f" catch (error) {{ store[{slot}] = {{ ok: false, error: String(error && error.message || error) }}; }} }})();",
                 world=world,
             )
+        end = time.monotonic() + RESULT_TIMEOUT_SECONDS
+        found = {}  # frame's place -> what it stored
 
-        def got(found):
-            if isinstance(found, dict):
-                if found.get("ok"):
-                    self._answer(
-                        key, ask, [{"frameId": 0, "result": found.get("value")}]
-                    )
-                else:
-                    self._answer(key, ask, error=found.get("error") or "Script failed.")
-            elif time.monotonic() < end:
-                QTimer.singleShot(RESULT_POLL_MS, poll)
-            else:
+        def poll():
+            for at, frame in enumerate(frames):
+                if at in found:
+                    continue
+                if not frame.isValid():
+                    found[at] = {"ok": False, "error": "The frame went away."}
+                    continue
+                webengine.run_script(
+                    frame,
+                    f"(() => {{ const store = window.__steedResults || {{}};"
+                    f" const found = store[{slot}]; delete store[{slot}]; return found ?? null; }})()",
+                    lambda value, at=at: got(at, value),
+                    world=world,
+                )
+            check()
+
+        asked = [False]
+
+        def got(at, value):
+            if isinstance(value, dict):
+                found[at] = value
+            check()
+
+        def check():
+            if asked[0]:
+                return
+            if len(found) == len(frames):
+                asked[0] = True
+                first = found.get(0, {})
+                if frames[0].isMainFrame() and not first.get("ok"):
+                    self._answer(key, ask, error=first.get("error") or "Script failed.")
+                    return
+                self._answer(
+                    key,
+                    ask,
+                    [
+                        self._result(frames[at], found[at].get("value"))
+                        for at in range(len(frames))
+                        if found[at].get("ok")
+                    ],
+                )
+            elif time.monotonic() >= end:
+                asked[0] = True
                 self._answer(key, ask, error="The script did not finish.")
 
-        QTimer.singleShot(0, poll)
+        def again():
+            if not asked[0]:
+                poll()
+                QTimer.singleShot(RESULT_POLL_MS, again)
+
+        QTimer.singleShot(0, again)
 
     # -- registered content scripts
 
@@ -1130,8 +1220,13 @@ class Bridges(QObject):
             + MATCH_JS
             + f"const wanted = {json.dumps(script.get('matches') or [])};"
             + f" const unwanted = {json.dumps(script.get('excludeMatches') or [])};"
-            + " if (!wanted.some((p) => steedMatch(p, location.href))"
-            + " || unwanted.some((p) => steedMatch(p, location.href))) return;"
+            # An empty frame (about:blank, srcdoc) or a blob: page counts as
+            # the page that made it, when the extension asks.
+            + f" const fallback = {json.dumps(bool(script.get('matchOriginAsFallback')))};"
+            + " const address = fallback && /^(about|blob):/.test(location.href)"
+            + " && self.origin !== 'null' ? self.origin + '/' : location.href;"
+            + " if (!wanted.some((p) => steedMatch(p, address))"
+            + " || unwanted.some((p) => steedMatch(p, address))) return;"
             + style
             + "\n"
             + ";\n".join(js)

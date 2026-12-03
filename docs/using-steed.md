@@ -1630,9 +1630,15 @@ content scripts:
   Chrome keeps them.
 - **scripting**: `executeScript` (a function, also async, or files),
   `insertCSS`/`removeCSS` and `registerContentScripts` run in the tab, in a
-  script world of the extension's own (or the page's, for `world: "MAIN"`).
-  These worlds have no `chrome.*` APIs, unlike Chrome's, and only the top frame
-  is reached.
+  script world of the extension's own (or the page's, for `world: "MAIN"`):
+  in its top frame, in every frame with `allFrames`, or in the frames named
+  by `frameIds`. Steed finds a frame below the top one by its address, so
+  each result carries the id the extension's content scripts there have (-1
+  where it has none, or two frames show the same address). Registered
+  scripts with `allFrames` run in every frame, and with
+  `matchOriginAsFallback` in empty frames (`about:blank`, `srcdoc`) and
+  `blob:` pages of a site they match too. These worlds have no `chrome.*`
+  APIs, unlike Chrome's.
 - **action**: badge text, colour and title (for every tab or one) show on the
   extension's pinned button; an extension without a popup gets
   `action.onClicked` when its button or menu entry is clicked.
@@ -1673,10 +1679,11 @@ content scripts:
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
 `runtime.id`, `getURL`, `getManifest`, `runtime.sendMessage` to the extension's
-background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome)
+background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome,
+though a frame below the top one passes as the top one)
 and `chrome.storage` (local, sync, session); `runtime.onMessage` receives
-`tabs.sendMessage` (along with the extension's content script there; the first
-answer from a listener wins). They reach Steed through the page's console with
+`tabs.sendMessage` in the top frame (along with the extension's content script
+there; the first answer from a listener wins). They reach Steed through the page's console with
 a token only that script world holds, so the page cannot pose as the
 extension.
 

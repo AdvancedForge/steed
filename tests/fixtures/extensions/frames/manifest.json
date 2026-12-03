@@ -4,7 +4,8 @@
   "version": "1.0",
   "description": "Content scripts in every frame (all_frames, match_about_blank), as Vimium's link hints use them.",
   "permissions": [
-    "webNavigation"
+    "webNavigation",
+    "scripting"
   ],
   "background": {
     "service_worker": "background.js"
@@ -22,5 +23,9 @@
       "all_frames": true,
       "match_about_blank": true
     }
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ]
 }

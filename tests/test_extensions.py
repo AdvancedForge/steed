@@ -1855,6 +1855,60 @@ class FrameTests(WindowBase):
         for frame in frames:
             self.wait(lambda frame=frame: self.frame_data(frame, "marked") == "yes")
 
+    def test_scripts_it_injects_reach_frames(self):
+        self.extensions.install(self.name, FIXTURES / "frames")
+        self.wait(lambda: self.extensions.installed(self.name))
+        url = self.url + "frames"
+        tab = self.window._new_tab(url=url, return_tab=True)
+        self.wait(lambda: not tab.page().isLoading() and tab.title() == "Frames")
+        self.wait(lambda: len(all_frames(tab.page())) == 5)
+        frames = all_frames(tab.page())
+        for frame in frames:
+            self.wait(lambda frame=frame: self.frame_data(frame, "where"))
+        ids = {
+            frame.url().toString() or "about:blank": json.loads(
+                self.frame_data(frame, "where")
+            )["frame"]
+            for frame in frames
+        }
+        webengine.run_script(
+            tab.page(),
+            "window.postMessage({ask: 'inject'}, '*')",
+            world=webengine.PAGE_WORLD,
+        )
+        self.wait(lambda: self.frame_data(frames[0], "inject"))
+        done = json.loads(self.frame_data(frames[0], "inject"))
+        self.assertNotIn("error", done)
+        # In every frame (allFrames), each result with its frame's id.
+        self.assertEqual(
+            sorted((r["frameId"], r["result"]) for r in done["every"]),
+            sorted((frame_id, address) for address, frame_id in ids.items()),
+        )
+        # In one frame (frameIds).
+        self.assertEqual(
+            [r["frameId"] for r in done["one"]], [ids[self.url + "plain?deep"]]
+        )
+        deep = next(f for f in frames if f.url().toString().endswith("?deep"))
+        self.assertEqual(self.frame_data(deep, "registered"), "yes")
+        self.assertEqual(self.frame_data(frames[0], "registered"), "")
+        outline = "getComputedStyle(document.querySelector('p') || document.body)"
+        for frame in frames:
+            found = []
+            frame.runJavaScript(
+                f"document.querySelector('p') ? {outline}.outlineStyle : 'solid'",
+                webengine.PAGE_WORLD,
+                found.append,
+            )
+            self.wait(lambda found=found: found)
+            self.assertEqual(found[0], "solid", frame.url().toString())
+        # Registered scripts run in every frame once the page loads again,
+        # the empty frame too (matchOriginAsFallback).
+        tab.page().triggerAction(webengine.QWebEnginePage.WebAction.Reload)
+        self.wait(lambda: not tab.page().isLoading())
+        self.wait(lambda: len(all_frames(tab.page())) == 5)
+        for frame in all_frames(tab.page()):
+            self.wait(lambda frame=frame: self.frame_data(frame, "registered") == "yes")
+
 
 class DataTests(WindowBase):
     """Bookmarks, history and recently closed tabs: Steed's own, for an
