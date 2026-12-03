@@ -76,6 +76,7 @@ DEFAULTS = {
     "resist_fingerprinting": False,
     "translate_service": "",
     "translate_language": "",
+    "selection_answers": "margin",
 }
 SECTIONS = (
     "general",
@@ -741,6 +742,10 @@ class SettingsDialog(QDialog):
             raise ValueError("Choose which rules remove tracking from addresses.")
         if values["link_rules"] == "file" and not values["link_rules_file"].strip():
             raise ValueError("Choose your rules file, or another set of rules.")
+        from ui.margin_notes import WHERE as ANSWERS
+
+        if values["selection_answers"] not in dict(ANSWERS):
+            raise ValueError("Choose where answers about words you select appear.")
         from ui.notifications import OFTEN, WHERE
 
         if values["notifications_where"] not in WHERE:

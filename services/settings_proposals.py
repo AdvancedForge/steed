@@ -32,6 +32,7 @@ from browser.data_panel_format import stable_id
 from browser.site_settings import CHOICES as SITE_CHOICES
 from browser.site_settings import DEFAULTS as SITE_DEFAULTS
 from browser.site_settings import _valid as site_value_ok
+from services import look
 from services.task_policy import TaskPermissionError
 
 MAX_CHANGES = 100
@@ -206,12 +207,16 @@ def check(document):
         "blocking",
         "sites",
         "layout",
+        "style",
     }
     if not isinstance(document, dict) or set(document) - allowed:
         raise ValueError(
             "Use only summary, preferences, shortcuts, search_keywords, "
-            "blocking, sites and layout."
+            "blocking, sites, layout and style."
         )
+    # Style's own values (the page card, glass, bars, accent…), the
+    # profile's: only what changes, like {"lumen": {"card_radius": 18}}.
+    style = look.check(document.get("style"))
     layout = document.get("layout", {})
     if not isinstance(layout, dict):
         raise ValueError(
@@ -287,6 +292,7 @@ def check(document):
     changes = (
         len(preferences)
         + (len(list(_leaves(layout))) if layout else 0)
+        + len(style)
         + len(shortcuts)
         + len(added)
         + len(removed)
@@ -305,6 +311,7 @@ def check(document):
         "blocking": cleaned_blocking,
         "sites": cleaned_sites,
         "layout": deepcopy(layout),
+        "style": look.nested(style),
     }
 
 
@@ -346,6 +353,14 @@ class SettingsProposals:
     def config(self):
         return self.service.profiles.config
 
+    def profile(self):
+        """The profile a proposal's Style and site changes are for unless
+        the person chooses another: the one the last-used window shows."""
+        window = self._window()
+        manager = getattr(window, "profile_manager", None)
+        name = getattr(manager, "current_profile_name", None)
+        return name if isinstance(name, str) and name != "search" else "global"
+
     def _window(self):
         registry = self.service.profiles
         owner = getattr(registry, "last_active_owner", None) or next(
@@ -386,6 +401,22 @@ class SettingsProposals:
             "settings_help": "Pass setting (a name) or search (words) for a "
             "setting's type, choices or range, default and description.",
             "layout": self.layout_capabilities(),
+            # Style's own values for the profile in use (its page card,
+            # glass, bars, accent…): what each can be, and what it is now.
+            "style": {
+                "now": look.nested(look.now(self.service.profiles, self.profile())),
+                "values": {
+                    ".".join(path): (
+                        f"{field.kind} {field.spec[0]} to {field.spec[1]}"
+                        if field.kind == "int"
+                        else "one of " + ", ".join(field.spec)
+                        if field.kind == "choice"
+                        else field.kind
+                    )
+                    + (f": {field.about}" if field.about else "")
+                    for path, field in look.STYLE.items()
+                },
+            },
             "shortcuts": commands,
             "search_keywords": {
                 keyword: name
@@ -422,7 +453,10 @@ class SettingsProposals:
             "memory_mode is steed:memory's mode (custom: the person set its "
             'parts one by one). layout names only what changes ({"tabs": '
             '{"vertical_width": 200}, "density": "compact"}); everything else '
-            "stays as layout.now shows it.",
+            "stays as layout.now shows it. style names only Style's values that "
+            'change ({"lumen": {"card_radius": 18}, "glass": true}), for the '
+            "profile in use unless the person chooses another; your own CSS and "
+            "theme colours are proposed with steed_start_page_propose.",
         }
 
     def settings_found(self, name=None, words=None):
@@ -571,6 +605,12 @@ class SettingsProposals:
                     config_settings.shown(setting, value),
                 )
             )
+        style = look.flat(document.get("style"))
+        if style:
+            rows += [
+                ("Style", *row)
+                for row in look.rows(self.service.profiles, self.profile(), style)
+            ]
         if document.get("layout"):
             before, after = self._layout_after(document["layout"])
             for path, _ in _leaves(document["layout"]):
@@ -704,6 +744,14 @@ class SettingsProposals:
             config_settings.apply(registry, preferences, self._window(), refresh=False)
         if mode is not None:
             memory_modes.apply_mode(config, mode)
+        style = look.flat(document.get("style"))
+        if style:
+            # Before the layout: a personality sets the density, which a
+            # density named in the layout then overrides.
+            try:
+                skipped += look.apply(registry, profile or self.profile(), style)
+            except (ValueError, OSError) as error:
+                skipped.append(f"style: {error}")
         if document.get("layout"):
             skipped += self._apply_layout(document["layout"])
         window = self._window()

@@ -47,7 +47,7 @@ class SettingsReviewDialog(HtmlSettingsDialog):
         )
         layout.addWidget(self.table, 1)
         self.profile = QComboBox()
-        if document.get("sites"):
+        if document.get("sites") or document.get("style"):
             names = []
             registry = service.profiles
             for owner in getattr(registry, "owners", ()) or ():
@@ -56,7 +56,20 @@ class SettingsReviewDialog(HtmlSettingsDialog):
                     names.append(name)
             for name in names or ["global"]:
                 self.profile.addItem(name, name)
-            layout.addWidget(QLabel("Site settings for profile"))
+            # The profile the review's Now column shows first.
+            shown = service.settings_proposals.profile()
+            if shown in names:
+                self.profile.setCurrentIndex(names.index(shown))
+            # Style's values are a profile's too (Style's own scope).
+            layout.addWidget(
+                QLabel(
+                    "Style and site settings for profile"
+                    if document.get("sites") and document.get("style")
+                    else "Style for profile"
+                    if document.get("style")
+                    else "Site settings for profile"
+                )
+            )
             layout.addWidget(self.profile)
         else:
             self.profile.hide()

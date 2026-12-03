@@ -146,6 +146,67 @@ class SettingsProposalTests(unittest.TestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 self.command("settings.propose", client=client, request_id="b", **bad)
 
+    def test_styles_own_values_are_proposed_and_reviewed_too(self):
+        # Style's own values (the page card, glass, the accent, a
+        # personality) are a profile's, and couldn't be proposed at all: an
+        # agent asked for "rounder corners" could only point at Style. They
+        # are proposed like the rest, shown as now → after for a profile.
+        from browser.layout_preferences import preferences_from_config
+
+        styles = self.registry.page_style
+        profile = self.window.profile_manager.current_profile_name
+        task, client = self.task()
+        found = self.command("settings.capabilities", client=client)
+        self.assertEqual(found["style"]["now"]["lumen"]["card_radius"], 12)
+        self.assertIn("0 to 28", found["style"]["values"]["lumen.card_radius"])
+        self.command(
+            "settings.propose",
+            client=client,
+            request_id="s1",
+            summary="Rounder and airier, with glass and an orange accent",
+            style={
+                "personality": {"airiness": 80},
+                "lumen": {"card_radius": 20},
+                "glass": True,
+                "accent": "#EA580C",
+            },
+        )
+        self.assertFalse(styles.get(profile)["glass"])  # Nothing yet.
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            shown = [
+                tuple(dialog.table.item(r, c).text() for c in range(4))
+                for r in range(dialog.table.rowCount())
+            ]
+            self.assertIn(("Style", "Page corners", "12 px", "20 px"), shown)
+            self.assertIn(("Style", "Accent colour", "Automatic", "#ea580c"), shown)
+            self.assertIn(("Style", "Liquid glass", "off", "on"), shown)
+            self.assertEqual(dialog.profile.currentData(), profile)
+            dialog.apply()
+        finally:
+            dialog.deleteLater()
+        look = styles.get(profile)
+        self.assertTrue(look["glass"])
+        self.assertEqual(look["chrome"]["accent"], "#ea580c")
+        self.assertEqual(look["personality"], {"boldness": 50, "airiness": 80})
+        # The corners named win over the personality's own.
+        self.assertEqual(look["lumen"]["card_radius"], 20)
+        # A personality sets the density, as Style's own sliders do.
+        self.assertEqual(preferences_from_config(self.config).density, "airy")
+        for bad in (
+            {"css": ":root { --accent: red }"},
+            {"colors": {"bg": "#000000"}},
+            {"lumen": {"card_radius": 99}},
+            {"accent": "orange"},
+            {"personality": {"boldness": -1}},
+            "rounder",
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.command(
+                    "settings.propose", client=client, request_id="b", style=bad
+                )
+
     def test_memory_mode_and_one_layout_value_change_alone(self):
         # Round 10 (power): "Balanced memory mode and 200px-wide vertical
         # tabs". The agent couldn't read the layout, proposed a whole one

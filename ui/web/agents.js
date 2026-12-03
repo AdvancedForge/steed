@@ -1416,6 +1416,25 @@ $("offer-page").addEventListener("click", () => {
   composer.focus();
 });
 $("drop-carried").addEventListener("click", () => command("drop_carry"));
+// A margin note dragged here from the page is kept in the chat, as its Keep
+// in chat keeps it (design reviews, 2026-12-02): the drag carries only a pass
+// Steed checks, never the answer.
+const NOTE_TYPE = "application/x-steed-note";
+const noteDragged = event => [...(event.dataTransfer?.types || [])].includes(NOTE_TYPE);
+document.addEventListener("dragover", event => {
+  if (!noteDragged(event)) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  document.body.classList.add("note-over");
+});
+document.addEventListener("dragleave", event => { if (!event.relatedTarget) document.body.classList.remove("note-over"); });
+document.addEventListener("drop", event => {
+  document.body.classList.remove("note-over");
+  if (!noteDragged(event)) return;
+  event.preventDefault();
+  const pass = event.dataTransfer.getData(NOTE_TYPE);
+  if (/^[0-9a-f]{24}$/.test(pass)) command("keep_note", {value: pass});
+});
 $("decline-page").addEventListener("click", () => {
   if (state?.current_page) declined.add(`${state.task_id} ${state.current_page.address}`);
   renderOffer();

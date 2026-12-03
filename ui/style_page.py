@@ -76,6 +76,11 @@ class StylePage(QWidget):
         # many times it has changed the look (the page refills its fields).
         self.personality_undo = None
         self.personality_revision = 0
+        # Describe a look: your agent's changes, applied as it goes.
+        from ui.style_talk import StyleTalk
+
+        self.talk = StyleTalk(self)
+        self.talk.changed.connect(self.publish)
         self.surface = HtmlSurface("style", self, label="appearance")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -208,6 +213,9 @@ class StylePage(QWidget):
                     self.window, ("Compact Mode", "Show Top Menu Bar")
                 ),
                 "personality": self._personality_state(),
+                # Describe a look (not in incognito, nor with agents off).
+                "talk": self.talk.published(),
+                "talk_offered": self._talk_offered(profile),
                 # Each setting's badge: which profiles it applies to.
                 "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
                 # Browser colours' and Accent colour's choices, in Settings →
@@ -216,6 +224,24 @@ class StylePage(QWidget):
                 "accents": [list(choice) for choice in ACCENTS],
             }
         )
+
+    def _talk_offered(self, profile):
+        from browser.config import agent_features
+
+        return profile != "search" and agent_features(self.window.config)
+
+    def _describe(self, command):
+        """Describe a look: the words go to your agent (ui/style_talk.py)."""
+        text, every = command.get("text"), command.get("all_profiles")
+        if (
+            set(command) != {"context", "sequence", "action", "text", "all_profiles"}
+            or not isinstance(text, str)
+            or type(every) is not bool
+        ):
+            raise ValueError("Describe the look you want.")
+        if not self._talk_offered(self.manager.current_profile_name):
+            raise ValueError("Agents are off here.")
+        self.talk.ask(text, all_profiles=every)
 
     def _personality_state(self):
         from ui import personality
@@ -368,6 +394,17 @@ class StylePage(QWidget):
                 return
             if action == "personality_undo":
                 self._personality_undone()
+                self.publish()
+                return
+            if action == "describe":
+                try:
+                    self._describe(command)
+                except ValueError as error:
+                    self.talk.refuse(str(error))
+                self.publish()
+                return
+            if action == "describe_undo":
+                self.talk.undo()
                 self.publish()
                 return
             if action == "open":
@@ -585,6 +622,7 @@ class StylePage(QWidget):
         if self.disposed:
             return
         self.disposed = True
+        self.talk.stop()
         self.manager.registry.layout_changed.disconnect(self._layout_changed)
         self.manager.profile_changed.disconnect(self.reset)
         self.styles.changed.disconnect(self.publish)

@@ -413,3 +413,8 @@
   background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
 .workspace .new-reply:hover:enabled { background: var(--accent-hover); }
 .workspace .new-reply[hidden] { display: none; }
+
+/* A margin note dragged over the sidebar: dropped, it is kept in the chat. */
+body.note-over::after { content: "Drop to keep the note in this chat"; position: fixed; inset: 8px; z-index: 50;
+  display: grid; place-items: center; border: 2px dashed var(--agent); border-radius: var(--radius-card);
+  background: var(--agent-soft); color: var(--agent); font-weight: var(--weight-label); pointer-events: none; }

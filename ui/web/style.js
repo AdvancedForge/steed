@@ -413,6 +413,15 @@ window.steedUI = {render(next) {
     personalityShown = next.personality.revision;
   }
   showPersonality(next.personality);
+  // Your agent changed the look (Describe a look): the fields show what it
+  // set, and what you typed in your own CSS stays as you typed it.
+  if (next.talk && next.talk.revision !== talkRevision) {
+    if (talkRevision !== null && next.talk.moved.length) {
+      const css = $('css').value; fill(next.values); $('css').value = css; restSaved = null;
+    }
+    talkRevision = next.talk.revision;
+  }
+  showTalk(next.talk, next.talk_offered);
   guide(); chromeFields(); document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   // Your CSS changed (applied here or elsewhere): the colours it sets follow.
   // So do the page's own colours (a new photo).
@@ -492,7 +501,7 @@ function restState() { const values = formValues(); delete values.css; return JS
 function cssDirty() { return !!state && $('css').value !== (state.values.css || ''); }
 // Not saved as you change them: your CSS, the light-or-dark and colours
 // choices (saved by their own commands) and a saved layout's name.
-const OWN_SAVE = new Set(['css', 'dark_mode', 'colours', 'accent_choice', 'accent_own', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness']);
+const OWN_SAVE = new Set(['css', 'dark_mode', 'colours', 'accent_choice', 'accent_own', 'style_scope', 'named-name', 'named-list', 'personality-boldness', 'personality-airiness', 'talk-text']);
 function autosave() {
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
@@ -567,7 +576,7 @@ function mark(field, name = null) { tickFor = {field, name, sequence: sequence +
 document.addEventListener('change', event => {
   const field = event.target;
   if (marking || !(field instanceof Element) || !field.closest('.style-shell')) return;
-  if (['css', 'style_scope', 'named-name', 'named-list'].includes(field.id)) return;
+  if (['css', 'style_scope', 'named-name', 'named-list', 'talk-text'].includes(field.id)) return;
   marking = true; queueMicrotask(() => { marking = false; });
   mark(field);
 }, true);
@@ -628,4 +637,87 @@ $('reset-palette').onclick = () => { colors = {}; $('accent').value = state.defa
 $('reload').onclick = () => { layoutDirty = false; layoutShown = null; restSaved = null; command('reload'); };
 $('chrome-keep').onclick = () => { chrome = {...state.chrome_auto, ...chrome}; chromeFields(); autosave(); };
 $('chrome-auto').onclick = () => { chrome = {}; chromeFields(); autosave(); };
+// Describe a look: your words go to your agent, which answers with changes
+// to the look only; Steed makes them one after another and each control it
+// moves lights up here as it goes, with one Undo for the whole change
+// (design reviews, 2026-12-02: "style by talking").
+let talkRevision = null, talkBatch = null, talkShown = 0, talkRows = '', talkTimer = null, talkBack = false, talkBackBatch = null;
+const talkQueue = [];
+const lessMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.effects === 'minimal';
+function talkTarget(id) {
+  const node = id ? $(id) : null;
+  if (!node) return null;
+  if (id === 'tab-style') return node.parentElement?.querySelector('.tab-styles') || node.parentElement;
+  return node.closest('.slider, .axis, label.check, .toggle-row, .accent-row') || node.parentElement;
+}
+function lightNext() {
+  talkTimer = null;
+  const target = talkTarget(talkQueue.shift());
+  if (target) {
+    for (let part = target.closest('details'); part; part = part.parentElement?.closest('details')) part.open = true;
+    target.scrollIntoView({block: 'center', behavior: lessMotion() ? 'auto' : 'smooth'});
+    target.classList.remove('talk-lit'); void target.offsetWidth; target.classList.add('talk-lit');
+    setTimeout(() => target.classList.remove('talk-lit'), 2400);
+  }
+  if (talkQueue.length) talkTimer = setTimeout(lightNext, 260);
+  else if (talkBack) {
+    // Done: back to what changed, and its Undo.
+    talkBack = false;
+    talkTimer = setTimeout(() => { talkTimer = null; $('talk-section').scrollIntoView({block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth'}); }, 1100);
+  }
+}
+const TALK_SAID = {
+  thinking: talk => (talk.agent || 'Your agent') + ' is choosing…',
+  applying: talk => talk.summary ? 'Restyling: ' + talk.summary : 'Restyling…',
+  done: talk => {
+    const count = talk.moved.length;
+    const summary = talk.summary && !/[.!?…]$/.test(talk.summary) ? talk.summary + '.' : talk.summary;
+    return [summary, count ? 'Changed ' + count + (count === 1 ? ' setting.' : ' settings.') : 'Nothing needed changing.', talk.error].filter(Boolean).join(' ');
+  },
+  unchanged: talk => talk.summary,
+  failed: talk => talk.error,
+  undone: () => 'The look you had is back.',
+};
+function showTalk(talk, offered) {
+  $('talk-section').hidden = !offered;
+  if (!talk) return;
+  const working = talk.state === 'thinking' || talk.state === 'applying';
+  $('talk-send').disabled = working;
+  for (const idea of document.querySelectorAll('[data-talk]')) idea.disabled = working;
+  const status = $('talk-status');
+  status.className = 'talk-status' + (talk.state ? ' ' + talk.state : '');
+  status.textContent = (TALK_SAID[talk.state] || (() => ''))(talk);
+  // What moved, as it stands (a value moved twice shows once); each control
+  // lights as it moves.
+  const list = $('talk-moved'), rows = JSON.stringify(talk.moved);
+  const fresh = talk.batch !== talkBatch;
+  if (fresh) { talkBatch = talk.batch; talkShown = 0; }
+  if (rows !== talkRows) {
+    const had = new Set(fresh ? [] : [...list.children].map(row => row.dataset.name));
+    talkRows = rows;
+    list.replaceChildren(...talk.moved.map(moved => {
+      const row = document.createElement('li'), name = document.createElement('b'), was = document.createElement('span');
+      row.dataset.name = moved.name; row.classList.toggle('new', !had.has(moved.name));
+      name.textContent = moved.label; was.className = 'was'; was.textContent = moved.before;
+      row.append(name, was, document.createTextNode('→ ' + moved.after));
+      return row;
+    }));
+  }
+  list.hidden = !talk.moved.length;
+  talkQueue.push(...talk.lit.slice(talkShown));
+  talkShown = talk.lit.length;
+  if ((talk.state === 'done' || talk.state === 'undone') && talk.moved.length && talkBackBatch !== talk.batch) { talkBackBatch = talk.batch; talkBack = true; }
+  $('talk-undo').hidden = !talk.undo;
+  $('talk-used').textContent = talk.used || '';
+  $('talk-actions').hidden = !talk.undo && !talk.used;
+  if ((talkQueue.length || talkBack) && !talkTimer) lightNext();
+}
+$('talk-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const text = $('talk-text').value.trim();
+  if (!text) { $('talk-text').focus(); return; }
+  command('describe', {text, all_profiles: everyProfile()});
+});
+for (const idea of document.querySelectorAll('[data-talk]')) idea.onclick = () => { $('talk-text').value = idea.dataset.talk; $('talk-form').requestSubmit(); };
+$('talk-undo').onclick = () => command('describe_undo');
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

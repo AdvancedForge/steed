@@ -339,3 +339,24 @@ offers the four presets and Steed's own as cards, each drawn in its own
 tokens (`welcome_look_styles` in `services/start_pages.py`), beside a small
 browser in the page's; a choice applies through `ui.personality.apply`
 (Style's own Personality keeps its one undo).
+
+### Describe a look
+
+At the top of Style, **Describe a look** ("calmer and denser", "warmer,
+rounder, less glass") asks your agent to restyle Steed. It goes to the agent
+quick jobs use (Settings → Agents → Quick jobs: your sidebar agent unless you
+chose another, such as a model of your own), with only your words and the
+look's values now; it answers with text, as a settings proposal
+(`settings.propose`'s document), and gets no browser access. Steed takes only
+the look from it: Style's own values (`style`: the personality, the page
+card, glass, bars, loading bar, accent and Browser colours), View's Dark
+appearance, Dark websites and Animations and effects, and the tabs' style,
+size, accent and icons, density and browser text from the layout
+(`services/look.py`). Anything else (a privacy setting, shortcuts, your own
+CSS) refuses the whole answer, and nothing changes. There is no popup: the
+request is your own, on the Style page. Steed makes the changes one after
+another, each control lit in the agent's colour as it moves and scrolled into
+view, lists what changed (*Page corners 12 px → 6 px*), and one **Undo** puts
+every one back. A value already as asked is left alone ("it already looks
+like that"); a personality goes first, as its own sliders would, and values
+named with it win. `ui/style_talk.py` holds the flow.
