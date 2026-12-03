@@ -186,6 +186,32 @@ class SentenceCaseTests(unittest.TestCase):
                         wrong.append(f"{where} {part.value!r}")
         self.assertEqual(wrong, [])
 
+    def test_steed_pages_headings_buttons_and_choices_are_in_sentence_case(self):
+        # Steed's pages were sentence case; a few were not ("Password
+        # Checkup", "User Scripts & Styles"). Their pages' names (Settings,
+        # Style) and the names of things keep their capitals.
+        names = NAMES | {"Settings", "Style"}
+        kept = {
+            "Brave Search",
+            "Bahasa Indonesia",
+            "Tiếng Việt",
+            "Mona Sans, Steed's own",
+            "Explain, Define and Translate answer",  # Ask agent's three.
+            "Sites and more in Agent permissions",  # The page's name.
+        }
+        tags = "h1|h2|h3|h4|button|label|strong|summary|option|th|legend|a"
+        wrong = []
+        for path in sorted((ROOT / "ui" / "web").glob("*.html")):
+            text = path.read_text(encoding="utf-8")
+            for found in re.finditer(rf"<({tags})\b[^>]*>([^<]{{2,80}})</\1>", text):
+                shown = found.group(2).replace("&amp;", "&")
+                if shown in kept:
+                    continue
+                words = [w for w in title_case_words(shown) if w not in names]
+                if words:
+                    wrong.append(f"{path.name}: {shown!r}")
+        self.assertEqual(wrong, [])
+
     def test_shortcuts_saved_under_old_title_case_labels_keep_working(self):
         # A config from before the change: shortcuts saved by the menus'
         # Title Case names, one of them a name renamed before that.
