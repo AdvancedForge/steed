@@ -719,6 +719,19 @@ off) keeps its agent. **Settings → Agents → New chats → Stop unused agents
 after 5, 10 (the default), 30 or 60 minutes, or **Never**
 (`agent_rest_minutes` in config.json takes any number of minutes, shown as
 "(yours)"). Approvals says **Stopped while unused, to free memory**.
+
+**Keep one chat ready** (Settings → Agents → New chats, off by default;
+`agent_keep_ready`): a new chat's agent takes 1-3 seconds to connect. With
+this on, after a reply finishes Steed starts one chat out of sight, with the
+agent and model for new chats, when there is room: fewer than two chats
+going, and 2 GB of memory free besides it. The next new chat (Ask Agent on
+another page, New chat) is that one, already connected, and from then on it
+is listed in that window's profile like any chat; until then no list shows it
+and nothing is sent in it. One is kept ready at a time. Unused, it stops after
+the time **Stop unused agents** says and leaves nothing listed; the next
+reply starts another. It holds an idle agent's memory (about 500 MB): the
+setting says what the one ready now holds ("One chat is ready, holding
+512 MB of memory and stops after 10 minutes unused.").
 The sidebar's own page (an engine process of its own) is freed too a minute
 after you hide it, as the command palette's is; shown again it loads at once,
 with the chat and your draft as they were (chats keep running meanwhile).

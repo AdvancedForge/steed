@@ -1316,6 +1316,14 @@ class AgentSidebar(QDockWidget):
             owners = self.service.store.chat_profiles() if records else {}
             mine = self._profile()
             records = [t for t in records if owners.get(t.task_id) in (None, mine)]
+            # A chat kept ready (Settings → Agents → New chats) is listed once
+            # a window takes it as its new chat.
+            spares = getattr(self.providers, "spares", None) or ()
+            records = [
+                t
+                for t in records
+                if t.task_id not in spares or t.task_id == self._task_id
+            ]
             # A chat that was continued is shown as the newer one.
             continued = self.service.store.continuations() if records else {}
             records.sort(key=lambda t: t.updated_at, reverse=True)
@@ -2390,6 +2398,9 @@ class AgentSidebar(QDockWidget):
             return None
         unused = getattr(self.providers, "unused_chat", None)
         task_id = unused(agent, model) if unused else None
+        claim = getattr(self.providers, "claim", None)
+        if task_id is not None and claim is not None:
+            claim(task_id, self)  # A chat kept ready is this window's now.
         self._set_aside_now = None
         if task_id is None and not self._make_room(leaving):
             return None

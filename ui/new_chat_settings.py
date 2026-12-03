@@ -71,6 +71,38 @@ def rest_state(config):
     }
 
 
+def keep_ready_state(config, providers):
+    """Keep one chat ready: on or off, and what it costs in memory (what the
+    one ready now holds, when one is)."""
+    from services.agent_providers import (
+        READY_MB,
+        READY_ROOM_MB,
+        keep_ready,
+        rest_minutes,
+    )
+
+    on = keep_ready(config)
+    minutes = rest_minutes(config)
+    stops = f" and stops after {minutes:g} minutes unused" if minutes else ""
+    held = getattr(providers, "ready_memory", lambda: None)() if on else None
+    if held is not None:
+        note = f"One chat is ready, holding {held:,} MB of memory{stops}."
+    elif on:
+        note = (
+            "A chat gets ready after your next reply, when there is room for "
+            f"another chat and {READY_ROOM_MB // 1024} GB of memory is free. It "
+            f"holds about {READY_MB} MB while it waits{stops}."
+        )
+    else:
+        note = (
+            "After a reply, one chat starts out of sight, so your next new "
+            "chat (Ask Agent on another page) answers without a 1-3 second "
+            f"wait to connect. It holds about {READY_MB} MB of memory while it "
+            "waits, and stops when unused like any chat."
+        )
+    return {"value": on, "note": note}
+
+
 def claude_tools_state(config):
     """What Claude Code brings to new chats: TOOL_SETS, or your own list."""
     from services.claude_code_provider import TOOL_SETS, chosen_tools
@@ -120,6 +152,7 @@ def state(config, providers):
             "choices": [list(choice) for choice in PAGE_OFFERS],
         },
         "rest": rest_state(config),
+        "keep_ready": keep_ready_state(config, providers),
     }
 
 
@@ -159,8 +192,9 @@ def own_claude_tools(config, parent):
 
 def choose(config, providers, key, value, parent=None):
     """Set one of them (key: agent, model, claude_tools, codex_extras,
-    page_offer or rest_minutes); Other model… and Your own list… ask, over
-    parent. ValueError for anything not offered."""
+    page_offer, rest_minutes or keep_ready: "on" or "off"); Other model…
+    and Your own list… ask, over parent. ValueError for anything not
+    offered."""
     if not isinstance(value, str):
         raise ValueError("Choose one of the offered answers.")
     if key == "agent":
@@ -219,5 +253,9 @@ def choose(config, providers, key, value, parent=None):
         if minutes not in REST_CHOICES:
             raise ValueError("Choose when an unused agent stops.")
         config.set(REST_MINUTES, minutes)
+    elif key == "keep_ready":
+        if value not in ("on", "off"):
+            raise ValueError("Keep one chat ready: on or off.")
+        config.set("agent_keep_ready", value == "on")
     else:
         raise ValueError("Choose a setting for new chats.")

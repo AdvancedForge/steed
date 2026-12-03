@@ -560,6 +560,11 @@ function syncNewChats(next) {
     }
     if (document.activeElement !== select || select.value.startsWith('__')) select.value = choice.value;
   }
+  // Keep one chat ready: on or off, and the memory it holds.
+  if (chats.keep_ready && $('new_chat_ready')) {
+    $('new_chat_ready').checked = !!chats.keep_ready.value;
+    $('new_chat_ready_note').textContent = chats.keep_ready.note || '';
+  }
   $('new_chat_model_row').hidden = (chats.model?.choices || []).length < 2;
   // What the chosen model is for, in plain words ("Fast, for everyday questions.").
   const said = (chats.model?.hints || {})[chats.model?.value || ''] || '';
@@ -569,6 +574,7 @@ function syncNewChats(next) {
 if ($('new_chat_agent')) {
   for (const [id, key] of NEW_CHATS)
     $(id).addEventListener('change', () => command('new_chats', {key: key === 'rest' ? 'rest_minutes' : key, value: $(id).value}));
+  $('new_chat_ready').addEventListener('change', () => command('new_chats', {key: 'keep_ready', value: $('new_chat_ready').checked ? 'on' : 'off'}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncNewChats(next); return done; };
 }
