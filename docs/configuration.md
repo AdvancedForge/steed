@@ -341,8 +341,9 @@ describe, so a new setting gets its row.
   configure these through `steed:style` rather than editing identity keys manually
 - `profile_order`: The order of Profile → Quick switch (Ctrl+Shift+1, 2…): the
   order profiles were made in, so a new profile takes the next key
-- `restore_tabs_on_startup`: Restore tabs when opening a profile
-- `window_width`: Default window width
+- `restore_tabs_on_startup`: Restore tabs when opening a profile, and at a start
+  reopen every profile's windows as they were (with their tabs, size and place)
+- `window_width`: Default window width (a restored window keeps its own)
 - `window_height`: Default window height
 - `user_agent_override`: Replacement user agent; empty restores the engine default.
   The default is the engine's own Chrome user agent without the `QtWebEngine/…`
@@ -390,9 +391,11 @@ this off for instant closing, at the cost of such sign-outs.
   their subdomains'), what those pages load from other hosts included
 
 The same directory also holds browser-managed state, which is not configuration:
-`downloads.json`, `filter_lists.json`, `global_cookie_deletions.json`, `site_permissions.json`, `retired_profiles.json`, the
+`downloads.json`, `filter_lists.json`, `global_cookie_deletions.json`, `site_permissions.json`, `retired_profiles.json`,
+`open_profiles.json` (the profiles with a window open, reopened at the next start), the
 `profiles/` and `global_profile/` storage directories, `deleted_profiles/` for
-archived profiles, and per-profile `tabs.json`, `groups.json`, `history.json`,
+archived profiles, and per-profile `tabs.json` (each open window's tabs and its
+size and place), `groups.json`, `history.json`,
 `password_manager.json`, and
 `cookie_inheritance.json`. The inheritance journal stores hashes, never cookie
 values. Internal task services create `tasks.sqlite` on first use to store task

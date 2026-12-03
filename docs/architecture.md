@@ -447,7 +447,7 @@ the last working rules.
 - Global-cookie inheritance intentionally preserves unknown/local ownership and excludes partitioned identities; it is not full browser-session synchronization. With `global_cookie_sharing_apply_on_startup` disabled, sharing stays inactive until you switch profile or opt a site back in.
 - Ad blocking requires downloading full lists for broad coverage and does not enable scriptlets or resource redirects.
 - Active profiles must be switched away from in every window before rename/delete. A deleted profile's data is kept and recoverable under `~/.custom_browser/deleted_profiles/` (Settings and the Profile menu both say Delete, and that its data is kept).
-- Tab sessions are saved per profile; the most recently saved window supplies that profile's restored session.
+- Tab sessions are saved per profile, every window with its tabs and frame, and `open_profiles.json` keeps which profiles have windows open, so a start reopens all of them. On Wayland a restored window gets its size back but the compositor chooses where it goes.
 - A window always keeps at least one tab, so the final tab cannot be closed or restored.
 - Remembered website approvals affect future requests; forgetting cannot guarantee
   that an existing capture stops. Hardware camera/location/screen acceptance remains manual.

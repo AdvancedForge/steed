@@ -2685,6 +2685,17 @@ saved), with its title and site, in both the HTML and native tab strips. Tabs
 not shown since Steed started show only their title and site. **Tab previews
 on hover** in Settings turns them off.
 
+**After a restart.** With **Restore tabs on startup** on (the default), Steed
+reopens every window that was open when it closed, for every profile, as Chrome
+does: each with its tabs, tab groups, pinned tabs and the tab it was on, at its
+size and place (maximized if it was; on Wayland the desktop chooses where a
+window goes). That holds whether you quit, logged out, or Steed crashed or was
+stopped: the windows, their tabs and which profiles are open are saved as they
+change. A window you closed while another stayed open does not come back
+(**Tabs → Reopen closed window** does that), nor do incognito windows and site
+apps. The startup profile (Settings → General) is the one Steed opens when no
+profile had a window open, and whenever restoring is off.
+
 **Session history.** Every 10 minutes Steed records this profile's open windows
 and tabs (only when they changed; also once when Steed quits), keeping the last
 48, and records each window you close while another of the profile stays open,
