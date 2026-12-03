@@ -141,7 +141,7 @@ class SiteDataJob(QObject):
         if self.done:
             return
         if not ok:
-            self._fail("Developer Tools could not start.")
+            self._fail("Developer tools could not start.")
             return
         source = (
             SCRIPT.replace("/* ID */", self.id)

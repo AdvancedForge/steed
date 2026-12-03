@@ -107,7 +107,7 @@ class NativeInterfaceTests(unittest.TestCase):
         self.assertTrue(palette.native)
         self.assertIsNone(palette.surface)
         palette.query.setText(">new tab")
-        self.assertEqual(palette.results.item(0).text().split("    ")[0], "New Tab")
+        self.assertEqual(palette.results.item(0).text().split("    ")[0], "New tab")
         palette.query.returnPressed.emit()
         self.wait(lambda: len(self.window.tabs) == before + 1)
         self.assertFalse(palette.isVisible())

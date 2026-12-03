@@ -34,26 +34,26 @@ RELEASE_MS = 60000
 # Words people look for a command by, beyond its name (VS Code's ">theme",
 # Chrome's task manager): matched like its menu path.
 KEYWORDS = {
-    "Page Style…": "theme dark light colours colors accent css fonts appearance look",
-    "Tabs on the Side": "vertical tabs side bar sidebar layout",
-    "Layout Settings…": "toolbar buttons menu order appearance customize",
-    "Compact Mode": "hide toolbar zen focus distraction",
-    "Liquid Glass": "transparent translucent theme appearance",
-    "Memory & Performance…": "task manager ram processes sleep unload tabs saver",
+    "Page style…": "theme dark light colours colors accent css fonts appearance look",
+    "Tabs on the side": "vertical tabs side bar sidebar layout",
+    "Layout settings…": "toolbar buttons menu order appearance customize",
+    "Compact mode": "hide toolbar zen focus distraction",
+    "Liquid glass": "transparent translucent theme appearance",
+    "Memory & performance…": "task manager ram processes sleep unload tabs saver",
     "Settings…": "preferences options configuration",
-    "Every Setting by Name (steed:config)…": "about:config advanced preferences prefs",
-    "Keyboard Shortcuts…": "keys hotkeys keybindings keymap",
-    "Reader View": "reading mode article",
-    "User Scripts & Styles…": "userchrome usercontent css greasemonkey",
-    "Ad Blocking…": "adblock ublock trackers ads",
-    "Agent Dashboards": "data panels",  # Their old name.
-    "Pin Tab": "unpin",
-    "Mute Tab": "unmute sound audio silence",
-    "Move Tab to New Window": "detach pop out tear off",
-    "Duplicate Tab": "copy clone",
-    "Give Tab Control…": "agent use my tab hand over share delegate",
-    "Take Back Tab": "stop agent return tab",
-    "Tab Map": "constellation overview all tabs zoom out expose clusters topics groups",
+    "Every setting by name (steed:config)…": "about:config advanced preferences prefs",
+    "Keyboard shortcuts…": "keys hotkeys keybindings keymap",
+    "Reader view": "reading mode article",
+    "User scripts & styles…": "userchrome usercontent css greasemonkey",
+    "Ad blocking…": "adblock ublock trackers ads",
+    "Agent dashboards": "data panels",  # Their old name.
+    "Pin tab": "unpin",
+    "Mute tab": "unmute sound audio silence",
+    "Move tab to new window": "detach pop out tear off",
+    "Duplicate tab": "copy clone",
+    "Give tab control…": "agent use my tab hand over share delegate",
+    "Take back tab": "stop agent return tab",
+    "Tab map": "constellation overview all tabs zoom out expose clusters topics groups",
 }
 # What narrows the search when typed first (and "@", which asks your agent).
 SCOPES = ">%#*@"
@@ -101,8 +101,11 @@ def plain(label):
 
 
 def keywords(text):
-    """The words a command is also found by (see KEYWORDS)."""
-    return KEYWORDS.get(" ".join(text.split()), "")
+    """The words a command is also found by (see KEYWORDS), whatever the
+    case its label is written in."""
+    from ui.menu_layout import find
+
+    return find(KEYWORDS, text, "")
 
 
 SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"

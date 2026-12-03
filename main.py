@@ -131,7 +131,7 @@ def main() -> int:
             return 0
         QMessageBox.warning(
             None,
-            "Browser Already Running",
+            "Browser already running",
             "This browser data directory is in use by a browser that is not "
             "responding. Wait for it to finish starting, or close it and try again.",
         )

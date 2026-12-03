@@ -1,7 +1,9 @@
 """A window's shortcuts while one of its Qt menus is open: the menu closes and
 the shortcut runs, as in Chrome (with the profile menu open, Ctrl+Shift+1 did
 nothing until Escape: power review, round 13). Steed's own HTML menus do the
-same (ui/html_menu.py)."""
+same (ui/html_menu.py). A shortcut with Shift whose key arrives as its shifted
+character (Ctrl+Shift+\\ as Ctrl+Shift+|) runs too, in menus and in the window.
+"""
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QKeyCombination, QObject, Qt, QTimer
@@ -23,6 +25,33 @@ DIGIT_ROW = {
     18: Qt.Key.Key_9,
     19: Qt.Key.Key_0,
 }
+# Each shifted character of a US keyboard and the key that types it: a key
+# sent by a program (or a keyboard Qt can't read the code of) arrives with
+# Shift as its character alone (Ctrl+Shift+\ as Ctrl+Shift+|), and the
+# shortcut names the key (round-15 walk).
+SHIFTED = {
+    Qt.Key.Key_Exclam: Qt.Key.Key_1,
+    Qt.Key.Key_At: Qt.Key.Key_2,
+    Qt.Key.Key_NumberSign: Qt.Key.Key_3,
+    Qt.Key.Key_Dollar: Qt.Key.Key_4,
+    Qt.Key.Key_Percent: Qt.Key.Key_5,
+    Qt.Key.Key_AsciiCircum: Qt.Key.Key_6,
+    Qt.Key.Key_Ampersand: Qt.Key.Key_7,
+    Qt.Key.Key_Asterisk: Qt.Key.Key_8,
+    Qt.Key.Key_ParenLeft: Qt.Key.Key_9,
+    Qt.Key.Key_ParenRight: Qt.Key.Key_0,
+    Qt.Key.Key_Underscore: Qt.Key.Key_Minus,
+    Qt.Key.Key_Plus: Qt.Key.Key_Equal,
+    Qt.Key.Key_BraceLeft: Qt.Key.Key_BracketLeft,
+    Qt.Key.Key_BraceRight: Qt.Key.Key_BracketRight,
+    Qt.Key.Key_Bar: Qt.Key.Key_Backslash,
+    Qt.Key.Key_Colon: Qt.Key.Key_Semicolon,
+    Qt.Key.Key_QuoteDbl: Qt.Key.Key_Apostrophe,
+    Qt.Key.Key_Less: Qt.Key.Key_Comma,
+    Qt.Key.Key_Greater: Qt.Key.Key_Period,
+    Qt.Key.Key_Question: Qt.Key.Key_Slash,
+    Qt.Key.Key_AsciiTilde: Qt.Key.Key_QuoteLeft,
+}
 MODIFIER_KEYS = (
     Qt.Key.Key_Control,
     Qt.Key.Key_Shift,
@@ -31,33 +60,34 @@ MODIFIER_KEYS = (
     Qt.Key.Key_AltGr,
     Qt.Key.Key_unknown,
 )
+COMMAND_MODIFIERS = (
+    Qt.KeyboardModifier.ControlModifier
+    | Qt.KeyboardModifier.AltModifier
+    | Qt.KeyboardModifier.MetaModifier
+)
 
 
 def pressed(event):
-    """The key combinations a press can mean: as sent, and on the digit row
-    the digit itself."""
+    """The key combinations a press can mean: as sent, and with Shift held
+    the key that types it (on the digit row by the key's code, else by the
+    shifted character)."""
     key = event.key()
     modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
     combos = [QKeySequence(QKeyCombination(modifiers, Qt.Key(key)))]
-    digit = DIGIT_ROW.get(event.nativeScanCode())
-    if digit is not None and digit != key:
-        combos.append(QKeySequence(QKeyCombination(modifiers, digit)))
+    unshifted = [DIGIT_ROW.get(event.nativeScanCode())]
+    if modifiers & Qt.KeyboardModifier.ShiftModifier:
+        unshifted.append(SHIFTED.get(Qt.Key(key)))
+    for other in unshifted:
+        if other is None or other == key:
+            continue
+        combo = QKeySequence(QKeyCombination(modifiers, other))
+        if combo not in combos:
+            combos.append(combo)
     return combos
 
 
-def window_shortcut(owner, event):
-    """What runs owner's shortcut for this key press (one with Ctrl, Alt or
-    Meta, or an F key), or None: a menu's own keys (arrows, Enter, Escape,
-    letters) stay the menu's."""
-    key = event.key()
-    held = event.modifiers() & (
-        Qt.KeyboardModifier.ControlModifier
-        | Qt.KeyboardModifier.AltModifier
-        | Qt.KeyboardModifier.MetaModifier
-    )
-    if key in MODIFIER_KEYS or not (held or Qt.Key.Key_F1 <= key <= Qt.Key.Key_F35):
-        return None
-    combos = pressed(event)
+def _match(owner, combos):
+    """What runs owner's shortcut for one of combos, or None."""
     exact = QKeySequence.SequenceMatch.ExactMatch
     for action in owner.findChildren(QAction):
         # Only actions the window still has, as Qt's own shortcuts: one taken
@@ -79,6 +109,34 @@ def window_shortcut(owner, event):
         ):
             return shortcut.activated.emit
     return None
+
+
+def window_shortcut(owner, event):
+    """What runs owner's shortcut for this key press (one with Ctrl, Alt or
+    Meta, or an F key), or None: a menu's own keys (arrows, Enter, Escape,
+    letters) stay the menu's."""
+    key = event.key()
+    held = event.modifiers() & COMMAND_MODIFIERS
+    if key in MODIFIER_KEYS or not (held or Qt.Key.Key_F1 <= key <= Qt.Key.Key_F35):
+        return None
+    return _match(owner, pressed(event))
+
+
+def shifted_shortcut(owner, event):
+    """What runs owner's shortcut with Shift for a key that arrived as its
+    shifted character (Ctrl+Shift+| for Ctrl+Shift+\\), or None. A key that
+    matches a shortcut as it came is Qt's own; Shift alone is typing."""
+    modifiers = event.modifiers()
+    if (
+        not modifiers & Qt.KeyboardModifier.ShiftModifier
+        or not modifiers & COMMAND_MODIFIERS
+        or event.key() in MODIFIER_KEYS
+    ):
+        return None
+    combos = pressed(event)
+    if len(combos) < 2 or _match(owner, combos[:1]) is not None:
+        return None
+    return _match(owner, combos[1:])
 
 
 def close_menus():

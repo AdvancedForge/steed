@@ -71,7 +71,7 @@ class SettingsProposalTests(unittest.TestCase):
         self.assertIs(safe["weakens_when"], False)
         for agents in ("keep_agent_chats", "agent_replay"):
             self.assertNotIn(agents, found["preferences"])
-        self.assertIn("Command Palette…", found["shortcuts"])
+        self.assertIn("Command palette…", found["shortcuts"])
         self.assertIn("w", found["search_keywords"])
 
     def test_a_reviewed_proposal_changes_every_area(self):
@@ -82,7 +82,7 @@ class SettingsProposalTests(unittest.TestCase):
             request_id="p1",
             summary="Dark pages, palette on Ctrl+K, MDN, no banner, bigger docs",
             preferences={"dark_pages": True, "visual_effects": "minimal"},
-            shortcuts={"Command Palette…": "Ctrl+K"},
+            shortcuts={"Command palette…": "Ctrl+K"},
             search_keywords={
                 "add": {"mdn": ["MDN", "https://developer.mozilla.org/search?q={q}"]}
             },
@@ -101,7 +101,7 @@ class SettingsProposalTests(unittest.TestCase):
                 dialog.table.item(r, 1).text() for r in range(dialog.table.rowCount())
             ]
             self.assertIn("Dark websites", shown)
-            self.assertIn("Command Palette…", shown)
+            self.assertIn("Command palette…", shown)
             self.assertIn("example.com##.cookie-banner", shown)
             dialog.apply()
         finally:
@@ -112,7 +112,7 @@ class SettingsProposalTests(unittest.TestCase):
         )
         self.assertTrue(self.config.get("dark_pages"))
         self.assertEqual(self.config.get("visual_effects"), "minimal")
-        self.assertEqual(shortcuts.overrides(self.config)["Command Palette…"], "Ctrl+K")
+        self.assertEqual(shortcuts.overrides(self.config)["Command palette…"], "Ctrl+K")
         self.assertEqual(
             search_keywords.search_url("mdn grid", self.config),
             "https://developer.mozilla.org/search?q=grid",
@@ -122,6 +122,38 @@ class SettingsProposalTests(unittest.TestCase):
         profile = self.window.profile_manager.current_profile_name
         site = self.registry.site_settings(profile).get("docs.example")
         self.assertEqual((site["zoom"], site["autoplay"]), (1.25, "block"))
+
+    def test_a_shortcut_named_in_another_case_is_its_commands(self):
+        # Labels went sentence case (round 16); an agent naming a command as
+        # the menus used to ("Command Palette…") or in any case still means
+        # it: shown and saved under the name the menu shows.
+        task, client = self.task()
+        palette = next(
+            name
+            for name in self.command("settings.capabilities", client=client)[
+                "shortcuts"
+            ]
+            if name.startswith("Command")
+        )
+        self.command(
+            "settings.propose",
+            client=client,
+            request_id="c",
+            shortcuts={palette.upper(): "Ctrl+K"},
+        )
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            shown = [
+                dialog.table.item(r, 1).text() for r in range(dialog.table.rowCount())
+            ]
+            self.assertIn(palette, shown)
+            dialog.apply()
+        finally:
+            dialog.deleteLater()
+        saved = shortcuts.overrides(self.config)
+        self.assertEqual(saved[palette], "Ctrl+K")
+        self.assertNotIn(palette.upper(), saved)
 
     def test_denied_changes_nothing_and_unsafe_proposals_are_refused(self):
         task, client = self.task()
@@ -137,7 +169,7 @@ class SettingsProposalTests(unittest.TestCase):
             {"preferences": {"keep_agent_chats": False}},
             {"preferences": {"secure_dns": "strict", "secure_dns_server": "http://x"}},
             {"preferences": {"visual_effects": "wild"}},
-            {"shortcuts": {"Command Palette…": "not a key"}},
+            {"shortcuts": {"Command palette…": "not a key"}},
             {"search_keywords": {"add": {"x": ["X", "javascript:alert(1)"]}}},
             {"blocking": {"allow_sites": ["not a host"]}},
             {"sites": {"docs.example": {"forget": "forget"}}},

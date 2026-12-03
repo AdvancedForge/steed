@@ -673,7 +673,7 @@ function copyMessage(node) {
     button.reset = setTimeout(() => { button.textContent = "Copy"; }, 1500);
   }
 }
-// Right-click on a reply offers Copy Reply (HtmlSurface asks for these).
+// Right-click on a reply offers Copy reply (HtmlSurface asks for these).
 let contextMessage = null;
 document.addEventListener("contextmenu", event => {
   contextMessage = event.target.closest ? event.target.closest(".message.agent") : null;
@@ -1342,7 +1342,7 @@ function openLink(event) {
 }
 $("messages").addEventListener("auxclick", openLink);
 window.steedUI.contextItems = () =>
-  contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy Reply"] : [];
+  contextMessage && contextMessage.isConnected && !contextMessage.classList.contains("streaming") ? ["Copy reply"] : [];
 window.steedUI.contextAction = index => { if (index === 0) copyMessage(contextMessage); };
 $("activity-toggle").addEventListener("click", () => {
   if (!state) return;

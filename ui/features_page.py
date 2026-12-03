@@ -54,7 +54,7 @@ class FeaturesPage(QWidget):
                     **registry.updates.state,
                     "summary": registry.updates.summary(),
                     "notice": registry.updates.notice().replace(
-                        " (View → Advanced → Engine & Features)", ""
+                        " (View → Advanced → Engine & features)", ""
                     ),
                     "enabled": registry.updates.enabled,
                 },

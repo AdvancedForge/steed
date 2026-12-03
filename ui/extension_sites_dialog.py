@@ -18,7 +18,7 @@ class ExtensionSitesDialog(HtmlSettingsDialog):
     def __init__(self, entry, window, parent=None):
         super().__init__(parent)
         self.window = window
-        self.setWindowTitle(f"Site Access: {entry['name']}")
+        self.setWindowTitle(f"Site access: {entry['name']}")
         self.resize(480, 400)
         layout = QVBoxLayout(self)
         self.everywhere = QRadioButton("On every site it asks for")
@@ -30,7 +30,7 @@ class ExtensionSitesDialog(HtmlSettingsDialog):
         self.list = QPlainTextEdit()
         self.list.setPlaceholderText("example.com\nnews.example.org")
         layout.addWidget(self.list, 1)
-        add = QPushButton("Add Current Site")
+        add = QPushButton("Add current site")
         add.setAutoDefault(False)
         add.clicked.connect(self.add_current)
         layout.addWidget(add)

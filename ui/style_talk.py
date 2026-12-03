@@ -188,7 +188,7 @@ class StyleTalk(QObject):
         command = agent_once.agent_command(config)
         if command is None:
             raise ValueError(
-                "No agent to ask: add one in Agents → Add an Assistant…, or "
+                "No agent to ask: add one in Agents → Add an assistant…, or "
                 "choose who answers in Settings → Agents → Quick jobs."
             )
         self.stop()

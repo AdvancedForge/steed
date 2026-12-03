@@ -121,11 +121,11 @@ class StartPageTests(unittest.TestCase):
         )
         self.wait(lambda: self.window.config.get("welcome_completed", False))
         self.loaded(tab)
-        self.assertEqual(self.js("document.title", tab), "New Tab")
+        self.assertEqual(self.js("document.title", tab), "New tab")
         self.window.config.update({"home_page": "about:blank"})
         second = self.window._new_tab(return_tab=True)
         self.loaded(second)
-        self.assertEqual(self.js("document.title", second), "New Tab")
+        self.assertEqual(self.js("document.title", second), "New tab")
         self.window._go_home()
         self.wait(lambda: second.url().toString() == "about:blank")
         self.window.config.update({"new_tab_page": "about:blank"})
@@ -141,7 +141,7 @@ class StartPageTests(unittest.TestCase):
             self.window._navigate_to_url(address)
             self.wait(lambda count=count: len(completed) > count and completed[-1])
             self.loaded(tab)
-            self.assertEqual(self.js("document.title", tab), "New Tab")
+            self.assertEqual(self.js("document.title", tab), "New tab")
             # The box is empty to type in; the tab's address stays New Tab's.
             self.assertEqual(self.window.address_bar.address_input.text(), "")
             self.assertEqual(self.window._tab_url(tab), "steed://newtab/")
@@ -149,7 +149,7 @@ class StartPageTests(unittest.TestCase):
             self.window._reload()
             self.wait(lambda count=count: len(completed) > count and completed[-1])
             self.loaded(tab)
-            self.assertEqual(self.js("document.title", tab), "New Tab")
+            self.assertEqual(self.js("document.title", tab), "New tab")
         self.window._save_current_tabs()
         self.assertEqual(
             self.window.tab_manager.get_saved_tabs()[0].url, "steed://newtab/"
@@ -216,7 +216,7 @@ class StartPageTests(unittest.TestCase):
             customize.assert_not_called()
         self.pages.configure("global", state["settings"], "")
         self.loaded(tab)
-        self.wait(lambda: self.js("document.title", tab) == "New Tab")
+        self.wait(lambda: self.js("document.title", tab) == "New tab")
 
     def test_sections_image_and_closed_tabs(self):
         from PyQt6.QtGui import QImage

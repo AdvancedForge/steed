@@ -65,7 +65,7 @@ class CustomizationReviewDialog(HtmlSettingsDialog):
                 description = "⚠ Runs on every website. " + description
         else:
             description = (
-                "An agent proposes a panel app: one HTML page for the App Panel. It "
+                "An agent proposes a panel app: one HTML page for the App panel. It "
                 "runs at its own steed://app-… address with its own storage, can use "
                 "Steed data only through the app API under Local pages access "
                 "settings, and is added as a new app you can delete in steed:apps."

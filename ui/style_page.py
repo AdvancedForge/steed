@@ -210,7 +210,7 @@ class StylePage(QWidget):
                 "section": self.section,
                 "section_token": self.section_token,
                 "keys": keys_by_label(
-                    self.window, ("Compact Mode", "Show Top Menu Bar")
+                    self.window, ("Compact mode", "Show top menu bar")
                 ),
                 "personality": self._personality_state(),
                 # Describe a look (not in incognito, nor with agents off).

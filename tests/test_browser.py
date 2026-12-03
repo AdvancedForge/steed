@@ -178,11 +178,11 @@ class BrowserTests(unittest.TestCase):
         }
         self.assertEqual(
             list(menus),
-            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            ["Tools", "Profile", "Tabs", "View", "Bookmarks and history", "Agents"],
         )
-        texts = [a.text() for a in menus["Bookmarks and History"].actions()]
-        self.assertIn("Bookmark This Page…", texts)
-        self.assertIn("Manage Bookmarks…", texts)
+        texts = [a.text() for a in menus["Bookmarks and history"].actions()]
+        self.assertIn("Bookmark this page…", texts)
+        self.assertIn("Manage bookmarks…", texts)
         self.assertIn(self.window.reload_action, menus["Tabs"].actions())
         self.assertIn(self.window.find_action, menus["View"].actions())
         self.assertIn(self.window.agent_sidebar_action, menus["Agents"].actions())
@@ -194,8 +194,8 @@ class BrowserTests(unittest.TestCase):
         )
         history = next(
             action
-            for action in menus["Bookmarks and History"].actions()
-            if action.text() == "Clear Browsing History…"
+            for action in menus["Bookmarks and history"].actions()
+            if action.text() == "Clear browsing history…"
         )
         from ui.prompts import MessageBox
 
@@ -222,27 +222,27 @@ class BrowserTests(unittest.TestCase):
             if action.text() == "Tabs"
         )
         groups = next(
-            action.menu() for action in tabs.actions() if action.text() == "Tab Groups"
+            action.menu() for action in tabs.actions() if action.text() == "Tab groups"
         )
         actions = {action.text(): action for action in groups.actions()}
         # Its name (and colour) in the group box.
         with patch.object(self.window, "_ask_group", return_value=("Research", "")):
-            actions["Set Current Tab Group…"].trigger()
+            actions["Set current tab group…"].trigger()
         current = self.window.tabs[self.window.current_tab_index]
         self.assertEqual(current.group, "Research")
         group = self.window.tab_manager.groups[current.group_id]
         groups.aboutToShow.emit()
-        actions["Collapse / Expand Current Group"].trigger()
+        actions["Collapse / expand current group"].trigger()
         self.assertTrue(group.collapsed)
         # Folded away with the window's only tab: a new tab shows instead,
         # as in Chrome; choosing the grouped tab again opens its group.
         self.assertIsNot(self.window.tabs[self.window.current_tab_index], current)
         self.window._switch_tab(self.window.tabs.index(current))
         self.assertFalse(group.collapsed)
-        actions["Remove Current Tab from Group"].trigger()
+        actions["Remove current tab from group"].trigger()
         self.assertIsNone(current.group_id)
         groups.aboutToShow.emit()
-        self.assertFalse(actions["Collapse / Expand Current Group"].isEnabled())
+        self.assertFalse(actions["Collapse / expand current group"].isEnabled())
 
     def test_task_permissions_menu_reports_storage_failure_without_crashing(self):
         with patch(
@@ -1389,12 +1389,12 @@ class BrowserTests(unittest.TestCase):
         window._switch_to_profile("work")
         profile_menu = window._layout_menus["profile"]
         profile_menu.aboutToShow.emit()
-        self.assertEqual(window.incognito_action.text(), "Switch to Incognito")
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito")
         window.incognito_action.trigger()
         self.assertEqual(window.profile_manager.current_profile_name, "search")
         self.assertEqual(window.windowTitle().split(" - ")[:2], ["Steed", "Incognito"])
         profile_menu.aboutToShow.emit()
-        self.assertEqual(window.incognito_action.text(), "Leave Incognito")
+        self.assertEqual(window.incognito_action.text(), "Leave incognito")
         window.incognito_action.trigger()  # Back where you were.
         self.assertEqual(window.profile_manager.current_profile_name, "work")
         window._switch_to_profile("default")
@@ -1407,7 +1407,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.assertEqual(
             shortcuts.overrides(self.window.config),
-            {"Switch to Incognito": "Ctrl+Alt+I"},
+            {"Switch to incognito": "Ctrl+Alt+I"},
         )
 
     def test_empty_menu_lines_are_not_commands_and_split_view_has_a_menu_item(self):
@@ -1417,19 +1417,19 @@ class BrowserTests(unittest.TestCase):
         window._fill_automations_menu()
         names = [name for name, _ in shortcuts.commands(window)]
         self.assertNotIn("No automations yet", names)
-        self.assertIn("Restore Closed Tab", names)  # Disabled, but a command.
+        self.assertIn("Restore closed tab", names)  # Disabled, but a command.
         view = window._layout_menus["view"]
         view.aboutToShow.emit()
         shown = [a.text() for a in view.actions() if a.isVisible()]
-        self.assertIn("Split View with Next Tab", shown)
-        self.assertNotIn("Close Split View", shown)
+        self.assertIn("Split view with next tab", shown)
+        self.assertNotIn("Close split view", shown)
         window._new_tab(url=self.local_page)
         window.split_with_next()
         self.assertIsNotNone(window.split_tab)
         view.aboutToShow.emit()
         shown = [a.text() for a in view.actions() if a.isVisible()]
-        self.assertIn("Close Split View", shown)
-        self.assertNotIn("Split View with Next Tab", shown)
+        self.assertIn("Close split view", shown)
+        self.assertNotIn("Split view with next tab", shown)
         window.close_split_view()
 
     def test_tabs_and_profile_switching(self):

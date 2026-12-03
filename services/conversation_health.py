@@ -92,17 +92,17 @@ _GUIDANCE = {
     ),
     "capture_unavailable": (
         "Screenshot unavailable",
-        "Show the task page and close its Developer Tools, then ask for a fresh capture. This is not a denied permission.",
+        "Show the task page and close its Developer tools, then ask for a fresh capture. This is not a denied permission.",
         "receipts",
     ),
     "native_frontend_unavailable": (
         "Browser integration unavailable",
-        "Show the page, close Developer Tools and check engine capabilities. A new grant will not repair an engine failure.",
+        "Show the page, close Developer tools and check engine capabilities. A new grant will not repair an engine failure.",
         "receipts",
     ),
     "native_frontend_in_use": (
-        "Developer Tools is using the page bridge",
-        "Close Developer Tools on that tab before requesting screenshots or native input.",
+        "Developer tools is using the page bridge",
+        "Close Developer tools on that tab before requesting screenshots or native input.",
         "receipts",
     ),
     "stale_capture": (

@@ -351,7 +351,7 @@ class AutomationEditor(HtmlSettingsDialog):
             return
         if command is None:
             self.write_status.setText(
-                "Add an assistant first (Agents → Add an Assistant…)."
+                "Add an assistant first (Agents → Add an assistant…)."
             )
             return
         self.write_status.setText(f"Writing with {agent_name(command)}…")
@@ -580,7 +580,7 @@ class RunHistoryDialog(HtmlSettingsDialog):
         steps.addWidget(self.detail)
         layout.addWidget(self.steps, 1)
         row = QHBoxLayout()
-        clear = QPushButton("Clear History")
+        clear = QPushButton("Clear history")
         clear.clicked.connect(self.clear)
         close = QPushButton("Close")
         close.clicked.connect(self.reject)

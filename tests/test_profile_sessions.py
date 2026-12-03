@@ -252,7 +252,7 @@ class ProfileSessionTests(unittest.TestCase):
         self.assertIs(QApplication.activePopupWidget(), menu)
         QTest.keyClick(menu.windowHandle(), Qt.Key.Key_Down)
         focused = "document.activeElement?.querySelector('.label')?.textContent"
-        self.wait(lambda: self.js(menu, focused) == "New Profile…")
+        self.wait(lambda: self.js(menu, focused) == "New profile…")
         # Work is Ctrl+Shift+2.
         QTest.keyClick(menu.windowHandle(), Qt.Key.Key_2, held)
         self.wait(lambda: window.profile_manager.current_profile_name == "Work")
@@ -304,16 +304,16 @@ class ProfileSessionTests(unittest.TestCase):
             menu.aboutToShow.emit()
             return [a.text() for a in menu.actions() if a.isVisible() and a.text()]
 
-        self.assertIn("Rename Profile…", shown())
-        self.assertIn("Delete Profile…", shown())
+        self.assertIn("Rename profile…", shown())
+        self.assertIn("Delete profile…", shown())
         window._switch_to_profile("search")
         items = shown()
-        self.assertNotIn("Rename Profile…", items)
-        self.assertNotIn("Delete Profile…", items)
-        self.assertIn("Leave Incognito", items)
-        self.assertIn("Manage Profiles…", items)
+        self.assertNotIn("Rename profile…", items)
+        self.assertNotIn("Delete profile…", items)
+        self.assertIn("Leave incognito", items)
+        self.assertIn("Manage profiles…", items)
         window.toggle_incognito()
-        self.assertIn("Rename Profile…", shown())
+        self.assertIn("Rename profile…", shown())
 
     def test_a_windows_profile_notes_go_when_it_switches_again(self):
         window = self.window

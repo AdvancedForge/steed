@@ -191,9 +191,9 @@ class InspectTests(unittest.TestCase):
             shown[2][0],
         )
         # One plain button even then: the note says what won't work.
-        self.assertIn("Add Extension", buttons)
+        self.assertIn("Add extension", buttons)
         self.assertNotIn("doesn't give", shown[1][0])
-        self.assertIn("Add Extension", shown[1][1])
+        self.assertIn("Add extension", shown[1][1])
 
     def test_store_addresses(self):
         for text in (
@@ -751,7 +751,7 @@ class WindowTests(WindowBase):
         self.wait(lambda: "is added" in bar.label.text())
         self.assertEqual(bar.stale, [tab])  # Not the blank one.
         self.assertTrue(bar.reload.isVisibleTo(bar))
-        self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+        self.assertEqual(bar.reload.text(), "Reload 1 tab")
         self.assertIn("need a reload", bar.label.text())
         self.assertNotEqual(self.marker(tab), "ran yes")
         bar.reload.click()
@@ -785,7 +785,7 @@ class WindowTests(WindowBase):
         bar.update_for(page)
         bar.add.click()
         self.wait(lambda: "is added" in bar.label.text())
-        self.assertEqual(bar.reload.text(), "Reload 3 Tabs")
+        self.assertEqual(bar.reload.text(), "Reload 3 tabs")
         self.assertIn("“Quiet page”, “Video page” and “Reply page”", bar.label.text())
         self.assertEqual(
             bar.reload.toolTip().splitlines(),
@@ -833,7 +833,7 @@ class WindowTests(WindowBase):
             bar.update_for(page)
             bar.add.click()
             self.wait(lambda: "is added" in bar.label.text())
-            self.assertEqual(bar.reload.text(), "Reload 1 Tab")
+            self.assertEqual(bar.reload.text(), "Reload 1 tab")
             # Another tab and back: still offered on the tab it was added in.
             self.window._switch_tab(self.window.tabs.index(tab))
             self.assertTrue(bar.isHidden())
@@ -1106,7 +1106,7 @@ class PromptTests(WindowBase):
         self.assertEqual(dialog.text(), "Add Dark Reader?")
         self.assertIn("Version 4.9.", dialog.informativeText())
         self.assertIn("Read and change everything", dialog.informativeText())
-        add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
+        add = next(b for b in dialog.buttons() if b.text() == "Add extension")
         self.assertTrue(add.property("primary"))
 
     def test_the_add_dialog_shows_a_crisp_icon_and_permissions_first(self):
@@ -1151,7 +1151,7 @@ class PromptTests(WindowBase):
         self.assertLess(text.index("It can:"), text.index("An efficient"))
         self.assertIn("Version 2026.1127.1828", text)
         names = [b.text() for b in box.buttons()]
-        self.assertIn("Add Extension", names)
+        self.assertIn("Add extension", names)
         self.assertNotIn("Add Anyway", names)
         # Steed's dialog shows the icon at 48 pixels, drawn at twice that.
         host = HtmlDialog(box, self.window)
@@ -1401,7 +1401,7 @@ class StandInTests(WindowBase):
         self.assertEqual(bar.extension_pins, [])
         self.window._show_extensions_menu()
         menu = self.window.extensions_popup_menu
-        pins = next(a for a in menu.actions() if a.text() == "Pin to Toolbar").menu()
+        pins = next(a for a in menu.actions() if a.text() == "Pin to toolbar").menu()
         pins.actions()[0].setChecked(True)
         menu.close()
         self.wait(lambda: len(bar.extension_pins) == 1)

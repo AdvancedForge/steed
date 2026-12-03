@@ -424,15 +424,15 @@ class TabReading:
                 entry["note"] = (
                     "Steed couldn't read this page in time. Ask the person to "
                     "open it, then ask again, or to select the words they mean "
-                    "and choose Ask Agent ▸ About Selection."
+                    "and choose Ask agent ▸ About selection."
                 )
             elif not text.strip():
                 entry["state"] = "unavailable"
                 entry["note"] = (
                     "Steed couldn't read this page: it gave no text (its words "
                     "may be pictures, or it may still be loading). Ask the "
-                    "person to select the words they mean and choose Ask Agent "
-                    "▸ About Selection, or to paste them in the chat."
+                    "person to select the words they mean and choose Ask agent "
+                    "▸ About selection, or to paste them in the chat."
                 )
             else:
                 text = sendable(text)[:KEEP_CHARS]

@@ -185,7 +185,7 @@ def _parse_states(raw) -> list[TabState]:
         states.append(
             TabState(
                 url=item.get("url", "https://www.google.com"),
-                title=item.get("title", "New Tab"),
+                title=item.get("title", "New tab"),
                 group=item.get("group"),
                 tab_id=item.get("tab_id") or uuid4().hex,
                 group_id=item.get("group_id"),

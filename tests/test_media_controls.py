@@ -296,7 +296,7 @@ class MediaTests(unittest.TestCase):
         # the video plays in the Mini Player.
         self.assertIs(self.window.tabs[self.window.current_tab_index], tab)
         self.assertTrue(player.placeholder.isVisible())
-        self.assertEqual(player.placeholder.note.text(), "Playing in the Mini Player")
+        self.assertEqual(player.placeholder.note.text(), "Playing in the mini player")
         self.wait(
             lambda: self.js(tab, "document.querySelector('[data-steed-mini]') !== null")
         )

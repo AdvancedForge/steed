@@ -42,7 +42,7 @@ class DevToolsTests(unittest.TestCase):
             if predicate():
                 return
             time.sleep(0.01)
-        self.fail("Timed out waiting for Developer Tools")
+        self.fail("Timed out waiting for Developer tools")
 
     def current(self):
         return self.window.tabs[self.window.current_tab_index]

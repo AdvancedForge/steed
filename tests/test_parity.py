@@ -365,7 +365,7 @@ class WindowTests(unittest.TestCase):
         # as wordy, ai review r11); the rest is the hint's tooltip.
         self.assertEqual(bar.empty.text(), "Press Ctrl+D to bookmark a page")
         self.assertIn(
-            "Bookmarks Bar (Ctrl+Shift+B) shows the bar on every page",
+            "Bookmarks bar (Ctrl+Shift+B) shows the bar on every page",
             bar.empty.toolTip(),
         )
         # Readable on the toolbar, glass over a photo too (it was faint grey).
@@ -391,26 +391,26 @@ class WindowTests(unittest.TestCase):
         # as Firefox does; every window follows, incognito too.
         window, bar = self.window, self.window.bookmarks_bar
         view = next(a.menu() for a in window.menuBar().actions() if a.text() == "View")
-        choices = next(a.menu() for a in view.actions() if a.text() == "Bookmarks Bar")
+        choices = next(a.menu() for a in view.actions() if a.text() == "Bookmarks bar")
         labels = [a.text() for a in choices.actions()]
         self.assertEqual(
             labels,
             [
-                "Always Show Bookmarks Bar",
-                "Show Bookmarks Bar on New Tab Only",
-                "Never Show Bookmarks Bar",
+                "Always show bookmarks bar",
+                "Show bookmarks bar on New Tab only",
+                "Never show bookmarks bar",
             ],
         )
 
         def ticked():
             return [a.text() for a in choices.actions() if a.isChecked()]
 
-        self.assertEqual(ticked(), ["Show Bookmarks Bar on New Tab Only"])
+        self.assertEqual(ticked(), ["Show bookmarks bar on New Tab only"])
         page = window._new_tab(url="about:blank", return_tab=True)
         newtab = window._new_tab(url="steed:newtab", return_tab=True)
         self.wait(lambda: bar.isVisible())
         choices.actions()[0].trigger()  # Always.
-        self.assertEqual(ticked(), ["Always Show Bookmarks Bar"])
+        self.assertEqual(ticked(), ["Always show bookmarks bar"])
         window._switch_tab(window.tabs.index(page))
         self.assertTrue(bar.isVisible())
         incognito = window._open_window("search")
@@ -424,7 +424,7 @@ class WindowTests(unittest.TestCase):
             self.assertFalse(window.config.get("bookmarks_bar"))
             # New Tab only, chosen: kept so, an import doesn't change it.
             choices.actions()[1].trigger()
-            self.assertEqual(ticked(), ["Show Bookmarks Bar on New Tab Only"])
+            self.assertEqual(ticked(), ["Show bookmarks bar on New Tab only"])
             self.wait(lambda: bar.isVisible())
             window.bookmarks_imported(3)
             self.assertEqual(window.config.get("bookmarks_bar"), "newtab")
@@ -435,7 +435,7 @@ class WindowTests(unittest.TestCase):
             # The bar's own right-click offers them too.
             menu = window._bookmarks_bar_menu()
             self.assertIn(
-                "Never Show Bookmarks Bar", [a.text() for a in menu.actions()]
+                "Never show bookmarks bar", [a.text() for a in menu.actions()]
             )
         finally:
             incognito.close()
@@ -551,15 +551,15 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(
             labels,
             [
-                "Agent Sidebar",
-                "Ask About This Page",
-                "Give Tab Control…",
+                "Agent sidebar",
+                "Ask about this page",
+                "Give tab control…",
                 "Watches…",
                 "Automations",
-                "Agent Activity",
-                "Pause All Agents",
-                "What Can My Assistant Do?",
-                "Agent Settings…",
+                "Agent activity",
+                "Pause all agents",
+                "What can my assistant do?",
+                "Agent settings…",
             ],
         )
         found = {
@@ -567,30 +567,30 @@ class WindowTests(unittest.TestCase):
             for path, text, _action in menu_commands(self.window._layout_menus)
         }
         moved = (
-            "Agents in a Tab",
+            "Agents in a tab",
             "Skills",
-            "Agent Dashboards",
-            "Website Chats",
-            "Add an Assistant…",
-            "Agent Permissions…",
+            "Agent dashboards",
+            "Website chats",
+            "Add an assistant…",
+            "Agent permissions…",
             "Approvals…",
-            "App Connections…",
-            "Agent File Library…",
-            "Agent Connection Setup…",
-            "Enable Local Agent Access",
+            "App connections…",
+            "Agent file library…",
+            "Agent connection setup…",
+            "Enable local agent access",
         )
         for name in moved:
             with self.subTest(name=name):
                 self.assertNotIn(name, labels)
-                if name in ("Skills", "Website Chats"):
+                if name in ("Skills", "Website chats"):
                     continue  # Sub-menus: the palette lists what is in them.
-                self.assertEqual(found.get(name), "Agents › Agent Settings")
+                self.assertEqual(found.get(name), "Agents › Agent settings")
         self.assertIn(self.window.file_library_action, self.window.actions())
         self.assertIn(self.window.agent_access_action, self.window.actions())
         # Quick jobs' assistant is chosen in Settings → Agents, not a menu.
         self.assertFalse(hasattr(self.window, "helper_menu"))
         # Agent Settings… opens Settings on Agents, which lists the rest.
-        agent_settings = next(a for a in top if label(a) == "Agent Settings…")
+        agent_settings = next(a for a in top if label(a) == "Agent settings…")
         with patch.object(self.window, "_open_settings") as opened:
             agent_settings.trigger()
         opened.assert_called_once_with("agents")
@@ -604,15 +604,15 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn("Data Panels", labels)
         self.window.config.set("shortcuts", {"Data Panels": "Ctrl+Alt+D"})
         self.assertEqual(
-            shortcuts.overrides(self.window.config), {"Agent Dashboards": "Ctrl+Alt+D"}
+            shortcuts.overrides(self.window.config), {"Agent dashboards": "Ctrl+Alt+D"}
         )
         self.window.config.set("shortcuts", {})
-        self.assertIn("data panels", keywords("Agent Dashboards"))
+        self.assertIn("data panels", keywords("Agent dashboards"))
         self.assertEqual(page_title("panels"), "Agent dashboards")
         # Only lists (your skills, automations, chats, helpers) open further.
         self.assertLessEqual(
             {label(a) for a in top if a.menu() is not None},
-            {"Skills", "Automations", "Website Chats"},
+            {"Skills", "Automations", "Website chats"},
         )
 
         # Approving every request is not one click away in any menu.

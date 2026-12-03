@@ -44,7 +44,7 @@ class ClaudeSessionsDialog(QDialog):
     def __init__(self, providers, parent=None):
         super().__init__(parent)
         self.providers = providers
-        self.setWindowTitle("Continue a Claude Code Session")
+        self.setWindowTitle("Continue a Claude Code session")
         layout = QVBoxLayout(self)
         layout.addWidget(
             QLabel(

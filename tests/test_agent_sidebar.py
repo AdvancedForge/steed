@@ -712,7 +712,7 @@ class AgentSidebarTests(unittest.TestCase):
 
         window, sidebar = self.sidebar()
         self.assertEqual(sidebar.state["close_key"], "Ctrl+Shift+A")
-        shortcuts.change(window, "Agent Sidebar", "Ctrl+Alt+A")
+        shortcuts.change(window, "Agent sidebar", "Ctrl+Alt+A")
         self.assertEqual(sidebar.state["close_key"], "Ctrl+Alt+A")
         self.wait_for(lambda: sidebar.surface.ready)
         found = []
@@ -726,7 +726,7 @@ class AgentSidebarTests(unittest.TestCase):
             return found[0]
 
         self.wait_for(lambda: title() == "Close (Ctrl+Alt+A)")
-        shortcuts.change(window, "Agent Sidebar", "")
+        shortcuts.change(window, "Agent sidebar", "")
         self.wait_for(lambda: title() == "Close")
 
     def test_hide_show_keeps_task_and_draft_cancel_is_explicit(self):

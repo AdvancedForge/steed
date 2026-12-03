@@ -3,12 +3,49 @@ ones people look for, and labels written one way.
 
 Menus are built where their actions live (browser_window); this only orders
 them. Anything not named here keeps its place at the end, before Exit.
+
+Labels are keys here (and for saved shortcuts): each is written once where
+its action is made, and found by key() whatever its case, so a table, a saved
+shortcut or a page naming it in another case ("Tab Map" for "Tab map") still
+finds it.
 """
 
 from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
 from ui import terms
+
+
+def label(action):
+    """The text as shown: "&&" is a literal "&", "..." is "…"."""
+    return shown(action.text())
+
+
+def shown(text):
+    """A label's text as shown: "&&" is a literal "&", "..." is "…"."""
+    text = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
+    return text[:-3] + "…" if text.endswith("...") else text
+
+
+def key(text):
+    """A label as a key: as shown, whatever its case and spacing ("Tab Map",
+    "Tab map" and "&Tab map" are one key)."""
+    return " ".join(shown(text).split()).casefold()
+
+
+def find(table, text, default=None):
+    """table's entry for a label (a dict keyed by labels), whatever its case."""
+    folded = _FOLDED.get(id(table))
+    if folded is None or folded[0] != len(table):
+        folded = _FOLDED[id(table)] = (
+            len(table),
+            {key(k): v for k, v in table.items()},
+        )
+    return folded[1].get(key(text), default)
+
+
+_FOLDED = {}
+
 
 GROUPS = {
     # Tools: at most about seven items to a group, each group one kind (17
@@ -22,87 +59,87 @@ GROUPS = {
         # them: what power users reach for, two levels from ☰).
         (
             "Passwords…",
-            "Fill Login",
+            "Fill login",
             "Downloads…",
-            "Ad Blocking…",
-            "Website Permissions…",
-            "User Scripts & Styles…",
-            "Clear Browsing Data…",
+            "Ad blocking…",
+            "Website permissions…",
+            "User scripts & styles…",
+            "Clear browsing data…",
         ),
         ("Extensions", "Dictation"),
     ),
     "tabs": (
         (
-            "New Tab",
-            "New Window",
-            "Restore Closed Tab",
-            "Reopen Closed Window",
-            "Recently Closed Windows",
-            "Close Tab",
-            "Close Window",
+            "New tab",
+            "New window",
+            "Restore closed tab",
+            "Reopen closed window",
+            "Recently closed windows",
+            "Close tab",
+            "Close window",
         ),
         ("Back", "Forward", "Reload", "Home"),
-        ("Tab Groups", "Saved Groups", "Workspaces"),
-        ("Organize Tabs with Agent…", "Compare Tabs with Agent…"),
+        ("Tab groups", "Saved groups", "Workspaces"),
+        ("Organize tabs with agent…", "Compare tabs with agent…"),
     ),
     "view": (
-        ("Find in Page…", "Command Palette…"),
-        ("Zoom In", "Zoom Out", "Reset Zoom", "Reset Zoom (100%)"),
+        ("Find in page…", "Command palette…"),
+        ("Zoom in", "Zoom out", "Reset zoom", "Reset zoom (100%)"),
         (
-            "Reader View",
-            "Read Aloud",
-            "Translate Page",
-            "Save to Reading List",
-            "Reading List…",
+            "Reader view",
+            "Read aloud",
+            "Translate page",
+            "Save to reading list",
+            "Reading list…",
         ),
-        ("Full Screen", "Bookmarks Bar"),
+        ("Full screen", "Bookmarks bar"),
         (
-            "Save Page As…",
-            "Take Screenshot",
-            "Split View with Next Tab",
-            "Close Split View",
+            "Save page as…",
+            "Take screenshot",
+            "Split view with next tab",
+            "Close split view",
         ),
-        ("Page Style…", "Reset Layout"),
-        ("Your Pages…", "Packs…", "Your Commands"),
+        ("Page style…", "Reset layout"),
+        ("Your pages…", "Packs…", "Your commands"),
     ),
     "cookies": (
-        ("Bookmark This Page…", "Manage Bookmarks…"),
+        ("Bookmark this page…", "Manage bookmarks…"),
         (
-            "Browsing History…",
-            "Search What You've Read…",
-            "Find a Page I Saw…",
-            "Clear Browsing History…",
+            "Browsing history…",
+            "Search what you've read…",
+            "Find a page I saw…",
+            "Clear browsing history…",
         ),
     ),
     # One short Agents menu of everyday items (17 were too many, and three
     # sub-menus read as three menus); the rest is in Settings → Agents.
     "agents": (
         # Take Back Tab shows only while an agent uses the tab in front.
-        ("Agent Sidebar", "Ask About This Page", "Give Tab Control…", "Take Back Tab"),
-        ("Watches…", "Automations", "Agent Activity"),
-        ("Pause All Agents", "What Can My Assistant Do?"),
-        ("Agent Settings…",),
+        ("Agent sidebar", "Ask about this page", "Give tab control…", "Take back tab"),
+        ("Watches…", "Automations", "Agent activity"),
+        ("Pause all agents", "What can my assistant do?"),
+        ("Agent settings…",),
     ),
 }
 # Items kept out of a menu, listed in Settings instead, and still found in the
 # command palette under this name (they keep their shortcuts).
 PALETTE_ONLY = {
     # Steed's about:config, for advanced use (Settings → Everything too).
-    "general": ("Advanced", ("Every Setting by Name (steed:config)…",)),
+    "general": ("Advanced", ("Every setting by name (steed:config)…",)),
     "agents": (
-        "Agent Settings",
+        "Agent settings",
         (
-            "Agents in a Tab",
+            "Agents in a tab",
             "Skills",
-            "Agent Dashboards",
-            "Website Chats",
-            "Add an Assistant…",
-            "Agent Permissions…",
+            "Agent dashboards",
+            "Website chats",
+            "Add an assistant…",
+            "Agent permissions…",
             "Approvals…",
-            "App Connections…",
-            "Agent File Library…",
-            "Agent Connection Setup…",
-            "Enable Local Agent Access",
+            "App connections…",
+            "Agent file library…",
+            "Agent connection setup…",
+            "Enable local agent access",
         ),
     ),
 }
@@ -115,60 +152,60 @@ SUBMENUS = {
         (
             "Customize",
             (
-                ("Customize New Tab…", "Layout Settings…"),
-                ("Keyboard Shortcuts…", "Search Keywords…"),
+                ("Customize New Tab…", "Layout settings…"),
+                ("Keyboard shortcuts…", "Search keywords…"),
             ),
         ),
         # Bringing your things in, and keeping computers in step.
         (
-            "Import and Sync",
-            (("Import from Another Browser…", "Sync…", "Bitwarden…"),),
+            "Import and sync",
+            (("Import from another browser…", "Sync…", "Bitwarden…"),),
         ),
-        ("Help", (("Welcome to Steed", "Crash Log…"),)),
+        ("Help", (("Welcome to Steed", "Crash log…"),)),
     ),
     "tabs": (
         (
-            "More Tab Tools",
+            "More tab tools",
             (
-                ("Duplicate Tab", "Pin Tab", "Mute Tab", "Move Tab to New Window"),
-                ("Next Tab", "Previous Tab"),
-                ("Save All Tabs as Group…", "Session History…"),
-                ("Send to Your Phone…", "Group My Recent History into Topics…"),
+                ("Duplicate tab", "Pin tab", "Mute tab", "Move tab to new window"),
+                ("Next tab", "Previous tab"),
+                ("Save all tabs as group…", "Session history…"),
+                ("Send to your phone…", "Group my recent history into topics…"),
             ),
         ),
-        ("Site Apps", (("Install This Site as an App…", "Site Apps…"),)),
+        ("Site apps", (("Install this site as an app…", "Site apps…"),)),
     ),
     "view": (
         (
-            "Keyboard Navigation",
+            "Keyboard navigation",
             (
-                ("Find Next", "Find Previous", "Go to Address Bar", "Web Search"),
-                ("Search Tabs…", "Search History…"),
+                ("Find next", "Find previous", "Go to address bar", "Web search"),
+                ("Search tabs…", "Search history…"),
                 (
-                    "Follow a Link with the Keyboard",
-                    "Open a Link in a New Tab with the Keyboard",
+                    "Follow a link with the keyboard",
+                    "Open a link in a new tab with the keyboard",
                 ),
             ),
         ),
         (
             "Appearance",
             (
-                ("Liquid Glass", "Compact Mode", "Tabs on the Side"),
-                ("Show Top Menu Bar", "Show Bottom Status Bar", "App Panel"),
-                ("Find Bar Across the Page",),
-                ("Reset Page Style…", "Recover Previous Layout"),
-                ("Import Layout…", "Export Layout…"),
+                ("Liquid glass", "Compact mode", "Tabs on the side"),
+                ("Show top menu bar", "Show bottom status bar", "App panel"),
+                ("Find bar across the page",),
+                ("Reset page style…", "Recover previous layout"),
+                ("Import layout…", "Export layout…"),
             ),
         ),
         (
             "Media",
-            (("Play or Pause Media", "Mini Player"), ("Read Aloud Voice…",)),
+            (("Play or pause media", "Mini player"), ("Read aloud voice…",)),
         ),
         (
             "Advanced",
             (
-                ("View Page Source", "Developer Tools"),
-                ("Memory & Performance…", "Engine & Features…"),
+                ("View page source", "Developer tools"),
+                ("Memory & performance…", "Engine & features…"),
             ),
         ),
     ),
@@ -188,125 +225,125 @@ AGENT_PLACES = (
         "Automations",
         "a skill or question that runs on a schedule, or when something happens",
     ),
-    ("Agent Activity", "Agent Activity", "what your agents did and used, day by day"),
+    ("Agent activity", "Agent activity", "what your agents did and used, day by day"),
 )
 
 
 def _place_tip(item):
-    words = next(words for name, _, words in AGENT_PLACES if name == item)
+    words = next(words for name, _, words in AGENT_PLACES if key(name) == key(item))
     return words[0].upper() + words[1:]
 
 
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
-    "Agent Sidebar": "Open or close the chat with your assistant beside the page",
-    "Agents in a Tab": "The agent sidebar, with your chats, in a tab of its own",
+    "Agent sidebar": "Open or close the chat with your assistant beside the page",
+    "Agents in a tab": "The agent sidebar, with your chats, in a tab of its own",
     "Watches…": _place_tip("Watches…"),
-    "Agent Activity": _place_tip("Agent Activity"),
-    "Ask About This Page": "Ask your assistant about the page in front, with the "
+    "Agent activity": _place_tip("Agent activity"),
+    "Ask about this page": "Ask your assistant about the page in front, with the "
     "page attached",
-    "Give Tab Control…": "Let your assistant use the tab in front: read it, "
+    "Give tab control…": "Let your assistant use the tab in front: read it, "
     "scroll and fill it in; you choose whether it may press buttons",
-    "Take Back Tab": "The tab in front comes back to you and the agent stops "
+    "Take back tab": "The tab in front comes back to you and the agent stops "
     "using it; the chat goes on",
-    "Agent Settings…": "Everything else for agents: permissions, skills, "
+    "Agent settings…": "Everything else for agents: permissions, skills, "
     "dashboards, website chats, connections and files",
-    "Pause All Agents": "Stop every agent until you resume: replies, tasks, "
+    "Pause all agents": "Stop every agent until you resume: replies, tasks, "
     "automations and tab control",
-    "What Can My Assistant Do?": "A short tour of what your assistant can do here",
+    "What can my assistant do?": "A short tour of what your assistant can do here",
     "Skills": "Instructions you use often, saved to run in one go (type / in the chat)",
     "Automations": _place_tip("Automations"),
     # Steed's own words, each with an example (ui/terms.py; design reviews).
-    "Agent Dashboards": terms.tip("panels"),
+    "Agent dashboards": terms.tip("panels"),
     # The names alone didn't say what these are (power review).
-    "Your Pages…": terms.tip("pages"),
+    "Your pages…": terms.tip("pages"),
     "Packs…": terms.tip("packs"),
-    "App Panel": "Show your panel apps: "
+    "App panel": "Show your panel apps: "
     + terms.tip("apps")[0].lower()
     + terms.tip("apps")[1:],
-    "Website Chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
+    "Website chats": "Use a chatbot website (ChatGPT, Claude, Gemini…) in the "
     "chat sidebar",
-    "Add an Assistant…": "Connect another assistant: a model, a coding agent or "
+    "Add an assistant…": "Connect another assistant: a model, a coding agent or "
     "your own",
-    "Agent Permissions…": "How much agents ask first, each site's rule, and what they may never do",
+    "Agent permissions…": "How much agents ask first, each site's rule, and what they may never do",
     "Approvals…": "The permissions you gave each chat or task, their "
     "steps and receipts; revoke them here",
-    "App Connections…": "Accounts and services agents may use through Steed",
-    "Agent File Library…": "Files and folders you share with your agents",
-    "Agent Connection Setup…": "Connect an agent program from outside Steed (an "
+    "App connections…": "Accounts and services agents may use through Steed",
+    "Agent file library…": "Files and folders you share with your agents",
+    "Agent connection setup…": "Connect an agent program from outside Steed (an "
     "editor or terminal agent)",
-    "Enable Local Agent Access": "Let agent programs on this computer connect to "
+    "Enable local agent access": "Let agent programs on this computer connect to "
     "Steed for this browser run",
 }
-LAST = ("Close Window", "Quit Steed")
+LAST = ("Close window", "Quit Steed")
 
 # Icons (drawn in menu.js) for the items people look for.
 ICONS = {
-    "New Tab": "plus",
-    "Restore Closed Tab": "undo",
-    "Close Tab": "close",
+    "New tab": "plus",
+    "Restore closed tab": "undo",
+    "Close tab": "close",
     "Back": "back",
     "Forward": "forward",
     "Reload": "reload",
     "Home": "home",
-    "Tab Groups": "layers",
-    "Saved Groups": "layers",
-    "Session History…": "clock",
-    "Bookmark This Page…": "star",
-    "Manage Bookmarks…": "bookmarks",
-    "Organize Tabs with Agent…": "spark",
-    "Compare Tabs with Agent…": "columns",
+    "Tab groups": "layers",
+    "Saved groups": "layers",
+    "Session history…": "clock",
+    "Bookmark this page…": "star",
+    "Manage bookmarks…": "bookmarks",
+    "Organize tabs with agent…": "spark",
+    "Compare tabs with agent…": "columns",
     "Settings…": "gear",
     "Print…": "print",
-    "Keyboard Shortcuts…": "keyboard",
-    "New Window": "window",
-    "Full Screen": "expand",
-    "Bookmarks Bar": "bookmarks",
+    "Keyboard shortcuts…": "keyboard",
+    "New window": "window",
+    "Full screen": "expand",
+    "Bookmarks bar": "bookmarks",
     "Customize New Tab…": "brush",
-    "Layout Settings…": "layout",
+    "Layout settings…": "layout",
     "Passwords…": "key",
     "Downloads…": "download",
     "Dictation": "mic",
     "Extensions": "puzzle",
-    "Import from Another Browser…": "import",
-    "Ad Blocking…": "shield",
-    "Website Permissions…": "lock",
-    "Clear Browsing Data…": "trash",
+    "Import from another browser…": "import",
+    "Ad blocking…": "shield",
+    "Website permissions…": "lock",
+    "Clear browsing data…": "trash",
     "Quit Steed": "exit",
-    "Find in Page…": "search",
-    "Command Palette…": "command",
+    "Find in page…": "search",
+    "Command palette…": "command",
     "Zoom": "zoom-in",
-    "Zoom In": "zoom-in",
-    "Zoom Out": "zoom-out",
-    "Reader View": "book",
-    "Read Aloud": "speaker",
-    "Translate Page": "translate",
-    "Take Screenshot": "camera",
-    "Save Page As…": "save",
-    "Page Style…": "brush",
-    "Developer Tools": "code",
-    "Agent Sidebar": "spark",
-    "Ask About This Page": "chat",
-    "Agent Settings…": "gear",
-    "Agents in a Tab": "chat",
+    "Zoom in": "zoom-in",
+    "Zoom out": "zoom-out",
+    "Reader view": "book",
+    "Read aloud": "speaker",
+    "Translate page": "translate",
+    "Take screenshot": "camera",
+    "Save page as…": "save",
+    "Page style…": "brush",
+    "Developer tools": "code",
+    "Agent sidebar": "spark",
+    "Ask about this page": "chat",
+    "Agent settings…": "gear",
+    "Agents in a tab": "chat",
     "Watches…": "eye",
     "Routines…": "clock",
-    "Website Chats": "chat",
-    "Agent Permissions…": "lock",
-    "New Profile…": "user",
-    "Switch Profile…": "users",
-    "Browsing History…": "clock",
-    "Search What You've Read…": "search",
-    "View Cookies…": "cookie",
+    "Website chats": "chat",
+    "Agent permissions…": "lock",
+    "New profile…": "user",
+    "Switch profile…": "users",
+    "Browsing history…": "clock",
+    "Search what you've read…": "search",
+    "View cookies…": "cookie",
     # The ☰ menu's rows all have one (icons on every row of a panel, or none).
-    "New Incognito Window": "incognito",
+    "New incognito window": "incognito",
     "Tools": "wrench",
     "Customize": "brush",
-    "Import and Sync": "import",
+    "Import and sync": "import",
     "Profile": "user",
     "Tabs": "tab",
     "View": "panel",
-    "Bookmarks and History": "bookmarks",
+    "Bookmarks and history": "bookmarks",
     "Agents": "spark",
 }
 
@@ -314,13 +351,13 @@ ICONS = {
 # The browser menu's (☰) own items, above its sub-menus: what people open it
 # for every day, as other browsers' menus have them.
 EVERYDAY = (
-    ("New Tab", "New Window", "New Incognito Window"),
-    ("Browsing History…", "Downloads…", "Manage Bookmarks…"),
+    ("New tab", "New window", "New incognito window"),
+    ("Browsing history…", "Downloads…", "Manage bookmarks…"),
     # Zoom − 100% + on one row (the everyday review missed it, and Find, Save
     # Page As and Quit, which Chrome's and Firefox's menus have).
     ("Zoom",),
-    ("Print…", "Find in Page…", "Save Page As…"),
-    ("Command Palette…", "Settings…"),
+    ("Print…", "Find in page…", "Save page as…"),
+    ("Command palette…", "Settings…"),
 )
 # The ☰ menu's very last items, after its sub-menus.
 EVERYDAY_LAST = ("Quit Steed",)
@@ -329,7 +366,7 @@ EVERYDAY_LAST = ("Quit Steed",)
 def everyday(menus, extra=None, groups=EVERYDAY):
     """groups' actions (EVERYDAY's by default), by group, found in the menus
     and their sub-menus; extra: {label: action} for items no menu holds."""
-    found = dict(extra or {})
+    found = {key(text): action for text, action in (extra or {}).items()}
     pending = [menu for menu in menus.values() if menu is not None]
     while pending:
         menu = pending.pop(0)
@@ -337,18 +374,17 @@ def everyday(menus, extra=None, groups=EVERYDAY):
             if action.menu() is not None:
                 pending.append(action.menu())
             elif not action.isSeparator():
-                found.setdefault(label(action), action)
+                found.setdefault(key(label(action)), action)
     return [
-        [found[text] for text in group if text in found]
+        [found[key(text)] for text in group if key(text) in found]
         for group in groups
-        if any(text in found for text in group)
+        if any(key(text) in found for text in group)
     ]
 
 
-def label(action):
-    """The text as shown: "&&" is a literal "&", "..." is "…"."""
-    text = action.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
-    return text[:-3] + "…" if text.endswith("...") else text
+def _members(by_label, texts):
+    """The actions named by texts, in order: by_label is {key: action}."""
+    return [by_label[key(text)] for text in texts if key(text) in by_label]
 
 
 def tidy_separators(menu):
@@ -366,7 +402,7 @@ def tidy_separators(menu):
 
 def tip(action):
     """Give an item its line saying what it does, unless it has one."""
-    text = TIPS.get(label(action))
+    text = find(TIPS, label(action))
     if text and not action.statusTip():
         action.setStatusTip(text)
 
@@ -382,10 +418,11 @@ def arrange(menus):
             tip(action)
         by_label = {}
         for action in actions:
-            by_label.setdefault(label(action), action)
+            by_label.setdefault(key(label(action)), action)
+        last_keys = {key(text) for text in LAST}
         placed, ordered = set(), []
         for group in groups:
-            members = [by_label[text] for text in group if text in by_label]
+            members = _members(by_label, group)
             if members:
                 ordered.append(members)
                 placed.update(id(a) for a in members)
@@ -393,7 +430,7 @@ def arrange(menus):
         for title, sub_groups in SUBMENUS.get(name, ()):
             sub = QMenu(title, menu)
             for group in sub_groups:
-                members = [by_label[text] for text in group if text in by_label]
+                members = _members(by_label, group)
                 if members and sub.actions():
                     sub.addSeparator()
                 sub.addActions(members)
@@ -404,7 +441,7 @@ def arrange(menus):
         hidden = None
         if name in PALETTE_ONLY:
             title, texts = PALETTE_ONLY[name]
-            members = [by_label[text] for text in texts if text in by_label]
+            members = _members(by_label, texts)
             if members:
                 hidden = QMenu(title, menu)
                 hidden.addActions(members)
@@ -412,8 +449,12 @@ def arrange(menus):
                 # Not shown in the menu; the command palette still walks it.
                 hidden.menuAction().setVisible(False)
                 hidden.menuAction().setProperty("steed_palette", True)
-        rest = [a for a in actions if id(a) not in placed and label(a) not in LAST]
-        last = [a for a in actions if id(a) not in placed and label(a) in LAST]
+        rest = [
+            a for a in actions if id(a) not in placed and key(label(a)) not in last_keys
+        ]
+        last = [
+            a for a in actions if id(a) not in placed and key(label(a)) in last_keys
+        ]
         if rest:
             ordered.append(rest)
         if subs:

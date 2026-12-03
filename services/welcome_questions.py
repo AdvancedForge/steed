@@ -186,7 +186,7 @@ EFFECTS = {
             None,
             None,
             "Steed's short starter list blocks the big ad and tracker networks "
-            "(on from the start). Tools → Ad Blocking downloads fuller lists or "
+            "(on from the start). Tools → Ad blocking downloads fuller lists or "
             "takes rules of your own.",
         ),
         "off": (
@@ -194,7 +194,7 @@ EFFECTS = {
             None,
             None,
             None,
-            "No ad blocking. Tools → Ad Blocking turns it on again.",
+            "No ad blocking. Tools → Ad blocking turns it on again.",
         ),
     },
 }

@@ -231,13 +231,13 @@ class WindowDictation(QObject):
             # Private windows never send audio away.
             chosen["engine"] = "local"
         if chosen["engine"] == "off":
-            self.problem = "Dictation is off. Turn it on in Dictation Settings."
+            self.problem = "Dictation is off. Turn it on in Dictation settings."
             if not quiet:
                 self.message(self.problem)
             return None
         if chosen["engine"] == "local":
             if not dictation.local_available():
-                self.problem = "Set up dictation in Dictation Settings first."
+                self.problem = "Set up dictation in Dictation settings first."
                 if quiet:
                     return None
                 self.window.open_dictation_settings(
@@ -250,7 +250,7 @@ class WindowDictation(QObject):
                 "models", self.window.config.config_dir / "dictation-models"
             )
             if not models.installed(chosen["model"]):
-                self.problem = "Download a speech model in Dictation Settings first."
+                self.problem = "Download a speech model in Dictation settings first."
                 if quiet:
                     return None
                 self.window.open_dictation_settings(
@@ -427,7 +427,7 @@ class WindowDictation(QObject):
             self.insert(words)
         else:
             self.message(
-                "Nothing was heard. Check the microphone in Dictation Settings."
+                "Nothing was heard. Check the microphone in Dictation settings."
             )
 
     def _failed(self, error):

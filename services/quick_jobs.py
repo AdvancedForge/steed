@@ -374,9 +374,9 @@ JOBS = {
     for job in (
         Job("find_page", "Find a page you saw", FIND_SCHEMA, _find_prompt,
             _find_answer, _find_score),
-        Job("history_topics", "Group into Topics", TOPICS_SCHEMA, _topics_prompt,
+        Job("history_topics", "Group into topics", TOPICS_SCHEMA, _topics_prompt,
             _topics_answer, _topics_score),
-        Job("organize_tabs", "Organize Tabs", PLAN_SCHEMA, _plan_prompt,
+        Job("organize_tabs", "Organize tabs", PLAN_SCHEMA, _plan_prompt,
             _plan_answer, _plan_score),
         Job("watch_check", "A watch's check", WATCH_SCHEMA, _watch_prompt,
             _watch_answer, _watch_score),

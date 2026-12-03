@@ -646,7 +646,7 @@ class AccessPageTests(unittest.TestCase):
         agents = next(
             a.menu()
             for a in self.window.site_menu.actions()
-            if a.text() == "Agents on This Site"
+            if a.text() == "Agents on this site"
         )
         labels = [a.text() for a in agents.actions()]
         self.assertEqual(labels[0], "Follow the mode (Read public sites)")

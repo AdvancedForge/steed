@@ -164,7 +164,7 @@ class MarginNoteTests(unittest.TestCase):
         menu = QMenu()
         menu.addAction("Back")
         self.window._add_ask_agent_item(menu, self.tab, Request(selection=words))
-        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
         next(a for a in agent.actions() if a.text() == "Explain").trigger()
 
     def note(self, call):

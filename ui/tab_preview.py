@@ -166,7 +166,7 @@ class TabPreview(QFrame):
         metrics = self.title.fontMetrics()
         self.title.setText(
             metrics.elidedText(
-                tab.title() or "New Tab", Qt.TextElideMode.ElideRight, WIDTH
+                tab.title() or "New tab", Qt.TextElideMode.ElideRight, WIDTH
             )
         )
         url = tab.url()

@@ -125,11 +125,11 @@ class TabMapTests(unittest.TestCase):
         window = self.window
         # Found in the command palette, by its name and by what it does.
         self.assertIn(
-            "Tab Map", [text for _, text, _ in menu_commands(window._layout_menus)]
+            "Tab map", [text for _, text, _ in menu_commands(window._layout_menus)]
         )
         from ui.command_palette import keywords
 
-        self.assertIn("constellation", keywords("Tab Map"))
+        self.assertIn("constellation", keywords("Tab map"))
         self.assertEqual(window.tab_map_action.shortcut().toString(), "Ctrl+Shift+\\")
         tab_map = self.opened()
         self.assertEqual(tab_map.geometry(), window.rect())  # Over the whole window.
@@ -348,6 +348,38 @@ class TabMapTests(unittest.TestCase):
             ),
             [False, False],
         )
+
+    def test_ctrl_shift_backslash_sent_as_ctrl_shift_bar_opens_the_map(self):
+        # Round-15 walk: with Shift held a key can arrive as its shifted
+        # character (Ctrl+Shift+\ as Ctrl+Shift+|, as Ctrl+Shift+1 came as
+        # Ctrl+Shift+! in round 14); a key sent by a program has no key code
+        # for Qt to match it by. It opens the map, in the window and with a
+        # menu open.
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QKeyEvent
+        from PyQt6.QtTest import QTest
+
+        window = self.window
+        held = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
+        opened = []
+        window.tab_map_action.triggered.connect(lambda: opened.append(True))
+        QTest.keyClick(window.windowHandle(), Qt.Key.Key_Bar, held)
+        self.wait(lambda: bool(opened))
+        self.wait(lambda: window._tab_map is not None and window._tab_map.isVisible())
+        self.assertEqual(opened, [True])  # Once.
+        from ui.menu_keys import shifted_shortcut, window_shortcut
+
+        # From a keyboard in a menu: "|" with the backslash key's code.
+        event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Bar, held, 51, 0x7C, 0, "|")
+        self.assertIsNotNone(window_shortcut(window, event))
+        # Shift alone types the character.
+        typed = QKeyEvent(
+            QEvent.Type.KeyPress, Qt.Key.Key_Bar, Qt.KeyboardModifier.ShiftModifier
+        )
+        self.assertIsNone(shifted_shortcut(window, typed))
+        # A key that matches a shortcut as it came is left to Qt.
+        exact = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Backslash, held)
+        self.assertIsNone(shifted_shortcut(window, exact))
 
     def test_the_keyboard_picks_a_card_up_and_drops_it_on_new_group(self):
         tab_map = self.opened()

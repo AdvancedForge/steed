@@ -158,7 +158,7 @@ class PhotoSourceTests(unittest.TestCase):
         self.assertIn("Folder…", html)  # No folder yet: choose one first.
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
         end = time.monotonic() + WAIT_SECONDS
-        while tab.title() != "New Tab" and time.monotonic() < end:
+        while tab.title() != "New tab" and time.monotonic() < end:
             self.settle(0.05)
         with patch(
             "browser.browser_window.QFileDialog.getExistingDirectory",

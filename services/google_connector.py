@@ -169,7 +169,7 @@ def connect_google(
                             continue
                 if client is None:
                     raise AccountError(
-                        "Set up Google access once: open Set Up App Access and choose your Desktop OAuth client file. Future connections will reuse it."
+                        "Set up Google access once: open Set up app access and choose your Desktop OAuth client file. Future connections will reuse it."
                     ) from None
         client_id, client_secret = client["client_id"], client["client_secret"]
         if (

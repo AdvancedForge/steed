@@ -90,7 +90,7 @@ def confirm(window, details) -> bool:
     uBlock Origin Lite's icon filled the dialog, blurry, with its permissions
     below the fold and "Add Anyway" (power, round 11)."""
     box = MessageBox(window)
-    box.setWindowTitle("Add Extension")
+    box.setWindowTitle("Add extension")
     box.setText(f"Add {details['name']}?")
     lines = details["permissions"] or ["Nothing beyond its own pages"]
     version = str(details.get("version") or "").strip()
@@ -124,7 +124,7 @@ def confirm(window, details) -> bool:
             label.setProperty("image_size", ICON_SIZE)
     # One button whatever it lacks: the note above says which parts won't
     # work ("Add Anyway" said nothing of what it does).
-    add = box.addButton("Add Extension", QMessageBox.ButtonRole.AcceptRole)
+    add = box.addButton("Add extension", QMessageBox.ButtonRole.AcceptRole)
     add.setProperty("primary", True)
     box.addButton(QMessageBox.StandardButton.Cancel)
     box.exec()
@@ -324,7 +324,7 @@ def ask_busy(window, busy, others) -> str | None:
     """Ask before reloading tabs playing media or holding typed text: "all",
     "others" (the rest only), or None (not now)."""
     box = MessageBox(window)
-    box.setWindowTitle("Reload Tabs")
+    box.setWindowTitle("Reload tabs")
     playing = [t for t, why in busy.items() if why == "playing"]
     typed = [t for t, why in busy.items() if why == "typed"]
     lines = []
@@ -341,14 +341,14 @@ def ask_busy(window, busy, others) -> str | None:
         " ".join(lines) + " A reload stops what plays and loses what you typed."
     )
     everything = box.addButton(
-        f"Reload All {others + len(busy)}" if others else "Reload",
+        f"Reload all {others + len(busy)}" if others else "Reload",
         QMessageBox.ButtonRole.AcceptRole,
     )
     rest = None
     if others:
         # The one that costs nothing leads.
         rest = box.addButton(
-            f"Reload the Other {others}" if others > 1 else "Reload the Other One",
+            f"Reload the other {others}" if others > 1 else "Reload the other one",
             QMessageBox.ButtonRole.ActionRole,
         )
         rest.setProperty("primary", True)
@@ -383,7 +383,7 @@ class StoreBar(QFrame):
         row.addWidget(self.add)
         # Added: its button can go on the toolbar, as Chrome's puzzle menu
         # pins one (otherwise it waits under the puzzle button).
-        self.pin = QPushButton("Pin to Toolbar", self)
+        self.pin = QPushButton("Pin to toolbar", self)
         self.pin.setAutoDefault(False)
         self.pin.clicked.connect(self._pin)
         self.pin.hide()
@@ -448,7 +448,7 @@ class StoreBar(QFrame):
         }
         self.stale = [t for t in self.stale if not sip.isdeleted(t)] if added else []
         count = len(self.stale) if current is self.offer_tab else 0
-        self.reload.setText(f"Reload {count} Tab{'s' if count != 1 else ''}")
+        self.reload.setText(f"Reload {count} tab{'s' if count != 1 else ''}")
         self.reload.setToolTip("\n".join(tab_name(t) for t in self.stale))
         self.reload.setVisible(bool(count))
         self.label.setText(

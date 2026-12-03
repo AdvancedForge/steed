@@ -781,7 +781,7 @@ class HtmlAgentTests(unittest.TestCase):
             ),
             "Copied",
         )
-        # Right-click on the reply: Copy Reply, then Copy and Select All.
+        # Right-click on the reply: Copy reply, then Copy and Select all.
         clipboard.clear()
         view = sidebar.surface.view
         point = self.value(
@@ -800,7 +800,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.wait_for(lambda: sidebar.surface.context_menu is not None)
         menu = sidebar.surface.context_menu
         labels = [a.text().replace("&", "") for a in menu.actions() if a.text()]
-        self.assertEqual(labels[0], "Copy Reply")
+        self.assertEqual(labels[0], "Copy reply")
         self.assertIn("Copy", labels)
         self.assertIn("Select all", [label.capitalize() for label in labels])
         menu.actions()[0].trigger()
@@ -2210,14 +2210,14 @@ class HtmlAgentTests(unittest.TestCase):
         from ui.command_palette import menu_commands
 
         labels = [text for _path, text, _action in menu_commands(window._layout_menus)]
-        self.assertIn("Agents in a Tab", labels)
+        self.assertIn("Agents in a tab", labels)
         self.assertNotIn("Agent Chat Tab", labels)
         # A shortcut you gave it under its old name keeps working.
         from browser import shortcuts
 
         window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
         self.assertEqual(
-            shortcuts.overrides(window.config), {"Agents in a Tab": "Ctrl+Alt+J"}
+            shortcuts.overrides(window.config), {"Agents in a tab": "Ctrl+Alt+J"}
         )
 
     def test_a_chat_connected_as_usual_has_a_one_line_card(self):
@@ -2443,7 +2443,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(
             self.value(sidebar, "$('ways').textContent"),
             "Type @ to add a tab, or select words on a page and right-click for "
-            "Ask Agent ▸.",
+            "Ask agent ▸.",
         )
         # A shop's page: its price; a search: the best result.
         for address, title, first in (
@@ -2473,10 +2473,10 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(also[:3], [True, False, "What else agents do for you"])
         self.assertEqual(
             [line.split(":")[0] for line in also[3]],
-            ["Watches", "Automations", "Agent Activity", "Errands"],
+            ["Watches", "Automations", "Agent activity", "Errands"],
         )
         for line, item in zip(
-            also[3], ("Watches…", "Automations", "Agent Activity"), strict=False
+            also[3], ("Watches…", "Automations", "Agent activity"), strict=False
         ):
             words = line.split(": ", 1)[1].rstrip(".")
             self.assertEqual(words[0].upper() + words[1:], TIPS[item])

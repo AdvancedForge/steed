@@ -128,7 +128,7 @@ class ClusterTests(unittest.TestCase):
 
     def test_steed_pages_gather_as_steed(self):
         pages = [
-            ("New Tab", "steed:newtab"),
+            ("New tab", "steed:newtab"),
             ("Settings", "steed:settings"),
             *HEADPHONES,
         ]

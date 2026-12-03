@@ -178,7 +178,7 @@ class RecipeWriteTests(unittest.TestCase):
         )
         self.dialogs.append(dialog)
         self.assertTrue(dialog.deny_button.isDefault())
-        self.assertEqual(dialog.windowTitle(), "Review App Action")
+        self.assertEqual(dialog.windowTitle(), "Review app action")
         dialog.show()
         self.app.processEvents()
         dialog.grab().save("/tmp/steed-recipe-create-preview.png")
@@ -204,7 +204,7 @@ class RecipeWriteTests(unittest.TestCase):
             self.service, self.service.store.get(client.task_id), review
         )
         self.dialogs.append(dialog)
-        self.assertEqual(dialog.approve_button.text(), "Send This Message")
+        self.assertEqual(dialog.approve_button.text(), "Send this message")
         self.assertTrue(dialog.deny_button.isDefault())
         dialog.show()
         self.app.processEvents()

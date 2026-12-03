@@ -125,20 +125,20 @@ def reorder_menus(menubar, menus: dict, order) -> None:
 # The page menu's own items by the names Chrome gives them (Qt names them in
 # lower case: "Save page", "Copy link address").
 CHROME_NAMES = {
-    "save page": "Save Page As…",
-    "view page source": "View Page Source",
-    "open link in new tab": "Open Link in New Tab",
-    "open link in new window": "Open Link in New Window",
-    "open link in this window": "Open Link",
-    "save link": "Save Link As…",
-    "copy link address": "Copy Link Address",
-    "save image": "Save Image As…",
-    "copy image": "Copy Image",
-    "copy image address": "Copy Image Address",
-    "save media": "Save Media As…",
-    "copy media address": "Copy Media Address",
-    "paste and match style": "Paste and Match Style",
-    "select all": "Select All",
+    "save page": "Save page as…",
+    "view page source": "View page source",
+    "open link in new tab": "Open link in new tab",
+    "open link in new window": "Open link in new window",
+    "open link in this window": "Open link",
+    "save link": "Save link as…",
+    "copy link address": "Copy link address",
+    "save image": "Save image as…",
+    "copy image": "Copy image",
+    "copy image address": "Copy image address",
+    "save media": "Save media as…",
+    "copy media address": "Copy media address",
+    "paste and match style": "Paste and match style",
+    "select all": "Select all",
 }
 
 # The floating find box's widest, about Chrome's.
@@ -611,7 +611,7 @@ class BrowserTab(webengine.View):
             )
             # Next to View Page Source, as in Chrome.
             last = menu.actions()[-1] if menu.actions() else None
-            if last is None or last.text() != "View Page Source":
+            if last is None or last.text() != "View page source":
                 menu.addSeparator()
             menu.addAction("Inspect").triggered.connect(
                 lambda: self.browser_window._inspect_page_element(self)
@@ -1058,7 +1058,7 @@ class BrowserWindow(QMainWindow):
             "profile": menubar.addMenu("Profile"),
             "tabs": menubar.addMenu("Tabs"),
             "view": menubar.addMenu("View"),
-            "cookies": menubar.addMenu("Bookmarks and History"),
+            "cookies": menubar.addMenu("Bookmarks and history"),
             "agents": menubar.addMenu("Agents"),
         }
         general_menu = self._layout_menus["general"]
@@ -1067,68 +1067,68 @@ class BrowserWindow(QMainWindow):
         view_menu = self._layout_menus["view"]
         cookies_menu = self._layout_menus["cookies"]
         agents_menu = self._layout_menus["agents"]
-        new_tab_action = QAction("New Tab", self)
+        new_tab_action = QAction("New tab", self)
         new_tab_action.setShortcut(QKeySequence("Ctrl+T"))
         new_tab_action.triggered.connect(self.new_tab_from_you)
         tabs_menu.addAction(new_tab_action)
-        self.saved_groups_menu = tabs_menu.addMenu("Saved Groups")
+        self.saved_groups_menu = tabs_menu.addMenu("Saved groups")
         self.workspaces_menu = tabs_menu.addMenu("Workspaces")
         self.workspaces_menu.aboutToShow.connect(self._fill_workspaces_menu)
-        switch_space = self.switch_workspace_action = QAction("Switch Workspace…", self)
+        switch_space = self.switch_workspace_action = QAction("Switch workspace…", self)
         switch_space.setShortcut(QKeySequence("Ctrl+Alt+W"))
         switch_space.triggered.connect(self.choose_workspace)
         self.addAction(switch_space)
         self.saved_groups_menu.aboutToShow.connect(self._fill_saved_groups_menu)
-        reopen_window = QAction("Reopen Closed Window", self)
+        reopen_window = QAction("Reopen closed window", self)
         reopen_window.triggered.connect(self.reopen_closed_window)
         tabs_menu.addAction(reopen_window)
         # This profile's windows shown nowhere: closed, switched to another
         # profile, or from the last session; any can come back.
-        self.closed_windows_menu = tabs_menu.addMenu("Recently Closed Windows")
+        self.closed_windows_menu = tabs_menu.addMenu("Recently closed windows")
         self.closed_windows_menu.aboutToShow.connect(self._fill_closed_windows_menu)
-        topics_action = QAction("Group My Recent History into Topics…", self)
+        topics_action = QAction("Group my recent history into topics…", self)
         topics_action.triggered.connect(self.history_topics)
         tabs_menu.addAction(topics_action)
-        history_action = QAction("Session History…", self)
+        history_action = QAction("Session history…", self)
         history_action.triggered.connect(self._open_session_history)
         tabs_menu.addAction(history_action)
         self._session_timer = QTimer(self)
         self._session_timer.setInterval(SESSION_SNAPSHOT_MS)
         self._session_timer.timeout.connect(lambda: self._record_session("snapshot"))
         self._session_timer.start()
-        save_all = QAction("Save All Tabs as Group…", self)
+        save_all = QAction("Save all tabs as group…", self)
         save_all.triggered.connect(lambda: self.save_all_tabs_as_group())
         tabs_menu.addAction(save_all)
-        restore_tab_action = QAction("Restore Closed Tab", self)
+        restore_tab_action = QAction("Restore closed tab", self)
         restore_tab_action.setShortcut(QKeySequence("Ctrl+Shift+T"))
         restore_tab_action.triggered.connect(self._restore_closed_tab)
         self.restore_tab_action = restore_tab_action
         restore_tab_action.setEnabled(False)
         tabs_menu.addAction(restore_tab_action)
-        close_tab_action = QAction("Close Tab", self)
+        close_tab_action = QAction("Close tab", self)
         close_tab_action.setShortcut(QKeySequence("Ctrl+W"))
         close_tab_action.triggered.connect(self._close_current_tab)
         tabs_menu.addAction(close_tab_action)
         # What the tab menu does to a tab, for the current one: commands in
         # the palette and the shortcut editor too, so each can take a key
         # (Tabs → More Tab Tools).
-        self.duplicate_tab_action = QAction("Duplicate Tab", self)
+        self.duplicate_tab_action = QAction("Duplicate tab", self)
         self.duplicate_tab_action.triggered.connect(
             lambda: self._current_tab_do(self._duplicate_tab)
         )
-        self.pin_tab_action = QAction("Pin Tab", self)
+        self.pin_tab_action = QAction("Pin tab", self)
         self.pin_tab_action.setCheckable(True)
         self.pin_tab_action.triggered.connect(
             lambda: self._current_tab_do(lambda t: self._set_pinned(t, not t.pinned))
         )
-        self.mute_tab_action = QAction("Mute Tab", self)
+        self.mute_tab_action = QAction("Mute tab", self)
         self.mute_tab_action.setCheckable(True)
         self.mute_tab_action.triggered.connect(
             lambda: self._current_tab_do(
                 lambda t: self._toggle_tab_mute(self.tabs.index(t))
             )
         )
-        self.move_tab_action = QAction("Move Tab to New Window", self)
+        self.move_tab_action = QAction("Move tab to new window", self)
         self.move_tab_action.triggered.connect(
             lambda: self._current_tab_do(self._move_tab_to_new_window)
         )
@@ -1163,27 +1163,27 @@ class BrowserWindow(QMainWindow):
         home_action.setShortcut(QKeySequence("Ctrl+Shift+H"))
         home_action.triggered.connect(self._go_home)
         tabs_menu.addAction(home_action)
-        focus_address_action = QAction("Go to Address Bar", self)
+        focus_address_action = QAction("Go to address bar", self)
         focus_address_action.setShortcut(QKeySequence("Ctrl+L"))
         focus_address_action.triggered.connect(lambda: self.address_bar.focus_address())
         view_menu.addAction(focus_address_action)
         # Ctrl+K and Ctrl+E search from the address bar, as in Chrome and
         # Firefox: an empty box whose text goes to your search engine.
-        web_search_action = QAction("Web Search", self)
+        web_search_action = QAction("Web search", self)
         web_search_action.setShortcuts([QKeySequence("Ctrl+K"), QKeySequence("Ctrl+E")])
         web_search_action.triggered.connect(lambda: self.address_bar.focus_search())
         view_menu.addAction(web_search_action)
-        read_action = QAction("Search What You've Read…", self)
+        read_action = QAction("Search what you've read…", self)
         read_action.setShortcut(QKeySequence("Ctrl+Shift+F"))
         read_action.triggered.connect(self.search_what_you_read)
         cookies_menu.addAction(read_action)
-        find_action = QAction("Find a Page I Saw…", self)
+        find_action = QAction("Find a page I saw…", self)
         find_action.triggered.connect(self.find_in_history)
         cookies_menu.addAction(find_action)
-        history_action = cookies_menu.addAction("Browsing History…")
+        history_action = cookies_menu.addAction("Browsing history…")
         history_action.setShortcut(QKeySequence("Ctrl+H"))
         history_action.triggered.connect(lambda: self._open_management("history"))
-        clear_history_action = QAction("Clear Browsing History…", self)
+        clear_history_action = QAction("Clear browsing history…", self)
         clear_history_action.triggered.connect(self._clear_browsing_history)
         cookies_menu.addAction(clear_history_action)
         cookies_menu.addSeparator()
@@ -1195,7 +1195,7 @@ class BrowserWindow(QMainWindow):
         bitwarden_action = QAction("Bitwarden…", self)
         bitwarden_action.triggered.connect(self._open_bitwarden)
         general_menu.addAction(bitwarden_action)
-        fill_login_action = QAction("Fill Login", self)
+        fill_login_action = QAction("Fill login", self)
         fill_login_action.setShortcut(QKeySequence("Ctrl+Shift+L"))
         fill_login_action.triggered.connect(
             lambda: self.password_assistant.fill_current()
@@ -1205,7 +1205,7 @@ class BrowserWindow(QMainWindow):
         downloads_action.setShortcut(QKeySequence("Ctrl+J"))
         downloads_action.triggered.connect(lambda: self._open_management("downloads"))
         general_menu.addAction(downloads_action)
-        import_action = QAction("Import from Another Browser…", self)
+        import_action = QAction("Import from another browser…", self)
         import_action.triggered.connect(self._open_import)
         general_menu.addAction(import_action)
         dictation_menu = general_menu.addMenu("Dictation")
@@ -1214,32 +1214,32 @@ class BrowserWindow(QMainWindow):
         self.dictate_action.setShortcut(QKeySequence("Ctrl+Shift+Space"))
         self.dictate_action.triggered.connect(lambda: self.dictation.toggle())
         dictation_menu.addAction(self.dictate_action)
-        dictation_settings_action = QAction("Dictation Settings…", self)
+        dictation_settings_action = QAction("Dictation settings…", self)
         dictation_settings_action.triggered.connect(
             lambda: self.open_dictation_settings()
         )
         dictation_menu.addAction(dictation_settings_action)
         self.extensions_menu = general_menu.addMenu("Extensions")
         self.extensions_menu.aboutToShow.connect(self._fill_extensions_menu)
-        clear_action = QAction("Clear Browsing Data…", self)
+        clear_action = QAction("Clear browsing data…", self)
         clear_action.setShortcut(QKeySequence("Ctrl+Shift+Delete"))
         clear_action.triggered.connect(self._open_clear_data)
         general_menu.addAction(clear_action)
-        crash_action = QAction("Crash Log…", self)
+        crash_action = QAction("Crash log…", self)
         crash_action.triggered.connect(self._open_crash_log)
         general_menu.addAction(crash_action)
         sync_action = QAction("Sync…", self)
         sync_action.triggered.connect(self._open_sync)
         general_menu.addAction(sync_action)
-        keywords_action = QAction("Search Keywords…", self)
+        keywords_action = QAction("Search keywords…", self)
         keywords_action.triggered.connect(self._open_search_keywords)
         general_menu.addAction(keywords_action)
-        scripts_action = QAction("User Scripts && Styles…", self)
+        scripts_action = QAction("User scripts && styles…", self)
         scripts_action.triggered.connect(
             lambda: self._new_tab(url="steed:userscripts", return_tab=True)
         )
         general_menu.addAction(scripts_action)
-        adblock_action = QAction("Ad Blocking…", self)
+        adblock_action = QAction("Ad blocking…", self)
         adblock_action.triggered.connect(lambda: self._open_management("adblock"))
         general_menu.addAction(adblock_action)
         general_menu.addSeparator()
@@ -1250,18 +1250,18 @@ class BrowserWindow(QMainWindow):
         # Steed's about:config: found in the command palette (">config"),
         # kept out of the menu (menu_layout.PALETTE_ONLY); Settings →
         # Everything lists it too.
-        config_action = QAction("Every Setting by Name (steed:config)…", self)
+        config_action = QAction("Every setting by name (steed:config)…", self)
         config_action.triggered.connect(
             lambda: self._new_tab(url="steed:config", return_tab=True)
         )
         general_menu.addAction(config_action)
-        style_action = QAction("Page Style…", self)
+        style_action = QAction("Page style…", self)
         style_action.triggered.connect(self._open_page_style)
         view_menu.addAction(style_action)
-        unsplit = QAction("Close Split View", self)
+        unsplit = QAction("Close split view", self)
         unsplit.triggered.connect(self.close_split_view)
         view_menu.addAction(unsplit)
-        split = QAction("Split View with Next Tab", self)
+        split = QAction("Split view with next tab", self)
         split.triggered.connect(self.split_with_next)
         view_menu.addAction(split)
 
@@ -1272,7 +1272,7 @@ class BrowserWindow(QMainWindow):
             split.setVisible(not in_split)
 
         view_menu.aboutToShow.connect(split_items)
-        self.side_tabs_action = QAction("Tabs on the Side", self)
+        self.side_tabs_action = QAction("Tabs on the side", self)
         self.side_tabs_action.setCheckable(True)
         self.side_tabs_action.triggered.connect(self.set_side_tabs)
         view_menu.addAction(self.side_tabs_action)
@@ -1282,18 +1282,18 @@ class BrowserWindow(QMainWindow):
             )
         )
         unsplit.setVisible(False)
-        save_page = QAction("Save Page As…", self)
+        save_page = QAction("Save page as…", self)
         save_page.setShortcut(QKeySequence("Ctrl+S"))
         save_page.triggered.connect(lambda: self.save_page_as())
         view_menu.addAction(save_page)
-        shots = view_menu.addMenu("Take Screenshot")
+        shots = view_menu.addMenu("Take screenshot")
         for label, whole, copy, key in (
-            ("Save Full Page…", True, False, "Ctrl+Shift+S"),
-            ("Save Visible Area…", False, False, ""),
-            ("Copy Full Page", True, True, ""),
-            ("Copy Visible Area", False, True, ""),
-            ("Edit Full Page…", True, "edit", ""),
-            ("Edit Visible Area…", False, "edit", ""),
+            ("Save full page…", True, False, "Ctrl+Shift+S"),
+            ("Save visible area…", False, False, ""),
+            ("Copy full page", True, True, ""),
+            ("Copy visible area", False, True, ""),
+            ("Edit full page…", True, "edit", ""),
+            ("Edit visible area…", False, "edit", ""),
         ):
             action = shots.addAction(label)
             if key:
@@ -1304,35 +1304,35 @@ class BrowserWindow(QMainWindow):
                     whole, copy
                 )
             )
-        save_later = QAction("Save to Reading List", self)
+        save_later = QAction("Save to reading list", self)
         save_later.triggered.connect(lambda: self.save_to_reading_list())
         view_menu.addAction(save_later)
-        reading = QAction("Reading List…", self)
+        reading = QAction("Reading list…", self)
         reading.triggered.connect(self._open_reading_list)
         view_menu.addAction(reading)
-        self.translate_action = QAction("Translate Page", self)
+        self.translate_action = QAction("Translate page", self)
         self.translate_action.triggered.connect(self.translate_page)
         view_menu.addAction(self.translate_action)
         # Your own commands: user scripts set to run when chosen.
-        your_pages_action = QAction("Your Pages…", self)
+        your_pages_action = QAction("Your pages…", self)
         your_pages_action.triggered.connect(self.manage_your_pages)
         view_menu.addAction(your_pages_action)
         packs_action = QAction("Packs…", self)
         packs_action.triggered.connect(self.manage_packs)
         view_menu.addAction(packs_action)
-        self.commands_menu = view_menu.addMenu("Your Commands")
-        media_action = QAction("Play or Pause Media", self)
+        self.commands_menu = view_menu.addMenu("Your commands")
+        media_action = QAction("Play or pause media", self)
         media_action.triggered.connect(lambda: media_controls.controller().toggle())
         view_menu.addAction(media_action)
-        mini_action = QAction("Mini Player", self)
+        mini_action = QAction("Mini player", self)
         mini_action.triggered.connect(lambda: self.open_mini_player())
         view_menu.addAction(mini_action)
-        self.reader_action = QAction("Reader View", self)
+        self.reader_action = QAction("Reader view", self)
         self.reader_action.setShortcut(QKeySequence("F9"))
         self.reader_action.triggered.connect(self._toggle_reader)
         view_menu.addAction(self.reader_action)
         self.addAction(self.reader_action)
-        memory_action = QAction("Memory && Performance…", self)
+        memory_action = QAction("Memory && performance…", self)
         # Chrome's task manager key; it works with the menus hidden too.
         memory_action.setShortcut(QKeySequence("Shift+Esc"))
         memory_action.triggered.connect(
@@ -1340,31 +1340,31 @@ class BrowserWindow(QMainWindow):
         )
         view_menu.addAction(memory_action)
         self.addAction(memory_action)
-        features_action = QAction("Engine && Features…", self)
+        features_action = QAction("Engine && features…", self)
         features_action.triggered.connect(
             lambda: self._new_tab(url="steed:features", return_tab=True)
         )
         view_menu.addAction(features_action)
-        reset_style = QAction("Reset Page Style…", self)
+        reset_style = QAction("Reset page style…", self)
         reset_style.setShortcut(QKeySequence("Ctrl+Alt+Shift+R"))
         reset_style.triggered.connect(self._reset_page_style)
         view_menu.addAction(reset_style)
-        self.menu_bar_action = QAction("Show Top Menu Bar", self, checkable=True)
+        self.menu_bar_action = QAction("Show top menu bar", self, checkable=True)
         self.menu_bar_action.setShortcut(QKeySequence("Ctrl+Shift+M"))
         self.menu_bar_action.triggered.connect(
             lambda checked: self._set_bar("menu_bar", checked)
         )
-        self.status_bar_action = QAction("Show Bottom Status Bar", self, checkable=True)
+        self.status_bar_action = QAction("Show bottom status bar", self, checkable=True)
         self.status_bar_action.triggered.connect(
             lambda checked: self._set_bar("status_bar", checked)
         )
-        self.compact_action = QAction("Compact Mode", self, checkable=True)
+        self.compact_action = QAction("Compact mode", self, checkable=True)
         self.compact_action.setShortcut(QKeySequence("Ctrl+Shift+K"))
         self.compact_action.triggered.connect(
             lambda checked: self._set_bar("compact", checked)
         )
         self.addAction(self.compact_action)
-        self.glass_action = QAction("Liquid Glass", self, checkable=True)
+        self.glass_action = QAction("Liquid glass", self, checkable=True)
         self.glass_action.triggered.connect(
             lambda checked: self._set_bar("glass", checked)
         )
@@ -1379,49 +1379,49 @@ class BrowserWindow(QMainWindow):
         general_menu.addAction("Welcome to Steed").triggered.connect(
             lambda: self._new_tab(url=WELCOME)
         )
-        bookmark_action = QAction("Bookmark This Page…", self)
+        bookmark_action = QAction("Bookmark this page…", self)
         bookmark_action.setShortcut(QKeySequence("Ctrl+D"))
         bookmark_action.triggered.connect(self._bookmark_current)
         cookies_menu.addAction(bookmark_action)
-        phone = QAction("Send to Your Phone…", self)
+        phone = QAction("Send to your phone…", self)
         phone.triggered.connect(
             lambda: self.tabs and self.send_to_phone(self.tabs[self.current_tab_index])
         )
         tabs_menu.addAction(phone)
-        manage_bookmarks_action = QAction("Manage Bookmarks…", self)
+        manage_bookmarks_action = QAction("Manage bookmarks…", self)
         manage_bookmarks_action.setShortcut(QKeySequence("Ctrl+Shift+O"))
         manage_bookmarks_action.triggered.connect(self._manage_bookmarks)
         cookies_menu.addAction(manage_bookmarks_action)
-        layout_action = QAction("Layout Settings…", self)
+        layout_action = QAction("Layout settings…", self)
         layout_action.setToolTip(
             "Reorder or hide address bar buttons, reorder menus, and choose "
             "the agent sidebar side, width and control spacing"
         )
         layout_action.triggered.connect(self._open_layout_settings)
         general_menu.addAction(layout_action)
-        import_layout = QAction("Import Layout…", self)
+        import_layout = QAction("Import layout…", self)
         import_layout.triggered.connect(self._import_layout)
         view_menu.addAction(import_layout)
-        export_layout = QAction("Export Layout…", self)
+        export_layout = QAction("Export layout…", self)
         export_layout.triggered.connect(self._export_layout)
         view_menu.addAction(export_layout)
-        recover_layout = QAction("Recover Previous Layout", self)
+        recover_layout = QAction("Recover previous layout", self)
         recover_layout.triggered.connect(self._recover_layout)
         view_menu.addAction(recover_layout)
         general_menu.addSeparator()
         exit_action = QAction("Quit Steed", self)
         exit_action.setShortcut(QKeySequence("Ctrl+Q"))
         exit_action.triggered.connect(self.quit_steed)
-        close_window_action = QAction("Close Window", self)
+        close_window_action = QAction("Close window", self)
         close_window_action.setShortcut(QKeySequence("Ctrl+Shift+W"))
         close_window_action.triggered.connect(self.close)
         # With New Window and Close Tab (Tools had no room for it).
         tabs_menu.addAction(close_window_action)
-        new_window_action = QAction("New Window", self)
+        new_window_action = QAction("New window", self)
         new_window_action.setShortcut(QKeySequence("Ctrl+N"))
         new_window_action.triggered.connect(self.new_window)
         tabs_menu.addAction(new_window_action)
-        keys_action = QAction("Keyboard Shortcuts…", self)
+        keys_action = QAction("Keyboard shortcuts…", self)
         keys_action.triggered.connect(self.edit_shortcuts)
         general_menu.addAction(keys_action)
         print_action = QAction("Print…", self)
@@ -1430,7 +1430,7 @@ class BrowserWindow(QMainWindow):
             lambda: self.tabs and self.print_page(self.tabs[self.current_tab_index])
         )
         general_menu.addAction(print_action)
-        self.full_screen_action = QAction("Full Screen", self)
+        self.full_screen_action = QAction("Full screen", self)
         self.full_screen_action.setCheckable(True)
         self.full_screen_action.setShortcut(QKeySequence("F11"))
         self.full_screen_action.triggered.connect(self.toggle_full_screen)
@@ -1439,15 +1439,15 @@ class BrowserWindow(QMainWindow):
         # Tab only (until you choose) or never. It showed on New Tab and in
         # incognito but not on other pages, with no setting in sight (power
         # review, round 12). Ctrl+Shift+B turns Always on and off.
-        bar_menu = view_menu.addMenu("Bookmarks Bar")
-        self.bookmarks_bar_action = QAction("Always Show Bookmarks Bar", self)
+        bar_menu = view_menu.addMenu("Bookmarks bar")
+        self.bookmarks_bar_action = QAction("Always show bookmarks bar", self)
         self.bookmarks_bar_action.setCheckable(True)
         self.bookmarks_bar_action.setShortcut(QKeySequence("Ctrl+Shift+B"))
         self.bookmarks_bar_action.toggled.connect(self.show_bookmarks_bar)
         self.bookmarks_bar_new_tab_action = QAction(
-            "Show Bookmarks Bar on New Tab Only", self
+            "Show bookmarks bar on New Tab only", self
         )
-        self.bookmarks_bar_never_action = QAction("Never Show Bookmarks Bar", self)
+        self.bookmarks_bar_never_action = QAction("Never show bookmarks bar", self)
         for action, mode in (
             (self.bookmarks_bar_new_tab_action, "newtab"),
             (self.bookmarks_bar_never_action, "never"),
@@ -1464,26 +1464,26 @@ class BrowserWindow(QMainWindow):
             ]
         )
         self._check_bookmarks_bar_mode()
-        hints_action = QAction("Follow a Link with the Keyboard", self)
+        hints_action = QAction("Follow a link with the keyboard", self)
         hints_action.setShortcut(QKeySequence("Ctrl+;"))
         hints_action.triggered.connect(lambda: self.link_hints(new_tab=False))
         view_menu.addAction(hints_action)
-        hints_tab_action = QAction("Open a Link in a New Tab with the Keyboard", self)
+        hints_tab_action = QAction("Open a link in a new tab with the keyboard", self)
         hints_tab_action.setShortcut(QKeySequence("Ctrl+Shift+;"))
         hints_tab_action.triggered.connect(lambda: self.link_hints(new_tab=True))
         view_menu.addAction(hints_tab_action)
-        read_aloud_action = QAction("Read Aloud", self)
+        read_aloud_action = QAction("Read aloud", self)
         read_aloud_action.setShortcut(QKeySequence("Ctrl+Shift+U"))
         read_aloud_action.triggered.connect(self.read_aloud)
         view_menu.addAction(read_aloud_action)
-        read_aloud_voice_action = QAction("Read Aloud Voice…", self)
+        read_aloud_voice_action = QAction("Read aloud voice…", self)
         read_aloud_voice_action.triggered.connect(self.open_read_aloud_settings)
         view_menu.addAction(read_aloud_voice_action)
-        source_action = QAction("View Page Source", self)
+        source_action = QAction("View page source", self)
         source_action.setShortcut(QKeySequence("Ctrl+U"))
         source_action.triggered.connect(self.view_source)
         view_menu.addAction(source_action)
-        access_action = QAction("Agent Permissions…", self)
+        access_action = QAction("Agent permissions…", self)
         access_action.triggered.connect(
             lambda: self._new_tab(url="steed:access", return_tab=True)
         )
@@ -1491,22 +1491,22 @@ class BrowserWindow(QMainWindow):
         task_action = QAction("Approvals…", self)
         task_action.triggered.connect(self._open_tasks)
         agents_menu.addAction(task_action)
-        tour_action = QAction("What Can My Assistant Do?", self)
+        tour_action = QAction("What can my assistant do?", self)
         tour_action.triggered.connect(
             lambda: self._new_tab(url="steed:welcome#tour", return_tab=True)
         )
         agents_menu.addAction(tour_action)
-        activity_action = QAction("Agent Activity", self)
+        activity_action = QAction("Agent activity", self)
         activity_action.triggered.connect(
             lambda: self._new_tab(url="steed:activity", return_tab=True)
         )
         agents_menu.addAction(activity_action)
         # Not in the menu (the palette finds it): YOLO, as Settings → Agents
         # chooses it, after the same confirmation.
-        self.auto_approval_action = QAction("Approve All Agent Requests (unsafe)", self)
+        self.auto_approval_action = QAction("Approve all agent requests (unsafe)", self)
         self.auto_approval_action.setCheckable(True)
         self.auto_approval_action.toggled.connect(self._toggle_auto_approval)
-        self.pause_agents_action = QAction("Pause All Agents", self)
+        self.pause_agents_action = QAction("Pause all agents", self)
         self.pause_agents_action.setCheckable(True)
         self.pause_agents_action.setShortcut(QKeySequence("Ctrl+Alt+P"))
         self.pause_agents_action.toggled.connect(self._toggle_agents_paused)
@@ -1521,38 +1521,38 @@ class BrowserWindow(QMainWindow):
                 self._refresh_auto_approval
             )
         self._refresh_auto_approval()
-        site_action = QAction("Website Permissions…", self)
+        site_action = QAction("Website permissions…", self)
         site_action.triggered.connect(lambda: self._open_management("permissions"))
         general_menu.addAction(site_action)
-        apps_action = QAction("App Connections…", self)
+        apps_action = QAction("App connections…", self)
         apps_action.triggered.connect(self._open_app_connections)
         agents_menu.addAction(apps_action)
-        self.file_library_action = QAction("Agent File Library…", self)
+        self.file_library_action = QAction("Agent file library…", self)
         self.file_library_action.triggered.connect(self._open_file_library)
         self.file_library_action.setEnabled(
             not self.profile_manager.is_search_profile()
         )
         agents_menu.addAction(self.file_library_action)
-        self.agent_access_action = QAction("Enable Local Agent Access", self)
+        self.agent_access_action = QAction("Enable local agent access", self)
         self.agent_access_action.setCheckable(True)
         registry = self.profile_manager.registry
         self.agent_access_action.setChecked(registry.agent_gateway is not None)
         registry.agent_access_changed.connect(self.agent_access_action.setChecked)
         self.agent_access_action.triggered.connect(self._set_agent_access)
         agents_menu.addAction(self.agent_access_action)
-        setup_agent_action = QAction("Agent Connection Setup…", self)
+        setup_agent_action = QAction("Agent connection setup…", self)
         setup_agent_action.triggered.connect(self._open_agent_setup)
         agents_menu.addAction(setup_agent_action)
         view_menu.addSeparator()
-        self.find_action = QAction("Find in Page…", self)
+        self.find_action = QAction("Find in page…", self)
         self.find_action.setShortcut(QKeySequence("Ctrl+F"))
         self.find_action.triggered.connect(self._open_find)
         view_menu.addAction(self.find_action)
-        next_match = QAction("Find Next", self)
+        next_match = QAction("Find next", self)
         next_match.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+G")])
         next_match.triggered.connect(lambda: self.find_bar.find_next())
         view_menu.addAction(next_match)
-        previous_match = QAction("Find Previous", self)
+        previous_match = QAction("Find previous", self)
         previous_match.setShortcuts(
             [QKeySequence("Shift+F3"), QKeySequence("Ctrl+Shift+G")]
         )
@@ -1560,7 +1560,7 @@ class BrowserWindow(QMainWindow):
         view_menu.addAction(previous_match)
         # Find as a small box over the page (as in Chrome), or as a bar across
         # the window above the page (as in Firefox).
-        self.find_bar_across_action = QAction("Find Bar Across the Page", self)
+        self.find_bar_across_action = QAction("Find bar across the page", self)
         self.find_bar_across_action.setCheckable(True)
         self.find_bar_across_action.setChecked(self.config.get("find_bar") == "bar")
         self.find_bar_across_action.setStatusTip(
@@ -1569,34 +1569,34 @@ class BrowserWindow(QMainWindow):
         self.find_bar_across_action.toggled.connect(self._set_find_bar_across)
         view_menu.addAction(self.find_bar_across_action)
         agents_menu.addSeparator()
-        self.agent_sidebar_action = QAction("Agent Sidebar", self)
+        self.agent_sidebar_action = QAction("Agent sidebar", self)
         self.agent_sidebar_action.setCheckable(True)
         self.agent_sidebar_action.setShortcut(QKeySequence("Ctrl+Shift+A"))
         self.agent_sidebar_action.triggered.connect(self._toggle_agent_sidebar)
         agents_menu.addAction(self.agent_sidebar_action)
-        ask_page_action = QAction("Ask About This Page", self)
+        ask_page_action = QAction("Ask about this page", self)
         ask_page_action.triggered.connect(self._ask_about_current_page)
         agents_menu.addAction(ask_page_action)
         # The sidebar's Give tab control…, and the banner's Take back tab
         # while an agent uses the tab in front: in the menu, so the palette
         # finds them too (walk r10a: ">give tab" found nothing).
-        give_tab_action = QAction("Give Tab Control…", self)
+        give_tab_action = QAction("Give tab control…", self)
         give_tab_action.triggered.connect(self._give_tab_control)
         agents_menu.addAction(give_tab_action)
-        self.take_back_action = QAction("Take Back Tab", self)
+        self.take_back_action = QAction("Take back tab", self)
         self.take_back_action.triggered.connect(self._take_back_current_tab)
         self.take_back_action.setVisible(False)
         agents_menu.addAction(self.take_back_action)
         # The rest of what agents can do is listed in Settings → Agents (and
         # found in the command palette): the menu keeps the everyday items.
-        agent_settings_action = QAction("Agent Settings…", self)
+        agent_settings_action = QAction("Agent settings…", self)
         agent_settings_action.triggered.connect(lambda: self._open_settings("agents"))
         agents_menu.addAction(agent_settings_action)
         # Agents → Skills: each skill is also in the command palette.
         self.skills_menu = agents_menu.addMenu("Skills")
         # Agents → Automations: likewise, each one runnable from the palette.
         self.automations_menu = agents_menu.addMenu("Automations")
-        add_assistant_action = QAction("Add an Assistant…", self)
+        add_assistant_action = QAction("Add an assistant…", self)
         add_assistant_action.triggered.connect(self._add_assistant)
         agents_menu.addAction(add_assistant_action)
         # Routines are automations now; the old entry leads there.
@@ -1609,19 +1609,19 @@ class BrowserWindow(QMainWindow):
             lambda: self._new_tab(url="steed:watches", return_tab=True)
         )
         agents_menu.addAction(watches_action)
-        self.app_panel_action = QAction("App Panel", self)
+        self.app_panel_action = QAction("App panel", self)
         self.app_panel_action.setCheckable(True)
         self.app_panel_action.triggered.connect(self._toggle_app_panel)
         view_menu.addAction(self.app_panel_action)
-        self.data_panels_action = QAction("Agent Dashboards", self)
+        self.data_panels_action = QAction("Agent dashboards", self)
         self.data_panels_action.setCheckable(True)
         self.data_panels_action.setEnabled(not self.profile_manager.is_search_profile())
         self.data_panels_action.triggered.connect(self._toggle_data_panels)
         agents_menu.addAction(self.data_panels_action)
-        agents_tab_action = QAction("Agents in a Tab", self)
+        agents_tab_action = QAction("Agents in a tab", self)
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
-        web_chats_menu = self.web_chats_menu = agents_menu.addMenu("Website Chats")
+        web_chats_menu = self.web_chats_menu = agents_menu.addMenu("Website chats")
         from services.website_chats import WEB_CHATS
 
         for label, url in WEB_CHATS.items():
@@ -1641,9 +1641,9 @@ class BrowserWindow(QMainWindow):
             lambda: self._open_chatbot_relay()
         )
         for label, key, mode in (
-            ("Command Palette…", "Ctrl+Shift+P", ""),
-            ("Search Tabs…", "Ctrl+Shift+E", "%"),
-            ("Search History…", "Ctrl+Shift+Y", "#"),
+            ("Command palette…", "Ctrl+Shift+P", ""),
+            ("Search tabs…", "Ctrl+Shift+E", "%"),
+            ("Search history…", "Ctrl+Shift+Y", "#"),
         ):
             action = QAction(label, self)
             action.setShortcut(QKeySequence(key))
@@ -1656,8 +1656,8 @@ class BrowserWindow(QMainWindow):
             elif not mode:
                 palette_action = action
         for label, keys, step in (
-            ("Next Tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
-            ("Previous Tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
+            ("Next tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
+            ("Previous tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
         ):
             action = QAction(label, self)
             action.setShortcuts([QKeySequence(key) for key in keys])
@@ -1665,15 +1665,15 @@ class BrowserWindow(QMainWindow):
             tabs_menu.addAction(action)
         # Ctrl+1–8 open that tab and Ctrl+9 the last one, as in Chrome.
         for number in range(1, 10):
-            action = QAction(f"Go to Tab {number}", self)
+            action = QAction(f"Go to tab {number}", self)
             action.setShortcut(QKeySequence(f"Ctrl+{number}"))
             action.triggered.connect(lambda _=False, n=number: self._jump_to_tab(n))
             self.addAction(action)
-        devtools_menu = view_menu.addMenu("Developer Tools")
+        devtools_menu = view_menu.addMenu("Developer tools")
         for label, shortcuts, handler in (
-            ("Toggle Developer Tools", ("F12", "Ctrl+Shift+I"), self._toggle_devtools),
-            ("JavaScript Console", ("Ctrl+Shift+J",), self._devtools_console),
-            ("Inspect Element", ("Ctrl+Shift+C",), self._devtools_pick),
+            ("Toggle developer tools", ("F12", "Ctrl+Shift+I"), self._toggle_devtools),
+            ("JavaScript console", ("Ctrl+Shift+J",), self._devtools_console),
+            ("Inspect element", ("Ctrl+Shift+C",), self._devtools_pick),
         ):
             action = QAction(label, self)
             action.setShortcuts([QKeySequence(key) for key in shortcuts])
@@ -1682,57 +1682,57 @@ class BrowserWindow(QMainWindow):
             self.addAction(action)
         devtools_menu.addSeparator()
         for label, side in (
-            ("Dock to Right", "right"),
-            ("Dock to Bottom", "bottom"),
-            ("Separate Window", "window"),
+            ("Dock to right", "right"),
+            ("Dock to bottom", "bottom"),
+            ("Separate window", "window"),
         ):
             devtools_menu.addAction(label).triggered.connect(
                 lambda _=False, side=side: self.devtools.set_side(side)
             )
         view_menu.addSeparator()
-        self.zoom_in_action = QAction("Zoom In", self)
+        self.zoom_in_action = QAction("Zoom in", self)
         self.zoom_in_action.setShortcuts(
             [QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")]
         )
         self.zoom_in_action.triggered.connect(lambda: self._zoom(1))
         view_menu.addAction(self.zoom_in_action)
-        self.zoom_out_action = QAction("Zoom Out", self)
+        self.zoom_out_action = QAction("Zoom out", self)
         self.zoom_out_action.setShortcut(QKeySequence("Ctrl+-"))
         self.zoom_out_action.triggered.connect(lambda: self._zoom(-1))
         view_menu.addAction(self.zoom_out_action)
-        self.zoom_reset_action = QAction("Reset Zoom", self)
+        self.zoom_reset_action = QAction("Reset zoom", self)
         self.zoom_reset_action.setShortcut(QKeySequence("Ctrl+0"))
         self.zoom_reset_action.triggered.connect(lambda: self._zoom())
         view_menu.addAction(self.zoom_reset_action)
         # Reset Layout stays in View whatever the toolbar shows, so a layout
         # can always be recovered without a visible control.
-        reset_layout_action = QAction("Reset Layout", self)
+        reset_layout_action = QAction("Reset layout", self)
         reset_layout_action.triggered.connect(self.reset_layout)
         view_menu.addAction(reset_layout_action)
-        new_profile_action = QAction("New Profile…", self)
+        new_profile_action = QAction("New profile…", self)
         new_profile_action.triggered.connect(self._create_profile)
         profile_menu.addAction(new_profile_action)
-        switch_profile_action = QAction("Switch Profile…", self)
+        switch_profile_action = QAction("Switch profile…", self)
         switch_profile_action.triggered.connect(self._switch_profile)
         profile_menu.addAction(switch_profile_action)
-        manage_profiles = QAction("Manage Profiles…", self)
+        manage_profiles = QAction("Manage profiles…", self)
         manage_profiles.triggered.connect(self._manage_profiles)
         profile_menu.addAction(manage_profiles)
-        rename_profile_action = QAction("Rename Profile…", self)
+        rename_profile_action = QAction("Rename profile…", self)
         rename_profile_action.triggered.connect(self._rename_profile)
         profile_menu.addAction(rename_profile_action)
-        delete_profile_action = QAction("Delete Profile…", self)
+        delete_profile_action = QAction("Delete profile…", self)
         delete_profile_action.triggered.connect(self._delete_profile)
         profile_menu.addAction(delete_profile_action)
         profile_menu.addSeparator()
-        pop_search_action = QAction("New Incognito Window", self)
+        pop_search_action = QAction("New incognito window", self)
         pop_search_action.setShortcut(QKeySequence("Ctrl+Shift+N"))
         pop_search_action.triggered.connect(
             lambda: self._pop_out_profile_named("search")
         )
         profile_menu.addAction(pop_search_action)
         search_profile_action = self.incognito_action = QAction(
-            "Switch to Incognito", self
+            "Switch to incognito", self
         )
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
         search_profile_action.triggered.connect(self.toggle_incognito)
@@ -1741,14 +1741,14 @@ class BrowserWindow(QMainWindow):
         self.delete_profile_action = delete_profile_action
         profile_menu.aboutToShow.connect(self._profile_menu_showing)
         # Quick shortcuts submenu
-        self.profile_shortcuts_menu = QMenu("Quick Switch", self)
+        self.profile_shortcuts_menu = QMenu("Quick switch", self)
         profile_menu.addMenu(self.profile_shortcuts_menu)
         # Any profile in a window of its own, beside this one, as Ctrl+Shift+N
         # does for incognito; this window keeps its profile.
-        self.profile_windows_menu = QMenu("Open Profile in New Window", self)
+        self.profile_windows_menu = QMenu("Open profile in new window", self)
         self.profile_windows_menu.aboutToShow.connect(self._fill_profile_windows_menu)
         profile_menu.addMenu(self.profile_windows_menu)
-        new_profile_window = QAction("New Profile in New Window…", self)
+        new_profile_window = QAction("New profile in new window…", self)
         new_profile_window.setShortcut(QKeySequence("Ctrl+Alt+N"))
         new_profile_window.triggered.connect(self._new_profile_window)
         profile_menu.addAction(new_profile_window)
@@ -1781,22 +1781,22 @@ class BrowserWindow(QMainWindow):
         general_menu.addSeparator()
         general_menu.addAction(exit_action)
         tabs_menu.addSeparator()
-        group_menu = tabs_menu.addMenu("Tab Groups")
+        group_menu = tabs_menu.addMenu("Tab groups")
         # Every tab at once, zoomed out and clustered, where groups are made
         # by dragging (Safari's Show All Tabs key; Ctrl+Shift+Space is
         # Dictation's). Tabs and View are full (at most 18 and 24 items).
-        self.tab_map_action = QAction("Tab Map", self)
+        self.tab_map_action = QAction("Tab map", self)
         self.tab_map_action.setShortcut(QKeySequence("Ctrl+Shift+\\"))
         self.tab_map_action.triggered.connect(self.show_tab_map)
         group_menu.addAction(self.tab_map_action)
         group_menu.addSeparator()
-        group_menu.addAction("Set Current Tab Group…").triggered.connect(
+        group_menu.addAction("Set current tab group…").triggered.connect(
             lambda: self._handle_group_rename_request(self.current_tab_index)
         )
-        group_menu.addAction("Remove Current Tab from Group").triggered.connect(
+        group_menu.addAction("Remove current tab from group").triggered.connect(
             lambda: self._clear_tab_group(self.current_tab_index)
         )
-        toggle_group_action = group_menu.addAction("Collapse / Expand Current Group")
+        toggle_group_action = group_menu.addAction("Collapse / expand current group")
         toggle_group_action.triggered.connect(self._toggle_current_tab_group)
         group_menu.aboutToShow.connect(
             lambda: toggle_group_action.setEnabled(
@@ -1806,30 +1806,30 @@ class BrowserWindow(QMainWindow):
             )
         )
         group_menu.addSeparator()
-        manage_groups_action = QAction("Manage Tab Groups…", self)
+        manage_groups_action = QAction("Manage tab groups…", self)
         manage_groups_action.triggered.connect(self._manage_tab_groups)
         group_menu.addAction(manage_groups_action)
-        install_app_action = QAction("Install This Site as an App…", self)
+        install_app_action = QAction("Install this site as an app…", self)
         install_app_action.triggered.connect(self.install_site_app)
         tabs_menu.addAction(install_app_action)
-        site_apps_action = QAction("Site Apps…", self)
+        site_apps_action = QAction("Site apps…", self)
         site_apps_action.triggered.connect(self.manage_site_apps)
         tabs_menu.addAction(site_apps_action)
-        organize_action = QAction("Organize Tabs with Agent…", self)
+        organize_action = QAction("Organize tabs with agent…", self)
         organize_action.triggered.connect(self.organize_tabs)
         tabs_menu.addAction(organize_action)
-        compare_action = QAction("Compare Tabs with Agent…", self)
+        compare_action = QAction("Compare tabs with agent…", self)
         compare_action.triggered.connect(self.compare_tabs)
         tabs_menu.addAction(compare_action)
         # Hidden with the rest of the agent features (_apply_agent_features).
         self._agent_tab_actions = (organize_action, compare_action)
-        view_cookies_action = QAction("View Cookies…", self)
+        view_cookies_action = QAction("View cookies…", self)
         view_cookies_action.triggered.connect(self._view_cookies)
         cookies_menu.addAction(view_cookies_action)
-        clear_cookies_action = QAction("Clear All Cookies", self)
+        clear_cookies_action = QAction("Clear all cookies", self)
         clear_cookies_action.triggered.connect(self._clear_all_cookies)
         cookies_menu.addAction(clear_cookies_action)
-        use_global_action = QAction("Use Global Cookies for This Site…", self)
+        use_global_action = QAction("Use global cookies for this site…", self)
         use_global_action.triggered.connect(self._use_global_cookies)
         cookies_menu.addAction(use_global_action)
         # Commands whose shortcut tooltips and labels name (show_shortcut_keys).
@@ -1883,26 +1883,26 @@ class BrowserWindow(QMainWindow):
             register_actions(menu)
         editors = {
             "Downloads",
-            "Ad Blocking",
+            "Ad blocking",
             "Settings",
-            "Page Style",
+            "Page style",
             "Passwords",
-            "Website Permissions",
-            "Layout Settings",
+            "Website permissions",
+            "Layout settings",
             "Customize New Tab",
-            "Manage Bookmarks",
-            "Bookmark This Page",
+            "Manage bookmarks",
+            "Bookmark this page",
             "Approvals",
-            "App Connections",
-            "Agent File Library",
-            "Agent Connection Setup",
-            "New Profile",
-            "Switch Profile",
-            "Rename Profile",
-            "Delete Profile",
-            "Manage Profiles",
-            "Manage Tab Groups",
-            "View Cookies",
+            "App connections",
+            "Agent file library",
+            "Agent connection setup",
+            "New profile",
+            "Switch profile",
+            "Rename profile",
+            "Delete profile",
+            "Manage profiles",
+            "Manage tab groups",
+            "View cookies",
         }
         for action in self.actions():
             if action.text().replace("...", "").replace("…", "").strip() in editors:
@@ -3109,7 +3109,7 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, identity=skill["id"]: self.run_skill(identity)
             )
         menu.addSeparator()
-        menu.addAction("Manage Skills…").triggered.connect(self.manage_skills)
+        menu.addAction("Manage skills…").triggered.connect(self.manage_skills)
 
     def _fill_automations_menu(self):
         menu = getattr(self, "automations_menu", None)
@@ -3125,7 +3125,7 @@ class BrowserWindow(QMainWindow):
         self._automation_shortcuts = []
         profile = self.profile_manager.current_profile_name
         for item in automations.list():
-            action = menu.addAction("Run Automation: " + item["name"])
+            action = menu.addAction("Run automation: " + item["name"])
             action.triggered.connect(
                 lambda _=False, identity=item["id"]: automations.run(identity)
             )
@@ -3142,7 +3142,7 @@ class BrowserWindow(QMainWindow):
             menu.addSeparator()
         else:
             placeholder(menu, "No automations yet")
-        menu.addAction("Manage Automations…").triggered.connect(self.manage_automations)
+        menu.addAction("Manage automations…").triggered.connect(self.manage_automations)
 
     def _automations_changed(self):
         for window in QApplication.topLevelWidgets():
@@ -3267,7 +3267,7 @@ class BrowserWindow(QMainWindow):
             )
         menu.addSeparator()
         menu.addAction(
-            "Manage Commands…",
+            "Manage commands…",
             lambda: self._new_tab(url="steed:userscripts", return_tab=True),
         )
         shortcuts.apply(self)
@@ -3422,7 +3422,7 @@ class BrowserWindow(QMainWindow):
         link = request.linkUrl() if request is not None else QUrl()
         media = request.mediaUrl() if request is not None else QUrl()
         beside = next(
-            (a for a in menu.actions() if label(a) == "Open Link in New Window"), None
+            (a for a in menu.actions() if label(a) == "Open link in new window"), None
         )
         if (
             beside is not None
@@ -3430,7 +3430,7 @@ class BrowserWindow(QMainWindow):
             and self.profile_manager.current_profile_name != "search"
         ):
             # As in Chrome (the everyday review missed it, round 10).
-            private = QAction("Open Link in Incognito Window", menu)
+            private = QAction("Open link in incognito window", menu)
             address = link.toString()
             private.triggered.connect(lambda: self.open_in_incognito(address))
             actions = menu.actions()
@@ -3465,7 +3465,7 @@ class BrowserWindow(QMainWindow):
                 if action in menu.actions():
                     menu.removeAction(action)
         elif not editable and save in menu.actions():
-            ours = QAction("Save Page As…", menu)
+            ours = QAction("Save page as…", menu)
             ours.triggered.connect(lambda: self.save_page_as())
             menu.insertAction(save, ours)
             menu.removeAction(save)
@@ -3477,7 +3477,7 @@ class BrowserWindow(QMainWindow):
             menu.insertAction(following, printing)
             if not selection:
                 select_all = webengine.menu_action(page, "select_all")
-                select_all.setText("Select All")
+                select_all.setText("Select all")
                 menu.insertSeparator(following)
                 menu.insertAction(following, select_all)
         if selection and not editable:
@@ -3504,7 +3504,7 @@ class BrowserWindow(QMainWindow):
                 return
             if command is None:
                 self.status_bar.showMessage(
-                    "Add an assistant first (Agents → Add an Assistant…).", 6000
+                    "Add an assistant first (Agents → Add an assistant…).", 6000
                 )
                 return
             self._present_dialog(HistoryTopicsDialog(self, command), modal=False)
@@ -3551,7 +3551,7 @@ class BrowserWindow(QMainWindow):
 
         if command is None:
             self.status_bar.showMessage(
-                "Add an assistant first (Agents → Add an Assistant…).", 6000
+                "Add an assistant first (Agents → Add an assistant…).", 6000
             )
             return
 
@@ -3585,7 +3585,7 @@ class BrowserWindow(QMainWindow):
         editable = getattr(request, "isContentEditable", None)
         if editable is not None and editable():
             first = menu.actions()[0] if menu.actions() else None
-            write = QAction("Help Me Write…", menu)
+            write = QAction("Help me write…", menu)
             write.triggered.connect(lambda: self.help_me_write(tab))
             menu.insertAction(first, write)
         selection = (request.selectedText() or "").strip() if request else ""
@@ -3604,11 +3604,11 @@ class BrowserWindow(QMainWindow):
 
         link = request.linkUrl() if request else QUrl()
         if selection:
-            label, kind, value = "About Selection", "selection", selection
+            label, kind, value = "About selection", "selection", selection
         elif link.isValid() and link.scheme() in ("http", "https"):
-            label, kind, value = "About This Link", "link", link.toString()
+            label, kind, value = "About this link", "link", link.toString()
         else:
-            label, kind, value = "About This Page", "page", ""
+            label, kind, value = "About this page", "page", ""
         # The agent's items come after the ordinary ones (Back, Reload, Save…),
         # just before View Page Source and Inspect.
         first = next(
@@ -3625,7 +3625,7 @@ class BrowserWindow(QMainWindow):
             if index and menu.actions()[index - 1].isSeparator():
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
-        agent = QMenu("Ask Agent", menu)
+        agent = QMenu("Ask agent", menu)
         action = agent.addAction(label)
         action.setStatusTip(
             "Opens your agent's chat with this attached, for your question"
@@ -3669,17 +3669,17 @@ class BrowserWindow(QMainWindow):
                 ),
             )
             if web:
-                agent.addAction("Find More Like This", ask(MORE_LIKE_SELECTION))
+                agent.addAction("Find more like this", ask(MORE_LIKE_SELECTION))
         if web:
             if not selection or in_field:
                 agent.addAction(
-                    "Fill This Form" if in_field else "Fill a Form on This Page",
+                    "Fill this form" if in_field else "Fill a form on this page",
                     lambda: self.ask_agent(tab, question=FILL_FORM),
                 )
             # Like About This Page, its ask waits in the message box: you
             # may say what to pull out before it goes.
             agent.addAction(
-                "Extract This",
+                "Extract this",
                 lambda: self.ask_agent(
                     tab,
                     selection=selected() if selection else "",
@@ -3692,12 +3692,12 @@ class BrowserWindow(QMainWindow):
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
             if others and not selection:
-                agent.addAction("Compare with Other Tabs…", self.compare_tabs)
+                agent.addAction("Compare with other tabs…", self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
         )
         if on_page and tab.url().scheme() in ("http", "https"):
-            runs = QMenu("Run Automation", agent)
+            runs = QMenu("Run automation", agent)
             for item in on_page:
                 runs.addAction(item["name"]).triggered.connect(
                     lambda _=False, identity=item["id"]: self.run_automation_on_page(
@@ -3708,7 +3708,7 @@ class BrowserWindow(QMainWindow):
         if tab.url().scheme() in ("http", "https"):
             agent.addSeparator()
             watch = QAction(
-                "Watch This…" if selection else "Watch This Page…",
+                "Watch this…" if selection else "Watch this page…",
                 agent,
             )
             watch.setStatusTip(
@@ -3921,7 +3921,7 @@ class BrowserWindow(QMainWindow):
             if window.agent_message(text, send=True, new_chat=True) is None:
                 notifier.notify(
                     f"Routine “{routine['name']}” could not start",
-                    "No agent is set up. Choose Agents → Add an Assistant…",
+                    "No agent is set up. Choose Agents → Add an assistant…",
                     kind="needs_me",
                 )
                 return
@@ -4526,7 +4526,7 @@ class BrowserWindow(QMainWindow):
             notifier.notify(
                 "Agents passed today's cost limit",
                 f"Reported today: ${spent:.2f} (your limit: ${limit:.0f}). "
-                "Agents keep working; Pause All Agents stops them.",
+                "Agents keep working; Pause all agents stops them.",
                 on_click=lambda: self._new_tab(url="steed:activity"),
                 kind="needs_me",
             )
@@ -4706,7 +4706,7 @@ class BrowserWindow(QMainWindow):
             "agents read can contain harmful instructions, so turn it on only for "
             "agents you trust.\n\n"
             "The banner over a tab an agent uses stays, with Take back tab, and "
-            "Pause All Agents stops everything. Your saved passwords are never handed to "
+            "Pause all agents stops everything. Your saved passwords are never handed to "
             "agents: Steed types them in itself.\n\n"
             "Your site rules still apply: sites set to Never stay off, and "
             + (
@@ -4836,7 +4836,7 @@ class BrowserWindow(QMainWindow):
         tab = self._current_browser_tab()
         if tab is None or tab.url().scheme() not in ("http", "https"):
             self.status_bar.showMessage(
-                "Open a website first: Give Tab Control hands the tab in front to "
+                "Open a website first: Give tab control hands the tab in front to "
                 "your agent.",
                 5000,
             )
@@ -4874,7 +4874,7 @@ class BrowserWindow(QMainWindow):
         tab = self._current_browser_tab()
         if tab is None or tab.url().scheme() not in ("http", "https"):
             self.status_bar.showMessage(
-                "Open a website first: Ask About This Page asks about the page in "
+                "Open a website first: Ask about this page asks about the page in "
                 "front.",
                 5000,
             )
@@ -5042,7 +5042,7 @@ class BrowserWindow(QMainWindow):
             choices.append(self.web_chat_dock.view)
         if not choices:
             QMessageBox.information(
-                self, "Website chat", "Open a chat from View → Website Chats first."
+                self, "Website chat", "Open a chat from View → Website chats first."
             )
             return
         labels = [
@@ -5191,7 +5191,7 @@ class BrowserWindow(QMainWindow):
         review, 2026-12-02); Manage Profiles… still has them."""
         private = self.profile_manager.current_profile_name == "search"
         self.incognito_action.setText(
-            "Leave Incognito" if private else "Switch to Incognito"
+            "Leave incognito" if private else "Switch to incognito"
         )
         self.rename_profile_action.setVisible(not private)
         self.delete_profile_action.setVisible(not private)
@@ -5496,7 +5496,7 @@ class BrowserWindow(QMainWindow):
 
     def _bookmarks_bar_menu(self):
         menu = QMenu(self)
-        menu.addAction("Manage Bookmarks…", self._manage_bookmarks)
+        menu.addAction("Manage bookmarks…", self._manage_bookmarks)
         menu.addSeparator()
         menu.addActions(
             [
@@ -5649,7 +5649,7 @@ class BrowserWindow(QMainWindow):
             return
         name, ok = QInputDialog.getText(
             self,
-            "Install as App",
+            "Install as app",
             "Name in your applications menu:",
             text=(tab.title() or url.host())[:80],
         )
@@ -5660,7 +5660,7 @@ class BrowserWindow(QMainWindow):
                 url.toString(), name, tab.icon()
             )
         except (ValueError, OSError) as error:
-            QMessageBox.warning(self, "Install as App", str(error))
+            QMessageBox.warning(self, "Install as app", str(error))
             return
         self.open_site_app(app["url"])
         self.status_bar.showMessage(
@@ -6011,7 +6011,7 @@ class BrowserWindow(QMainWindow):
             tab.group, tab.group_id = inside.name, inside.group_id
 
         self.tabs.insert(index, tab)
-        self.tab_bar.insert_tab(index, title or "New Tab")
+        self.tab_bar.insert_tab(index, title or "New tab")
         self._switch_tab(index)
         self._sync_tab_group_labels()
 
@@ -6578,7 +6578,11 @@ class BrowserWindow(QMainWindow):
             and not self._closing
             # Not watched.window(): some panels keep a .window attribute.
             and QWidget.window(watched) is self
-            and (self._fullscreen_key(event) or self._dictation_key(event))
+            and (
+                self._fullscreen_key(event)
+                or self._dictation_key(event)
+                or self._shifted_key(event)
+            )
         ):
             return True
         if (
@@ -6616,6 +6620,24 @@ class BrowserWindow(QMainWindow):
         event.accept()
         if event.type() == QEvent.Type.KeyPress:
             self._leave_fullscreen()
+        return True
+
+    def _shifted_key(self, event):
+        """A shortcut with Shift whose key arrived as its shifted character
+        (Ctrl+Shift+\\ as Ctrl+Shift+|, from a key sent by a program, which
+        carries no key code for Qt to match): it runs, once. True when the key
+        was taken."""
+        if event.type() == QEvent.Type.KeyRelease:
+            return False
+        from ui.menu_keys import shifted_shortcut
+
+        run = shifted_shortcut(self, event)
+        if run is None:
+            return False
+        # Accepting the override turns the shortcut into a key press here.
+        event.accept()
+        if event.type() == QEvent.Type.KeyPress:
+            run()
         return True
 
     def _dictation_key(self, event):
@@ -7385,7 +7407,7 @@ class BrowserWindow(QMainWindow):
             self.agent_access_action.setChecked(False)
             QMessageBox.warning(
                 self,
-                "Agent Access",
+                "Agent access",
                 plain_failure(error, "Local agent access could not be started."),
             )
             return
@@ -7633,12 +7655,12 @@ class BrowserWindow(QMainWindow):
         if state == webengine.FROZEN:
             notes.append(
                 "Frozen by Memory & performance; resumes when selected. "
-                "Right-click: Keep This Tab Loaded"
+                "Right-click: Keep this tab loaded"
             )
         elif state == webengine.UNLOADED:
             notes.append(
                 "Unloaded by Memory & performance; reloads when selected. "
-                "Right-click: Keep This Tab Loaded"
+                "Right-click: Keep this tab loaded"
             )
         if getattr(tab, "keep_loaded", False):
             notes.append("Kept loaded")
@@ -7705,7 +7727,7 @@ class BrowserWindow(QMainWindow):
                 self.status_bar.showMessage(str(error), 5000)
                 return
             note = " (readable offline)" if content else ""
-            self.status_bar.showMessage(f"Saved to Reading List{note}", 5000)
+            self.status_bar.showMessage(f"Saved to reading list{note}", 5000)
 
         webengine.run_script(
             tab.page(),
@@ -7719,7 +7741,7 @@ class BrowserWindow(QMainWindow):
 
         if self._reading_list().private:
             QMessageBox.information(
-                self, "Reading List", "Incognito windows keep no reading list."
+                self, "Reading list", "Incognito windows keep no reading list."
             )
             return None
         dialog = ReadingListDialog(self)
@@ -7771,7 +7793,7 @@ class BrowserWindow(QMainWindow):
                 return None
             reply = QMessageBox.question(
                 self,
-                "Translate Page",
+                "Translate page",
                 "No translation service is set (Settings → Translation). Open this "
                 "page in Google Translate instead? That sends Google the page's "
                 "address; Google loads the page itself, without your sign-ins.",
@@ -7793,7 +7815,7 @@ class BrowserWindow(QMainWindow):
         job.progress.connect(progress)
         job.finished.connect(
             lambda: self.status_bar.showMessage(
-                "Translated. View → Translate Page shows the original.", 6000
+                "Translated. View → Translate page shows the original.", 6000
             )
         )
         job.failed.connect(lambda text: self.status_bar.showMessage(text, 6000))
@@ -7880,7 +7902,7 @@ class BrowserWindow(QMainWindow):
         title = re.sub(r"[^\w .-]+", "", tab.title() or "Page").strip()[:60] or "Page"
         name = f"{title} {datetime.now():%Y-%m-%d %H.%M.%S}.png"
         path, _ = QFileDialog.getSaveFileName(
-            self, "Save Screenshot", str(Path(folder) / name), "PNG images (*.png)"
+            self, "Save screenshot", str(Path(folder) / name), "PNG images (*.png)"
         )
         return path
 
@@ -7928,15 +7950,15 @@ class BrowserWindow(QMainWindow):
         menu.addAction("Pause" if media.playing else "Play", media.toggle)
         muted = tab.page().isAudioMuted()
         menu.addAction(
-            "Unmute Tab" if muted else "Mute Tab",
+            "Unmute tab" if muted else "Mute tab",
             lambda: self._toggle_tab_mute(self.tabs.index(tab)),
         )
-        menu.addAction("Go to Tab", media.show)
+        menu.addAction("Go to tab", media.show)
         mini = getattr(tab, "mini_player", None)
         if mini is None:
-            menu.addAction("Open Mini Player", lambda: self.open_mini_player(tab))
+            menu.addAction("Open mini player", lambda: self.open_mini_player(tab))
         else:
-            menu.addAction("Close Mini Player", mini.close)
+            menu.addAction("Close mini player", mini.close)
         self.media_menu = menu
         button = self.address_bar.media_btn
         # Steed's menu, as every other (a Qt menu here was a second style).
@@ -8059,7 +8081,7 @@ class BrowserWindow(QMainWindow):
                     TabGroup(uuid4().hex, name), data["tabs"]
                 )
                 parts.append(
-                    f"{len(data['tabs'])} open tabs saved as “{name}” (Tabs → Saved Groups)"
+                    f"{len(data['tabs'])} open tabs saved as “{name}” (Tabs → Saved groups)"
                 )
             except ValueError as error:
                 parts.append(str(error))
@@ -8101,7 +8123,7 @@ class BrowserWindow(QMainWindow):
         clickable = extensions.clickable(name)
         if clickable:
             # Each one's button on the toolbar, or not (as Chrome's pins).
-            pins = menu.addMenu("Pin to Toolbar")
+            pins = menu.addMenu("Pin to toolbar")
             for entry in clickable:
                 action = pins.addAction(entry["name"])
                 action.setCheckable(True)
@@ -8125,11 +8147,11 @@ class BrowserWindow(QMainWindow):
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()
-        menu.addAction("Manage Extensions…").triggered.connect(self._open_extensions)
+        menu.addAction("Manage extensions…").triggered.connect(self._open_extensions)
         menu.addAction("Browse Chrome Web Store").triggered.connect(
             lambda: self._new_tab(url=STORE)
         )
-        menu.addAction("Add from Chrome Web Store Link…").triggered.connect(
+        menu.addAction("Add from Chrome Web Store link…").triggered.connect(
             self._add_extension_link
         )
 
@@ -8609,7 +8631,7 @@ class BrowserWindow(QMainWindow):
                 rows[key] = QAction(menu)
                 menu.addAction(rows[key])
             menu.addSeparator()
-            every = QAction("All Downloads", menu)
+            every = QAction("All downloads", menu)
             every.setProperty("steed_icon", "download")
             keys = self._keyed_actions["downloads"].shortcut()
             every.setShortcut(keys)
@@ -8778,11 +8800,11 @@ class BrowserWindow(QMainWindow):
                 "Settings → Privacy & security"
             )
         zoom = round(values["zoom"] * 100)
-        reset = menu.addAction(f"Reset Zoom ({zoom}%)")
+        reset = menu.addAction(f"Reset zoom ({zoom}%)")
         reset.setEnabled(zoom != 100)
         reset.triggered.connect(lambda: store.set(host, "zoom", 1.0))
         menu.addSeparator()
-        rules = menu.addMenu("Always Open in Profile")
+        rules = menu.addMenu("Always open in profile")
         chosen = self.site_profile(host)
         for name_ in [None, *[p for p in self.profile_manager.list_profiles()]]:
             action = rules.addAction(name_ or "No rule")
@@ -8794,7 +8816,7 @@ class BrowserWindow(QMainWindow):
         if not self.profile_manager.is_search_profile():
             self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).
-        forget = menu.addAction("Forget Site When Tabs Close")
+        forget = menu.addAction("Forget site when tabs close")
         forget.setStatusTip(
             "Delete this site's cookies and site data when its last tab closes"
         )
@@ -8803,13 +8825,13 @@ class BrowserWindow(QMainWindow):
         forget.toggled.connect(
             lambda on: store.set(host, "forget", "forget" if on else "keep")
         )
-        menu.addAction("Clear Data for This Site…").triggered.connect(
+        menu.addAction("Clear data for this site…").triggered.connect(
             lambda: self.clear_site_data(host)
         )
-        clear = menu.addAction("Reset Settings for This Site")
+        clear = menu.addAction("Reset settings for this site")
         clear.setEnabled(bool(store.changed_keys(host)))
         clear.triggered.connect(lambda: self._clear_site_settings(tab, host))
-        menu.addAction("Website Permissions…").triggered.connect(
+        menu.addAction("Website permissions…").triggered.connect(
             lambda: self._open_management("permissions")
         )
         self.site_menu = menu
@@ -8879,7 +8901,7 @@ class BrowserWindow(QMainWindow):
         entry = access_levels.site_entry(self.config, site)
         chosen = entry["rule"] if entry is not None else "mode"
         mode = access_levels.MODES[access_levels.agent_mode(self.config)][0]
-        agents = menu.addMenu("Agents on This Site")
+        agents = menu.addMenu("Agents on this site")
         for rule, label in access_levels.SITE_RULES.items():
             text = f"{label} ({mode})" if rule == "mode" else label
             if rule == chosen and entry is not None and entry["site"] != site:
@@ -9069,7 +9091,7 @@ class BrowserWindow(QMainWindow):
             percent = round(self._visible_page(tab).zoomFactor() * 100)
             offer = getattr(tab, "zoom_offer", None)
             self.address_bar.show_zoom(percent, round(offer * 100) if offer else 0)
-            self.zoom_reset_action.setText(f"Reset Zoom ({percent}%)")
+            self.zoom_reset_action.setText(f"Reset zoom ({percent}%)")
 
     def _refresh_address_history(self):
         self.address_bar.set_history(self.history.entries())
@@ -9136,7 +9158,7 @@ class BrowserWindow(QMainWindow):
         # neutral: design review), with Cancel first.
         if QMessageBox.confirm(
             self,
-            "Clear Browsing History",
+            "Clear browsing history",
             "Clear browsing history and address suggestions for this profile?",
             "Clear history",
         ):
@@ -9547,7 +9569,7 @@ class BrowserWindow(QMainWindow):
             folder = self.config.get("download_dir", "") or str(Path.home())
             path, chosen = QFileDialog.getSaveFileName(
                 self,
-                "Save Page As",
+                "Save page as",
                 str(Path(folder) / (title[:100] or "page")),
                 ";;".join(self.SAVE_FORMATS),
             )
@@ -9721,7 +9743,7 @@ class BrowserWindow(QMainWindow):
             if ask:
                 reply = QMessageBox.question(
                     self,
-                    "Clear Site Data",
+                    "Clear site data",
                     f"{site} stores {size} here, besides its cookies. Clear its "
                     "cookies and stored data? You will be signed out of it.",
                 )
@@ -10191,11 +10213,11 @@ class BrowserWindow(QMainWindow):
             if not url:
                 url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
             # A Steed page's title is its name ("Tab groups"): BrowserTab.title.
-            title = tab.title() or "New Tab"
+            title = tab.title() or "New tab"
             if getattr(tab, "agent_panel", False):
                 title = "Agents"
             if not title or title == "about:blank":
-                title = "New Tab"
+                title = "New tab"
 
             states.append(
                 TabState(
@@ -10471,7 +10493,7 @@ class BrowserWindow(QMainWindow):
         if not self._closing:
             QMessageBox.warning(
                 self,
-                "Website Permission",
+                "Website permission",
                 "Could not safely read or save this permission. Access was denied.",
             )
 
@@ -10788,25 +10810,25 @@ class BrowserWindow(QMainWindow):
         self._tab_menu_point = (tab, QPoint(position))
         web = tab.url().scheme() in ("http", "https")
         menu = QMenu(self)
-        # Side tabs run downwards: "Below", as in Edge's vertical tabs.
-        after = "Below" if self.tab_bar.vertical else "to the Right"
-        menu.addAction(f"New Tab {after}", lambda: self._new_tab(index=index + 1))
+        # Side tabs run downwards: "below", as in Edge's vertical tabs.
+        after = "below" if self.tab_bar.vertical else "to the right"
+        menu.addAction(f"New tab {after}", lambda: self._new_tab(index=index + 1))
         menu.addSeparator()
         menu.addAction("Reload", lambda: self._reload_tab(tab))
         menu.addAction("Duplicate", lambda: self._duplicate_tab(tab))
         menu.addAction(
-            "Unpin Tab" if tab.pinned else "Pin Tab",
+            "Unpin tab" if tab.pinned else "Pin tab",
             lambda: self._set_pinned(tab, not tab.pinned),
         )
         muted = tab.page().isAudioMuted()
         menu.addAction(
-            "Unmute Tab" if muted else "Mute Tab",
+            "Unmute tab" if muted else "Mute tab",
             lambda: tab in self.tabs and self._toggle_tab_mute(self.tabs.index(tab)),
         )
 
         def keep_loaded(target):
             keep = target.addAction(
-                "Keep This Tab Loaded",
+                "Keep this tab loaded",
                 lambda checked=False: self._set_keep_loaded(tab, checked),
             )
             keep.setCheckable(True)
@@ -10820,7 +10842,7 @@ class BrowserWindow(QMainWindow):
         if keep_here:
             keep_loaded(menu)
         copy = menu.addAction(
-            "Copy Link Address",
+            "Copy link address",
             lambda: QApplication.clipboard().setText(tab.url().toString()),
         )
         copy.setEnabled(not tab.url().isEmpty())
@@ -10828,12 +10850,12 @@ class BrowserWindow(QMainWindow):
         # As in Chrome: a new group straight from the tab, named and coloured
         # in one box; the groups there are, in a sub-menu once there are any.
         fresh = menu.addAction(
-            "Add Tab to New Group…",
+            "Add tab to new group…",
             lambda: self._handle_group_rename_request(index, new=True),
         )
         fresh.setEnabled(not tab.pinned)
         names = sorted(group.name for group in self.tab_manager.groups.values())
-        groups = menu.addMenu("Add Tab to Group")
+        groups = menu.addMenu("Add tab to group")
         groups.setEnabled(not tab.pinned)
         groups.menuAction().setVisible(bool(names))
         for name in names:
@@ -10843,15 +10865,15 @@ class BrowserWindow(QMainWindow):
             action.setCheckable(True)
             action.setChecked(tab.group == name)
         if tab.group:
-            menu.addAction("Remove from Group", lambda: self._clear_tab_group(index))
+            menu.addAction("Remove from group", lambda: self._clear_tab_group(index))
             menu.addAction(
-                "Collapse / Expand Group",
+                "Collapse / expand group",
                 lambda: self._toggle_named_group(tab.group),
             )
         movable = len(self.tabs) > 1
-        move = menu.addMenu("Move Tab to Window")
+        move = menu.addMenu("Move tab to window")
         move.setEnabled(movable)
-        move.addAction("New Window", lambda: self._move_tab(tab))
+        move.addAction("New window", lambda: self._move_tab(tab))
         others = self._same_profile_windows()
         if others:
             move.addSeparator()
@@ -10863,18 +10885,18 @@ class BrowserWindow(QMainWindow):
                 lambda other=other: self._move_tab(tab, other),
             )
         if self.split_pair and tab in self.split_pair:
-            menu.addAction("Close Split View", self.close_split_view)
+            menu.addAction("Close split view", self.close_split_view)
         menu.addSeparator()
         single = len(self.tabs) <= 1
         menu.addAction(
-            "Close Window" if single else "Close Tab",
+            "Close window" if single else "Close tab",
             lambda: self._close_tab_object(tab),
         )
         menu.addAction(
-            "Close Other Tabs", lambda: self._close_tabs_except(tab)
+            "Close other tabs", lambda: self._close_tabs_except(tab)
         ).setEnabled(not single)
         menu.addAction(
-            f"Close Tabs {after}", lambda: self._close_tabs_after(tab)
+            f"Close tabs {after}", lambda: self._close_tabs_after(tab)
         ).setEnabled(index < len(self.tabs) - 1)
         menu.addSeparator()
         # Less everyday: one level down, so Close stays in view.
@@ -10882,16 +10904,16 @@ class BrowserWindow(QMainWindow):
         if not keep_here:
             keep_loaded(more)
         more.addAction(
-            "Save to Reading List", lambda: self.save_to_reading_list(tab)
+            "Save to reading list", lambda: self.save_to_reading_list(tab)
         ).setEnabled(web)
         more.addAction(
-            "Duplicate with History", lambda: self.duplicate_with_history(tab)
+            "Duplicate with history", lambda: self.duplicate_with_history(tab)
         ).setEnabled(not tab.workspace_name)
-        more.addAction("Copy Clean Link", lambda: self.copy_clean_link(tab)).setEnabled(
+        more.addAction("Copy clean link", lambda: self.copy_clean_link(tab)).setEnabled(
             web
         )
         more.addAction(
-            "Send to Your Phone…", lambda: self.send_to_phone(tab)
+            "Send to your phone…", lambda: self.send_to_phone(tab)
         ).setEnabled(web)
         destinations = [
             name
@@ -10900,7 +10922,7 @@ class BrowserWindow(QMainWindow):
         ]
         if self.profile_manager.current_profile_name != "search":
             destinations.append("search")
-        send = more.addMenu("Send Tab to Profile")
+        send = more.addMenu("Send tab to profile")
         send.setEnabled(bool(destinations) and not tab.workspace_name and web)
         for name in destinations:
             send.addAction(
@@ -10908,12 +10930,12 @@ class BrowserWindow(QMainWindow):
                 lambda name=name: self.send_tab_to_profile(tab, name),
             )
         beside = more.addAction(
-            "Show Beside Current Tab", lambda: self.show_beside(tab)
+            "Show beside current tab", lambda: self.show_beside(tab)
         )
         beside.setEnabled(
             tab is not self.tabs[self.current_tab_index] and not tab.workspace_name
         )
-        reopen = menu.addAction("Reopen Closed Tab", self._restore_closed_tab)
+        reopen = menu.addAction("Reopen closed tab", self._restore_closed_tab)
         reopen.setEnabled(self.restore_tab_action.isEnabled())
         self._show_html_menu(menu, position, context=True)
 
@@ -10921,13 +10943,13 @@ class BrowserWindow(QMainWindow):
         group = self.tab_manager.ensure_group(name)
         members = [tab for tab in self.tabs if tab.group_id == group.group_id]
         menu = QMenu(self)
-        menu.addAction("Rename Group…", lambda: self._rename_group_prompt(group))
+        menu.addAction("Rename group…", lambda: self._rename_group_prompt(group))
         menu.addAction(
-            "Expand Group" if group.collapsed else "Collapse Group",
+            "Expand group" if group.collapsed else "Collapse group",
             lambda: self.toggle_group(group.group_id),
         )
         menu.addAction(
-            "New Tab in Group",
+            "New tab in group",
             lambda: self._new_tab_in_group(group, members),
         )
         colors = menu.addMenu("Colour")
@@ -10944,21 +10966,21 @@ class BrowserWindow(QMainWindow):
             )
         menu.addSeparator()
         save = menu.addAction(
-            "Save and Close Group", lambda: self.save_and_close_group(group.group_id)
+            "Save and close group", lambda: self.save_and_close_group(group.group_id)
         )
         save.setEnabled(not self.tab_manager.private)
         menu.addAction("Ungroup", lambda: self.delete_group(group.group_id))
         close = menu.addAction(
-            "Close Group", lambda: [self._close_tab_object(t) for t in members]
+            "Close group", lambda: [self._close_tab_object(t) for t in members]
         )
         close.setEnabled(len(members) < len(self.tabs))
         menu.addSeparator()
-        menu.addAction("Manage Tab Groups…", self._manage_tab_groups)
+        menu.addAction("Manage tab groups…", self._manage_tab_groups)
         self._show_html_menu(menu, position, context=True)
 
     def _rename_group_prompt(self, group):
         name, ok = QInputDialog.getText(
-            self, "Tab Group", "Group name:", text=group.name
+            self, "Tab group", "Group name:", text=group.name
         )
         if ok and name.strip():
             self.rename_group(group.group_id, name.strip())
@@ -11153,7 +11175,7 @@ class BrowserWindow(QMainWindow):
     def _tab_state(self, tab):
         return TabState(
             self._tab_url(tab),
-            tab.title() or "New Tab",
+            tab.title() or "New tab",
             tab.group,
             tab.tab_id,
             tab.group_id,
@@ -11725,7 +11747,7 @@ class BrowserWindow(QMainWindow):
             for group in self.tab_manager.groups.values()
         ):
             QMessageBox.warning(
-                self, "Tab Group", "Another group already has that name."
+                self, "Tab group", "Another group already has that name."
             )
             return False
         self.tab_manager.groups[group_id].name = name
@@ -11763,7 +11785,7 @@ class BrowserWindow(QMainWindow):
         try:
             saved = self.tab_manager.save_closed_group(group, pages)
         except ValueError as error:
-            QMessageBox.warning(self, "Save Group", str(error))
+            QMessageBox.warning(self, "Save group", str(error))
             return None
         if len(members) == len(self.tabs):
             # The window keeps a tab of its own.
@@ -11775,7 +11797,7 @@ class BrowserWindow(QMainWindow):
         self._sync_tab_group_labels()
         self._save_current_tabs()
         self.status_bar.showMessage(
-            f"Saved “{group.name}” — reopen it from Tabs → Saved Groups", 6000
+            f"Saved “{group.name}” — reopen it from Tabs → Saved groups", 6000
         )
         return saved
 
@@ -11905,7 +11927,7 @@ class BrowserWindow(QMainWindow):
         """ "Horse - Wikipedia and 9 more · switched to Work"."""
         tabs = entry["tabs"]
         shown = next((s for s in tabs if s.active), tabs[0])
-        title = " ".join((shown.title or "New Tab").split())
+        title = " ".join((shown.title or "New tab").split())
         title = title if len(title) <= 40 else title[:39] + "…"
         if len(tabs) > 1:
             title += f" and {len(tabs) - 1} more"
@@ -11945,7 +11967,7 @@ class BrowserWindow(QMainWindow):
 
         if self.tab_manager is None or self.tab_manager.private:
             QMessageBox.information(
-                self, "Session History", "Incognito windows keep no session history."
+                self, "Session history", "Incognito windows keep no session history."
             )
             return None
         dialog = SessionHistoryDialog(self)
@@ -11965,7 +11987,7 @@ class BrowserWindow(QMainWindow):
         if name is None:
             default = "Tabs " + datetime.now().strftime("%b %d %H:%M")
             name, accepted = QInputDialog.getText(
-                self, "Save All Tabs", "Name the saved group:", text=default
+                self, "Save all tabs", "Name the saved group:", text=default
             )
             if not accepted:
                 return None
@@ -11981,10 +12003,10 @@ class BrowserWindow(QMainWindow):
                 TabGroup(uuid4().hex, name), pages
             )
         except ValueError as error:
-            QMessageBox.warning(self, "Save All Tabs", str(error))
+            QMessageBox.warning(self, "Save all tabs", str(error))
             return None
         self.status_bar.showMessage(
-            f"Saved {len(saved['tabs'])} tabs as “{name}” (Tabs → Saved Groups)", 6000
+            f"Saved {len(saved['tabs'])} tabs as “{name}” (Tabs → Saved groups)", 6000
         )
         return saved
 
@@ -12048,17 +12070,17 @@ class BrowserWindow(QMainWindow):
             action.setChecked(name == self.workspace)
             action.triggered.connect(lambda _=False, n=name: self.switch_workspace(n))
         menu.addSeparator()
-        menu.addAction("New Workspace…").triggered.connect(self.new_workspace)
+        menu.addAction("New workspace…").triggered.connect(self.new_workspace)
         menu.addAction(self.switch_workspace_action)
-        current = menu.addAction("Rename This Workspace…")
+        current = menu.addAction("Rename this workspace…")
         current.setEnabled(self.workspace != "Main")
         current.triggered.connect(self.rename_workspace)
-        agents = menu.addMenu("Agents in This Workspace")
+        agents = menu.addMenu("Agents in this workspace")
         rule = store.agents(self.workspace)
         for value, label in (
-            ("allowed", "As My Settings Say"),
-            ("ask", "Ask Me About Everything"),
-            ("never", "Not Allowed"),
+            ("allowed", "As my settings say"),
+            ("ask", "Ask me about everything"),
+            ("never", "Not allowed"),
         ):
             choice = agents.addAction(label)
             choice.setCheckable(True)
@@ -12066,7 +12088,7 @@ class BrowserWindow(QMainWindow):
             choice.triggered.connect(
                 lambda _=False, v=value: self.set_workspace_agents(v)
             )
-        keep = menu.addAction("Keep This Tab in Every Workspace")
+        keep = menu.addAction("Keep this tab in every workspace")
         keep.setCheckable(True)
         current_url = (
             self.tabs[self.current_tab_index].url().toString() if self.tabs else ""
@@ -12074,7 +12096,7 @@ class BrowserWindow(QMainWindow):
         keep.setChecked(current_url in store.everywhere)
         keep.setEnabled(current_url.startswith("http"))
         keep.triggered.connect(lambda: store.toggle_everywhere(current_url))
-        remove = menu.addAction("Delete This Workspace…")
+        remove = menu.addAction("Delete this workspace…")
         remove.setEnabled(self.workspace != "Main")
         remove.triggered.connect(self.delete_workspace)
 
@@ -12230,7 +12252,7 @@ class BrowserWindow(QMainWindow):
         saved = self.tab_manager.saved_groups() if self.tab_manager else []
         if not saved:
             placeholder(
-                menu, "No saved groups (right-click a group → Save and Close Group)"
+                menu, "No saved groups (right-click a group → Save and close group)"
             )
             return
         for group in saved:
@@ -12361,7 +12383,7 @@ class BrowserWindow(QMainWindow):
             return
         reply = QMessageBox.question(
             self,
-            "Clear Cookies",
+            "Clear cookies",
             "Delete all cookies for this profile?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -12437,7 +12459,7 @@ class BrowserWindow(QMainWindow):
         ):
             reply = QMessageBox.question(
                 self,
-                "Active Downloads",
+                "Active downloads",
                 "Closing will cancel active downloads. Close anyway?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
@@ -13651,7 +13673,7 @@ class BrowserWindow(QMainWindow):
         if action == "newtab-add-photos":
             paths, _ = QFileDialog.getOpenFileNames(
                 self,
-                "Add Photos",
+                "Add photos",
                 "",
                 "Images (*.png *.jpg *.jpeg *.webp *.gif *.bmp)",
             )
@@ -13663,7 +13685,7 @@ class BrowserWindow(QMainWindow):
                 changes = {"photo_source": "mine"}
         elif action == "newtab-folder":
             folder = QFileDialog.getExistingDirectory(
-                self, "Folder of Photos", settings["photo_folder"]
+                self, "Folder of photos", settings["photo_folder"]
             )
             if not folder:
                 return
@@ -13698,7 +13720,7 @@ class BrowserWindow(QMainWindow):
         from services.start_pages import image_data
 
         path, _ = QFileDialog.getOpenFileName(
-            self, "Background Image", "", "Images (*.png *.jpg *.jpeg *.webp *.gif)"
+            self, "Background image", "", "Images (*.png *.jpg *.jpeg *.webp *.gif)"
         )
         if not path:
             return
@@ -14119,7 +14141,7 @@ class BrowserWindow(QMainWindow):
             return
         reply = QMessageBox.question(
             self,
-            "Use Global Cookies",
+            "Use global cookies",
             f"Use your Global profile's cookies for {domain} in this profile? "
             "They replace this profile's own for the site, so you may be signed "
             "in to a different account there. Reload the page afterwards.",

@@ -1207,7 +1207,7 @@ class TabStripTests(unittest.TestCase):
         self.wait(lambda: popup.surface.ready and popup.actions)
         labels = {action.text(): token for token, action in popup.actions.items()}
         self.assertIn("Duplicate", labels)
-        self.assertIn("Pin Tab", labels)
+        self.assertIn("Pin tab", labels)
         self.assertTrue(
             self.js_in(popup.surface, "document.querySelector('footer').hidden")
         )
@@ -1334,21 +1334,21 @@ class TabStripTests(unittest.TestCase):
                 "Back",
                 "Forward",
                 "Reload",
-                "Save Page As…",
+                "Save page as…",
                 "Print…",
-                "Select All",
-                "Ask Agent",
-                "View Page Source",
+                "Select all",
+                "Ask agent",
+                "View page source",
                 "Inspect",
             ],
         )
         self.assertEqual(
-            submenus["Ask Agent"],
+            submenus["Ask agent"],
             [
-                "About This Page",
-                "Fill a Form on This Page",
-                "Extract This",
-                "Watch This Page…",
+                "About this page",
+                "Fill a form on this page",
+                "Extract this",
+                "Watch this page…",
             ],
         )
         self.js_in(
@@ -1358,8 +1358,8 @@ class TabStripTests(unittest.TestCase):
         selection, submenus = menu_at(QPoint(60, 46))
         self.assertEqual(selection[0], "Copy")
         self.assertTrue(selection[1].startswith("Search "))
-        self.assertIn("Ask Agent", selection)
-        self.assertEqual(submenus["Ask Agent"][0], "About Selection")
+        self.assertIn("Ask agent", selection)
+        self.assertEqual(submenus["Ask agent"][0], "About selection")
         self.assertNotIn("Back", selection)
         self.js_in(
             type("Surface", (), {"page": tab.page()}),
@@ -1369,15 +1369,15 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(
             [item for item in link if item != "---"][:5],
             [
-                "Open Link in New Tab",
-                "Open Link in New Window",
-                "Open Link in Incognito Window",
-                "Save Link As…",
-                "Copy Link Address",
+                "Open link in new tab",
+                "Open link in new window",
+                "Open link in incognito window",
+                "Save link as…",
+                "Copy link address",
             ],
         )
         self.assertNotIn("Back", link)
-        self.assertEqual(submenus["Ask Agent"][0], "About This Link")
+        self.assertEqual(submenus["Ask agent"][0], "About this link")
 
     def test_open_link_in_incognito_window(self):
         # The link menu lacked it (everyday review, round 10). As in Chrome:
@@ -1408,7 +1408,7 @@ class TabStripTests(unittest.TestCase):
         item = next(
             a
             for a in popup.actions.values()
-            if a.text() == "Open Link in Incognito Window"
+            if a.text() == "Open link in incognito window"
         )
         popup.close()
         item.trigger()

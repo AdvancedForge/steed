@@ -46,7 +46,7 @@ class CrashPanel(QFrame):
         self.reload.setDefault(True)
         self.reload.clicked.connect(tab.reload)
         row.addWidget(self.reload)
-        log = QPushButton("Crash Log…")
+        log = QPushButton("Crash log…")
         log.clicked.connect(window._open_crash_log)
         row.addWidget(log)
         row.addStretch(1)
@@ -140,7 +140,7 @@ class CrashLogDialog(QDialog):
     def __init__(self, config_dir, parent=None):
         super().__init__(parent)
         self.config_dir = config_dir
-        self.setWindowTitle("Crash Log")
+        self.setWindowTitle("Crash log")
         self.resize(640, 380)
         layout = QVBoxLayout(self)
         note = QLabel(

@@ -18,7 +18,7 @@ class SessionHistoryDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Session History")
+        self.setWindowTitle("Session history")
         self.resize(720, 460)
         layout = QVBoxLayout(self)
         notice = QLabel(

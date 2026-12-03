@@ -562,7 +562,7 @@ class AddressBar(QWidget):
         # faint tint said nothing: design review); a click on it leaves.
         self.reader_pill = QPushButton("Reader", self.address_input)
         self.reader_pill.setObjectName("ReaderPill")
-        self.reader_pill.setAccessibleName("Leave Reader View")
+        self.reader_pill.setAccessibleName("Leave reader view")
         self.reader_pill.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reader_pill.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.reader_pill.clicked.connect(self.reader_requested.emit)
@@ -1075,7 +1075,7 @@ class AddressBar(QWidget):
         self.reader_pill.setIcon(icon("book", colors.get("on_accent") or "#ffffff", 14))
         self.reader_pill.setIconSize(QSize(14, 14))
         tip = with_keys(
-            "Leave Reader View" if self.reader_open else "Reader View",
+            "Leave reader view" if self.reader_open else "Reader view",
             getattr(self, "keys", {}).get("reader", ""),
         )
         self.reader_action.setToolTip(tip)

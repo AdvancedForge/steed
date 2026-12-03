@@ -170,7 +170,7 @@ class Updates(QObject):
             what = "A security update for Steed's web engine is ready."
         else:
             return ""
-        return what + " (View → Advanced → Engine & Features)"
+        return what + " (View → Advanced → Engine & features)"
 
     def close(self):
         self.timer.stop()

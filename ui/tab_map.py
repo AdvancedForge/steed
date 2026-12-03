@@ -221,7 +221,7 @@ class TabMap(QWidget):
             found.append(
                 {
                     "id": tab.tab_id,
-                    "title": tab.title() or window._tab_url(tab) or "New Tab",
+                    "title": tab.title() or window._tab_url(tab) or "New tab",
                     "url": window._tab_url(tab),
                     "group": group.group_id if group is not None else None,
                     "group_name": group.name if group is not None else None,

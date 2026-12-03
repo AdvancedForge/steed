@@ -19,12 +19,12 @@ class SiteAppsDialog(HtmlSettingsDialog):
         super().__init__(window)
         self.window = window
         self.apps = SiteApps(window.config.config_dir)
-        self.setWindowTitle("Site Apps")
+        self.setWindowTitle("Site apps")
         layout = QVBoxLayout(self)
         intro = QLabel(
             "Sites you installed as apps open in their own window and have their "
             "own entry in your applications menu. Install one from Tabs → Install "
-            "This Site as an App…"
+            "this site as an app…"
         )
         intro.setWordWrap(True)
         intro.setProperty("role", "note")

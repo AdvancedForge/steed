@@ -104,10 +104,10 @@ class WindowTests(unittest.TestCase):
 
     def test_bookmarks_are_in_the_main_menu(self):
         menu = self.window._layout_menus["cookies"]
-        self.assertEqual(menu.title(), "Bookmarks and History")
+        self.assertEqual(menu.title(), "Bookmarks and history")
         texts = [a.text() for a in menu.actions()]
-        self.assertIn("Bookmark This Page…", texts)
-        self.assertIn("Manage Bookmarks…", texts)
+        self.assertIn("Bookmark this page…", texts)
+        self.assertIn("Manage bookmarks…", texts)
 
     def test_prompts_show_their_list_and_buttons(self):
         from ui.prompts import InputDialog
@@ -192,7 +192,7 @@ class WindowTests(unittest.TestCase):
         with patch("PyQt6.QtWidgets.QMenu.popup"):
             dialog.row_menu()
         texts = [a.text() for a in dialog.menu.actions()]
-        for expected in ("Open", "Copy Address", "Remove from History"):
+        for expected in ("Open", "Copy address", "Remove from history"):
             self.assertIn(expected, texts)
         self.assertEqual(dialog.selected(), "https://two.test/")
         dialog.remove_selected()
@@ -281,11 +281,11 @@ class WindowTests(unittest.TestCase):
             self.window._show_tab_menu(0, QPoint(10, 10))
         menu = shown.call_args.args[0]
         texts = [a.text() for a in menu.actions() if not a.isSeparator()]
-        self.assertIn("Close Tab", texts)
+        self.assertIn("Close tab", texts)
         self.assertIn("More", texts)
         self.assertLessEqual(len(texts), 16)
         more = next(a.menu() for a in menu.actions() if a.text() == "More")
-        self.assertIn("Keep This Tab Loaded", [a.text() for a in more.actions()])
+        self.assertIn("Keep this tab loaded", [a.text() for a in more.actions()])
 
     def test_a_steed_page_opened_from_new_tab_takes_its_place(self):
         # As in Chrome, rather than one more tab beside an empty New Tab.

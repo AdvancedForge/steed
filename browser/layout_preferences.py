@@ -89,7 +89,7 @@ MENU_LABELS = {
     "profile": "Profile",
     "tabs": "Tabs",
     "view": "View",
-    "cookies": "Bookmarks and History",
+    "cookies": "Bookmarks and history",
     "agents": "Agents",
 }
 

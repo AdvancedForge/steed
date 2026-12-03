@@ -17,7 +17,7 @@ FROM_LABELS = {
     "system": "The desktop's voices (on this computer)",
     "service": "Your speech service (OpenAI-compatible)",
 }
-SAMPLE = "This is how Read Aloud sounds. It reads one sentence at a time."
+SAMPLE = "This is how Read aloud sounds. It reads one sentence at a time."
 
 
 def system_voices(engine_name=None):
@@ -38,10 +38,10 @@ class ReadAloudVoiceDialog(QDialog):
         super().__init__(parent or window)
         self.window = window
         self.config = window.config
-        self.setWindowTitle("Read Aloud voice")
+        self.setWindowTitle("Read aloud voice")
         layout = QVBoxLayout(self)
         intro = QLabel(
-            "Read Aloud (Ctrl+Shift+U) reads the selection, or else the page's "
+            "Read aloud (Ctrl+Shift+U) reads the selection, or else the page's "
             "article. Choose who reads it."
         )
         intro.setWordWrap(True)

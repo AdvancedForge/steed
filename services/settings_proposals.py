@@ -378,15 +378,14 @@ class SettingsProposals:
         from browser import shortcuts
 
         window = self._window()
-        commands = (
-            {
-                name: shortcuts.overrides(self.config).get(name, "")
-                or ", ".join(shortcuts._defaults(action))
+        commands = {}
+        if window is not None:
+            # Yours under the names the menus show now, whatever the case saved.
+            mine = shortcuts.named(window, shortcuts.overrides(self.config))
+            commands = {
+                name: mine.get(name, "") or ", ".join(shortcuts._defaults(action))
                 for name, action in shortcuts.commands(window)
             }
-            if window is not None
-            else {}
-        )
         return {
             # Each setting an agent may propose, as it is now; its type,
             # choices, default and description come with setting or search.
@@ -436,7 +435,7 @@ class SettingsProposals:
             | {"zoom": "0.25 to 5.0"},
             "example": {
                 "summary": "Palette on Ctrl+K, an MDN keyword, no cookie banner",
-                "shortcuts": {"Command Palette…": "Ctrl+K"},
+                "shortcuts": {"Command palette…": "Ctrl+K"},
                 "search_keywords": {
                     "add": {
                         "mdn": ["MDN", "https://developer.mozilla.org/search?q={q}"]
@@ -622,8 +621,13 @@ class SettingsProposals:
                         _layout_value(path, _at(after, path)),
                     )
                 )
+        window = self._window()
         mine = shortcuts.overrides(self.config)
+        if window is not None:  # Under the names the menus show now.
+            mine = shortcuts.named(window, mine)
         for name, value in document["shortcuts"].items():
+            if window is not None:
+                name = shortcuts.command_name(window, name)
             rows.append(
                 ("Shortcut", name, _show(mine.get(name, "(Steed's own)")), _show(value))
             )
@@ -756,11 +760,16 @@ class SettingsProposals:
             skipped += self._apply_layout(document["layout"])
         window = self._window()
         if document["shortcuts"]:
+            # A command named in any case (labels went sentence case).
+            from ui.menu_layout import key as label_key
+
             known = (
-                {name for name, _ in shortcuts.commands(window)} if window else set()
+                {label_key(name) for name, _ in shortcuts.commands(window)}
+                if window
+                else set()
             )
             for name, value in document["shortcuts"].items():
-                if name in known:
+                if label_key(name) in known:
                     shortcuts.change(window, name, value)
                 else:
                     skipped.append(f"shortcut for {name!r}: no such command")

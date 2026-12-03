@@ -73,7 +73,7 @@ class WatchDialog(QDialog):
         self.url, self.profile, self.title_ = url, profile, title
         self.selector, self.text = selector, text
         self.editing = editing  # A watch to change, from the Watches page.
-        self.setWindowTitle("Edit watch" if editing else "Watch with Agent")
+        self.setWindowTitle("Edit watch" if editing else "Watch with agent")
         layout = QVBoxLayout(self)
         watched = QLabel(
             f"“{at_word(selected, 160)}”\n{title}"

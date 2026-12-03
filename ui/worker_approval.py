@@ -105,7 +105,7 @@ class WorkerApprovalDialog(HtmlSettingsDialog):
         buttons = QHBoxLayout()
         self.deny_button = QPushButton("Deny")
         self.deny_button.setDefault(True)
-        self.allow_button = QPushButton("Run Package")
+        self.allow_button = QPushButton("Run package")
         self.allow_button.setAutoDefault(False)
         self.deny_button.clicked.connect(lambda: self.decide(False))
         self.allow_button.clicked.connect(lambda: self.decide(True))

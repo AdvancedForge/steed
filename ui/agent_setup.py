@@ -79,7 +79,7 @@ class AgentSetupDialog(HtmlSettingsDialog):
         self.status = QLabel()
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        self.enable = QPushButton("Enable Local Agent Access")
+        self.enable = QPushButton("Enable local agent access")
         self.enable.clicked.connect(lambda: self.enable_requested.emit())
         layout.addWidget(self.enable)
         # The settings themselves are for copying, not reading: shown on request.
@@ -125,12 +125,12 @@ class AgentSetupDialog(HtmlSettingsDialog):
             )
             layout.addWidget(install)
         buttons = QHBoxLayout()
-        self.copy_config = QPushButton("Copy Connection Settings")
+        self.copy_config = QPushButton("Copy connection settings")
         self.copy_config.clicked.connect(
             lambda: self.copy(self.config.toPlainText(), "Connection settings copied.")
         )
         buttons.addWidget(self.copy_config)
-        self.copy_prompt = QPushButton("Copy Starter Prompt")
+        self.copy_prompt = QPushButton("Copy starter prompt")
         self.copy_prompt.clicked.connect(
             lambda: self.copy(AGENT_PROMPT, "Starter prompt copied.")
         )

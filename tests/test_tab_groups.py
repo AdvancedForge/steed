@@ -141,8 +141,8 @@ class GroupTests(unittest.TestCase):
             return [a.text() for a in menu.actions() if a.isVisible() and a.text()]
 
         shown = visible(menu_of(index))
-        self.assertIn("Add Tab to New Group…", shown)
-        self.assertNotIn("Add Tab to Group", shown)  # No groups to add it to yet.
+        self.assertIn("Add tab to new group…", shown)
+        self.assertNotIn("Add tab to group", shown)  # No groups to add it to yet.
         answers = []
 
         def answer(host):
@@ -157,7 +157,7 @@ class GroupTests(unittest.TestCase):
             next(
                 a
                 for a in menu_of(index).actions()
-                if a.text() == "Add Tab to New Group…"
+                if a.text() == "Add tab to new group…"
             ).trigger()
         self.assertEqual(answers, [("", "")])
         self.assertEqual(tab.group, "Headphones")
@@ -168,7 +168,7 @@ class GroupTests(unittest.TestCase):
         )
         # With a group, the tab menu offers it too.
         other = window._new_tab(url="about:blank", return_tab=True)
-        self.assertIn("Add Tab to Group", visible(menu_of(window.tabs.index(other))))
+        self.assertIn("Add tab to group", visible(menu_of(window.tabs.index(other))))
         # Left unnamed, a new group is a group all the same.
         with patch.object(HtmlDialog, "exec", lambda host: QDialog.DialogCode.Accepted):
             window._handle_group_rename_request(window.tabs.index(other), new=True)

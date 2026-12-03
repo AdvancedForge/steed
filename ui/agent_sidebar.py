@@ -2474,7 +2474,7 @@ class AgentSidebar(QDockWidget):
         if rule == "never":
             self._error = (
                 "Agents are not allowed in this workspace (Tabs → Workspaces → "
-                "Agents in This Workspace)."
+                "Agents in this workspace)."
             )
             self._publish()
             return None

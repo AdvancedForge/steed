@@ -36,7 +36,7 @@ Any assistant you like: a model Steed runs itself, Codex, Claude Code, ACP agent
 
 ## [Quick job evaluation](quick-job-evaluation.md)
 
-Measuring quick jobs (Find a page you saw, Organize Tabs, watches…) on a model on this computer, Claude Code, Codex or your own command, with made-up tasks.
+Measuring quick jobs (Find a page you saw, Organize tabs, watches…) on a model on this computer, Claude Code, Codex or your own command, with made-up tasks.
 
 [Running it](quick-job-evaluation.md#running-it), [How each job is scored](quick-job-evaluation.md#how-each-job-is-scored), [Adding tasks](quick-job-evaluation.md#adding-tasks).
 

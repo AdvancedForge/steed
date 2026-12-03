@@ -29,7 +29,7 @@ class RoutineEditor(HtmlSettingsDialog):
     def __init__(self, service, profile, routine=None, parent=None):
         super().__init__(parent)
         self.service, self.profile, self.routine = service, profile, routine
-        self.setWindowTitle("Edit Routine" if routine else "New Routine")
+        self.setWindowTitle("Edit routine" if routine else "New routine")
         routine = routine or {}
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Name"))
@@ -276,7 +276,7 @@ class RoutinesDialog(HtmlSettingsDialog):
             }
         )
         editor.routine = None  # A new routine, not an edit.
-        editor.setWindowTitle("New Morning Brief")
+        editor.setWindowTitle("New morning brief")
         editor.status.setText(
             "Add the pages to read first, such as your calendar and inbox."
         )

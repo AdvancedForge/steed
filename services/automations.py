@@ -853,7 +853,7 @@ class Automations(QObject):
 
         command = agent_command(self.registry.config)
         if command is None:
-            self._done("Stopped: no assistant to ask (Agents → Add an Assistant…).")
+            self._done("Stopped: no assistant to ask (Agents → Add an assistant…).")
             return
         prompt = instruction
         if (
@@ -947,7 +947,7 @@ def starters():
         ),
         (
             "Summarize the page I right-click",
-            "Right-click any page → Ask Agent ▸ Run Automation: a five-bullet "
+            "Right-click any page → Ask agent ▸ Run automation: a five-bullet "
             "summary, saved to your files.",
             {
                 "name": "Summarize this page",
@@ -961,7 +961,7 @@ def starters():
                     {"do": "notify", "value": "Saved a summary to Automations."},
                 ],
             },
-            "Save, then right-click a page and choose Ask Agent ▸ Run Automation.",
+            "Save, then right-click a page and choose Ask agent ▸ Run automation.",
         ),
         (
             "Weekday reading digest",

@@ -184,7 +184,7 @@ class CaptureDialog(QDialog):
                 f"it here, and “{taken}” will have none."
             )
         self.clash.setVisible(bool(taken))
-        self.save.setText("Move It Here" if taken else "Save")
+        self.save.setText("Move it here" if taken else "Save")
         self._fit()
 
     def _fit(self):
@@ -210,7 +210,7 @@ class ShortcutsDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Keyboard Shortcuts")
+        self.setWindowTitle("Keyboard shortcuts")
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
         self.search.setPlaceholderText("Find a command or shortcut")

@@ -144,7 +144,7 @@ class ScreenshotTests(unittest.TestCase):
         capture = page_screenshot.FullPageCapture(self.tab.page(), self.window)
         capture.failed.connect(messages.append)
         capture.start()
-        self.assertIn("Developer Tools", messages[0])
+        self.assertIn("Developer tools", messages[0])
         self.tab.page().setDevToolsPage(None)
         tools.deleteLater()
 

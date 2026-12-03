@@ -169,7 +169,7 @@ class NativeTabStrip(TabStrip):
             live = {record["id"] for record in self.records}
             self.icons = {k: v for k, v in self.icons.items() if k in live}
             for index, record in enumerate(self.records):
-                title = record["title"] or "New Tab"
+                title = record["title"] or "New tab"
                 if record["loading"]:
                     title = "⟳ " + title
                 if record["muted"]:

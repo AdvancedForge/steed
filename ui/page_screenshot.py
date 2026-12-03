@@ -74,7 +74,7 @@ class FullPageCapture(QObject):
 
     def start(self):
         if webengine.devtools_of(self.page) is not None:
-            self._fail("Close Developer Tools for this tab, then try again.")
+            self._fail("Close Developer tools for this tab, then try again.")
             return
         self.frontend = webengine.Page(self.page.profile(), self)
         self.frontend.loadFinished.connect(self._ready)
@@ -85,7 +85,7 @@ class FullPageCapture(QObject):
         if self.done:
             return
         if not ok:
-            self._fail("Developer Tools could not start for this page.")
+            self._fail("Developer tools could not start for this page.")
             return
         source = (
             SCRIPT.replace("/* ID */", self.id)

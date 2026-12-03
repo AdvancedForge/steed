@@ -48,8 +48,8 @@ class ShortcutTests(unittest.TestCase):
         window = self.window
         names = [name for name, _ in shortcuts.commands(window)]
         self.assertIn("Reload", names)
-        self.assertEqual(keys(window, "New Tab"), ["Ctrl+T"])
-        zoom = keys(window, "Zoom In")
+        self.assertEqual(keys(window, "New tab"), ["Ctrl+T"])
+        zoom = keys(window, "Zoom in")
         self.assertGreaterEqual(len(zoom), 1)
         other = window.new_window()
         self.assertIsNone(shortcuts.change(window, "Reload", "Ctrl+Alt+K"))
@@ -57,15 +57,15 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(keys(other, "Reload"), ["Ctrl+Alt+K"])  # Every window.
         self.assertEqual(window.config.get("shortcuts"), {"Reload": "Ctrl+Alt+K"})
         # Taking New Tab's shortcut leaves New Tab without one.
-        self.assertEqual(shortcuts.change(window, "Reload", "Ctrl+T"), "New Tab")
-        self.assertEqual(keys(window, "New Tab"), [])
+        self.assertEqual(shortcuts.change(window, "Reload", "Ctrl+T"), "New tab")
+        self.assertEqual(keys(window, "New tab"), [])
         shortcuts.change(window, "Print…", "")
         self.assertEqual(keys(window, "Print…"), [])
-        self.assertEqual(keys(window, "Zoom In"), zoom)  # Untouched ones keep all.
+        self.assertEqual(keys(window, "Zoom in"), zoom)  # Untouched ones keep all.
         shortcuts.reset(window, "Reload")
         self.assertNotEqual(keys(window, "Reload"), ["Ctrl+T"])
         shortcuts.reset(window)
-        self.assertEqual(keys(window, "New Tab"), ["Ctrl+T"])
+        self.assertEqual(keys(window, "New tab"), ["Ctrl+T"])
         self.assertEqual(keys(window, "Print…"), ["Ctrl+P"])
         self.assertEqual(window.config.get("shortcuts"), {})
         # A new window starts with yours.
@@ -73,28 +73,74 @@ class ShortcutTests(unittest.TestCase):
         third = window.new_window()
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
+    def test_a_shortcut_saved_in_another_case_finds_its_command(self):
+        # Labels are keys: menus went from Title Case to sentence case, and a
+        # shortcut saved under the old name ("Command Palette…") keeps
+        # working, saved again under the name the menu shows. Both ways: a
+        # name in either case finds its command; one no command has now (an
+        # automation's) is kept as it was.
+        window = self.window
+        palette = next(
+            name for name, _ in shortcuts.commands(window) if name.startswith("Command")
+        )
+        window.config.set(
+            "shortcuts",
+            {
+                "RELOAD": "Ctrl+Alt+K",
+                palette.swapcase(): "Ctrl+Alt+P",
+                "Run automation: Morning": "Ctrl+Alt+M",
+            },
+        )
+        other = window.new_window()
+        self.assertEqual(keys(other, "Reload"), ["Ctrl+Alt+K"])
+        self.assertEqual(keys(other, palette), ["Ctrl+Alt+P"])
+        self.assertEqual(
+            window.config.get("shortcuts"),
+            {
+                "Reload": "Ctrl+Alt+K",
+                palette: "Ctrl+Alt+P",
+                "Run automation: Morning": "Ctrl+Alt+M",
+            },
+        )
+        # Changed or reset by a name in any case.
+        self.assertIsNone(shortcuts.change(window, "reload", "Ctrl+Alt+J"))
+        self.assertEqual(keys(window, "Reload"), ["Ctrl+Alt+J"])
+        shortcuts.reset(window, "rELOAD")
+        self.assertNotIn("Reload", window.config.get("shortcuts"))
+        # Pages asking for a command's keys get them under the name they ask.
+        asked = palette.upper()
+        self.assertEqual(
+            shortcuts.keys_by_label(window, [asked]), {asked: "Ctrl+Alt+P"}
+        )
+        # The menus' tables, icons and the palette's words find labels so too.
+        from ui.command_palette import keywords
+        from ui.menu_layout import ICONS, find
+
+        self.assertEqual(find(ICONS, "PRINT…"), ICONS["Print…"])
+        self.assertIn("unpin", keywords("pin tab"))
+
     def test_the_tab_menus_actions_are_commands_that_take_a_shortcut(self):
         # A power user found Pin, Duplicate, Move to Window and Mute in the
         # tab's right-click menu but not in the palette or here ("duplicate"
         # found nothing). Each is a command for the current tab now.
         window = self.window
         names = [name for name, _ in shortcuts.commands(window)]
-        for name in ("Duplicate Tab", "Pin Tab", "Mute Tab", "Move Tab to New Window"):
+        for name in ("Duplicate tab", "Pin tab", "Mute tab", "Move tab to new window"):
             self.assertIn(name, names)
         from ui.command_palette import menu_commands
 
         self.assertIn(
-            "Pin Tab", [text for _, text, _ in menu_commands(window._layout_menus)]
+            "Pin tab", [text for _, text, _ in menu_commands(window._layout_menus)]
         )
         window._new_tab(url="about:blank#one")
         before = len(window.tabs)
         tab = window.tabs[window.current_tab_index]
-        self.assertIsNone(shortcuts.change(window, "Duplicate Tab", "Ctrl+Alt+D"))
-        self.assertEqual(keys(window, "Duplicate Tab"), ["Ctrl+Alt+D"])
-        dict(shortcuts.commands(window))["Duplicate Tab"].trigger()
+        self.assertIsNone(shortcuts.change(window, "Duplicate tab", "Ctrl+Alt+D"))
+        self.assertEqual(keys(window, "Duplicate tab"), ["Ctrl+Alt+D"])
+        dict(shortcuts.commands(window))["Duplicate tab"].trigger()
         self.assertEqual(len(window.tabs), before + 1)
         window._switch_tab(window.tabs.index(tab))
-        pin = dict(shortcuts.commands(window))["Pin Tab"]
+        pin = dict(shortcuts.commands(window))["Pin tab"]
         pin.trigger()
         self.assertTrue(tab.pinned)
         self.assertTrue(pin.isChecked())
@@ -102,12 +148,12 @@ class ShortcutTests(unittest.TestCase):
         self.assertFalse(tab.pinned)
         self.assertFalse(pin.isChecked())
         tab = window.tabs[window.current_tab_index]
-        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        dict(shortcuts.commands(window))["Mute tab"].trigger()
         self.assertTrue(tab.page().isAudioMuted())
-        dict(shortcuts.commands(window))["Mute Tab"].trigger()
+        dict(shortcuts.commands(window))["Mute tab"].trigger()
         self.assertFalse(tab.page().isAudioMuted())
         count = len(window.tabs)
-        dict(shortcuts.commands(window))["Move Tab to New Window"].trigger()
+        dict(shortcuts.commands(window))["Move tab to new window"].trigger()
         self.assertEqual(len(window.tabs), count - 1)
         self.assertNotIn(tab, window.tabs)
 
@@ -118,18 +164,18 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(window.tab_bar.keys["new_tab"], "Ctrl+T")
         shortcuts.change(window, "Reload", "Ctrl+Alt+K")
         self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+Alt+K)")
-        shortcuts.change(window, "Zoom In", "Ctrl+0")  # Taken from Reset Zoom.
+        shortcuts.change(window, "Zoom in", "Ctrl+0")  # Taken from Reset Zoom.
         self.assertEqual(bar.zoom_btn.toolTip(), "Reset page zoom")
-        shortcuts.change(window, "Bookmark This Page…", "Ctrl+Alt+D")
+        shortcuts.change(window, "Bookmark this page…", "Ctrl+Alt+D")
         self.assertEqual(
             window.bookmarks_bar.empty.text(), "Press Ctrl+Alt+D to bookmark a page"
         )
-        shortcuts.change(window, "Bookmark This Page…", "")
+        shortcuts.change(window, "Bookmark this page…", "")
         self.assertEqual(
             window.bookmarks_bar.empty.text(),
             "Bookmark a page with the star in the address bar",
         )
-        shortcuts.change(window, "New Tab", "")
+        shortcuts.change(window, "New tab", "")
         self.assertEqual(window.tab_bar.keys["new_tab"], "")
         shortcuts.reset(window)
         self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+R / F5)")
@@ -162,7 +208,7 @@ class ShortcutTests(unittest.TestCase):
             "Passwords…",
             "",
             self.window,
-            owner=lambda s: "Search History…" if s == "Ctrl+Shift+Y" else None,
+            owner=lambda s: "Search history…" if s == "Ctrl+Shift+Y" else None,
         )
         try:
             capture.show()
@@ -176,7 +222,7 @@ class ShortcutTests(unittest.TestCase):
             self.assertGreaterEqual(below_buttons(), margin)
             capture.edit.setKeySequence(QKeySequence("Ctrl+Shift+Y"))
             QApplication.processEvents()
-            self.assertEqual(capture.save.text(), "Move It Here")
+            self.assertEqual(capture.save.text(), "Move it here")
             self.assertGreaterEqual(below_buttons(), margin)
             layout = capture.layout()
             self.assertGreaterEqual(
@@ -193,7 +239,7 @@ class ShortcutTests(unittest.TestCase):
         # recorded (F-keys are); Escape cancels.
         from ui.shortcuts_dialog import CaptureDialog
 
-        capture = CaptureDialog("Pin Tab", "", self.window)
+        capture = CaptureDialog("Pin tab", "", self.window)
         try:
             capture.show()
             QApplication.processEvents()
@@ -267,8 +313,8 @@ class ShortcutTests(unittest.TestCase):
             self.assertIn(colors["accent"], capture.styleSheet())
             capture.edit.setKeySequence(QKeySequence("Ctrl+T"))
             self.assertFalse(capture.clash.isHidden())
-            self.assertIn("“New Tab”", capture.clash.text())
-            self.assertEqual(capture.save.text(), "Move It Here")
+            self.assertIn("“New tab”", capture.clash.text())
+            self.assertEqual(capture.save.text(), "Move it here")
             capture.edit.setKeySequence(QKeySequence("Ctrl+Alt+K"))
             self.assertTrue(capture.clash.isHidden())
             capture.deleteLater()
@@ -280,17 +326,17 @@ class ShortcutTests(unittest.TestCase):
                 fake.return_value.exec.return_value = QDialog.DialogCode.Rejected
                 fake.return_value.sequence.return_value = "Ctrl+T"
                 dialog.change_selected()
-                self.assertEqual(keys(self.window, "New Tab"), ["Ctrl+T"])
+                self.assertEqual(keys(self.window, "New tab"), ["Ctrl+T"])
                 self.assertEqual(keys(self.window, name), before)
                 # The dialog knows who has which keys.
                 owner = fake.call_args.kwargs["owner"]
-                self.assertEqual(owner("Ctrl+T"), "New Tab")
+                self.assertEqual(owner("Ctrl+T"), "New tab")
                 # Save moves it, with no second question, and says where from.
                 fake.return_value.exec.return_value = QDialog.DialogCode.Accepted
                 dialog.change_selected()
-                self.assertEqual(keys(self.window, "New Tab"), [])
+                self.assertEqual(keys(self.window, "New tab"), [])
                 self.assertEqual(keys(self.window, name), ["Ctrl+T"])
-                self.assertIn("New Tab", dialog.status.text())
+                self.assertIn("New tab", dialog.status.text())
                 self.assertFalse(boxes.mock_calls)
         finally:
             dialog.deleteLater()
@@ -299,8 +345,8 @@ class ShortcutTests(unittest.TestCase):
         # Chrome and Firefox search from the address bar with Ctrl+K (and
         # Ctrl+E); in Steed Ctrl+K did nothing.
         window = self.window
-        self.assertEqual(keys(window, "Web Search"), ["Ctrl+K", "Ctrl+E"])
-        search = dict(shortcuts.commands(window))["Web Search"]
+        self.assertEqual(keys(window, "Web search"), ["Ctrl+K", "Ctrl+E"])
+        search = dict(shortcuts.commands(window))["Web search"]
         bar, field = window.address_bar, window.address_bar.address_input
         bar.set_search_suggestions("http://127.0.0.1:9/?q=", False)
         bar.set_search_name("Example Search")

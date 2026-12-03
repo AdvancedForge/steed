@@ -165,7 +165,7 @@ class WindowTests(unittest.TestCase):
         self.assertIn("Connection is not secure", actions)
         self.assertIn("Allow JavaScript", actions)
         self.assertTrue(actions["Allow pop-ups and new windows"].isChecked())
-        self.assertFalse(actions["Reset Settings for This Site"].isEnabled())
+        self.assertFalse(actions["Reset settings for this site"].isEnabled())
         actions["Allow autoplay with sound"].setChecked(False)
         actions["Allow pop-ups and new windows"].setChecked(False)
         menu.close()
@@ -329,7 +329,7 @@ class WindowTests(unittest.TestCase):
 
         self.wait(lambda: len(labels()) > 5)
         self.assertEqual([text for text, over in labels() if over > 0], [])
-        self.assertIn("Forget Site When Tabs Close", [text for text, _ in labels()])
+        self.assertIn("Forget site when tabs close", [text for text, _ in labels()])
         popup.close()
 
     def test_permissions_page_lists_and_resets_sites(self):

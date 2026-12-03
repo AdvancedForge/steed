@@ -213,10 +213,10 @@ class SettingsDialog(QDialog):
         return keys_by_label(
             self.window,
             (
-                "New Window",
-                "Search What You've Read…",
-                "Toggle Developer Tools",
-                "Command Palette…",
+                "New window",
+                "Search what you've read…",
+                "Toggle developer tools",
+                "Command palette…",
             ),
         )
 
@@ -829,7 +829,7 @@ class SettingsDialog(QDialog):
         ):
             raise ValueError("Choose when your Global profile's sign-ins are shared.")
         if values["devtools_side"] not in ("right", "bottom", "window"):
-            raise ValueError("Choose where Developer Tools open.")
+            raise ValueError("Choose where Developer tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
             raise ValueError("Choose how much animation Steed shows.")
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES

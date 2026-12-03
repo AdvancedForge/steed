@@ -158,7 +158,7 @@ function tabNode(tab, siteColor) {
   if (held) Object.assign(node.style, {flex: `0 0 ${held}px`, minWidth: `${held}px`, maxWidth: `${held}px`});
   node.draggable = state.appearance.grouping !== "site" || !vertical();
   node.append(favicon(tab));
-  node.append(element("span", "title", tab.title || "New Tab"));
+  node.append(element("span", "title", tab.title || "New tab"));
   if (tab.audible || tab.muted) {
     const audio = element("button", "audio", tab.muted ? "🔇" : "🔊");
     audio.type = "button"; audio.tabIndex = -1;

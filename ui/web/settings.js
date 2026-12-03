@@ -622,7 +622,7 @@ function agentsOff(open) {
   document.querySelector('.settings-shell').inert = open || !!state?.review;
   if (!open) return;
   const off = state?.agent_off || {paused: 0, others: []}, paused = off.paused;
-  text('agents-off-said', 'The sidebar, Ask Agent, @ questions and errands go away'
+  text('agents-off-said', 'The sidebar, Ask agent, @ questions and errands go away'
     + (paused === 1 ? ', and the watch or automation that uses an agent pauses' : paused ? `, and the ${paused} watches and automations that use an agent pause` : '')
     + '. Nothing is deleted.');
   const others = off.others || [];

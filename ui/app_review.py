@@ -20,14 +20,14 @@ class AppReviewDialog(HtmlSettingsDialog):
         self.service, self.review = service, review
         self.task_id = task.task_id
         self.request_key = review.request_key
-        self.setWindowTitle("Review Document Change")
+        self.setWindowTitle("Review document change")
         self.resize(760, 560)
         layout = QVBoxLayout(self)
         receipt = service.connector_store.get(task.task_id, review.request_id)
         definition = service.connectors.get(receipt.connector, receipt.tool)
         payload_review = definition.review_kind == "payload"
         if payload_review:
-            self.setWindowTitle("Review App Action")
+            self.setWindowTitle("Review app action")
         explanation = (
             "Approve this exact payload once. The service's API defines what it does. An uncertain result will not be retried automatically."
             if payload_review
@@ -53,8 +53,8 @@ class AppReviewDialog(HtmlSettingsDialog):
         )
         contents = (
             (
-                ("Request Payload", review.before_text),
-                ("Request Details", review.context),
+                ("Request payload", review.before_text),
+                ("Request details", review.context),
                 ("Draft", review.after_text),
             )
             if payload_review
@@ -86,9 +86,9 @@ class AppReviewDialog(HtmlSettingsDialog):
         layout.addWidget(self.status)
         self.buttons = QDialogButtonBox()
         self.approve_button = self.buttons.addButton(
-            ("Send This Message" if receipt.effect == "send" else "Create This Item")
+            ("Send this message" if receipt.effect == "send" else "Create this item")
             if payload_review
-            else "Apply This Change",
+            else "Apply this change",
             QDialogButtonBox.ButtonRole.AcceptRole,
         )
         self.deny_button = self.buttons.addButton(

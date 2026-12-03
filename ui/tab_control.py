@@ -89,8 +89,8 @@ PLAIN_ERRORS = {
     "tab. Take it back there first.",
     "Take back this tab before delegating it again": "An agent is already using "
     f"this tab. Press {TAKE_BACK} at its top first.",
-    "Close this tab's Developer Tools before delegating": "Close this tab's "
-    "Developer Tools first.",
+    "Close this tab's Developer tools before delegating": "Close this tab's "
+    "Developer tools first.",
     "Choose tabs from one named profile": "Choose tabs from one profile.",
     "Resolve this task's pending permission request first": "The agent is "
     "waiting for your answer to another question. Answer it first.",

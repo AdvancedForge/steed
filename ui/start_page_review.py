@@ -42,7 +42,7 @@ class StartPageReviewDialog(HtmlSettingsDialog):
         if self.definition.page == "style":
             self.setWindowTitle("Review theme and CSS")
             description = (
-                "Change theme colors, root CSS or browser bars for the profile you select. CSS changes presentation only; no browser, account or file access is granted. View → Reset Page Style recovers from unusable CSS.\nChanged fields: "
+                "Change theme colors, root CSS or browser bars for the profile you select. CSS changes presentation only; no browser, account or file access is granted. View → Reset page style recovers from unusable CSS.\nChanged fields: "
                 + ", ".join(document["style"])
             )
         if "settings" in document:

@@ -73,7 +73,7 @@ class HtmlMenuTests(unittest.TestCase):
         window = self.window()
         before = window.grab().toImage()
         source = QDialog(window)
-        source.setWindowTitle("New Skill")
+        source.setWindowTitle("New skill")
         QVBoxLayout(source).addWidget(QLineEdit())
         source.setWindowModality(Qt.WindowModality.ApplicationModal)
         host = self.present(source, window)
@@ -249,7 +249,7 @@ class HtmlMenuTests(unittest.TestCase):
         window = self.window()
         window.resize(700, 500)
         source = InputDialog(window)
-        source.setWindowTitle("Save All Tabs")
+        source.setWindowTitle("Save all tabs")
         source.setLabelText("Name the saved group:")
         source.popup_size = (400, 240)
         host = window._present_dialog(source, modal=False, force_html=True)
@@ -274,7 +274,7 @@ class HtmlMenuTests(unittest.TestCase):
         try:
             self.wait_for(lambda: window.page_area().width() < 700)
             source = InputDialog(window)
-            source.setWindowTitle("Save All Tabs")
+            source.setWindowTitle("Save all tabs")
             source.setLabelText("Name the saved group:")
             source.popup_size = (400, 240)
             host = window._present_dialog(source, modal=False, force_html=True)
@@ -437,7 +437,7 @@ class HtmlMenuTests(unittest.TestCase):
         field.setFocus()
         self.wait_for(lambda: QApplication.focusWidget() is field)
         source = InputDialog(window)
-        source.setWindowTitle("Tab Group")
+        source.setWindowTitle("Tab group")
         source.setLabelText("Group name:")
         host = self.present(source, window)
         host.activateWindow()
@@ -459,7 +459,7 @@ class HtmlMenuTests(unittest.TestCase):
 
         window = self.window()
         source = InputDialog(window)
-        source.setWindowTitle("Tab Group")
+        source.setWindowTitle("Tab group")
         source.setLabelText("Group name:")
         source.setTextValue("Reading")
         source.setVisible(False)
@@ -775,7 +775,7 @@ class HtmlMenuTests(unittest.TestCase):
 
         root = open_root()
         key(Qt.Key.Key_Down)
-        self.wait_for(lambda: focused(root) == "New Tab")
+        self.wait_for(lambda: focused(root) == "New tab")
         key(Qt.Key.Key_T)
         self.wait_for(lambda: focused(root) == "Tools")
         key(Qt.Key.Key_Right)
@@ -884,10 +884,10 @@ class HtmlMenuTests(unittest.TestCase):
         kinds = {
             "Customize": (
                 "Customize New Tab…",
-                "Keyboard Shortcuts…",
-                "Search Keywords…",
+                "Keyboard shortcuts…",
+                "Search keywords…",
             ),
-            "Import and Sync": ("Import from Another Browser…", "Sync…", "Bitwarden…"),
+            "Import and sync": ("Import from another browser…", "Sync…", "Bitwarden…"),
         }
         menus = {a.text(): a.menu() for a in window._layout_menus["general"].actions()}
         for kind, items in kinds.items():
@@ -935,7 +935,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: tools.child is not None)
         extensions = tools.child
         self.ready(extensions)
-        self.click_row(extensions, "Manage Extensions…")
+        self.click_row(extensions, "Manage extensions…")
         self.wait_for(lambda: bool(window._html_dialogs))
         self.wait_for(lambda: extensions.closed and tools.closed and root.closed)
         self.assertIsNone(window._html_menu)
@@ -970,7 +970,7 @@ class HtmlMenuTests(unittest.TestCase):
             self.value(
                 tools,
                 "[...document.querySelectorAll('nav .label')]"
-                ".some(l => l.textContent === 'Clear Browsing Data…')",
+                ".some(l => l.textContent === 'Clear browsing data…')",
             )
         )
         # Still beside the ☰ menu, never over it.
@@ -1011,16 +1011,16 @@ class HtmlMenuTests(unittest.TestCase):
         # Window…" read as three names for one thing.
         self.assertNotIn("Pop out Profile…", items)
         tips = {
-            "Manage Profiles…": "All your profiles in Settings",
-            "Open Profile in New Window": "Open one of your profiles",
-            "New Profile in New Window…": "Make a new profile",
+            "Manage profiles…": "All your profiles in Settings",
+            "Open profile in new window": "Open one of your profiles",
+            "New profile in new window…": "Make a new profile",
         }
         for text, start in tips.items():
             self.assertTrue(items[text].statusTip().startswith(start), text)
             self.assertEqual(items[text].toolTip(), items[text].statusTip())
         self.assertTrue(menu.toolTipsVisible())
         with patch.object(window, "_open_settings") as opened:
-            items["Manage Profiles…"].trigger()
+            items["Manage profiles…"].trigger()
         opened.assert_called_once_with("profile")
 
     def test_browser_menu_starts_with_everyday_items(self):
@@ -1032,18 +1032,18 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(
             top,
             [
-                "New Tab",
-                "New Window",
-                "New Incognito Window",
-                "Browsing History…",
+                "New tab",
+                "New window",
+                "New incognito window",
+                "Browsing history…",
                 "Downloads…",
-                "Manage Bookmarks…",
+                "Manage bookmarks…",
                 # Where Chrome and Firefox have it, not only under Tools.
                 "Print…",
                 # The everyday review missed them here (and a zoom row).
-                "Find in Page…",
-                "Save Page As…",
-                "Command Palette…",
+                "Find in page…",
+                "Save page as…",
+                "Command palette…",
                 "Settings…",
                 "Quit Steed",
             ],
@@ -1051,7 +1051,7 @@ class HtmlMenuTests(unittest.TestCase):
         # With their keys, and Quit last of all, after the menus.
         keys = {a.text(): a.shortcut().toString() for a in actions}
         self.assertEqual(
-            [keys["Find in Page…"], keys["Save Page As…"], keys["Quit Steed"]],
+            [keys["Find in page…"], keys["Save page as…"], keys["Quit Steed"]],
             ["Ctrl+F", "Ctrl+S", "Ctrl+Q"],
         )
         self.assertEqual(actions[-1].text(), "Quit Steed")
@@ -1062,7 +1062,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertEqual(zoom.text(), "Zoom")
         self.assertEqual(
             [a.text() for a in zoom.menu().actions()],
-            ["Zoom Out", window.zoom_reset_action.text(), "Zoom In"],
+            ["Zoom out", window.zoom_reset_action.text(), "Zoom in"],
         )
         # A layout that reorders the menus keeps Quit last.
         window._apply_menu_order(["agents", "general"])
@@ -1070,12 +1070,12 @@ class HtmlMenuTests(unittest.TestCase):
         actions = window.browser_menu.actions()
         # The palette finds any command by name; in View alone it went
         # unnoticed, so it sits by Settings, with its key.
-        palette = next(a for a in actions if a.text() == "Command Palette…")
+        palette = next(a for a in actions if a.text() == "Command palette…")
         self.assertEqual(palette.shortcut().toString(), "Ctrl+Shift+P")
         self.assertIn(palette, window._layout_menus["view"].actions())
         self.assertEqual(
             [a.text() for a in actions if a.menu() and not a.property("steed_zoom")],
-            ["Agents", "Tools", "Profile", "Tabs", "View", "Bookmarks and History"],
+            ["Agents", "Tools", "Profile", "Tabs", "View", "Bookmarks and history"],
         )
         settings = next(a for a in actions if a.text() == "Settings…")
         self.assertEqual(settings.shortcut().toString(), "Ctrl+,")
@@ -1111,7 +1111,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertIsNone(popup.child)
         shortcut = (
             "[...document.querySelectorAll('nav button')].find(b =>"
-            " b.querySelector('.label')?.textContent === 'Find in Page…')"
+            " b.querySelector('.label')?.textContent === 'Find in page…')"
             ".querySelector('.shortcut').textContent"
         )
         self.assertEqual(self.value(popup, shortcut), "Ctrl+F")
@@ -1402,7 +1402,7 @@ class HtmlMenuTests(unittest.TestCase):
         labels = self.value(
             menu, "[...document.querySelectorAll('nav .label')].map(l => l.textContent)"
         )
-        self.assertIn("Manage Extensions…", labels)
+        self.assertIn("Manage extensions…", labels)
         self.assertIn("Browse Chrome Web Store", labels)
         # A menu of its own: no "Open in Settings" under it.
         self.assertTrue(self.value(menu, "document.querySelector('footer').hidden"))
@@ -1576,7 +1576,7 @@ class HtmlMenuTests(unittest.TestCase):
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )
         self.ready(menu)
-        action = next(a for a in menu.actions.values() if a.text() == "Close Tab")
+        action = next(a for a in menu.actions.values() if a.text() == "Close tab")
         token = next(key for key, a in menu.actions.items() if a is action)
         count = len(window.tabs)
         menu.command(
@@ -1601,11 +1601,11 @@ class HtmlMenuTests(unittest.TestCase):
         window = self.window()
         menu = QMenu(window)
         asked = []
-        menu.addAction("Ask Agent About Selection").triggered.connect(
+        menu.addAction("Ask agent About selection").triggered.connect(
             lambda: asked.append(True)
         )
-        errands = menu.addMenu("Ask Agent To")
-        errands.addAction("Extract This")
+        errands = menu.addMenu("Ask agent To")
+        errands.addAction("Extract this")
         popup = window._show_html_menu(
             menu, window.mapToGlobal(QPoint(40, 40)), context=True
         )
@@ -1625,12 +1625,12 @@ class HtmlMenuTests(unittest.TestCase):
 
         self.value(
             popup,
-            f"document.querySelector({selector('data-action', token(popup, 'Ask Agent To'))}).click(); true",
+            f"document.querySelector({selector('data-action', token(popup, 'Ask agent To'))}).click(); true",
         )
         self.wait_for(lambda: popup.child is not None and not popup.child.closed)
         child = popup.child
         self.ready(child)
-        point = middle(popup, "Ask Agent About Selection")
+        point = middle(popup, "Ask agent About selection")
         # The press reaches the open sub-menu (a popup takes every click)...
         QTest.mousePress(
             child, Qt.MouseButton.LeftButton, pos=child.mapFromGlobal(point)
@@ -1764,7 +1764,7 @@ class HtmlMenuTests(unittest.TestCase):
             popup,
             "[...document.querySelectorAll('nav .label')].map(l => l.textContent)",
         )
-        self.assertEqual(labels[-1], "All Downloads")
+        self.assertEqual(labels[-1], "All downloads")
         # Pause: the download pauses, the popover stays.
         self.value(popup, "document.querySelector('.row-button').click(); true")
         self.wait_for(lambda: asked == ["pause"])
@@ -1787,7 +1787,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.value(
             popup,
             "[...document.querySelectorAll('nav button')]"
-            ".find(b => b.textContent.includes('All Downloads')).click(); true",
+            ".find(b => b.textContent.includes('All downloads')).click(); true",
         )
         self.wait_for(
             lambda: window.tabs[window.current_tab_index].workspace_name == "downloads"

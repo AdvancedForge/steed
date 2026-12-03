@@ -120,7 +120,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(
             lambda: (
                 tab.history().count() > 0
-                and tab.title() == "New Tab"
+                and tab.title() == "New tab"
                 and not tab.page().isLoading()
             )
         )
@@ -346,7 +346,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
     def test_the_name_a_search_box_and_a_photo_that_changes(self):
         tab = self.window._new_tab(url="steed:newtab", return_tab=True)
-        self.wait(lambda: tab.title() == "New Tab" and not tab.page().isLoading())
+        self.wait(lambda: tab.title() == "New tab" and not tab.page().isLoading())
         self.assertEqual(
             self.js(tab, "document.querySelector('.wordmark').textContent"), "Steed"
         )

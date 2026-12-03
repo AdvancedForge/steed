@@ -105,9 +105,9 @@ class ServiceVoice(QObject):
                     QNetworkRequest.Attribute.HttpStatusCodeAttribute
                 )
                 self.failed.emit(
-                    "Read Aloud: the speech service refused the key."
+                    "Read aloud: the speech service refused the key."
                     if status in (401, 403)
-                    else "Read Aloud: the speech service did not answer "
+                    else "Read aloud: the speech service did not answer "
                     f"({status or reply.errorString()}). Is it running, and "
                     "are the model and voice right?"
                 )
@@ -124,8 +124,8 @@ class ServiceVoice(QObject):
         self.current = text
         if not self.service or not self.model:
             self.failed.emit(
-                "Read Aloud: set up your speech service first "
-                "(View → Media → Read Aloud Voice…)."
+                "Read aloud: set up your speech service first "
+                "(View → Media → Read aloud voice…)."
             )
             return
         if text in self.audio:
@@ -139,7 +139,7 @@ class ServiceVoice(QObject):
         try:
             from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
         except ImportError:
-            self.failed.emit("Read Aloud: playing audio needs Qt Multimedia.")
+            self.failed.emit("Read aloud: playing audio needs Qt Multimedia.")
             return
         if self.player is None:
             self.player = QMediaPlayer(self)
@@ -148,7 +148,7 @@ class ServiceVoice(QObject):
             self.player.mediaStatusChanged.connect(self._status)
             self.player.errorOccurred.connect(
                 lambda *_: self.failed.emit(
-                    "Read Aloud: the speech service's audio could not be played."
+                    "Read aloud: the speech service's audio could not be played."
                 )
             )
         previous, self.buffer = self.buffer, QBuffer(self)

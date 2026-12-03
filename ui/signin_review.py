@@ -41,7 +41,7 @@ class SigninReviewDialog(HtmlSettingsDialog):
             layout.addWidget(QLabel("Account"))
         layout.addWidget(self.account)
         self.always = QCheckBox(
-            "Always allow sign-ins with saved passwords (Agent Permissions)"
+            "Always allow sign-ins with saved passwords (Agent permissions)"
         )
         layout.addWidget(self.always)
         self.status = QLabel("")

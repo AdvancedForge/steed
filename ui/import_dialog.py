@@ -18,7 +18,7 @@ class ImportDialog(HtmlSettingsDialog):
     def __init__(self, window, sources=None):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Import from Another Browser")
+        self.setWindowTitle("Import from another browser")
         self.resize(560, 320)
         self.sources = browser_import.discover() if sources is None else sources
         layout = QVBoxLayout(self)
@@ -65,7 +65,7 @@ class ImportDialog(HtmlSettingsDialog):
         from_file = QPushButton("Import a bookmarks file…")
         from_file.clicked.connect(self.import_file)
         row.addWidget(from_file)
-        open_passwords = QPushButton("Open Passwords")
+        open_passwords = QPushButton("Open passwords")
         open_passwords.clicked.connect(
             lambda: (self.window._new_tab(url="steed:passwords"), self.accept())
         )

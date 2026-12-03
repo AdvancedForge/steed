@@ -894,7 +894,7 @@ Two further defects were found and fixed while stabilizing that coverage, both a
 Refreshes are also debounced and the DevTools SDK module is cached on the frontend page, which removed the repeated module load that dominated each enumeration.
 
 Startup and launcher fixes (October 1, 2026): six focused desktop regression
-checks passed, covering the initial Quick Switch menu and shortcut, profile
+checks passed, covering the initial Quick switch menu and shortcut, profile
 switching, shared-window lifetime, reload, and shutdown. The executable was
 checked from another working directory with a path containing spaces; desktop
 entries passed `desktop-file-validate`, and Ruff and whitespace checks passed.

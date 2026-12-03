@@ -29,7 +29,7 @@ switches shows just the matching ones, and the pages under All pages are found t
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
 where, the exceptions) open from the quiet **ⓘ** at the end of the line, and
-show whole while you search. Agent features says "Sidebar, Ask Agent, @ questions
+show whole while you search. Agent features says "Sidebar, Ask agent, @ questions
 and errands." and asks before it goes off (**Turn off agent features?**), in
 one line, what stops and what pauses. Agents links open the existing conversation or
 connection setup; opening them does not grant browser access.
@@ -54,9 +54,9 @@ and words, changing the same saved value) or a link to its home:
 | Setting | Home | Also shown (mirror or link) |
 |---|---|---|
 | Dark appearance | Settings → View | Style → Colours (the same switch, "Also in Settings → View"); the command palette |
-| Tab position (Top, Bottom, Left side, Right side) | Settings → View | Style → Tabs & toolbar; View → Tabs on the Side |
+| Tab position (Top, Bottom, Left side, Right side) | Settings → View | Style → Tabs & toolbar; View → Tabs on the side |
 | Density (Compact, Comfortable, Airy) | Settings → View | Style → Tabs & toolbar; Style → Personality sets it |
-| Bookmarks bar | Settings → View | View → Bookmarks Bar |
+| Bookmarks bar | Settings → View | View → Bookmarks bar |
 | Animations and effects | Settings → View | Style → Light and page links to it |
 | Browser colours (From the background, Neutral greys) | Style → Colours | Settings → View; New Tab's panel |
 | Accent colour | Style → Colours | Settings → View; Style → Each browser colour (advanced) |
@@ -158,7 +158,7 @@ workspaces with isolated, off-the-record engines; their addresses are preserved
 in saved tabs. Website pages and authored New Tab HTML never receive their native
 bridge. Settings and Style support normal find, zoom and reload controls.
 
-Open **View → Page Style** or **Settings → View → Page style**. Under its
+Open **View → Page style** or **Settings → View → Page style**. Under its
 title is one line, "How Steed looks and where its parts go. Every change
 applies at once.", and beside it **Apply to: This profile only | Every
 profile** (pointing at it names the profile: "This profile only: Global, the
@@ -179,8 +179,8 @@ the glass bars. Every slider shows its value at the end of its track.
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
    pages too. The window's native parts (toolbar, address field) are not, and
-   neither are websites: the Style page says so, and its **User Scripts &
-   Styles** link is where a style for a website goes (as Stylus does).
+   neither are websites: the Style page says so, and its **User scripts &
+   styles** link is where a style for a website goes (as Stylus does).
    Useful tokens include `--bg`, `--surface`, `--ink`, `--muted` and `--accent`.
    A plain `:root { --accent: … }` wins in both light and dark: Steed's dark palette
    and the colours it takes from the browser or photo are written no more
@@ -191,8 +191,8 @@ the glass bars. Every slider shows its value at the end of its track.
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
-   **☰** button always starts with New Tab, New Window, New Incognito Window,
-   Browsing History, Downloads, Manage Bookmarks and Settings, then all six
+   **☰** button always starts with New tab, New window, New incognito window,
+   Browsing history, Downloads, Manage bookmarks and Settings, then all six
    browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
 3. Enable the loading indicator below the address bar, choose its colour and
@@ -217,7 +217,7 @@ the glass bars. Every slider shows its value at the end of its track.
    bookmarks, account data or toolbar layouts. Incognito edits last for this
    session and cannot sync outward.
 5. **Layout** (once a page of its own; `steed:layout` and Tools → Layout
-   Settings… now open Style there): show, hide and reorder the address bar's
+   settings… now open Style there): show, hide and reorder the address bar's
    buttons by dragging a row's handle (or ↑ and ↓ on it, Home and End too) (the ☰ button and the address field move but never
    hide), reorder the menus, put the agent sidebar left or right and set its
    width, add up to two **Quick-action panels**, and keep **Saved layouts** (save
@@ -230,7 +230,7 @@ second window stop with an explanation; **Undo changes** puts back what is
 saved. Reloading the interface discards unsaved style fields and does not
 repeat a save. **Steed's defaults** fills Steed's own choices, Tabs &amp; toolbar and
 Layout included, without saving them. If custom CSS
-makes a page unusable, open **☰ → View → Appearance → Reset Page Style** or press
+makes a page unusable, open **☰ → View → Appearance → Reset page style** or press
 **Ctrl+Alt+Shift+R** to recover with a native confirmation. The confirmation uses
 native styling so custom colors cannot hide it. Existing authored HTML and
 background images are preserved.
@@ -241,7 +241,7 @@ Background image**. The optional **Browser menu** dropdown stays visible even in
 minimal mode; `steed:style` can hide it independently. Click or pause over the
 summary to open it; its six category links open HTML dropdowns beside the selected
 link. Submenus and settings editors also open after a long hover. Ordinary commands
-such as Close Tab run only on click. Editors use the shared root styling and appear
+such as Close tab run only on click. Editors use the shared root styling and appear
 beside their trigger, clamped to the screen. **Open in Settings** at the bottom
 opens the corresponding section in a full `steed:settings` tab. The desktop top
 menu and address-bar menu retain their native behavior. Custom HTML remains isolated from these native
@@ -249,7 +249,7 @@ actions; agents can continue to propose/edit authored pages through existing
 reviewed start-page tools. Home and New Tab addresses remain independently editable.
 
 The toolbar's **☰** button starts at the left edge. Open **Style → Layout** (or
-**Tools → Customize → Layout Settings…**) to move it, the navigation buttons, Passwords, zoom
+**Tools → Customize → Layout settings…**) to move it, the navigation buttons, Passwords, zoom
 or the address field. The menu button and address field cannot be hidden. Layout
 also controls menu order, sidebar side/width and supported quick-action panels;
 it does not provide unrestricted dragging of every browser control. Existing saved
@@ -339,7 +339,7 @@ describe, so a new setting gets its row.
   (a profile's `theme` of `light` or `dark`, from before Style's Theme became
   `dark_mode`, is used until light or dark is next chosen);
   configure these through `steed:style` rather than editing identity keys manually
-- `profile_order`: The order of Profile → Quick Switch (Ctrl+Shift+1, 2…): the
+- `profile_order`: The order of Profile → Quick switch (Ctrl+Shift+1, 2…): the
   order profiles were made in, so a new profile takes the next key
 - `restore_tabs_on_startup`: Restore tabs when opening a profile
 - `window_width`: Default window width

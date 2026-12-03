@@ -109,9 +109,9 @@ class TaskWatchDialog(HtmlSettingsDialog):
         layout.addWidget(self.notice)
         layout.addWidget(view, 1)
         top = QHBoxLayout()
-        self.take_button = QPushButton("Take Control")
-        self.return_button = QPushButton("Return to Agent")
-        self.cancel_button = QPushButton("Cancel Task")
+        self.take_button = QPushButton("Take control")
+        self.return_button = QPushButton("Return to agent")
+        self.cancel_button = QPushButton("Cancel task")
         self.take_button.clicked.connect(self.take_control)
         self.return_button.clicked.connect(self.return_control)
         self.cancel_button.clicked.connect(self.cancel_task)
@@ -142,12 +142,12 @@ class TaskWatchDialog(HtmlSettingsDialog):
         actions = QHBoxLayout()
         self.action_buttons = {}
         for operation, label in (
-            ("navigate", "Open Link"),
-            ("enter", "Fill Field"),
+            ("navigate", "Open link"),
+            ("enter", "Fill field"),
             ("activate", "Toggle"),
-            ("select", "Choose Option"),
-            ("submit", "Submit Form"),
-            ("upload", "Select File"),
+            ("select", "Choose option"),
+            ("submit", "Submit form"),
+            ("upload", "Select file"),
         ):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, op=operation: self.act(op))
@@ -155,11 +155,11 @@ class TaskWatchDialog(HtmlSettingsDialog):
             self.action_buttons[operation] = button
         controls.addLayout(actions)
         extra = QHBoxLayout()
-        self.refresh_button = QPushButton("Refresh Controls")
+        self.refresh_button = QPushButton("Refresh controls")
         self.refresh_button.clicked.connect(self.refresh_controls)
         extra.addWidget(self.refresh_button)
         self.scroll_buttons = []
-        for label, dy in (("Scroll Up", -500), ("Scroll Down", 500)):
+        for label, dy in (("Scroll up", -500), ("Scroll down", 500)):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, offset=dy: self.scroll(offset))
             extra.addWidget(button)
@@ -206,7 +206,7 @@ class TaskWatchDialog(HtmlSettingsDialog):
         self.address.setText(state.url)
         owned = self.owns_control()
         self.notice.setText(
-            self.handoff_text + " Return to Agent when you're done."
+            self.handoff_text + " Return to agent when you're done."
             if owned and self.handoff_text
             else "You have control. Use this live page directly; the agent is paused until you return control."
             if owned and state.mode == "live"

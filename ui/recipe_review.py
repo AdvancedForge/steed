@@ -210,7 +210,7 @@ class RecipeReviewDialog(HtmlSettingsDialog):
         row = QHBoxLayout()
         self.deny_button = QPushButton("Deny")
         self.deny_button.setDefault(True)
-        self.allow_button = QPushButton("Add Connection Recipe")
+        self.allow_button = QPushButton("Add connection recipe")
         self.allow_button.setAutoDefault(False)
         self.deny_button.clicked.connect(lambda: self.decide(False))
         self.allow_button.clicked.connect(lambda: self.decide(True))

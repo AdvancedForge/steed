@@ -107,7 +107,7 @@ def keep_ready_state(config, providers):
         )
         more = (
             "After a reply, one chat starts out of sight with the agent and model "
-            "above, so your next new chat (Ask Agent on another page) answers "
+            "above, so your next new chat (Ask agent on another page) answers "
             "without a 1-3 second wait to connect. Unused, it stops like any chat."
         )
     return {"value": on, "note": note, "more": more}

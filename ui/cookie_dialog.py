@@ -77,12 +77,12 @@ class CookieDialog(HtmlSettingsDialog):
         # Buttons
         button_layout = QHBoxLayout()
 
-        self.delete_btn = QPushButton("Delete Selected")
+        self.delete_btn = QPushButton("Delete selected")
         self.delete_btn.clicked.connect(self.delete_selected)
 
-        self.clear_all_btn = QPushButton("Clear All")
+        self.clear_all_btn = QPushButton("Clear all")
         self.clear_all_btn.clicked.connect(self.clear_all)
-        self.delete_site_btn = QPushButton("Delete Selected Sites")
+        self.delete_site_btn = QPushButton("Delete selected sites")
         self.delete_site_btn.clicked.connect(self.delete_sites)
 
         self.close_btn = QPushButton("Close")
@@ -160,7 +160,7 @@ class CookieDialog(HtmlSettingsDialog):
 
         reply = QMessageBox.question(
             self,
-            "Delete Cookies",
+            "Delete cookies",
             f"Delete {len(selected_rows)} cookie(s)?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
@@ -196,7 +196,7 @@ class CookieDialog(HtmlSettingsDialog):
         ]
         reply = QMessageBox.question(
             self,
-            "Delete Site Cookies",
+            "Delete site cookies",
             "Delete all cookies for these domains and their subdomains"
             + (
                 f" ({len(cookies) + len(extra)} cookies, including filtered rows)?"
@@ -218,7 +218,7 @@ class CookieDialog(HtmlSettingsDialog):
         """Clear all cookies."""
         reply = QMessageBox.question(
             self,
-            "Clear All Cookies",
+            "Clear all cookies",
             "Delete all cookies?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )

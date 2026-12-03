@@ -34,7 +34,7 @@ class SkillEditor(HtmlSettingsDialog):
         self.skill = skill
         self.asking = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle("Edit Skill" if skill else "New Skill")
+        self.setWindowTitle("Edit skill" if skill else "New skill")
         skill = skill or {}
         layout = QVBoxLayout(self)
         layout.addWidget(
@@ -139,7 +139,7 @@ class SkillEditor(HtmlSettingsDialog):
             return
         if command is None:
             self.write_status.setText(
-                "Add an assistant first (Agents → Add an Assistant…)."
+                "Add an assistant first (Agents → Add an assistant…)."
             )
             return
         self.write_status.setText(f"Writing with {agent_name(command)}…")

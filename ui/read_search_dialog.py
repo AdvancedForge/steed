@@ -41,7 +41,7 @@ class ReadSearchDialog(HtmlSettingsDialog):
         super().__init__(window)
         self.window = window
         self.results = []
-        self.setWindowTitle("Search What You've Read")
+        self.setWindowTitle("Search what you've read")
         layout = QVBoxLayout(self)
         self.query = QLineEdit()
         self.query.setPlaceholderText("Words from a page you read")
@@ -61,7 +61,7 @@ class ReadSearchDialog(HtmlSettingsDialog):
         self.open_button = QPushButton("Open")
         self.open_button.setProperty("primary", True)
         self.open_button.clicked.connect(self.open_selected)
-        self.ask_button = QPushButton("Ask Agent About These")
+        self.ask_button = QPushButton("Ask agent about these")
         self.ask_button.clicked.connect(self.ask_agent)
         close = QPushButton("Close")
         close.clicked.connect(self.accept)

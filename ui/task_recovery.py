@@ -101,7 +101,7 @@ class TaskRecoveryDialog(HtmlSettingsDialog):
         deny = QPushButton("Deny")
         deny.setDefault(True)
         deny.clicked.connect(lambda: self.decide(False))
-        self.share = QPushButton("Share Selected Material")
+        self.share = QPushButton("Share selected material")
         self.share.setAutoDefault(False)
         self.share.clicked.connect(lambda: self.decide(True))
         buttons.addWidget(deny)

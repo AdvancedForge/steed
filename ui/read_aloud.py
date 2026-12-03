@@ -187,7 +187,7 @@ class SystemVoice(QObject):
             self.finished.emit()
         elif state == QTextToSpeech.State.Error:
             self.failed.emit(
-                "Read Aloud: the desktop's speech service did not answer "
+                "Read aloud: the desktop's speech service did not answer "
                 "(is speech-dispatcher installed?)."
             )
 

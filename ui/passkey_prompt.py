@@ -32,8 +32,8 @@ def confirm_new_passkey(window, rp_id, user) -> str:
     text.setWordWrap(True)
     layout.addWidget(text)
     buttons = QDialogButtonBox()
-    create = buttons.addButton("Create Passkey", QDialogButtonBox.ButtonRole.AcceptRole)
-    key = QPushButton("Use a Security Key")
+    create = buttons.addButton("Create passkey", QDialogButtonBox.ButtonRole.AcceptRole)
+    key = QPushButton("Use a security key")
     buttons.addButton(key, QDialogButtonBox.ButtonRole.ActionRole)
     buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
     choice = {"value": ""}
@@ -59,8 +59,8 @@ def choose_passkey(window, rp_id, passkeys):
     accounts.itemActivated.connect(lambda _: dialog.accept())
     layout.addWidget(accounts)
     buttons = QDialogButtonBox()
-    buttons.addButton("Sign In", QDialogButtonBox.ButtonRole.AcceptRole)
-    key = QPushButton("Use a Security Key")
+    buttons.addButton("Sign in", QDialogButtonBox.ButtonRole.AcceptRole)
+    key = QPushButton("Use a security key")
     buttons.addButton(key, QDialogButtonBox.ButtonRole.ActionRole)
     buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
     choice = {"value": None}
