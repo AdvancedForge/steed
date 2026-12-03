@@ -149,6 +149,78 @@ def _excerpts(text, find, words):
     return pieces, len(spots)
 
 
+# A site's own tick boxes count as fields in a page's summary.
+TOGGLE_ROLES = frozenset({"checkbox", "radio", "switch"})
+SUMMARY_FIELDS = 10
+
+
+def _field(target):
+    return target.kind in FIELD_KINDS or (
+        target.kind == "custom" and target.role in TOGGLE_ROLES
+    )
+
+
+def page_summary(snapshot):
+    """What a page has, in a few lines, before any of it: how much text in
+    how many sections, how many links, buttons and fields, and each form
+    with its fields and the button that sends it, so an agent asks for just
+    the part it needs (find, role, text_offset)."""
+    cut = set(snapshot.limitations).union(*(f.limitations for f in snapshot.frames))
+    characters = sum(len(frame.text) for frame in snapshot.frames)
+    headings = sum(
+        1
+        for frame in snapshot.frames
+        for item in frame.outline
+        if item.kind == "heading"
+    )
+    counts = {"link": 0, "button": 0, "field": 0}
+    forms, fields = [], []
+    for frame in snapshot.frames:
+        origin = frame.origin or "{0.scheme}://{0.netloc}".format(urlsplit(frame.url))
+        for target in frame.targets:
+            label = " ".join((target.label or "").split())[:40] or target.role
+            if target.kind == "link":
+                counts["link"] += 1
+            elif target.kind == "button":
+                counts["button"] += 1
+                if target.form_action and fields:
+                    method = (target.form_method or "GET").upper()
+                    forms.append(
+                        (
+                            f"{method} {_short(target.form_action, origin)}",
+                            f'{target.target_id} "{label}"',
+                            fields,
+                        )
+                    )
+                    fields = []
+            elif _field(target):
+                counts["field"] += 1
+                fields.append(label)
+    more = "+" if "targets_truncated" in cut else ""
+
+    def many(count, name):
+        return f"{count}{more} {name}{'' if count == 1 and not more else 's'}"
+
+    lines = [
+        f"{characters:,}{'+' if 'text_truncated' in cut else ''} characters of text"
+        + (
+            f" in {headings} section{'' if headings == 1 else 's'} (outline)"
+            if headings
+            else ""
+        )
+        + f"; {many(counts['link'], 'link')}, {many(counts['button'], 'button')}, "
+        f"{many(counts['field'], 'field')}"
+    ]
+    for action, button, names in forms[:3]:
+        listed = ", ".join(names[:SUMMARY_FIELDS])
+        if len(names) > SUMMARY_FIELDS:
+            listed += f" and {len(names) - SUMMARY_FIELDS} more"
+        lines.append(f"form {action}, sent by {button}: {listed}")
+    if len(forms) > 3:
+        lines.append(f"and {len(forms) - 3} more forms")
+    return "\n".join(lines)
+
+
 def compact_snapshot(snapshot, *, find="", role="", text_offset=0, target_offset=0):
     """A PageSnapshot as a plain record with text target lines: the start of
     a long page (from text_offset and target_offset), or with find, the
@@ -235,6 +307,11 @@ def compact_snapshot(snapshot, *, find="", role="", text_offset=0, target_offset
         "title": snapshot.title,
         "revision": snapshot.revision,
         "detail": "compact",
+        **(
+            {}
+            if words or role or text_offset or target_offset
+            else {"summary": page_summary(snapshot)}
+        ),
         "how_to_read": HOW_TO_READ,
         **({"find": find.strip()} if words else {}),
         **({"role": role} if role else {}),

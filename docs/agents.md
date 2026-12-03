@@ -1551,6 +1551,13 @@ the chosen option, checked or unchecked) with the constraint
 changed them, so an agent can check its own work without seeing yours.
 These flags describe coverage gaps, not a guarantee of completeness.
 
+A first look starts with `summary`, a few lines on what the page has before
+any of it: how much text in how many sections, how many links, buttons and
+fields, and each form with its fields and the button that sends it (`form
+POST /order, sent by b14 "Submit order": Customer name:, Telephone:, …`), so
+an agent asks for just the part it needs (a tab handed over is read the same
+way, so its first look starts with it too).
+
 Agents get it compactly (one line per control) and, for a long page, in parts
 of about 20,000 characters at most: the first 6,000 characters of its text
 and its first controls, with `more` saying where to read on (`text_offset`,

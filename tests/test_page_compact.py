@@ -342,6 +342,38 @@ class CompactSnapshotTests(unittest.TestCase):
         self.assertIn("inspection_timeout", acted["page_not_read"])
         self.assertIn("do not do it again", acted["page_not_read"])
 
+    def test_a_first_look_starts_with_what_the_page_has(self):
+        # Round 15: a short outline first (how much text in how many
+        # sections, how many links, buttons and fields, each form with its
+        # fields), so the agent asks for just the part it needs.
+        import re
+
+        task, _, session, page = self.session(
+            actions=["navigate", "inspect", "read", "attach"]
+        )
+        self.load(session, page, HTML)
+        first = self.client(task, session_id=session)
+        keys = list(first)
+        self.assertLess(keys.index("summary"), keys.index("frames"))
+        head, form = first["summary"].splitlines()
+        self.assertRegex(
+            head,
+            r"^\d+ characters of text in 1 section \(outline\); 3 links, "
+            r"1 button, 2 fields$",
+        )
+        self.assertRegex(
+            form, r'^form GET /search, sent by b\d+ "Find": Search orders$'
+        )
+        # The button it names is the one in the look.
+        button = re.search(r"sent by (b\d+)", form)[1]
+        self.assertIn(f'[{button}] button "Find"', first["frames"][0]["targets"])
+        # Looking for something, or reading on, it is not said again.
+        for view in ({"find": "orders"}, {"role": "link"}, {"text_offset": 10}):
+            with self.subTest(view=view):
+                self.assertNotIn(
+                    "summary", self.client(task, session_id=session, **view)
+                )
+
     def test_text_only_reads_the_words_by_section_in_larger_parts(self):
         # Round 14: controls were 54-73% of a compact look, and an agent
         # reading a page (not acting on it) needs none of them.
