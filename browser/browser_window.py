@@ -492,6 +492,9 @@ class BrowserTab(webengine.View):
         self.group = None
         self.group_id = None
         self.pinned = False
+        # The container it is in (browser/containers.py), "" for none: its
+        # profile is then the container's engine profile.
+        self.container = ""
         self.native_panel = None
         self.reader_panel = None
         # Laid over the page: it crashed, or its site refused Steed.
@@ -731,14 +734,28 @@ class BrowserTab(webengine.View):
             opened = window._open_window(
                 window.profile_manager.current_profile_name, states=[]
             )
-            # Its first tab takes the link (the engine loads it there).
-            return opened.tabs[0] if opened is not None and opened.tabs else None
+            if opened is None or not opened.tabs:
+                return None
+            if not self.container:
+                # Its first tab takes the link (the engine loads it there).
+                return opened.tabs[0]
+            # From a container's tab: a tab of that container takes it (a
+            # page opens others only in its own engine profile).
+            placeholder = opened.tabs[0]
+            tab = opened._new_tab(
+                url="about:blank", return_tab=True, container=self.container
+            )
+            if tab is not None and tab is not placeholder:
+                opened._close_tab(opened.tabs.index(placeholder), remember=False)
+            return tab
         if kind == "background_tab":
             current = window.tabs[window.current_tab_index] if window.tabs else None
             opener = self if self in window.tabs else current
             run = window._opened_run
             tab = window._new_tab(
-                return_tab=True, index=window._background_tab_index(opener)
+                return_tab=True,
+                index=window._background_tab_index(opener),
+                container=self.container,
             )
             if current in window.tabs:
                 window._switch_tab(window.tabs.index(current))
@@ -746,7 +763,9 @@ class BrowserTab(webengine.View):
             window._opened_run = run
             window._remember_opened(opener, tab)
             return tab
-        return window._new_tab(return_tab=True)
+        # Links, sign-in pop-ups and the rest a container's page opens stay
+        # in its container, as in Firefox.
+        return window._new_tab(return_tab=True, container=self.container)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -5907,8 +5926,11 @@ class BrowserWindow(QMainWindow):
         index: int | None = None,
         defer: bool = False,
         scroll: list[float] | None = None,
+        container: str = "",
     ):
-        """Open a tab; defer=True waits to load it until it is selected."""
+        """Open a tab; defer=True waits to load it until it is selected;
+        container: the container it opens in (browser/containers.py), "" for
+        none. Steed's own pages are in none."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
         section = workspace_section(url)
@@ -5988,7 +6010,9 @@ class BrowserWindow(QMainWindow):
         qurl = self._text_to_qurl("about:blank" if workspace else url)
 
         profile = self.profile_manager.current_profile
-        tab = BrowserTab(profile, self.tab_container, self)
+        engine = None if workspace or agent_panel else self._container_engine(container)
+        tab = BrowserTab(engine or profile, self.tab_container, self)
+        tab.container = container if engine is not None else ""
         tab.agent_source = source_tab if workspace else None
         self.tab_layout.addWidget(tab)
         self._connect_tab(tab)
@@ -6037,6 +6061,16 @@ class BrowserWindow(QMainWindow):
             self._offer_side_tabs()
         if return_tab:
             return tab
+
+    def _container_engine(self, key):
+        """The engine profile of this window's profile's container key, made
+        when a tab first uses it; None for no container, one that is gone, an
+        incognito window or a site app's."""
+        if not key or self.app_url or self.profile_manager.is_search_profile():
+            return None
+        return self.profile_manager.registry.containers.engine(
+            self.profile_manager.current_profile_name, key
+        )
 
     def _settings_tab(self):
         """The Settings tab: the one showing Settings, or a page opened from
@@ -11323,6 +11357,7 @@ class BrowserWindow(QMainWindow):
             title=tab.title(),
             index=self.tabs.index(tab) + 1,
             return_tab=True,
+            container=tab.container,
         )
         if copy is None:
             return None
@@ -11542,7 +11577,11 @@ class BrowserWindow(QMainWindow):
             return
         index = self.tabs.index(tab)
         copy = self._new_tab(
-            url=self._tab_url(tab), title=tab.title(), index=index + 1, return_tab=True
+            url=self._tab_url(tab),
+            title=tab.title(),
+            index=index + 1,
+            return_tab=True,
+            container=tab.container,
         )
         if copy is not None and tab.group and copy in self.tabs:
             self._set_tab_group_existing(self.tabs.index(copy), tab.group)

@@ -1,0 +1,239 @@
+"""Containers: tabs of one profile with their own sign-ins (temporary homes,
+a local server and made-up cookies)."""
+
+import tempfile
+import threading
+import time
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, QObject
+from qt_test_support import WAIT_SECONDS, application, keep_directory
+
+from browser import containers
+from browser.browser_window import BrowserWindow
+
+
+class Pages(BaseHTTPRequestHandler):
+    """/set?who=x sets a cookie; /echo shows the cookie sent back as its title."""
+
+    def do_GET(self):
+        parts = urlsplit(self.path)
+        self.send_response(200)
+        if parts.path == "/set":
+            who = parse_qs(parts.query).get("who", ["nobody"])[0]
+            self.send_header("Set-Cookie", f"who={who}; Path=/")
+            title = "set " + who
+        else:
+            title = "cookie " + (self.headers.get("Cookie") or "none")
+        body = f"<title>{title}</title><a id=out href='/echo'>out</a>".encode()
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class ContainerListTests(unittest.TestCase):
+    """The list: names, colours and site rules, kept in the profile's folder."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        root = Path(self.directory.name)
+        self.config = SimpleNamespace(
+            config_dir=root, profiles_dir=root / "profiles", get=lambda *a: None
+        )
+        (root / "profiles" / "work").mkdir(parents=True)
+        self.parent = QObject()
+        self.parent.config = self.config
+        self.store = containers.Containers(self.parent)
+
+    def fresh(self):
+        return containers.Containers(self.parent)
+
+    def test_a_profile_starts_with_firefoxs_four_and_saves_nothing_yet(self):
+        names = [c["name"] for c in self.store.entries("work")]
+        self.assertEqual(names, ["Personal", "Work", "Banking", "Shopping"])
+        self.assertFalse(
+            (self.config.profiles_dir / "work" / "containers.json").exists()
+        )
+        self.assertEqual(self.store.entries("search"), [])
+
+    def test_create_rename_recolour_and_delete_are_kept(self):
+        made = self.store.create("work", "  Client   A ", "#12AB34")
+        self.assertEqual(made["name"], "Client A")
+        self.assertEqual(made["color"], "#12ab34")  # Your own colour.
+        self.assertTrue(self.store.rename("work", made["id"], "Client B"))
+        self.assertTrue(self.store.recolor("work", made["id"], "purple"))
+        self.assertFalse(self.store.recolor("work", made["id"], "not a colour"))
+        self.assertFalse(self.store.rename("work", made["id"], "   "))
+        again = self.fresh().get("work", made["id"])
+        self.assertEqual((again["name"], again["color"]), ("Client B", "purple"))
+        self.assertEqual(containers.color_hex("purple"), "#af51f5")
+        self.assertEqual(containers.color_hex("#12ab34"), "#12ab34")
+        with self.assertRaises(ValueError):
+            self.store.create("work", "   ")
+        self.assertTrue(self.store.delete("work", made["id"]))
+        self.assertIsNone(self.fresh().get("work", made["id"]))
+
+    def test_sites_always_open_in_their_container_with_subdomains(self):
+        self.store.set_site_container("work", "www.Example.com", "banking")
+        self.assertEqual(
+            self.store.site_container("work", "mail.example.com"), "banking"
+        )
+        self.assertEqual(self.store.site_container("work", "example.com"), "banking")
+        self.assertIsNone(self.store.site_container("work", "example.org"))
+        self.assertEqual(self.store.sites("work", "banking"), ["example.com"])
+        with self.assertRaises(ValueError):
+            self.store.set_site_container("work", "a.example", "gone")
+        # Deleting a container drops its rules.
+        self.assertTrue(self.store.delete("work", "banking"))
+        self.assertIsNone(self.fresh().site_container("work", "example.com"))
+
+    def test_a_damaged_list_is_read_as_far_as_it_makes_sense(self):
+        path = self.config.profiles_dir / "work" / "containers.json"
+        path.write_text(
+            '{"containers": [{"id": "a1", "name": "Kept", "color": "nope"},'
+            ' {"id": "../x", "name": "Bad id"}, {"id": "a1", "name": "Twice"},'
+            ' "junk"], "sites": {"x.example": "a1", "y.example": "missing"}}'
+        )
+        store = self.fresh()
+        self.assertEqual(
+            store.entries("work"), [{"id": "a1", "name": "Kept", "color": "grey"}]
+        )
+        self.assertEqual(store.site_container("work", "x.example"), "a1")
+        self.assertIsNone(store.site_container("work", "y.example"))
+
+
+class ContainerTabTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        self.home.start()
+        self.window = BrowserWindow()
+        self.window.show()
+        self.windows = [self.window]
+        self.registry = self.window.profile_manager.registry
+
+    def tearDown(self):
+        for window in reversed(self.windows + list(self.window._child_windows)):
+            if not sip.isdeleted(window) and not window._closing:
+                window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.home.stop()
+
+    def wait(self, predicate, message="Timed out"):
+        end = time.monotonic() + WAIT_SECONDS
+        while time.monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail(message)
+
+    def open(self, path, container=""):
+        tab = self.window._new_tab(
+            url=self.origin + path, return_tab=True, container=container
+        )
+        return tab
+
+    def titled(self, tab, title):
+        self.wait(lambda: tab.title() == title, f"{tab.title()!r} != {title!r}")
+
+    def test_two_containers_are_signed_in_side_by_side(self):
+        self.assertEqual(self.registry.containers.engines, {})  # None loaded.
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        personal = self.open("/set?who=personal", "personal")
+        self.titled(personal, "set personal")
+        plain = self.open("/set?who=profile")
+        self.titled(plain, "set profile")
+        # Only the containers tabs used were loaded.
+        self.assertEqual(
+            set(self.registry.containers.engines),
+            {("global", "work"), ("global", "personal")},
+        )
+        self.assertIsNot(work.page().profile(), personal.page().profile())
+        self.assertIs(
+            plain.page().profile(), self.window.profile_manager.current_profile
+        )
+        for path, container, title in (
+            ("/echo", "work", "cookie who=work"),
+            ("/echo", "personal", "cookie who=personal"),
+            ("/echo", "", "cookie who=profile"),
+        ):
+            self.titled(self.open(path, container), title)
+        # The profile's history has them all: containers share it.
+        visited = [e.url for e in self.registry.get_history("global").entries()]
+        self.assertIn(self.origin + "/set?who=work", visited)
+        self.assertIn(self.origin + "/set?who=personal", visited)
+
+    def test_links_and_copies_stay_in_their_container(self):
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        for kind in ("tab", "background_tab", "dialog"):
+            opened = work.new_window(kind)
+            self.assertEqual(opened.container, "work", kind)
+            self.assertIs(opened.page().profile(), work.page().profile(), kind)
+        self.window._duplicate_tab(work)
+        copy = self.window.tabs[self.window.tabs.index(work) + 1]
+        self.assertEqual(copy.container, "work")
+        self.titled(copy, "set work")
+        again = self.window.duplicate_with_history(work)
+        self.assertEqual(again.container, "work")
+        other = work.new_window("window")
+        self.windows.append(other.browser_window)
+        self.assertEqual(other.container, "work")
+        self.assertEqual(len(other.browser_window.tabs), 1)
+
+    def test_steed_pages_gone_containers_and_incognito_use_none(self):
+        settings = self.window._new_tab(
+            url="steed:settings", return_tab=True, container="work"
+        )
+        self.assertEqual(settings.container, "")
+        gone = self.open("/echo", "no-such-container")
+        self.assertEqual(gone.container, "")
+        self.assertIs(
+            gone.page().profile(), self.window.profile_manager.current_profile
+        )
+        private = BrowserWindow(profile_name="search")
+        self.windows.append(private)
+        tab = private._new_tab(
+            url=self.origin + "/echo", return_tab=True, container="work"
+        )
+        self.assertEqual(tab.container, "")
+        self.assertIs(tab.page().profile(), private.profile_manager.search_profile)
+
+    def test_a_containers_pages_ask_with_the_profiles_permissions(self):
+        work = self.open("/echo", "work")
+        own = self.registry.site_permission_context(
+            self.window.profile_manager.current_profile
+        )
+        self.assertEqual(
+            self.registry.site_permission_context(work.page().profile()), own
+        )
