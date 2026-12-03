@@ -269,6 +269,55 @@ class TabMapTests(unittest.TestCase):
         self.assertEqual(self.group_of(self.pages[2]), "Trip")
         self.assertFalse(self.pages[2].pinned)
 
+    def test_a_card_and_a_cluster_dragged_in_the_page_are_dropped(self):
+        # The page's own drag code, with the events a drag sends (the
+        # harness can't drag with a real pointer).
+        tab_map = self.opened()
+        page = tab_map.surface.page
+        drag = """((source, target) => {
+          const data = new DataTransfer();
+          const send = (node, type) => node.dispatchEvent(new DragEvent(type,
+            {dataTransfer: data, bubbles: true, cancelable: true}));
+          send(source, 'dragstart');
+          const over = !send(target, 'dragover');  // Cancelled: a drop target.
+          const lit = target.classList.contains('drop-into');
+          send(target, 'drop');
+          send(source, 'dragend');
+          return [over, lit];
+        })"""
+        sony = self.pages[3]
+        # A card onto New group.
+        self.assertEqual(
+            self.js(
+                page,
+                drag + f"(document.querySelector('.tile[data-id=\"{sony.tab_id}\"]'),"
+                " document.querySelector('.new-zone'))",
+            ),
+            [True, True],
+        )
+        self.wait(lambda: self.group_of(sony) == "Sony WH-1000XM5")
+        self.wait(lambda: ["group", "Sony WH-1000XM5", 1] in self.names(tab_map))
+        # A suggestion by its name onto that group: its tabs join it.
+        self.js(
+            page,
+            drag + '(document.querySelector(\'.cluster[data-id="topic:Lisbon"]'
+            " .cluster-head'), document.querySelector('.cluster.kind-group'))",
+        )
+        self.wait(lambda: self.group_of(self.pages[0]) == "Sony WH-1000XM5")
+        self.assertEqual(
+            [self.group_of(t) for t in self.pages[:3]], ["Sony WH-1000XM5"] * 3
+        )
+        # A card can't be dropped where it already is.
+        self.assertEqual(
+            self.js(
+                page,
+                drag + f"(document.querySelector('.tile[data-id=\"{sony.tab_id}\"]'),"
+                f" document.querySelector('.tile[data-id=\"{sony.tab_id}\"]')"
+                ".closest('.cluster'))",
+            ),
+            [False, False],
+        )
+
     def test_the_keyboard_picks_a_card_up_and_drops_it_on_new_group(self):
         tab_map = self.opened()
         sony = self.pages[3]
