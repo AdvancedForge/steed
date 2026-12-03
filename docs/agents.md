@@ -1157,7 +1157,11 @@ tools, about 110k of the turns' 333k tokens and 25 s, for about 170 tokens a
 request. `page_navigate` needs no `snapshot_id`: a link's `target_id` is taken
 from the page's latest `page.inspect` (one from an older snapshot is still
 refused as stale; round 13's Codex left it out and the refused call cost a
-request, 17k tokens and 6.5 s). It is told to print a tool's answer as
+request, 17k tokens and 6.5 s; since round 15 the refusal names the ID and
+says it is from an earlier look). Since round 15 it is also told that
+`session_navigate` and `page_navigate` take `then` (the page after the
+action comes back in the same call) and that `read_tab` takes `find` and
+`limit`. It is told to print a tool's answer as
 `text(r.content[0].text)`: printing the whole result escaped Steed's answer a
 second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
