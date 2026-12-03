@@ -799,7 +799,7 @@ TOOLS = (
     ),
     tool(
         "grant.request",
-        "Request reviewed access, as narrow as needed: a chat holds up to 6 grants (plus handed tabs). One already allowing it is returned; the same profile and origins widen it, other sites add one. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
+        "Request reviewed access, as narrow as needed (6 grants at most, plus handed tabs). One already allowing it is returned; the same profile and origins widen it, other sites add one. Poll grant.list. Minimal scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred.",
         {"scope": SCOPE},
         ("scope",),
     ),
@@ -829,7 +829,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. This can replace a prior grant and close old task sessions. The person's Take back tab is unconditional. Use private live sessions for isolated browsing.",
+        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. The person's Take back tab is unconditional. Use private live sessions for isolated browsing.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},
@@ -854,12 +854,13 @@ TOOLS = (
     ),
     tool(
         "session.open",
-        "Open a task page under an approved grant's exact profile (grant_id picks the grant, else the latest; url goes there at once). profile=private is isolated, off the record. mode=live runs normal JavaScript and background traffic (with live/read; the default when granted); mode=restricted disables site scripts. Show it with session.watch before screenshots.",
+        "Open a task page under an approved grant's profile (grant_id picks the grant, else the latest; url goes there at once, then as in session.navigate). private: isolated, off the record. mode=live runs site scripts (with live/read; default when granted); restricted turns them off. session.watch it before screenshots.",
         {
             "profile": string(140),
             "mode": {**string(), "enum": ["restricted", "live"]},
             "grant_id": string(64),
             "url": string(8192),
+            "then": THEN,
         },
     ),
     tool(

@@ -133,7 +133,14 @@ CLIENT_COMMANDS = frozenset(
 # one model call instead of two or three (round 13, ai: following one link
 # and answering took 9 model calls on Codex, 171k tokens, 53 s).
 FOLLOWED_BY_A_LOOK = frozenset(
-    {"session.navigate", "page.navigate", "page.act", "page.fill", "page.scroll"}
+    {
+        "session.open",
+        "session.navigate",
+        "page.navigate",
+        "page.act",
+        "page.fill",
+        "page.scroll",
+    }
 )
 THEN_KEYS = frozenset({"wait", "find", "role", "detail"})
 THEN_WAITS = ("ready", "settled", "changed")
@@ -186,7 +193,7 @@ class TaskClient:
                 return self._broker.submit(
                     "client.denied", task_id=self.task_id, reason="invalid_then"
                 )
-            if command == "session.navigate" and then["wait"] is None:
+            if command in ("session.navigate", "session.open") and then["wait"] is None:
                 then["wait"] = "ready"  # It returns as the page starts loading.
             started = time.monotonic()
             source = self._broker.submit(command, task_id=self.task_id, **arguments)
@@ -300,12 +307,16 @@ def _followed(client, source, session_id, then, started):
             finish(problem=getattr(error, "code", "inspect_failed"))
 
     def acted(future):
+        nonlocal session_id
         try:
             value = future.result()
         except Exception as error:
             result.set_exception(error)
             return
         record.update(_record(value))
+        if session_id is None:
+            # session.open: the page it opened, from its answer.
+            session_id = record.get("session_id")
         if left() < THEN_LEAST_SECONDS:
             finish(problem="no_time_left")
             return

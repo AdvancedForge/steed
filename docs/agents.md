@@ -432,7 +432,8 @@ plain words, until the person revokes one. A page works under the grant it
 was opened with (`session.open` takes a `grant_id`, else the chat's latest
 for that profile; with a `url` it goes there at once, under the narrowest
 grant that may, and answers as `session.navigate` does, so grant, open and
-go take two calls) and goes only to that grant's sites; an action that names
+go take two calls; with `then` too, as `session.navigate` takes it, the
+answer also carries the page's first look) and goes only to that grant's sites; an action that names
 no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
 → Steps says which: "Opened a private window, under its access to
 wikipedia.org", "Used its access to save notes and drafts". A different
@@ -523,7 +524,13 @@ never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given. The agent's next
 message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
-whether it may press buttons), and with another when they are taken back, so
+whether it may press buttons, and for the first three Steed's own first look
+at the page, as `page.inspect`'s summary says it: how much text in how many
+sections, links, buttons and fields, and each form with the button that
+sends it; `steed_browser_tabs` gives each tab's `summary` too, so the agent
+may skip its first look; Steed's look costs its grant nothing, and once the
+page changes there is no summary until the next look), and with another when
+they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
 them it can still read other sites in a private window of its own, or other
 sites in your profile: each is a grant of its own beside the tabs' (round

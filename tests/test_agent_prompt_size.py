@@ -219,8 +219,8 @@ class AgentPromptSizeTests(unittest.TestCase):
         # characters past TOOL_LIST_MOST. They say it in no more room than
         # before.
         tools = {tool.name: tool for tool in TOOLS}
-        self.assertLessEqual(len(tools["steed_grant_request"].description), 380)
-        self.assertLessEqual(len(tools["steed_session_open"].description), 365)
+        self.assertLessEqual(len(tools["steed_grant_request"].description), 345)
+        self.assertLessEqual(len(tools["steed_session_open"].description), 320)
 
     def test_the_tools_a_chat_is_offered_stay_within_their_size(self):
         excluded = set(claude_code_provider.EXCLUDED_TOOLS)

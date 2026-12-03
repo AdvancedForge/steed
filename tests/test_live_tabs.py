@@ -1336,6 +1336,50 @@ class LiveTabsTests(unittest.TestCase):
             socket.abort()
             gateway.close()
 
+    def test_a_tab_handed_over_comes_with_steeds_first_look(self):
+        # Asked by r15-pagetools: the agent's next message and browser.tabs
+        # carry page.inspect's first-look summary of each tab handed over, so
+        # it may skip its own first page.inspect.
+        window, view = self.window()
+        task, _, session = self.share(window)
+        tabs = self.service._grants.slot(task, "tabs")[1]
+        spent = tabs.operations
+        self.wait_for(lambda: self.service.live_tabs.summary_of(view))
+        summary = self.service.live_tabs.summary_of(view)
+        self.assertIn("characters of text", summary)
+        self.assertIn("button", summary)
+        note = self.service.live_tabs.handover_note(task, set())
+        self.assertIn(
+            "— " + view.url().toString() + "\n  " + summary.splitlines()[0], note
+        )
+        (entry,) = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertEqual(entry["summary"], summary)
+        # Steed's look costs the agent's grant nothing.
+        self.assertEqual(tabs.operations, spent + 1)  # browser.tabs, not the look.
+        # Once the page has changed since, there is no summary to give.
+        self.service.backend.inspector.invalidate(session)
+        self.assertEqual(self.service.live_tabs.summary_of(view), "")
+        (entry,) = self.command("browser.tabs", task_id=task)["tabs"]
+        self.assertNotIn("summary", entry)
+
+    def test_steeds_first_look_never_takes_the_place_of_the_agents_own(self):
+        # A look of Steed's after the agent's would make the agent's targets
+        # stale (it tried again while the agent's look had replaced its own).
+        import time
+
+        from services.live_tabs import FIRST_LOOK_RETRY_MS, FIRST_LOOK_TRIES
+
+        window, view = self.window()
+        task, _, session = self.share(window)
+        snapshot = self.inspect(task, session)
+        until = time.monotonic() + FIRST_LOOK_RETRY_MS * FIRST_LOOK_TRIES / 1000 + 0.5
+        self.wait_for(lambda: time.monotonic() > until)
+        self.assertEqual(
+            self.service.backend.latest_snapshot(session), snapshot.snapshot_id
+        )
+        target = next(t for t in snapshot.frames[0].targets if t.label == "Run action")
+        self.assertEqual(self.act(task, session, snapshot, target).status, "dispatched")
+
     def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
         # Round 8 (everyday): the banner vanished without a word.
         from services.conversation_health import latest_failure

@@ -125,6 +125,26 @@ class ChatGrantsTests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "origin_out_of_scope")
         self.assertEqual(set(self.service._sessions), before)
 
+    def test_a_page_opened_with_then_comes_back_with_its_look(self):
+        # Asked by r15-pagetools: grant, then open, go and look in one call.
+        import json
+
+        task = self.task()
+        self.grant(task, self.origin)
+        self.page_fixtures["/page"] = PAGE
+        future = self.service.client(task).submit(
+            "session.open",
+            profile="private",
+            url=self.origin + "/page",
+            then={"detail": "text"},
+        )
+        self.wait_for(future.done)
+        opened = future.result()
+        self.assertIn(opened["session_id"], self.service._sessions)
+        self.assertNotIn("page_not_read", opened)
+        self.assertTrue(opened["page"]["url"].endswith("/page"))
+        self.assertIn("Read me", json.dumps(opened["page"]))
+
     def test_the_same_sites_widen_their_grant_and_its_pages_go_on(self):
         task = self.task()
         first = self.grant(task, self.origin)
