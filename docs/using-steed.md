@@ -2657,7 +2657,9 @@ dragged); a one-time tip offers it once the tabs along the top get narrow.
 Dragged narrower than 120 px, side tabs snap to a 56 px rail of site icons
 (each tab's name in its hover card, a group a short bar of its colour), kept
 as the width (`vertical_width` 56); dragged out again they are the narrowest
-tabs with titles (160 px).
+tabs with titles (160 px). Moving tabs between the top and the side draws them
+plainly in their new place until the strip has drawn them there, so the
+sidebar is never empty for that moment.
 Tips about the window's own controls (this one, and dictation's) sit in one
 row in the toolbar beside their control, never over the page; in a window too
 narrow for that they wait for another time.

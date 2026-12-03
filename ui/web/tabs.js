@@ -11,6 +11,8 @@ const showWhole = tab => { if (!dragged) tab.scrollIntoView({block: "nearest", i
 // Lumen: tabs seen in the last render (new ones grow in) and the light that
 // slides behind the current tab.
 let knownTabs = null, litFrom = null;
+// Whether the tabs were last laid out down the side (null: not yet).
+let drawnVertical = null;
 const lit = Object.assign(document.createElement("div"), {id: "lit"});
 lit.setAttribute("aria-hidden", "true");
 
@@ -388,6 +390,12 @@ function render(next) {
   if (focusedId) list.querySelector(`[data-id="${focusedId}"]`)?.focus();
   if (lumen) placeLit(active);
   reportHeight();
+  // Moved between the top and the side: said once painted there, so Steed's
+  // stand-in, drawn meanwhile, gives way to the tabs in their new place.
+  if (drawnVertical !== vertical()) {
+    const side = drawnVertical = vertical();
+    requestAnimationFrame(() => requestAnimationFrame(() => command("laid_out", {vertical: side})));
+  }
 }
 
 // Tabs move into their places, and a closed one shrinks away, rather than
