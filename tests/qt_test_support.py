@@ -39,6 +39,11 @@ atexit.register(shutil.rmtree, os.environ["CODEX_HOME"], True)
 # the desktop's keyring, so tests would read and write your real keyring, and
 # a locked one stops a test at an unlock prompt on your screen.
 os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/steed-test-bus"
+# Silent: tests play tones and videos, and an offscreen page still plays
+# through the speakers of whoever runs them.
+_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+if "--mute-audio" not in _flags.split():
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{_flags} --mute-audio".strip()
 
 
 def application():
