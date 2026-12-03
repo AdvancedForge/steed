@@ -523,7 +523,13 @@ never retakes them. The sidebar's **Give tab control…** remains available.
 Tabs the person already handed to the task count as given. The agent's next
 message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
-whether it may press buttons), and with another when they are taken back, so
+whether it may press buttons, and for the first three Steed's own first look
+at the page, as `page.inspect`'s summary says it: how much text in how many
+sections, links, buttons and fields, and each form with the button that
+sends it; `steed_browser_tabs` gives each tab's `summary` too, so the agent
+may skip its first look; Steed's look costs its grant nothing, and once the
+page changes there is no summary until the next look), and with another when
+they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
 them it can still read other sites in a private window of its own, or other
 sites in your profile: each is a grant of its own beside the tabs' (round

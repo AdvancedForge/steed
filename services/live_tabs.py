@@ -4,6 +4,7 @@ import weakref
 from urllib.parse import urlsplit
 
 from PyQt6 import sip
+from PyQt6.QtCore import QTimer
 
 from browser import webengine
 from services.chat_grants import TABS
@@ -25,6 +26,11 @@ LIVE_ACTIONS = frozenset(
     {"live", "navigate", "inspect", "read", "attach", "edit", "scroll", "visual"}
 )
 SEND_ACTIONS = frozenset({"submit", "computer"})
+# Handed-over tabs whose first look the agent's next message carries.
+SUMMARIZED_TABS = 3
+# Steed's first look at a tab just handed over, tried again while it loads.
+FIRST_LOOK_TRIES = 4
+FIRST_LOOK_RETRY_MS = 500
 
 
 def is_website(tab):
@@ -225,11 +231,19 @@ class LiveTabs:
                 if had
                 else ""
             )
-        listed = [
-            f"- {(view.title() or view.url().host())[:120]} — "
-            f"{view.url().toString()[:300]}"
-            for view in held[:10]
-        ]
+        listed = []
+        for index, view in enumerate(held[:10]):
+            line = (
+                f"- {(view.title() or view.url().host())[:120]} — "
+                f"{view.url().toString()[:300]}"
+            )
+            if index < SUMMARIZED_TABS:
+                # Steed's first look, as page.inspect's summary gives it: the
+                # agent may skip its own first look.
+                line += "".join(
+                    f"\n  {part}" for part in self.summary_of(view).splitlines()[:4]
+                )
+            listed.append(line)
         if len(held) > 10:
             listed.append(f"- and {len(held) - 10} more (browser.tabs lists them)")
         live = self.service._grants.slot(task_id, TABS)
@@ -318,6 +332,12 @@ class LiveTabs:
                     # False: the person presses buttons and sends forms
                     # here; fill them in, then browser.ask_person.
                     "may_press_buttons": "submit" in grant.scope.actions,
+                    # Steed's first look, as page.inspect's summary says it.
+                    **(
+                        {"summary": summary}
+                        if (summary := self.summary_of(view))
+                        else {}
+                    ),
                 }
             )
         return {"tabs": tabs, "source": "user_shared_live_tabs"}
@@ -349,7 +369,56 @@ class LiveTabs:
             raise
         service._sessions[snapshot.session_id] = task_id
         service.changed.emit()
+        self._first_look(snapshot.session_id)
         return snapshot
+
+    def _first_look(self, session_id, tries=FIRST_LOOK_TRIES):
+        """Steed's own first look at a tab just handed over (its page as
+        page.inspect reads it, kept by the inspector), for summary_of; tried
+        again while the page is still loading. Not the agent's: it costs the
+        agent's grant nothing and goes in no journal."""
+        service = self.service
+        if service._closed or service.failure or session_id not in service._sessions:
+            return
+
+        def again():
+            if tries > 1:
+                QTimer.singleShot(
+                    FIRST_LOOK_RETRY_MS,
+                    lambda: self._first_look(session_id, tries - 1),
+                )
+
+        try:
+            looking = service.backend.inspect_page(session_id)
+        except Exception:
+            again()
+            return
+
+        def looked(future):
+            if future.exception() is not None:
+                again()
+
+        looking.add_done_callback(looked)
+
+    def summary_of(self, view):
+        """page.inspect's first-look summary of a tab handed over (counts of
+        text, sections, links, buttons and fields, and its forms), from the
+        latest look at its page, or "" when there is none for the page it
+        shows now."""
+        from services.page_compact import page_summary
+
+        backend = self.service.backend
+        session_id = backend.live_session(view)
+        latest = getattr(backend, "latest_page", None)
+        if session_id is None or latest is None:
+            return ""
+        snapshot = latest(session_id)
+        if snapshot is None or snapshot.url != view.url().toString():
+            return ""
+        try:
+            return page_summary(snapshot)
+        except (AttributeError, TypeError, ValueError):
+            return ""
 
     def release_id(self, tab_id, view=None, reason="taken_back"):
         """Take Back is unconditional, including expiry, pending input and

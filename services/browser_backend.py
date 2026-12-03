@@ -1001,6 +1001,12 @@ class QtBrowserBackend(QObject):
         network.ready.add_done_callback(ready)
         return result
 
+    def latest_page(self, session_id):
+        """A session's latest page.inspect snapshot (a PageSnapshot), or None
+        once the page has changed since."""
+        state = self.inspector._states.get(session_id)
+        return getattr(state, "snapshot", None)
+
     def latest_snapshot(self, session_id):
         """The snapshot_id of a session's latest page.inspect, or "" for none."""
         state = self.inspector._states.get(session_id)
