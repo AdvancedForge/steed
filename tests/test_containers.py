@@ -15,8 +15,10 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+import browser.tab_manager as tab_manager
 from browser import containers
 from browser.browser_window import BrowserWindow
+from browser.tab_manager import TabState, _parse_states
 
 
 class Pages(BaseHTTPRequestHandler):
@@ -117,7 +119,9 @@ class ContainerListTests(unittest.TestCase):
         self.assertIsNone(store.site_container("work", "y.example"))
 
 
-class ContainerTabTests(unittest.TestCase):
+class WindowHarness(unittest.TestCase):
+    """A window on a temporary home, and a local server setting cookies."""
+
     @classmethod
     def setUpClass(cls):
         cls.app = application()
@@ -165,6 +169,8 @@ class ContainerTabTests(unittest.TestCase):
     def titled(self, tab, title):
         self.wait(lambda: tab.title() == title, f"{tab.title()!r} != {title!r}")
 
+
+class ContainerTabTests(WindowHarness):
     def test_two_containers_are_signed_in_side_by_side(self):
         self.assertEqual(self.registry.containers.engines, {})  # None loaded.
         work = self.open("/set?who=work", "work")
@@ -237,3 +243,80 @@ class ContainerTabTests(unittest.TestCase):
         self.assertEqual(
             self.registry.site_permission_context(work.page().profile()), own
         )
+
+
+class ContainerSessionTests(WindowHarness):
+    """A tab's container comes back: after a restart, reopened, moved, saved."""
+
+    def engine(self, key):
+        return self.window.profile_manager.registry.containers.engines[("global", key)]
+
+    def test_a_tabs_container_comes_back_after_a_restart(self):
+        work = self.open("/echo?restart", "work")
+        self.open("/echo?plain")
+        self.window._switch_tab(self.window.tabs.index(work))
+        self.window._save_current_tabs()
+        self.window.quit_steed()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        tab_manager._OPEN.clear()
+        getattr(tab_manager, "_AWAY_AT", {}).clear()
+        self.window = BrowserWindow()
+        self.window.show()
+        self.windows = [self.window]
+        by_url = {(t.pending_url or t.url()).toString(): t for t in self.window.tabs}
+        back = by_url[self.origin + "/echo?restart"]
+        self.assertEqual(back.container, "work")
+        self.assertIs(back.page().profile(), self.engine("work"))
+        self.assertEqual(by_url[self.origin + "/echo?plain"].container, "")
+
+    def test_reopened_moved_and_saved_tabs_keep_their_container(self):
+        window = self.window
+        work = self.open("/echo?closed", "work")
+        self.titled(work, "cookie none")
+        window._close_tab_object(work)
+        window._restore_closed_tab()
+        reopened = window.tabs[window.current_tab_index]
+        self.assertEqual(reopened.container, "work")
+        self.assertIs(reopened.page().profile(), self.engine("work"))
+        # Moved to a new window: there too, and in that window's session.
+        moved = window._move_tab(reopened)
+        self.windows.append(moved)
+        self.assertEqual(moved.tabs[-1].container, "work")
+        moved._save_current_tabs()
+        self.assertEqual([s.container for s in moved.tab_manager.tab_states], ["work"])
+        # A saved group reopens in its containers.
+        personal = self.open("/echo?grouped", "personal")
+        window._set_tab_group_existing(window.tabs.index(personal), "Trip")
+        group = window.tab_manager.ensure_group("Trip")
+        window.save_and_close_group(group.group_id)
+        saved = window.tab_manager.saved_groups()[0]
+        window.open_saved_group(saved["group_id"])
+        again = window.tabs[-1]
+        self.assertEqual(again.container, "personal")
+
+    def test_a_workspace_switch_keeps_containers(self):
+        window = self.window
+        self.titled(self.open("/echo?space", "banking"), "cookie none")
+        window._workspaces().create("Elsewhere")
+        window.switch_workspace("Elsewhere")
+        self.assertNotIn(
+            self.origin + "/echo?space", [t.url().toString() for t in window.tabs]
+        )
+        window.switch_workspace("Main")
+        back = [
+            t
+            for t in window.tabs
+            if (t.pending_url or t.url()).toString() == self.origin + "/echo?space"
+        ]
+        self.assertEqual([t.container for t in back], ["banking"])
+
+    def test_saved_sessions_keep_only_real_container_ids(self):
+        states = _parse_states(
+            [
+                {"url": "https://a.example/", "title": "A", "container": "work"},
+                {"url": "https://b.example/", "title": "B", "container": "../x"},
+                {"url": "https://c.example/", "title": "C", "container": 7},
+            ]
+        )
+        self.assertEqual([s.container for s in states], ["work", "", ""])
+        self.assertEqual(TabState("u", "t").container, "")

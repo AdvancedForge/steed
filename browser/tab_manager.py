@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -29,6 +30,8 @@ class TabState:
     # The site's icon (a small PNG data URL), shown on a tab restored
     # without loading it.
     icon: str = field(default="", compare=False, repr=False)
+    # The container it is in (browser/containers.py), "" for none.
+    container: str = ""
 
 
 # A group's own colour; "" uses the next automatic colour.
@@ -46,6 +49,13 @@ GROUP_COLORS = {
 MAX_SAVED_GROUPS = 50
 MAX_SAVED_TABS = 200
 MAX_SAVED_ICON = 8 * 1024
+# A container's id as saved (browser/containers.py).
+_CONTAINER = re.compile(r"^[a-z0-9]{1,32}$")
+
+
+def _container(value) -> str:
+    """A saved tab's container: its id, or "" for none."""
+    return value if isinstance(value, str) and _CONTAINER.match(value) else ""
 
 
 @dataclass
@@ -67,7 +77,16 @@ def _saved_group(item):
     ):
         return None
     tabs = [
-        {"url": tab["url"], "title": str(tab.get("title", ""))[:300]}
+        {
+            "url": tab["url"],
+            "title": str(tab.get("title", ""))[:300],
+            # Its container, so it reopens there.
+            **(
+                {"container": _container(tab.get("container"))}
+                if _container(tab.get("container"))
+                else {}
+            ),
+        }
         for tab in item["tabs"][:MAX_SAVED_TABS]
         if isinstance(tab, dict) and isinstance(tab.get("url"), str) and tab["url"]
     ]
@@ -194,6 +213,7 @@ def _parse_states(raw) -> list[TabState]:
                 scroll=_scroll(item.get("scroll")),
                 active=item.get("active") is True,
                 icon=_icon(item.get("icon")),
+                container=_container(item.get("container")),
             )
         )
     return states

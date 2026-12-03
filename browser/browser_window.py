@@ -6220,6 +6220,7 @@ class BrowserWindow(QMainWindow):
             tab.group_id,
             tab.pinned,
             getattr(tab, "keep_loaded", False),
+            container=tab.container,
         )
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
@@ -6320,6 +6321,7 @@ class BrowserWindow(QMainWindow):
                 title=state.title,
                 index=closed.index,
                 return_tab=True,
+                container=state.container,
             )
             if closed.history:
                 self._load_history(tab, closed.history)
@@ -10265,6 +10267,7 @@ class BrowserWindow(QMainWindow):
                     scroll=self._tab_scroll(tab),
                     active=index == self.current_tab_index,
                     icon=self._saved_icon(tab),
+                    container=tab.container,
                 )
             )
 
@@ -10363,6 +10366,7 @@ class BrowserWindow(QMainWindow):
                         index=len(self.tabs),
                         defer=lazy,
                         scroll=state.scroll,
+                        container=state.container,
                     )
                     self.tabs[-1].group = state.group
                     self.tabs[-1].tab_id = state.tab_id
@@ -11215,6 +11219,7 @@ class BrowserWindow(QMainWindow):
             tab.group_id,
             tab.pinned,
             getattr(tab, "keep_loaded", False),
+            container=tab.container,
         )
 
     def _move_tab(self, tab, target=None, index=None):
@@ -11260,7 +11265,11 @@ class BrowserWindow(QMainWindow):
         if index is None:
             index = len(self.tabs)
         tab = self._new_tab(
-            url=state.url, title=state.title, index=index, return_tab=True
+            url=state.url,
+            title=state.title,
+            index=index,
+            return_tab=True,
+            container=state.container,
         )
         if tab is None or tab not in self.tabs:
             return
@@ -11818,6 +11827,7 @@ class BrowserWindow(QMainWindow):
         members = [tab for tab in self.tabs if tab.group_id == group_id]
         pages = [
             {"url": tab.url().toString(), "title": tab.title()}
+            | ({"container": tab.container} if tab.container else {})
             for tab in members
             if tab.url().scheme() in ("http", "https", "file")
         ]
@@ -12033,6 +12043,7 @@ class BrowserWindow(QMainWindow):
         name = " ".join(str(name).split())[:100] or "Saved tabs"
         pages = [
             {"url": tab.url().toString(), "title": tab.title()}
+            | ({"container": tab.container} if tab.container else {})
             for tab in self.tabs
             if tab.url().scheme() in ("http", "https", "file")
             and not tab.workspace_name
@@ -12071,6 +12082,7 @@ class BrowserWindow(QMainWindow):
                     index=len(self.tabs),
                     return_tab=True,
                     defer=True,
+                    container=page.get("container", ""),
                 )
                 if tab is not None:
                     tab.group, tab.group_id = group.name, group.group_id
@@ -12193,7 +12205,11 @@ class BrowserWindow(QMainWindow):
         ]
         store.put_away(
             self.workspace,
-            [{"url": t.url().toString(), "title": t.title()} for t in leaving],
+            [
+                {"url": t.url().toString(), "title": t.title()}
+                | ({"container": t.container} if t.container else {})
+                for t in leaving
+            ],
         )
         opening = store.take(name)
         self.workspace = store.current = name
@@ -12208,6 +12224,7 @@ class BrowserWindow(QMainWindow):
                     index=len(self.tabs),
                     return_tab=True,
                     defer=True,
+                    container=page.get("container", ""),
                 )
                 first = first or tab
             if first is None:
