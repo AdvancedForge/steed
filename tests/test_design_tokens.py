@@ -69,7 +69,13 @@ TOKENS = {
         "--scrim",
         "--scrim-blur",
     ),
-    "glass": ("--glass-blur", "--glass-saturate", "--glass-fill", "--glass-edge"),
+    "glass": (
+        "--glass-blur",
+        "--glass-saturate",
+        "--glass-fill",
+        "--glass-edge",
+        "--popover-fill",
+    ),
     "motion": (
         "--motion-micro",
         "--motion-popover",
@@ -244,6 +250,36 @@ class TokenTests(unittest.TestCase):
         canvas = resolve(values, "var(--canvas)")
         self.assertGreater(canvas[2], canvas[1])  # Plum: more blue and red
         self.assertGreater(canvas[0], canvas[1])  # than green.
+
+    def test_a_list_reads_over_any_words_under_it(self):
+        # Round 14's walk: a glass list opened over the card above it in
+        # Settings, and that card's words read through it ("Never: each
+        # profile…"): Bold's glass was 89% solid and the blur isn't drawn
+        # with software drawing. Over black or white, whatever the
+        # personality, the list's words read and those under it don't.
+        from ui import personality
+
+        black, white = (0, 0, 0, 1.0), (255, 255, 255, 1.0)
+        for dark in (False, True):
+            for boldness in (0, 50, 90, 100):
+                values = theme(dark)
+                values.update(personality.tokens(boldness, 50))
+                fill = resolve(values, "var(--popover-fill)")
+                over_black = hex_color(fill, black)
+                over_white = hex_color(fill, white)
+                where = f"{'dark' if dark else 'light'}, boldness {boldness}"
+                # The words under it: black on white, or white on black.
+                self.assertLessEqual(
+                    contrast(over_black, over_white), 1.1, f"{where}: {fill}"
+                )
+                for role in TEXT_ROLES:
+                    ink = resolve(values, f"var({role})")
+                    for under in (over_black, over_white):
+                        self.assertGreaterEqual(
+                            contrast(hex_color(ink, rgba(under)), under),
+                            TEXT,
+                            f"{where}: {role} on {under}",
+                        )
 
     def test_steeds_overlay_is_the_one_root_css_draws(self):
         from ui.chrome_style import overlay_of

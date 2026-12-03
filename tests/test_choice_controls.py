@@ -176,6 +176,68 @@ class ChoiceControlTests(unittest.TestCase):
         # The page's own Escape (a dialog's Close) never saw it.
         self.assertFalse(self.value(dialog, "window.escaped"))
 
+    def test_a_list_reads_over_busy_words_and_opens_down_with_room(self):
+        # Round 14's walk: Cookie banners' list opened upward over the card
+        # above it with room to spare below, and that card's words read
+        # through it (Bold's clearer glass; no blur with software drawing).
+        from PyQt6.QtGui import QColor
+
+        window, dialog = self.loaded(section="view")
+        button = self.control(dialog, "devtools_side")
+        self.wait_for(lambda: self.value(dialog, f"!!{button}"))
+        # Bold's glass with no blur (as software drawing shows it), and the
+        # busiest page there is under the list: one-pixel black and white
+        # stripes. The button sits 170 px above the foot of the page: room
+        # for its three rows, short of the 200 it used to want.
+        self.value(
+            dialog,
+            "(() => { const root = document.documentElement.style;"
+            " root.setProperty('--glass-fill',"
+            " 'color-mix(in srgb, var(--overlay) 89%, transparent)');"
+            " root.setProperty('--glass-blur', '0px');"
+            " const s = document.createElement('div');"
+            " s.style.cssText = 'position: fixed; inset: 0; z-index: 2147482999;"
+            " pointer-events: none; background: repeating-linear-gradient(90deg,"
+            " #000 0 1px, #fff 1px 2px)'; document.body.append(s);"
+            f" const b = {button}; b.style.position = 'fixed';"
+            " b.style.zIndex = 2147483000; b.style.left = '40px';"
+            " b.style.width = '420px';"
+            " b.style.top = '0px'; b.style.top = (innerHeight - 170"
+            " - b.getBoundingClientRect().bottom) + 'px'; })(); true",
+        )
+        self.value(dialog, f"{button}.click(); true")
+        listbox = "document.querySelector('.steed-list.shown')"
+        self.wait_for(
+            lambda: self.value(
+                dialog, f"{listbox} && getComputedStyle({listbox}).opacity === '1'"
+            )
+        )
+        box, anchor = self.value(
+            dialog,
+            f"[{listbox}, {button}].map(e => {{ const r = e.getBoundingClientRect();"
+            " return [r.left, r.top, r.right, r.bottom]; })",
+        )
+        self.assertGreaterEqual(box[1], anchor[3])  # Below the button.
+        self.assertEqual(
+            self.value(dialog, f"{listbox}.querySelectorAll('[role=option]').length"),
+            3,
+        )
+        # Each row's empty right side: the stripes under it never show.
+        rows = self.value(
+            dialog,
+            f"[...{listbox}.querySelectorAll('[role=option]')].map(r =>"
+            " { const b = r.getBoundingClientRect(); return (b.top + b.bottom) / 2; })",
+        )
+        view = dialog.surface.view
+        image = view.grab().toImage()
+        scale = image.width() / view.width()
+        for y in rows:
+            shades = [
+                QColor(image.pixel(round(x * scale), round(y * scale))).lightness()
+                for x in range(round(box[2]) - 60, round(box[2]) - 16)
+            ]
+            self.assertLessEqual(max(shades) - min(shades), 10, (y, shades))
+
     def test_the_control_follows_what_the_page_sets(self):
         window, dialog = self.loaded(section="view")
         button = self.control(dialog, "devtools_side")

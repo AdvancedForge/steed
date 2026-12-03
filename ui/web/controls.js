@@ -206,10 +206,14 @@
     if (!open) return;
     const anchor = open.control.element.getBoundingClientRect(), box = open.box;
     const below = innerHeight - anchor.bottom - 8, above = anchor.top - 8;
-    const room = Math.max(below, above), up = below < 200 && above > below;
     box.style.minWidth = Math.round(anchor.width) + 'px';
     box.style.maxWidth = Math.max(anchor.width, Math.min(480, innerWidth - 16)) + 'px';
-    box.style.maxHeight = Math.max(120, Math.min(360, room - 6)) + 'px';
+    // Down when the whole list fits below, as Chrome's and Firefox's do;
+    // else on the side with more room (it opened up over the card above
+    // with room to spare below: round 14's walk).
+    box.style.maxHeight = '360px';
+    const up = box.offsetHeight + 6 > below && above > below;
+    box.style.maxHeight = Math.max(120, Math.min(360, (up ? above : below) - 6)) + 'px';
     const width = box.offsetWidth, height = box.offsetHeight;
     const left = Math.min(Math.max(8, anchor.left), innerWidth - width - 8);
     box.style.left = left + 'px';

@@ -105,7 +105,8 @@ Focus rings follow the element's own corners plus 2 px: `--focus-ring`
 | `--scrim` | black at 40% | Behind a modal dialog |
 | `--scrim-blur` | 8px | The scrim's blur |
 | `--glass-blur`, `--glass-saturate` | 24px, 1.4 | Glass: chrome, menus, popovers |
-| `--glass-fill`, `--glass-edge` | the overlay at 94%, a 10% hairline | Solid enough that words behind never show through |
+| `--glass-fill`, `--glass-edge` | the overlay at 94%, a 10% hairline | Glass chrome, chips, panels; a personality makes it clearer (Bold: 89%) |
+| `--popover-fill` | the overlay, solid | A list or toast opened over a page's own words: solid whatever the personality, so they never read through it even where the blur isn't drawn (software drawing, offscreen); your CSS can make it clearer |
 
 Dark mode deepens the three shadows (they are what separates layers there).
 
@@ -210,7 +211,9 @@ every Steed page, turn each one into:
   24 characters, 56 in all): a `radiogroup` of `radio` buttons; ← → ↑ ↓,
   Home and End choose;
 - a **glass list** for more (or longer) choices: a `combobox` button that
-  opens a `listbox` popover in `--glass-fill` with `--radius-card` corners,
+  opens a `listbox` popover in `--popover-fill` with `--radius-card` corners
+  (below the button when the whole list fits there, as in Chrome and
+  Firefox, else on the side with more room),
   rows with a `--radius-control` highlight in `--accent-soft`, a tick on the
   chosen one, a swatch for colour values (`#rrggbb`, or `data-swatch` on an
   option), and labels like "Full: a glow in each site's colour" shown as a
