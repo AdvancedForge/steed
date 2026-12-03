@@ -231,6 +231,117 @@ class CompactSnapshotTests(unittest.TestCase):
             )
         )
 
+    def test_an_action_can_look_at_the_page_it_leads_to_in_the_same_call(self):
+        # Round 13 (ai, Codex): "click Poetry and tell me the cheapest book"
+        # took 9 model calls (171k tokens, 53 s): a look, the click, another
+        # look. With then, the click returns the page it led to.
+        from concurrent.futures import Future
+        from unittest.mock import patch
+
+        from services.page_inspector import PageInspectionError
+        from services.task_client import TaskClient
+        from services.task_policy import TaskPermissionError
+
+        type(self).page_fixtures["/next"] = (
+            b"<html><meta charset=utf-8><title>Poetry</title><body><h1>Poetry</h1>"
+            b"<p>A Light in the Attic \xc2\xa351.77</p>"
+            b"<p>Poems That Make Grown Women Cry \xc2\xa314.19</p>"
+            b'<a href="/inspection">Back</a></body></html>'
+        )
+        task, _, session, page = self.session(
+            actions=["navigate", "inspect", "read", "attach", "edit"]
+        )
+        self.load(session, page, HTML + '<a href="/next">Poetry</a>')
+        client = self.service.client(task)
+
+        def call(command, **arguments):
+            future = client.submit(command, session_id=session, **arguments)
+            self.wait_for(future.done)
+            return future.result()
+
+        found = call("page.inspect", find="Poetry")
+        (line,) = found["frames"][0]["targets"].splitlines()
+        followed = call(
+            "page.navigate", target_id=line.split("]")[0][1:], then={"detail": "text"}
+        )
+        self.assertEqual(followed["status"], "loaded")
+        self.assertTrue(followed["page"]["url"].endswith("/next"))
+        self.assertIn(
+            "Poems That Make Grown Women Cry £14.19", followed["page"]["text"]
+        )
+        # An address, then a look once it has loaded (it waits for that).
+        opened = call(
+            "session.navigate",
+            url=self.origin + "/inspection",
+            then={"find": "Search orders"},
+        )
+        lines = opened["page"]["frames"][0]["targets"].splitlines()
+        self.assertTrue(any('"Search orders"' in line for line in lines))
+        search = next(line for line in lines if '"Search orders"' in line)
+        # A field filled, and the page as it is now, in one call.
+        filled = call(
+            "page.fill",
+            snapshot_id=opened["page"]["snapshot_id"],
+            fields=[
+                {
+                    "target_id": search.split("]")[0][1:],
+                    "operation": "enter",
+                    "text": "order 42",
+                }
+            ],
+            then={"role": "field", "wait": "settled"},
+        )
+        self.assertEqual(filled["filled"], 1)
+        (field,) = [
+            line
+            for line in filled["page"]["frames"][0]["targets"].splitlines()
+            if '"Search orders"' in line
+        ]
+        self.assertIn('= "order 42"', field)
+        self.assertIn("entered_value_kept", field)
+        # A then that isn't one: refused before anything is done.
+        with self.assertRaises(TaskPermissionError) as refused:
+            call(
+                "page.act",
+                snapshot_id=filled["page"]["snapshot_id"],
+                target_id=field.split("]")[0][1:],
+                operation="enter",
+                text="order 43",
+                then={"wait": "forever"},
+            )
+        self.assertEqual(refused.exception.code, "invalid_then")
+        still = call("page.inspect", role="field")
+        self.assertIn('= "order 42"', still["frames"][0]["targets"])
+        # The look fails after the action: the action's result still comes
+        # back (it was done, and must not be done again), saying so.
+        submit = TaskClient.submit
+
+        def no_look(self, command, **arguments):
+            if command == "page.inspect" and arguments.get("detail") == "compact":
+                failed = Future()
+                failed.set_exception(PageInspectionError("inspection_timeout"))
+                return failed
+            return submit(self, command, **arguments)
+
+        target = next(
+            line.split("]")[0][1:]
+            for line in still["frames"][0]["targets"].splitlines()
+            if '"Search orders"' in line
+        )
+        with patch.object(TaskClient, "submit", no_look):
+            acted = call(
+                "page.act",
+                snapshot_id=still["snapshot_id"],
+                target_id=target,
+                operation="enter",
+                text="order 44",
+                then={},
+            )
+        self.assertEqual((acted["operation"], acted["status"]), ("enter", "applied"))
+        self.assertNotIn("page", acted)
+        self.assertIn("inspection_timeout", acted["page_not_read"])
+        self.assertIn("do not do it again", acted["page_not_read"])
+
     def test_text_only_reads_the_words_by_section_in_larger_parts(self):
         # Round 14: controls were 54-73% of a compact look, and an agent
         # reading a page (not acting on it) needs none of them.

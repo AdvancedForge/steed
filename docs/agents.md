@@ -1582,6 +1582,21 @@ model calls (an act, then a fresh inspect, per field: each action ends its
 snapshot's references) and 558k tokens; with it the form is one inspect and
 one fill.
 
+An action can look at the page it leads to in the same call: `then={}` on
+`session.navigate`, `page.navigate`, `page.act`, `page.fill` or
+`page.scroll` returns the action's result with `page`, the look
+`page.inspect` would give (`then.find`, `then.role` and `then.detail` as it
+takes them; `then.wait`: `changed` or `settled` first, for content that
+arrives later; `session.navigate` waits for the page to load by itself). Each
+step is its own call with its own permission (the look needs read, as
+page.inspect does), and nothing new is allowed: a submit is still
+`page.submit` and its permission, and in a tab handed over without **Send
+forms** the person still presses it. Whatever happens to the look, the
+action's result comes back, with `page_not_read` saying why and that the
+action must not be done again. Round 13's "click Poetry and tell me the
+cheapest book" took Codex 9 model calls (171k tokens, 53 s); a look and a
+click with `then` are two.
+
 “Important” depends on the user's task. A layered observer should first extract
 text, labels, links, headings and frames deterministically; then use accessibility
 semantics and viewport images where DOM coverage is insufficient. A lightweight

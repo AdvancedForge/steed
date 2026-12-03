@@ -1,7 +1,8 @@
 """Task-bound facade for clients; management/approval stays with the controller."""
 
+import time
 from concurrent.futures import Future
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, is_dataclass
 
 from services.command_broker import CommandBroker
 
@@ -128,6 +129,38 @@ CLIENT_COMMANDS = frozenset(
 )
 
 
+# Page actions that may read the page they lead to in the same call (then):
+# one model call instead of two or three (round 13, ai: following one link
+# and answering took 9 model calls on Codex, 171k tokens, 53 s).
+FOLLOWED_BY_A_LOOK = frozenset(
+    {"session.navigate", "page.navigate", "page.act", "page.fill", "page.scroll"}
+)
+THEN_KEYS = frozenset({"wait", "find", "role", "detail"})
+THEN_WAITS = ("ready", "settled", "changed")
+# The gateway answers a call within 30 s: a look afterwards starts only with
+# this much of that left, and its wait gets what remains.
+THEN_BUDGET_SECONDS = 25
+THEN_LEAST_SECONDS = 4
+
+
+def then_argument(then):
+    """then, checked: {wait?, find?, role?, detail?}, or None if it isn't."""
+    if not isinstance(then, dict) or not set(then) <= THEN_KEYS:
+        return None
+    wait, detail = then.get("wait"), then.get("detail", "compact")
+    find, role = then.get("find", ""), then.get("role", "")
+    if (
+        (wait is not None and wait not in THEN_WAITS)
+        or detail not in ("compact", "text")
+        or not isinstance(find, str)
+        or len(find) > 200
+        or not isinstance(role, str)
+        or len(role) > 32
+    ):
+        return None
+    return {"wait": wait, "detail": detail, "find": find, "role": role}
+
+
 @dataclass(frozen=True)
 class TaskClient:
     """A dispatcher handle, not a sandbox for arbitrary in-process Python."""
@@ -147,6 +180,17 @@ class TaskClient:
             return self._broker.submit(
                 "client.denied", task_id=self.task_id, reason="task_identity_mismatch"
             )
+        if command in FOLLOWED_BY_A_LOOK and "then" in arguments:
+            then = then_argument(arguments.pop("then"))
+            if then is None:
+                return self._broker.submit(
+                    "client.denied", task_id=self.task_id, reason="invalid_then"
+                )
+            if command == "session.navigate" and then["wait"] is None:
+                then["wait"] = "ready"  # It returns as the page starts loading.
+            started = time.monotonic()
+            source = self._broker.submit(command, task_id=self.task_id, **arguments)
+            return _followed(self, source, arguments.get("session_id"), then, started)
         if command == "page.inspect":
             # Agents read pages compactly unless they ask for every field: a
             # long page in parts, or what matches the words they look for.
@@ -202,4 +246,96 @@ def _compacted(source, view, *, text_only=False):
             result.set_exception(error)
 
     source.add_done_callback(done)
+    return result
+
+
+def _record(value):
+    """An action's result as a plain record, to add the look to."""
+    if is_dataclass(value) and not isinstance(value, type):
+        return asdict(value)
+    return dict(value) if isinstance(value, dict) else {"result": value}
+
+
+def _followed(client, source, session_id, then, started):
+    """The action's result, then (once it is done) a look at the page as
+    page.inspect gives it, after waiting as asked: both in one answer. Each
+    step is its own call, with its own permission. Whatever happens to the
+    look, the action's result comes back: the action was done, and must not
+    be done again."""
+    result = Future()
+    record = {}
+
+    def left():
+        return THEN_BUDGET_SECONDS - (time.monotonic() - started)
+
+    def finish(page=None, problem=None):
+        if result.done():
+            return
+        if page is not None:
+            record["page"] = page
+        if problem is not None:
+            record["page_not_read"] = (
+                f"{problem}: the action was done (do not do it again); "
+                "call page.inspect to see the page."
+            )
+        result.set_result(record)
+
+    def look(_waited=None):
+        if left() < 1:
+            finish(problem="no_time_left")
+            return
+        view = {"session_id": session_id, "detail": then["detail"]}
+        view.update({k: then[k] for k in ("find", "role") if then[k]})
+        try:
+            reading = client.submit("page.inspect", **view)
+        except Exception as error:
+            finish(problem=getattr(error, "code", "inspect_failed"))
+            return
+        reading.add_done_callback(read)
+
+    def read(future):
+        try:
+            finish(page=future.result())
+        except Exception as error:
+            finish(problem=getattr(error, "code", "inspect_failed"))
+
+    def acted(future):
+        try:
+            value = future.result()
+        except Exception as error:
+            result.set_exception(error)
+            return
+        record.update(_record(value))
+        if left() < THEN_LEAST_SECONDS:
+            finish(problem="no_time_left")
+            return
+        if then["wait"] is None:
+            look()
+            return
+        timeout = int(min(10, left() - 3) * 1000)
+        try:
+            waiting = client.submit(
+                "page.wait",
+                session_id=session_id,
+                condition=then["wait"],
+                timeout_ms=max(1, timeout),
+            )
+        except Exception as error:
+            finish(problem=getattr(error, "code", "wait_failed"))
+            return
+
+        def waited(future):
+            try:
+                outcome = future.result()
+            except Exception as error:
+                finish(problem=getattr(error, "code", "wait_failed"))
+                return
+            status = getattr(outcome, "status", "")
+            if status and status != "matched":
+                record["waited"] = status
+            look()
+
+        waiting.add_done_callback(waited)
+
+    source.add_done_callback(acted)
     return result
