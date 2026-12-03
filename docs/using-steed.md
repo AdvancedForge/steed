@@ -63,7 +63,7 @@ the cards (all can be changed later):
 
 Blocking is on from the start either way; the answers say so, and that video
 ads a site plays from its own servers (YouTube's) still show. Tools → Ad
-Blocking takes rules of your own as well.
+blocking takes rules of your own as well.
 
 The answers are kept in `config.json` as `welcome_answers`. After that,
 Steed teaches as you go: the first time you reach the address bar, a website,
@@ -134,7 +134,7 @@ Open **Tools → Customize → Customize New Tab**, or click Customize on a buil
 ### Panel apps (`steed:apps`)
 
 Small apps of your own — notes, a feed reader, a tracker, a dashboard — shown in
-the **App Panel** beside the page (**View → Appearance → App Panel**). Each is one HTML page
+the **App panel** beside the page (**View → Appearance → App panel**). Each is one HTML page
 with its own CSS and JavaScript (up to 256 KB), kept per profile (up to 12).
 
 - **steed:apps** (or **Manage…** in the panel): **New app** starts from an
@@ -164,7 +164,7 @@ One place to choose how much agents and your own pages may do, from the top:
   the mode, before the mode. Add a site, change or remove one; the starter
   list (banking, payments, health, email and password sites, which ask every
   time) is folded under one line, with **Remove the starter list**. The site
-  icon's **Agents on This Site** and a popup's **Always on this site** /
+  icon's **Agents on this site** and a popup's **Always on this site** /
   **Never on this site** change the same list.
 - **What each kind of thing may do** (Agents, default Ask): presets —
   **Nothing**, **Ask** and **Everything** — over capabilities, each Never, Ask
@@ -188,15 +188,15 @@ holds, with the card padding all round) has its name and
 filled on pages you have bookmarked
 (click it for the same popover, **Edit bookmark**), also when the site sent you on from the bookmarked address
 (a bookmark of theguardian.com that lands on /international). A page Steed
-can't keep as it is opens the full editor, with its address. **Bookmarks and History →
-Manage Bookmarks** shows your folders on the left, as in Chrome (All
+can't keep as it is opens the full editor, with its address. **Bookmarks and history →
+Manage bookmarks** shows your folders on the left, as in Chrome (All
 bookmarks, each folder with a folder inside another under it, then Other
 bookmarks (those in no folder),
 each with how many bookmarks it holds) and the chosen folder's bookmarks
 beside them, each with its site's icon and its address under its name (a
 chevron opens or closes a folder); it searches names/addresses/folders,
 moves a bookmark into a folder when you drag it onto one (or with its
-right-click **Move to Folder**), and edits names,
+right-click **Move to folder**), and edits names,
 addresses and folder labels while preserving bookmark IDs. Type a new folder name
 when saving/editing; an empty folder means Other bookmarks. Changes from another window
 refresh the manager. New Tab shows the first 24 bookmarks with **Manage all**.
@@ -209,11 +209,11 @@ middle-click or `Ctrl`+click in a new tab behind it at the end of the strip
 (with `Shift` too, in front), and `Shift`+click in a new window: on the bar,
 in its folders' menus and in the bookmark manager (where a single click
 selects, so `Shift`+`Enter` or `Shift`+double-click opens a new window, and
-right-click offers Open in New Tab and Open in New Window). When it shows is
-yours to choose, as in Firefox: View → **Bookmarks Bar** (or a right-click on
-the bar) offers **Always Show Bookmarks Bar** (`Ctrl+Shift+B` turns it on
-and off), **Show Bookmarks Bar on New Tab Only** and **Never Show Bookmarks
-Bar**, and every window follows, incognito ones too. Until you choose, it
+right-click offers Open in new tab and Open in new window). When it shows is
+yours to choose, as in Firefox: View → **Bookmarks bar** (or a right-click on
+the bar) offers **Always show bookmarks bar** (`Ctrl+Shift+B` turns it on
+and off), **Show bookmarks bar on New Tab only** and **Never show bookmarks
+bar**, and every window follows, incognito ones too. Until you choose, it
 shows on New Tab pages only (as in Chrome and Firefox), so you can find it;
 empty, it says "Press Ctrl+D to bookmark a page" (its tooltip says how to
 show it on every page) and offers **Import bookmarks…**. An import that
@@ -230,7 +230,7 @@ the folder chosen on the left applies. If nothing matches, the manager stays ope
 To choose a different match, focus the results list, select it with the arrow
 keys, and press **Enter** (keypad Enter also works) to open the selected bookmark.
 Select a bookmark and click **Open**, or double-click it: as in other
-browsers, the Bookmarks tab goes to it (right-click → **Open in New Tab** keeps
+browsers, the Bookmarks tab goes to it (right-click → **Open in new tab** keeps
 the list; in the Bookmarks window it opens a new tab). History's pages open the
 same way. Use **Edit…** to change its details. If the profile has
 changed while the manager was open, reopen the manager before opening a link.
@@ -273,7 +273,7 @@ or interrupted rather than replayed. Deferred reviews remain in **Approvals
 → Page suggestions**. Database schema 21 migrates existing journals in place.
 
 Agents can also propose a **user script** (CSS and JavaScript for listed sites,
-as on `steed:userscripts`) or a **panel app** (one HTML page for the App Panel,
+as on `steed:userscripts`) or a **panel app** (one HTML page for the App panel,
 as on `steed:apps`) with `steed_customization_capabilities`,
 `steed_customization_propose` and `steed_customization_status`. The declaration
 is strict version-1 JSON (`kind` `user_script` or `panel_app`, only that kind's
@@ -340,7 +340,7 @@ There is no general-purpose HTML app capability bridge in this milestone.
 
 ## Usage
 
-### Keyboard Shortcuts
+### Keyboard shortcuts
 
 - `Ctrl+T`: New tab
 - `Ctrl+N`: New window (of the current profile); `Ctrl+Shift+N`: incognito window
@@ -354,20 +354,26 @@ There is no general-purpose HTML app capability bridge in this milestone.
 - `Ctrl+Shift+U`: Read the selection or the article aloud (again: stop)
 - `Ctrl+Shift+F`: Search what you've read
 
-Every shortcut can be changed: **Tools → Customize → Keyboard Shortcuts…** (also Settings →
+Every shortcut can be changed: **Tools → Customize → Keyboard shortcuts…** (also Settings →
 General → Keyboard shortcuts, and Settings → All pages; searching Settings for
 "shortcut", "keys" or "hotkey" finds it) lists every
 command with its shortcut; **Change…** (press the new keys), **No shortcut**,
 **Steed's own** and **Reset all**; a search that finds nothing says "No
 matches". The key box is in Steed's colours, and keys another command already
 has are named under it as you press them ("Ctrl+T is already the shortcut for
-“New Tab”. Saving moves it here…"): **Move It Here** takes them, Cancel keeps
+“New tab”. Saving moves it here…"): **Move it here** takes them, Cancel keeps
 both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
 (an F-key works alone): a letter alone is not recorded and the box says so;
 Enter saves the keys pressed and Escape cancels, neither becoming the
 shortcut. Changes apply to every
-window and are kept in `config.json` (`shortcuts`). Tooltips that name a
-shortcut, and Reader View's × (Exit reader), show the one the command has now.
+window and are kept in `config.json` (`shortcuts`, by each command's name as
+the menu writes it; a shortcut saved under a name written in another case,
+such as the Title Case menus had before December 2026, keeps working and is
+saved again under the menu's name). With Shift held, a shortcut also runs
+when its key arrives as the shifted character (`Ctrl+Shift+\` as
+Ctrl+Shift+| from a program sending keys, `Ctrl+Shift+1` as Ctrl+Shift+!),
+in the window and with a menu open. Tooltips that name a
+shortcut, and Reader view's × (Exit reader), show the one the command has now.
 - `Ctrl+W`: Close current tab; closing a window's last tab closes the window (and
   quits Steed if it was the last one, keeping its tabs for next start)
 - `Alt+Left` / `Alt+Right`, or the mouse's back/forward side buttons: Back / Forward
@@ -385,7 +391,7 @@ shortcut, and Reader View's × (Exit reader), show the one the command has now.
 - `Ctrl+D`: Bookmark the current page
 - `Ctrl+Shift+O`: Manage bookmarks
 - `Ctrl+R` or `F5`: Reload the current tab
-- `Ctrl+K` or `Ctrl+E`: Web Search, as in Chrome and Firefox: the address
+- `Ctrl+K` or `Ctrl+E`: Web search, as in Chrome and Firefox: the address
   bar empties and says "Search" with your engine's name; what you type there is
   searched, even when it looks like an address (Enter goes, Escape or leaving
   the box puts the page's address back)
@@ -412,21 +418,21 @@ shortcut, and Reader View's × (Exit reader), show the one the command has now.
 The menu bar has six categories, in this order:
 
 - **Tools:** at most about seven items to a group, each group one kind:
-  Print and Settings; Passwords, Fill Login, Downloads, Ad Blocking, Website
-  Permissions, User Scripts & Styles and Clear Browsing Data; Extensions and
-  Dictation; then **Customize ▸** (Customize New Tab, Layout Settings,
-  Keyboard Shortcuts, Search Keywords), **Import and Sync ▸** (Import from
-  Another Browser, Sync, Bitwarden), Help and Quit (Close Window is
+  Print and Settings; Passwords, Fill login, Downloads, Ad blocking, Website
+  permissions, User scripts & styles and Clear browsing data; Extensions and
+  Dictation; then **Customize ▸** (Customize New Tab, Layout settings,
+  Keyboard shortcuts, Search keywords), **Import and sync ▸** (Import from
+  another browser, Sync, Bitwarden), Help and Quit (Close window is
   under Tabs). Opened from the ☰ menu it leaves out what the ☰ menu shows
   itself (Print, Settings, Downloads, Quit), and every panel is as tall as its
   rows, moved up to fit on the screen rather than scrolling.
 - **Profile:** Create, switch, manage, rename or delete profiles, open private
-  browsing and use Quick Switch shortcuts. **Manage Profiles…** shows them all
-  in Settings → Profile. **Open Profile in New Window** opens any profile in a
-  window of its own while this one keeps its profile, and **New Profile in New
-  Window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
+  browsing and use Quick switch shortcuts. **Manage profiles…** shows them all
+  in Settings → Profile. **Open profile in new window** opens any profile in a
+  window of its own while this one keeps its profile, and **New profile in new
+  window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
-- **Tabs:** New Tab, Restore Closed Tab, Close Tab and Reload. New Tab (`Ctrl+T`
+- **Tabs:** New tab, Restore closed tab, Close tab and Reload. New tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
@@ -461,20 +467,20 @@ The menu bar has six categories, in this order:
   in the Settings tab, opened from there). A page in a tab has no × of its
   own: its tab's × closes it, and Escape leaves a page shown in place. Settings' **All pages** holds every Steed page, and
   `steed:everything` typed in the address bar opens it there; `steed:extensions` (or `chrome://extensions`, `about:addons`)
-  opens Manage Extensions, and a `steed:` address that is no page shows
+  opens Manage extensions, and a `steed:` address that is no page shows
   Steed's own note, in its light or dark colours, with a button to Settings →
   All pages (not Chromium's white "This site can't be reached"). Settings itself always goes back to its one tab. Agents
   keeps a tab of its own either way.
-- **Bookmarks and History:** Bookmark This Page, Manage Bookmarks, Browsing
-  History (with when you visited each page and its address, a long one
-  shortened to a line or two; right-click a page to open, copy or remove it), Find a Page I Saw and Clear Browsing History. History also
+- **Bookmarks and history:** Bookmark this page, Manage bookmarks, Browsing
+  history (with when you visited each page and its address, a long one
+  shortened to a line or two; right-click a page to open, copy or remove it), Find a page I saw and Clear browsing history. History also
   lists the pages a single-page site shows without loading a new one (a
   YouTube search, then a video), each once, under the title it gives itself.
   Loads you didn't make aren't visits: a sleeping tab loaded again for your
   agent to read (Summarise Tabs, Compare Tabs, a tab attached to a chat) leaves
   History as it was, and an agent's own private browsing never enters it.
-  **Tabs → Tab Groups** assigns/removes the current tab's group, collapses/expands
-  that group, and opens Manage Tab Groups. **Add Tab to New Group…** (a tab's
+  **Tabs → Tab groups** assigns/removes the current tab's group, collapses/expands
+  that group, and opens Manage tab groups. **Add tab to new group…** (a tab's
   right-click) makes a group in one small box at the tab: its name (left
   empty, "Group") and its colour (**Automatic**, which matches Steed's
   colours, the first group taking the accent, or one of nine). A group's chip
@@ -484,25 +490,25 @@ The menu bar has six categories, in this order:
   every tab of it (folding the tab in front shows the next tab after the
   group, else the one before, or a new tab when there is no other), and
   another click opens it; choosing one of its tabs another way (tab search,
-  `Ctrl`+1…) opens it too. Right-click a tab for New Tab to the
-  Right, Reload, Duplicate, Pin/Unpin, Mute, Copy Link Address, Add to New
-  Group / Add to Group (once there are groups) / Remove from
-  Group, Move Tab to Window, Close, Close Other Tabs, Close Tabs to the Right and
-  Reopen Closed Tab (with tabs on the side, New Tab Below and Close Tabs
-  Below); **More** holds the rest (Keep This Tab Loaded, which sits
+  `Ctrl`+1…) opens it too. Right-click a tab for New tab to the
+  right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
+  group / Add to group (once there are groups) / Remove from
+  group, Move tab to window, Close, Close other tabs, Close tabs to the right and
+  Reopen closed tab (with tabs on the side, New tab below and Close tabs
+  below); **More** holds the rest (Keep this tab loaded, which sits
   beside Mute instead while background tabs freeze or unload within the hour,
-  as in Memory saver; Save to Reading List, Duplicate with History, Copy Clean Link, Send to Your Phone, Send
-  Tab to Profile, Show Beside Current Tab). Duplicate Tab, Pin Tab, Mute Tab
-  and Move Tab to New Window do the same for the current tab from **Tabs → More
-  Tab Tools**, so they are in the command palette (">pin") and Keyboard
-  Shortcuts, where each can take a key. A page's right-click menu starts with
-  the usual items, as in Chrome: Back, Forward, Reload, Save Page As…, Print…
-  and Select All on a page; Copy and Search for “…” over a selection (no Copy
-  without one, as in Chrome); Open Link in New Tab, New Window or Incognito
-  Window (a new tab in the incognito window already open, else a new one),
-  Save Link As… and Copy Link Address over a link; Save, Copy and Copy Address over an image.
-  Your agent's items come together under one **Ask Agent ▸** after them (Help
-  Me Write stays first in a text field), and View Page Source and Inspect
+  as in Memory saver; Save to reading list, Duplicate with history, Copy clean link, Send to your phone, Send
+  tab to profile, Show beside current tab). Duplicate tab, Pin tab, Mute tab
+  and Move tab to new window do the same for the current tab from **Tabs → More
+  tab tools**, so they are in the command palette (">pin") and Keyboard
+  shortcuts, where each can take a key. A page's right-click menu starts with
+  the usual items, as in Chrome: Back, Forward, Reload, Save page as…, Print…
+  and Select all on a page; Copy and Search for “…” over a selection (no Copy
+  without one, as in Chrome); Open link in new tab, new window or incognito
+  window (a new tab in the incognito window already open, else a new one),
+  Save link as… and Copy link address over a link; Save, Copy and Copy address over an image.
+  Your agent's items come together under one **Ask agent ▸** after them (Help
+  me write stays first in a text field), and View page source and Inspect
   last.
   Tab, group and page right-click menus use Steed's own menu style.
   Links middle-clicked (or `Ctrl`+clicked) on a page open in background tabs
@@ -526,7 +532,7 @@ The menu bar has six categories, in this order:
   and active tab, Active tab only and Never instead); background tabs
   narrower than about 120 px show none, even under the pointer (a click
   there selects the tab; middle-click or Ctrl+W closes it); the current tab
-  keeps its ×. **View → Tabs on the Side** shows them as a
+  keeps its ×. **View → Tabs on the side** shows them as a
   vertical list; there a group's name stands over its tabs as you typed it,
   its tabs sit indented on a tint of its colour, and a gap after its last tab
   shows where it ends. Pinned tabs show only their site icon, stay together at
@@ -540,13 +546,13 @@ The menu bar has six categories, in this order:
   is. A second window of a profile that is already open starts
   with a new tab instead of copying the session. Closing one window while another
   of the same profile stays open forgets that window's tabs (they remain in
-  Reopen Closed Tab only when closed individually); quitting keeps all windows.
-  Move a tab with **Move Tab to New Window** or **Move Tab to Window**, by
+  Reopen closed tab only when closed individually); quitting keeps all windows.
+  Move a tab with **Move tab to new window** or **Move tab to window**, by
   dragging it onto another window's tab strip, or by dropping it outside every
   window to tear it off. Tabs move only between windows of the same profile and
   a window's last tab stays. The page itself moves, keeping its back/forward
   history, scroll position, form input and running scripts. Steed's own pages,
-  tabs shared with an agent, and tabs with Developer Tools open instead reopen
+  tabs shared with an agent, and tabs with Developer tools open instead reopen
   their address in the new window. A drag between windows is accepted
   only with a one-time token issued by the source strip.
 - **Toolbar look:** the toolbar, menu bar and status bar share the tab strip's
@@ -562,7 +568,7 @@ The menu bar has six categories, in this order:
   the list. Every typed word must appear in the title or address, and each
   address appears once. Your own pages are found locally. The toolbar stays a native text field, so typing, input methods and
   undo work like any other field.
-- **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command Palette…) opens a palette that runs any
+- **Command palette and tab keys:** Ctrl+Shift+P (or ☰ → Command palette…) opens a palette that runs any
   menu command or jumps to any open tab of this profile, in any window, by
   typing part of its name (`>` shows only commands, `%` only tabs, as
   Firefox's address bar does). A prefix becomes a chip before the box (Tabs,
@@ -590,8 +596,8 @@ The menu bar has six categories, in this order:
   starting with it, then names containing it; initials work too ("nt" finds
   New Tab), but letters scattered through a word don't (">pin" doesn't list
   Print…). Commands are also found by what they do: "theme", "dark" or "css"
-  find Page Style…, "vertical" Tabs on the Side, "task manager" Memory &
-  Performance… (`KEYWORDS` in `ui/command_palette.py`). Settings' own
+  find Page style…, "vertical" Tabs on the side, "task manager" Memory &
+  performance… (`KEYWORDS` in `ui/command_palette.py`). Settings' own
   settings are there too, by name and by the words Settings' search knows
   ("theme" and "dark" find Dark appearance, "vertical tabs" Tabs): choosing
   one opens Settings at it, lit up and focused (Space switches a switch);
@@ -601,14 +607,14 @@ The menu bar has six categories, in this order:
   open tabs, then bookmarks, then history and commands. With nothing typed it
   lists tabs only. Ctrl+Shift+E opens it on tabs (the Tabs chip, the box
   ready to type) and Ctrl+Shift+Y on history
-  (View → Keyboard Navigation → Search History…). Ctrl+Tab / Ctrl+Shift+Tab and
+  (View → Keyboard navigation → Search history…). Ctrl+Tab / Ctrl+Shift+Tab and
   Ctrl+PgDn / Ctrl+PgUp move to the next or previous tab, Ctrl+1–8 open that tab
   and Ctrl+9 the last one; tabs hidden in a collapsed group are skipped.
-- **View:** Go to Address Bar, Find in Page, Find Next, Find Previous, Zoom In,
-  Zoom Out and Reset Zoom. While you edit the address bar, the page changing its
+- **View:** Go to address bar, Find in page, Find next, Find previous, Zoom in,
+  Zoom out and Reset zoom. While you edit the address bar, the page changing its
   URL no longer replaces your text or its undo/redo history (Ctrl+Z, Ctrl+Shift+Z
   or Ctrl+Y); Escape restores the page's address.
-  **View → Advanced → Developer Tools** opens Chromium's DevTools for the current tab, like
+  **View → Advanced → Developer tools** opens Chromium's DevTools for the current tab, like
   Chrome: F12 or Ctrl+Shift+I toggles them, Ctrl+Shift+J opens the Console,
   Ctrl+Shift+C starts the element picker, and **Inspect** in a page's right-click
   menu selects that element. Each tab keeps its own panel; dock it to the right,
@@ -617,12 +623,12 @@ The menu bar has six categories, in this order:
   private, unsaved profile. A tab whose DevTools connection is held by an agent
   task cannot open DevTools until the task releases it, and a tab with DevTools
   open cannot be delegated to an agent.
-- **Cookies:** Clear Browsing History, View Cookies, Clear All Cookies and Use
-  Global Cookies for This Site. Clearing history affects the current profile's
+- **Cookies:** Clear browsing history, View cookies, Clear all cookies and Use
+  global cookies for this site. Clearing history affects the current profile's
   visits and address suggestions; it does not clear cookies.
-- **Agents:** Approvals, App Connections, Agent File Library, Enable Local
-  Agent Access, Agent Connection Setup, Agent Sidebar, Agents in a Tab and Website
-  Chats. Connecting an account, enabling files and approving task actions remain
+- **Agents:** Approvals, App connections, Agent file library, Enable Local
+  Agent access, Agent connection setup, Agent sidebar, Agents in a tab and Website
+  chats. Connecting an account, enabling files and approving task actions remain
   separate controls.
 
 Existing keyboard shortcuts continue to work regardless of the menu location.
@@ -662,8 +668,8 @@ profile's lifetime and disappear when Steed closes. Private browsing never
 inherits regular choices. Screen sharing still requires choosing a screen or
 window each time.
 
-Use **Website Permissions** (from the icon beside the address, or **Tools →
-Website Permissions**) to forget a choice, allowed or blocked, and make future
+Use **Website permissions** (from the icon beside the address, or **Tools →
+Website permissions**) to forget a choice, allowed or blocked, and make future
 requests ask again. Forgetting does not promise to terminate an existing
 capture; close the tab using your camera, microphone or screen to stop it.
 Website approvals never authorize agents: task pages continue to deny engine
@@ -676,7 +682,7 @@ write failures deny access rather than granting an unsaved remembered permission
 
 ### User scripts and styles (`steed:userscripts`)
 
-**Tools → User Scripts & Styles…** or `steed:userscripts` keeps your own CSS
+**Tools → User scripts & styles…** or `steed:userscripts` keeps your own CSS
 and JavaScript for chosen sites in this profile (`<profile>/user_scripts.json`,
 up to 50 entries). Each has a name, its sites (one per line or comma separated,
 such as `example.org`; a site includes its subdomains, `*.example.org` means
@@ -686,7 +692,7 @@ switch. They also run in frames from the listed sites.
 
 **Commands.** Set a script to run **When I choose it** and it becomes a
 command of your own instead: it never runs by itself, and appears in **View →
-Your Commands** and the command palette, where choosing it runs it on the
+Your commands** and the command palette, where choosing it runs it on the
 current page (only if that page is one of its sites). Like any menu command it
 can take a keyboard shortcut. Use one for something you do often: copy a page
 as Markdown, tidy a cluttered site, fill a form the same way every time.
@@ -766,7 +772,7 @@ In the panel you can choose:
   tabs, the last one you used first, or an address pasted in the **Or paste a
   web address** box under them, always there; an address typed there is the
   page, and choosing a tab instead clears it), then opens the
-  same Watch with Agent dialog as the page menu, for what to tell you about
+  same Watch with agent dialog as the page menu, for what to tell you about
   and how often. The tab in front stays where it is: the dialog names the
   page it watches. A pasted address that doesn't open (a page the site no
   longer has) is said in the dialog, with the address to fix.
@@ -778,7 +784,7 @@ In the panel you can choose:
   and for your details (your name, email, what you want), then sends both to
   your assistant, which fills the form in without sending it and asks, in one
   message, for anything left out (Steed keeps no details of yours for it); Ask
-  Agent ▸ **Fill a Form on This Page** asks the same way; **Summarise my tabs** opens
+  agent ▸ **Fill a form on this page** asks the same way; **Summarise my tabs** opens
   the Compare dialog with your web tabs ticked (up to six; untick any you'd
   rather keep) and sends a request to summarise each to a new chat, with the
   tabs attached (shown as chips under your request). The tabs share the room
@@ -830,7 +836,7 @@ with the classic sections, a feed, a custom colour and your own HTML.
 
 ### Your own steed: pages
 
-**View → Your Pages…** (the `steed:pages` tab) makes pages of your own, opened like Steed's as
+**View → Your pages…** (the `steed:pages` tab) makes pages of your own, opened like Steed's as
 `steed:<name>` in any tab: a dashboard of your watches and routines, a
 launcher for your skills, a board of links, a small tool. Start from a
 template (a dashboard, a skills launcher, a board of what changed on pages you watch, your bookmarks as tiles, or a blank page), write the HTML and
@@ -843,8 +849,8 @@ A page's scripts reach Steed with `fetch("/api/…")`, each capability allowed i
 **Agent permissions → Local pages** (never by default, ask, or always). While a
 capability is still at its default, a page of yours that asks for it shows a
 bar above it: **Allow** gives that one page that capability (kept with the
-page, never in a pack), **Not now** leaves it for this session. Your Pages
-lists what each page may do; **Take Back Access** clears it. Once you set a
+page, never in a pack), **Not now** leaves it for this session. Your pages
+lists what each page may do; **Take back access** clears it. Once you set a
 capability in Access yourself, that setting is the answer:
 
 | Endpoint | What it gives or does | Capability |
@@ -882,23 +888,23 @@ steps that run a renamed skill follow it.
 inside one profile: switching puts this window's web tabs away under the
 current workspace and opens the other one's, each loading when you first look
 at it. A profile still holds your sign-ins, cookies and history; workspaces
-only sort tabs. **Switch Workspace…** (`Ctrl+Alt+W`) lets you type to find
+only sort tabs. **Switch workspace…** (`Ctrl+Alt+W`) lets you type to find
 one among many, or type a new name to make it; the window title shows the
 workspace when it is not Main, and once you have more than one, its name sits
 before the address field (click it for the Workspaces menu). Deleting a
 workspace moves its open tabs to Main. Kept in the profile's
 `workspaces.json`; not in incognito.
 
-**Keep This Tab in Every Workspace** leaves a tab (your mail, your music) open
-whichever workspace you switch to. **Agents in This Workspace** sets what
-agents may do in it: **As My Settings Say**, **Ask Me About Everything**
+**Keep this tab in every workspace** leaves a tab (your mail, your music) open
+whichever workspace you switch to. **Agents in this workspace** sets what
+agents may do in it: **As my settings say**, **Ask me about everything**
 (every request from a chat started there waits for you, whatever your access
-settings, saved approvals or auto-approval say) or **Not Allowed** (no chats
+settings, saved approvals or auto-approval say) or **Not allowed** (no chats
 start there and no tabs are handed to an agent).
 
 ### Help me write
 
-Right-click a text field → **Help Me Write…**: Steed shows what goes to your
+Right-click a text field → **Help me write…**: Steed shows what goes to your
 assistant (the field's text, or the part you selected, and the page's title),
 you pick a goal (Polish, Shorter, Longer, Friendlier, More formal, Fix
 spelling) or say what you want, and you see the result, which you can edit,
@@ -908,13 +914,13 @@ added, else Claude Code or Codex).
 
 ### Your week in topics
 
-**Tabs → More Tab Tools → Group My Recent History into Topics…** sends the titles and sites of
+**Tabs → More tab tools → Group my recent history into topics…** sends the titles and sites of
 the past week's pages (never page text; no banking, health or sign-in sites;
 nothing from incognito) to your assistant, which groups them into topics such
 as "Planning a trip to Lisbon". Reopen a topic's pages, or ask your agent to
 help you pick up where you left off. Nothing is kept; run it whenever you like.
 
-**Find a Page I Saw…** (in the Bookmarks and History menu, and **Ask your agent
+**Find a page I saw…** (in the Bookmarks and history menu, and **Ask your agent
 to find a page…** on the History page, or **Ask your search service to find a
 page…** when an embeddings service finds pages) finds a page from a description, such as "that heat pump
 article last week". Your assistant gets the titles, sites and dates of the
@@ -946,15 +952,15 @@ real pages, a small model (bge-small) put the page someone described first
 
 ### Split view and sites in a profile
 
-**View → Split View with Next Tab**, or **Show Beside Current Tab** in a tab's
+**View → Split view with next tab**, or **Show beside current tab** in a tab's
 right-click menu, puts a tab beside the current one. The two stay paired
 (both are outlined in the tab strip): selecting another tab shows that tab
 alone, and selecting either tab of the pair shows both again. They share the width evenly; drag the divider between
 them to give one more room, or double-click it to share evenly again. Clicking
 into either side makes it the current tab. The × button at the top of the
-divider ends the split, as do **Close Split View** in either tab's right-click
+divider ends the split, as do **Close split view** in either tab's right-click
 menu or the View menu, and closing either tab. The tab beside stays running
-whatever the memory mode. The site menu's **Always Open in Profile** sends a
+whatever the memory mode. The site menu's **Always open in profile** sends a
 site (and its subdomains) to a profile: following a link to it or typing its address
 opens it in that profile's window instead (a new or blank tab that was opened
 only for it closes). Incognito windows never send pages elsewhere. Tab search
@@ -974,8 +980,8 @@ trackers blocked", counted since the page loaded ("Ad blocking is off for
 this site" while it is off), and "Fingerprinting protection on" while Resist
 fingerprinting is on), this
 site's JavaScript, autoplay, pop-ups and text enlarging, **Allow third-party
-cookies**, its zoom, **Always Open in Profile**, **Forget Site When Tabs
-Close**, **Clear Data for This Site…** and **Website Permissions…**.
+cookies**, its zoom, **Always open in profile**, **Forget site when tabs
+close**, **Clear data for this site…** and **Website permissions…**.
 
 ### Privacy on every page
 
@@ -984,8 +990,8 @@ in one place, with links to website permissions, passwords and clearing
 browsing data):
 
 - **Remove tracking from addresses** (on): before a page loads, parameters that
-  only follow you across sites (utm_…, fbclid, gclid and others, as Copy Clean
-  Link removes) are dropped from its address; the rest of it stays exactly as
+  only follow you across sites (utm_…, fbclid, gclid and others, as Copy clean
+  link removes) are dropped from its address; the rest of it stays exactly as
   the site wrote it, and an address with nothing to remove is left alone
   (Google's "unusual traffic" check, for one, failed to load when Steed
   rewrote its address). A page a site redirects to is cleaned too: Steed
@@ -998,7 +1004,7 @@ browsing data):
   `google.com/url?q=…` go straight to where they lead; sites a rule would break
   are its exceptions), or **your own rules file** in the same format. **Also
   remove these parameters** adds names of your own to any of them. The same
-  rules clean Copy Clean Link and Send to Your Phone. In a test of 24 shared
+  rules clean Copy clean link and Send to your phone. In a test of 24 shared
   links from big sites, ClearURLs removed 55 of 70 trackers and Steed's list
   10, and neither removed a parameter the page needed. History also leaves out
   a bot check's one-time tokens, whatever this setting: Reddit's JavaScript
@@ -1097,7 +1103,7 @@ needs you to sign in, agents past their cost limit) always comes at once.
 
 ### Clearing browsing data
 
-**Tools → Clear Browsing Data…** (Ctrl+Shift+Delete) clears, for a time range
+**Tools → Clear browsing data…** (Ctrl+Shift+Delete) clears, for a time range
 (last hour, 24 hours, 7 days, 4 weeks or all time) and the current profile:
 browsing history, the download list (not the files), cookies and site data,
 cached images and files, recently closed tabs and the crash log. Cookies and
@@ -1110,24 +1116,24 @@ them. **Also clear these whenever this profile closes** clears the chosen
 kinds entirely each time the profile's last window closes (Steed waits up to
 five seconds for site data).
 
-The site menu's **Clear Data for This Site…** shows how much a site stores
+The site menu's **Clear data for this site…** shows how much a site stores
 and clears its cookies and data (it and www., and the addresses you visited
 it at). **Forget this site when its tabs close** now clears its stored data
 too, not only its cookies.
 
-Steed asks Chromium for this through a hidden Developer Tools page (Storage
+Steed asks Chromium for this through a hidden Developer tools page (Storage
 clearDataForOrigin), without visiting the sites. It never sends an address
 Chromium could read as something wider: clearing the malformed origin
 `https://www.127.0.0.1` was measured to clear another site's storage too.
 
 ### Read aloud
 
-**View → Read Aloud** (`Ctrl+Shift+U`) reads the selection, or else the page's
+**View → Read aloud** (`Ctrl+Shift+U`) reads the selection, or else the page's
 article (as reader view finds it), sentence by sentence. A bar at the bottom
 shows the sentence being read, with **Pause**, **Slower**, **Faster** (kept
 for next time), **Voice** and **Stop**.
 
-**View → Media → Read Aloud Voice…** (also **Voice** on the bar, and Settings → All pages) chooses who
+**View → Media → Read aloud voice…** (also **Voice** on the bar, and Settings → All pages) chooses who
 reads:
 
 - **The desktop's voices** (the default): speech-dispatcher, with any of its
@@ -1145,12 +1151,12 @@ reads:
 
 ### Site apps
 
-**Tabs → Site Apps → Install This Site as an App…** puts the site in your applications
+**Tabs → Site apps → Install this site as an app…** puts the site in your applications
 menu, with its icon, and opens it in its own window: no tab strip or address
 bar, just the site. Links to other sites, and windows or tabs it opens, go to
 a normal Steed window; the app window is not part of saved sessions. Starting
 it from the menu runs `steed --app=<address>` (into the running Steed if there
-is one). **Tabs → Site Apps → Site Apps…** lists them to open or remove (removing takes
+is one). **Tabs → Site apps → Site apps…** lists them to open or remove (removing takes
 the menu entry away). Kept in `site_apps.json`; menu entries are
 `steed-app-*.desktop` in `~/.local/share/applications/`.
 
@@ -1161,9 +1167,9 @@ keeps the text of web pages you finish loading in a full-text index on this
 computer (`read_pages.sqlite` beside the profile's history, the newest 5,000
 pages). Never kept: incognito pages, pages with a password field (sign-ins),
 and sites you list under **Never remember these sites**. **History → Search
-What You've Read…** (`Ctrl+Shift+F`) finds pages by any words in them, with
-where the words are and when you read it; **Open**, or **Ask Agent About
-These**, which drafts a message to your agent with the pages' text (you send
+what you've read…** (`Ctrl+Shift+F`) finds pages by any words in them, with
+where the words are and when you read it; **Open**, or **Ask agent about
+these**, which drafts a message to your agent with the pages' text (you send
 it). Clearing browsing history (all of it or a time range) clears this too.
 
 Your agent can search it too (`steed_reading_search` and
@@ -1181,18 +1187,18 @@ read in the window you used last, not counting incognito windows.
 **Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
 dialog. Right-click a selection → **Search … for "…"** searches it with your
-search engine in a tab beside the page; **Open Link in New Window** opens a real
+search engine in a tab beside the page; **Open link in new window** opens a real
 window.
 
-**View → Save Page As…** (Ctrl+S) saves the page as one file (`.mhtml`, with
+**View → Save page as…** (Ctrl+S) saves the page as one file (`.mhtml`, with
 its images and styles, opened again by Steed or Chrome), as HTML with a folder
-of its files, or as PDF. Screenshots are under View → Take Screenshot.
+of its files, or as PDF. Screenshots are under View → Take screenshot.
 
 ### When a tab crashes
 
 When a page's process ends unexpectedly (a crash, or the system stopping it,
 for example when memory runs out), its tab shows **This tab crashed** with
-**Reload** and **Crash Log…**. **Tools → Help → Crash Log…** lists the last 200
+**Reload** and **Crash log…**. **Tools → Help → Crash log…** lists the last 200
 crashes: when, which site (only the host; "incognito" for private windows) and
 why, with no page content; **Clear** empties it.
 
@@ -1292,7 +1298,7 @@ folded away below it as advanced, and win over both. As in Chrome
 or Red; or your own from the picker beside it, for this profile, at once: the
 browser colour Style lists as *Accent: focus, selection, badges*), the
 **Bookmarks bar** (Always, On New Tab only or Never, the same choice as View →
-Bookmarks Bar), where the tabs go (along the top or bottom, or down the left
+Bookmarks bar), where the tabs go (along the top or bottom, or down the left
 or right side),
 animations and simpler tabs and menus; **More in Style…** under View's
 heading opens Style. Style has the rest of the look (tab style and size, liquid glass,
@@ -1353,10 +1359,10 @@ The ☰ menus (toolbar and New Tab) and their sections use the toolbar's
 colours, including colours taken from the new tab photo, and are compact:
 about Chrome's menu width, as tall as their items (long sections scroll).
 The toolbar's ☰ menu itself starts with what people open it for, as in
-Chrome and Firefox, each with its key: New Tab, New Window, New Incognito
-Window; History, Downloads, Bookmarks; a **Zoom − 100% +** row with full
+Chrome and Firefox, each with its key: New tab, New window, New incognito
+window; History, Downloads, Bookmarks; a **Zoom − 100% +** row with full
 screen (the menu stays open while you zoom; a plain menu shows the three as
-a sub-menu); Print…, Find in Page…, Save Page As…; Command Palette…,
+a sub-menu); Print…, Find in page…, Save page as…; Command palette…,
 Settings…; then its sections, and **Quit Steed** last. It has no title or
 footer, so it shows whole without scrolling on a laptop screen; on a shorter
 one it stays below the button and its rows scroll. A second click on ☰ closes
@@ -1373,23 +1379,23 @@ Hovering only opens sub-menus; everything else (Settings, Downloads, …) needs
 a click, and a pick closes every panel, the ☰ menu under a sub-menu's
 sub-menu too. Steed's pages (Settings, Downloads,
 History, Style…) open in their tabs from every menu, as `Ctrl+J` opens
-Downloads; dialogs (Keyboard Shortcuts, Manage Extensions…) open beside the
+Downloads; dialogs (Keyboard shortcuts, Manage extensions…) open beside the
 click. A
 section or sub-menu grows to fit its longest label and shortcut.
 Rows have no boxes, and the thin scrollbar sits on the left. With Liquid
-Glass (and Steed's own look) both kinds of menu are rounded and lit, but
-solid, so a page behind never shows through their words; Liquid Glass stays
+glass (and Steed's own look) both kinds of menu are rounded and lit, but
+solid, so a page behind never shows through their words; Liquid glass stays
 see-through on the bars and panels. To have see-through menus anyway, add your
 own CSS in Style, for example
 `html.glass body { background: color-mix(in srgb, var(--surface) 75%, transparent); }`.
 
 ### Compact mode
 
-**View → Appearance → Compact Mode** (Ctrl+Shift+K, or Style → Browser bars) gives the page
+**View → Appearance → Compact mode** (Ctrl+Shift+K, or Style → Browser bars) gives the page
 the whole window: the tab strip (when it is on top) and the toolbar float over
 the page instead, shown while the pointer is at the top edge or on them, or
 while you type an address (Ctrl+L), and hidden shortly after. The page does
-not move when they appear. Side tabs stay beside the page. With Liquid Glass
+not move when they appear. Side tabs stay beside the page. With Liquid glass
 and a New Tab photo the floating bars are frosted over the page itself.
 
 ### Scroll bars
@@ -1403,7 +1409,7 @@ classic scroll bars, set `"thin_scrollbars": false` in
 
 ### Liquid glass
 
-**View → Appearance → Liquid Glass** (also New Tab's Customize panel, or the
+**View → Appearance → Liquid glass** (also New Tab's Customize panel, or the
 Style page's Browser bars section) switches the profile to a glass look: tabs
 become frosted pills lit by the accent colour (the current one, along the top,
 grows out of the toolbar with curved feet), the toolbar and address field
@@ -1429,10 +1435,10 @@ for it. Off by default; existing style settings are kept when it is added.
 
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
-starts with New Tab, New Window, New Incognito Window, History, Downloads,
-Bookmarks, a Zoom row, Print, Find, Save Page As, Command Palette and
+starts with New tab, New window, New incognito window, History, Downloads,
+Bookmarks, a Zoom row, Print, Find, Save page as, Command palette and
 Settings, above the menus, and ends with Quit), and View → Show
-Top Menu Bar (Ctrl+Shift+M) or Show Bottom Status Bar brings them back. With
+top menu bar (Ctrl+Shift+M) or Show bottom status bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected; "Declined the cookie banner", "Saved…") show for a few
 seconds as a note at the bottom middle of the window, in the toolbar's
@@ -1443,7 +1449,7 @@ seconds.
 Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
 the tab you are on, and for others as they were last shown (taken when you
-leave a tab and when a page finishes loading while shown). With Liquid Glass
+leave a tab and when a page finishes loading while shown). With Liquid glass
 the card is frosted over what is behind it. When a new photo changes the
 browser's colours, they fade into the new ones instead of jumping. Cards are all one width, as in Chrome; Settings → **Same width for
 every tab card** off makes each as wide as its title.
@@ -1456,11 +1462,11 @@ searches Wikipedia, and the suggestion list leads with that search. Built in:
 `maps` OpenStreetMap, `ddg` DuckDuckGo, `g` Google, `pypi` PyPI. They are
 listed under the search engine in **Settings → General** (search Settings for
 "keyword"); **Edit search keywords…** there (also Tools → Search
-Keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
+keywords…) adds your own search with a keyword (a keyword of 1–12 letters or
 digits, a name, and an `https://` address with `{q}` where the search text
-goes; up to 50), changes one (select it, edit it below, **Save Keyword**; a
+goes; up to 50), changes one (select it, edit it below, **Save keyword**; a
 built-in one you change becomes yours) and removes one, built-in ones too
-(**Bring Back Steed's Keywords** restores those).
+(**Bring back Steed's keywords** restores those).
 
 A site's search that finds nothing ("No results", "Did you mean", or
 Wikipedia's "Showing results for" another search: `w Sony WH-1000XM6` found
@@ -1479,14 +1485,14 @@ space). **Complete addresses as you type** in Settings turns it off.
 
 ### Importing from another browser
 
-**Tools → Import and Sync → Import from Another Browser…** (also **Settings → General → Import
+**Tools → Import and sync → Import from another browser…** (also **Settings → General → Import
 from another browser**, and Import in Settings → All pages) lists the Chrome, Chromium, Brave,
 Edge, Vivaldi and Firefox profiles on this computer (including Snap and Flatpak
 installs, by each browser's own profile names) and imports into the current
 profile: **bookmarks** (top folders become labels; existing addresses are
 skipped; the 10,000-bookmark limit applies), **history** (the latest 10,000 web
 pages) and, from Firefox, **open tabs**, which become a saved group "Open tabs
-from Firefox" (Tabs → Saved Groups). Chromium keeps open tabs in an
+from Firefox" (Tabs → Saved groups). Chromium keeps open tabs in an
 undocumented binary format, so they are not imported. Steed reads copies of the
 other browser's files in a temporary folder, so that browser may stay open and
 its files never change. Not available in incognito.
@@ -1500,7 +1506,7 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 
 Steed runs Chrome extensions (Manifest V3). Each profile has its own
 extensions, as each has its own sign-ins: one added in Work is not in Global.
-The question before adding says which profile it goes in, Manage Extensions
+The question before adding says which profile it goes in, Manage extensions
 says whose extensions it lists, and the puzzle menu of a profile with none
 says so ("No extensions in Global: each profile has its own"). A new profile
 can start with the extensions of the window it is made from (Settings →
@@ -1510,8 +1516,8 @@ button in the toolbar
 icons, in Steed's own menu like ☰ (under the button, its right edge on the
 button's); choosing one opens its popup under the button, at the size its page
 asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
-it). It also offers **Manage Extensions…**, **Browse Chrome
-Web Store** and **Add from Chrome Web Store Link…**.
+it). It also offers **Manage extensions…**, **Browse Chrome
+Web Store** and **Add from Chrome Web Store link…**.
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
@@ -1526,22 +1532,22 @@ doesn't give extensions that it asks for ("Vimium will install and run. Steed
 doesn't give extensions your bookmarks, your history, recently closed tabs or
 your search engine yet, so only the parts of it that need them won't work"),
 then what it is, which profile it goes in and its version, with **Add
-Extension** and Cancel. uBlock Origin Lite, for one, asks for user
+extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
 them. Cancel (or a failed download) leaves the bar offering the extension
 again. While it installs the status bar says "Adding Vimium…", and "Vimium is
 added." once it is in. Once it is added, pages you opened before don't have it
-until they load again (as in Chrome): the bar says so and offers **Reload N Tabs**, the open
+until they load again (as in Chrome): the bar says so and offers **Reload N tabs**, the open
 tabs of this profile it runs on (its content scripts' sites, or with none the
 sites it may use; not the store's own pages), named in the bar and listed in
 the button's tooltip. A tab playing media or holding text you typed is asked
-about first (**Reload the Other N** leaves those as they are, **Reload All**
+about first (**Reload the other N** leaves those as they are, **Reload all**
 reloads them too), as a reload would stop the video or lose the draft. The offer stays on the tab it
 was added in until you reload them, close the bar, or that tab closes or
 leaves the extension's page; it never comes back (on the store page reopened
 with Ctrl+Shift+T, say). One added from a file says the
 same in the status bar. You can also paste a store address, or add an
-unpacked folder, a `.zip` or a `.crx` file in Manage Extensions. Manifest V2
+unpacked folder, a `.zip` or a `.crx` file in Manage extensions. Manifest V2
 extensions are refused (current Chrome no longer runs them either). The store's
 signature on a `.crx` is not checked.
 
@@ -1555,7 +1561,7 @@ ready (at most two minutes; closing again quits at once).
 **Password managers.** Bitwarden's extension (2026.10.2) installs and runs;
 filling a login with it has not been checked on a real desktop yet. 1Password's
 extension has not been tried (it also needs the 1Password app or account to
-pair with). Manage Extensions says the same. Without either extension you can
+pair with). Manage extensions says the same. Without either extension you can
 import their exports into Steed's Passwords, or unlock your Bitwarden vault
 with Tools → **Bitwarden…** so Steed fills its logins (see Passwords).
 
@@ -1646,14 +1652,14 @@ extension.
 - **tabs.create, tabs.remove, tabs.update (active), windows.create**: from the
   background they open, close or select tabs and windows in Steed, but only
   web pages and the extension's own pages.
-- **runtime.openOptionsPage** and Manage Extensions' **Options** open the
+- **runtime.openOptionsPage** and Manage extensions' **Options** open the
   extension's options page in a tab.
 - **webNavigation**: before-navigate, committed, DOM-content-loaded,
   completed, history-state and error events for the top frame of Steed's tabs,
   for extensions that ask for the permission; `getAllFrames` and `getFrame`
   give each tab's top frame (so Vimium's link hints appear there).
 - Errors: uncaught errors and `console.error` in the background, and errors in
-  its pages, are kept (the latest 50); Manage Extensions shows them under
+  its pages, are kept (the latest 50); Manage extensions shows them under
   **Errors…**.
 
 These reach Steed through a hidden page of each extension
@@ -1670,20 +1676,20 @@ tools, in its own words). Qt WebEngine does not apply
 `declarativeNetRequest` rules, so Steed applies them itself (above); blocking
 with uBlock Origin Lite on a real site still needs a desktop check. A test checks the engine's API list, so it is updated when Qt changes.
 
-**Managing.** Manage Extensions shows each extension's icon, version, source
-and permissions; **Switch Off/On** and **Remove** manage them. **Pin to
-Toolbar** (here, in the puzzle menu's **Pin to Toolbar**, or on the bar of
+**Managing.** Manage extensions shows each extension's icon, version, source
+and permissions; **Switch off/on** and **Remove** manage them. **Pin to
+toolbar** (here, in the puzzle menu's **Pin to toolbar**, or on the bar of
 the store page you added it from, which offers it once it is added) gives an
 extension with a popup its own toolbar button; as in Chrome, a new extension
-starts under the puzzle button. **Site Access…** limits an extension to the sites
+starts under the puzzle button. **Site access…** limits an extension to the sites
 you list (and their subdomains), or lets it use every site it asks for; Steed
 installs it again with its site access and content scripts narrowed, keeping
 its settings and data. Links a popup opens become tabs.
 
 **Updates.** Steed checks the Chrome Web Store for newer versions once a day
-(and with **Check for Updates**). An update asking for nothing more than the
+(and with **Check for updates**). An update asking for nothing more than the
 installed version installs by itself; one asking for more waits, shown in
-Manage Extensions, until you choose **Update…** and agree. Updates keep the
+Manage extensions, until you choose **Update…** and agree. Updates keep the
 extension's settings and data.
 
 **How Steed installs.** Each extension keeps its own files in the profile's
@@ -1697,7 +1703,7 @@ every start, and Steed switches back on the ones you left on
 (`extensions.json`). Incognito windows have none, and no puzzle button.
 
 **Sync.** Extensions from the Chrome Web Store sync with your other computers
-(Tools → Import and Sync → Sync…): each computer downloads and installs the ones another
+(Tools → Import and sync → Sync…): each computer downloads and installs the ones another
 added, removes the ones another removed and follows switching on and off,
 without asking again. A download that fails is tried again at the next sync or
 start. Extensions added from a folder or file stay on their computer.
@@ -1710,13 +1716,13 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → Import and Sync → Sync…** keeps your computers in step through a folder you choose
+**Tools → Import and sync → Sync…** keeps your computers in step through a folder you choose
 that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
 or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
 groups**, the **reading list** (with its offline articles) and your **search
 keywords**, between profiles with the same name on each computer (Global with
 Global); incognito never syncs. Steed syncs when it starts, every five minutes,
-soon after bookmarks or passwords change, and with **Sync Now**.
+soon after bookmarks or passwords change, and with **Sync now**.
 
 Each computer writes only its own file, `steed-sync/device-<id>.json`, and
 reads the others'. Every item carries the time it last changed, and deletions
@@ -1733,17 +1739,17 @@ profile's logins are sealed in the folder with a key stretched from it
 (Argon2id, then XSalsa20-Poly1305, as the vault uses), so the folder holds no
 readable password or site; the key is kept in the system keyring, or for the
 session without one. A profile's passwords sync while its vault is unlocked.
-Logins match by site and username. **Stop Syncing Passwords** forgets the key
+Logins match by site and username. **Stop syncing passwords** forgets the key
 on this computer.
 
 ### Reading list
 
-**View → Save to Reading List** (or the tab menu) keeps the page to read later.
+**View → Save to reading list** (or the tab menu) keeps the page to read later.
 When reader view finds an article, its text is kept too (not its images), so
-**View → Reading List…** can open it with **Read Offline** in reader view even
+**View → Reading list…** can open it with **Read offline** in reader view even
 without a connection or after the page changes; the list marks those
 "(offline)". **Open** loads the live page and marks it read; **Mark
-Read/Unread** and **Remove** tidy the list. Unread pages come first, newest
+read/unread** and **Remove** tidy the list. Unread pages come first, newest
 first. Saving a page again refreshes it and marks it unread. Each profile keeps
 its own list (up to 500 pages) in `reading_list.json`; incognito keeps none.
 
@@ -1751,26 +1757,26 @@ In reader view (also when reading offline), select text in a paragraph and
 press **Highlight** (it shows in the toolbar once words are selected, as
 in Chrome and Firefox); click a highlight to add or change its note
 or to remove it. Highlights are kept per article in `reader_notes.json` (incognito: while
-reading only). **Export as E-book…** in the Reading List puts every article
+reading only). **Export as e-book…** in the Reading list puts every article
 kept for offline reading into one EPUB file, a chapter each.
 
 ### Screenshots
 
-**View → Take Screenshot** saves (as PNG, asking where; Ctrl+Shift+S saves the
+**View → Take screenshot** saves (as PNG, asking where; Ctrl+Shift+S saves the
 full page) or copies either the **visible area** or the **full page**. The full
-page is captured by Chromium itself through a hidden Developer Tools page, so
+page is captured by Chromium itself through a hidden Developer tools page, so
 the page is neither resized nor scrolled; pages longer than 16,384 pixels are
-cut there (the status bar says so). Close Developer Tools for the tab first.
+cut there (the status bar says so). Close Developer tools for the tab first.
 Steed pages and other non-web tabs capture their visible area.
 
-**Edit Full Page… / Edit Visible Area…** open the screenshot in an editor first:
+**Edit full page… / Edit visible area…** open the screenshot in an editor first:
 drag to **Crop**, **Highlight** (a yellow, see-through box) or **Hide** (a solid
 black box, for names or numbers you do not want to share); **Undo** steps back,
 then **Copy** or **Save…**.
 
 ### Translating pages
 
-**View → Translate Page** translates the current page; choosing it again shows
+**View → Translate page** translates the current page; choosing it again shows
 the original. With a LibreTranslate-compatible service set in **Settings →
 Translation** (for example one you run yourself), Steed collects only the
 page's visible text in its own script world (not code, scripts or form fields),
@@ -1802,20 +1808,20 @@ development machine.
 
 ### Tab quick actions
 
-The tab menu also has **Copy Clean Link** (the address without tracking
+The tab menu also has **Copy clean link** (the address without tracking
 parameters such as `utm_…`, `fbclid`, `gclid`, `mc_eid`; other parameters keep
-their order), **Duplicate with History** (a copy whose Back and Forward lead
-where the original's do) and **Send Tab to Profile ▸** (opens the page in
+their order), **Duplicate with history** (a copy whose Back and Forward lead
+where the original's do) and **Send tab to profile ▸** (opens the page in
 another profile's window, or a new one, or an incognito window, with that
 profile's sign-ins, and closes it here unless it is the window's last tab).
-**Send to Your Phone…** (also Tabs → More Tab Tools) shows the page's address as a
+**Send to your phone…** (also Tabs → More tab tools) shows the page's address as a
 QR code: point your phone's camera at it and the page opens there. Nothing is
 sent anywhere, the address leaves out tracking parameters, and very long
 addresses (over about 2,300 characters) can't fit in a code. Steed draws the
 code itself (`browser/qr.py`); the tests check every code size with the zbar
 scanner.
 
-### Media controls and Mini Player
+### Media controls and Mini player
 
 While a tab plays sound, a media button appears in the address bar (a
 `media` toolbar component): a pause icon and the title cut short (about
@@ -1825,23 +1831,23 @@ both sides so it reads as a control; once paused, a play icon and
 front) the play icon alone, as Chrome's media button, still there to resume
 it. Paused, pointing at it brings its title back, and its tooltip names the
 title and the site ("Paused: Lofi hip hop radio · youtube.com"). Its menu offers **Pause/Play**,
-**Mute Tab**, **Go to Tab** and **Open Mini Player**; **View → Media → Play or Pause
-Media** and **View → Media → Mini Player** do the same. The title comes from the site's
+**Mute tab**, **Go to tab** and **Open mini player**; **View → Media → Play or pause
+media** and **View → Media → Mini player** do the same. The title comes from the site's
 Media Session information when the page's own title agrees (a video's title
 is in its page's), otherwise the tab title: during a YouTube ad the Media
 Session title is the ad's, so the button keeps the video page's.
 
-Qt WebEngine turns off the web's picture-in-picture, so the **Mini Player**
+Qt WebEngine turns off the web's picture-in-picture, so the **Mini player**
 moves the playing tab into a small window that stays on top and shows only
 the video (the page's largest or playing video, enlarged with Steed's own
 styles; the rest of the page, such as the site's header, is hidden). It opens
 at the video's shape with the video's picture already in it, and you stay on
-the tab you were on: its place says the video is playing in the Mini Player,
-with **Back to tab**. Drag the Mini Player anywhere to move it, or its edges
+the tab you were on: its place says the video is playing in the Mini player,
+with **Back to tab**. Drag the Mini player anywhere to move it, or its edges
 and corners to resize it. Pointing at it shows **Pause/Play**, **Back to tab**
 (the tab in its window, still playing) and **✕** (closes it; the video keeps
 playing in its tab, as in other browsers). Selecting the tab in the strip,
-closing the Mini Player or closing the tab brings it back.
+closing the Mini player or closing the tab brings it back.
 
 Steed also registers as a desktop media player (MPRIS, as
 `org.mpris.MediaPlayer2.steed.instance<pid>`), so keyboard media keys and the
@@ -1850,9 +1856,9 @@ the tab that played sound most recently.
 
 ### Reader view
 
-**View → Reader View**, **F9**, or the book in the address bar (beside the
+**View → Reader view**, **F9**, or the book in the address bar (beside the
 star; it shows when a page reads as an article, by the same check Firefox
-uses; while the page is in Reader View it becomes a **Reader** pill in the
+uses; while the page is in Reader view it becomes a **Reader** pill in the
 accent colour, and a click on the pill leaves) shows the current page's
 article as plain, calm text over the tab: site name, title, author, an estimated reading time,
 then headings, paragraphs, lists, quotes, code and pictures. A caption goes
@@ -1887,17 +1893,17 @@ pages Steed's own picked the wrong part of 5 (a photo caption on the BBC,
 Wikipedia's reference list, a two-line epigraph on an old-style essay site)
 where Defuddle found the article. When the article holds less than a third
 of the page's prose (Tom's Hardware's buying guides mark their picks hidden
-while a sign-up wall decides, and every extractor dropped them), Reader View
+while a sign-up wall decides, and every extractor dropped them), Reader view
 shows the page's main content instead (the visible part holding most of its
 prose, without menus) and says so under the title. The same choice serves
-Read Aloud and the reading list. **When an agent reads a page** sends it the
+Read aloud and the reading list. **When an agent reads a page** sends it the
 article (as Markdown with headings and lists, link addresses left out so the
 text fits; Defuddle reads the page once for both its HTML and its Markdown) or
 everything on the page; pages with no article always send everything, and so
 do pages whose article holds less than a third of their prose (an extractor
 can drop a buying guide's picks as clutter). A page that gives no text, or
 doesn't answer in time, goes with a note saying so and what to do (select the
-words and Ask Agent ▸ About Selection), which the chat shows you too. This
+words and Ask agent ▸ About selection), which the chat shows you too. This
 covers `@` questions, tabs attached in the chat, skills that use the page,
 `browser.read_tab` and Compare Tabs.
 A PDF counts too: Chromium's PDF viewer gives page scripts no text, so Steed
@@ -1961,7 +1967,7 @@ refused connection) a warning sign takes the lock's place and the address's
   notifications and the like stay on `steed:permissions`).
 
 `steed:permissions` (Website permissions) also lists every site with its own
-settings in the current profile, with **Reset Selected Site**.
+settings in the current profile, with **Reset selected site**.
 
 Settings belong to a host (`www.example.org` and `example.org` are separate)
 and to a profile, in `<profile>/site_settings.json`; only values you changed
@@ -1974,8 +1980,8 @@ Press **Ctrl+F**, type a query, and use Enter or the ↑/↓ buttons to move
 through matches. Find opens as a small box (about Chrome's size) over the top
 right of the page, as in Chrome, so the page stays where it is; when the match
 you are on is under it, the box moves to the page's top left, out of its way,
-and back once it is not (as Chrome's does). **View → Appearance → Find Bar Across
-the Page** makes it a bar across the window above the page instead, as in
+and back once it is not (as Chrome's does). **View → Appearance → Find bar across
+the page** makes it a bar across the window above the page instead, as in
 Firefox (with worded Previous/Next buttons), for every window. It shows the
 current match and total count, or **No matches**. **Aa** (Match case) searches
 with exact case. Escape closes it and clears page highlighting. Switching tabs searches the active document;
@@ -2010,7 +2016,7 @@ its time on a line down the side, with its site's icon (a plain globe when
 the site showed none), its title and its site (the whole address on hover).
 Pointing at a page shows **Open**, **Copy address** and **Remove** in its
 row; nothing appears below the list or moves. Search and right-click (Open,
-Open in New Tab, Copy Address, Remove) work too. **Clear history…** opens its
+Open in new tab, Copy address, Remove) work too. **Clear history…** opens its
 own step, which asks before anything goes.
 
 **Search engine** (Settings → General): DuckDuckGo (the default), Google,
@@ -2025,7 +2031,7 @@ that engine 150 ms after you pause, without cookies or profile identity, and
 never sends text that looks like a web address. Incognito windows never send
 anything. Answers are cached for repeated text in the session.
 
-Use **History → Clear Browsing History…** to clear the current profile's saved
+Use **History → Clear browsing history…** to clear the current profile's saved
 visits and suggestions. Subsequent visits start a new history.
 
 ### Passwords
@@ -2140,21 +2146,21 @@ notification to sign in yourself, as before.
 ### Passkeys
 
 Sites that offer passkeys can keep them in Steed: creating one asks **Create
-Passkey**, **Use a Security Key** or **Cancel**, and signing in lists the
+passkey**, **Use a security key** or **Cancel**, and signing in lists the
 accounts Steed has for that site. Passkeys are P-256 keys kept in the
 profile's encrypted password vault (the same seal as passwords), answered in
 the formats sites check (attestation "none", ES256), and only for HTTPS sites
 and localhost; Steed takes the site from the tab, never from the page. A page
 script stands in for `navigator.credentials` and passes requests to Steed with
 a token the page cannot read; iframes keep the engine's own WebAuthn (security
-keys). **Use a Security Key** passes a request to the engine. steed:passwords
+keys). **Use a security key** passes a request to the engine. steed:passwords
 lists passkeys (Delete removes one; the site then needs another way in), and
 **Keep passkeys in Steed** switches them off. When a sign-in page asks quietly
 for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
 switch tabs, the page moves on or the site cancels. Passkeys sync with your
-other computers along with passwords (Tools → Import and Sync → Sync…, with the sync
+other computers along with passwords (Tools → Import and sync → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
 
@@ -2237,7 +2243,7 @@ differs from the last run.
 
 ### Automations
 
-**Agents → Automations → Manage Automations…** (the `steed:automations` tab) makes your own workflows. A
+**Agents → Automations → Manage automations…** (the `steed:automations` tab) makes your own workflows. A
 routine asks your agent on a schedule; an automation is the general form,
 and many need no AI at all.
 
@@ -2250,7 +2256,7 @@ watched page changing (with what changed), Steed starting, or:
 - **visiting a site** such as `shop.example` or its subdomains (the page's title
   and address; at most once every ten minutes, never in incognito);
 - **a keyboard shortcut** with Ctrl, Alt or Meta, such as `Ctrl+Alt+K`;
-- **a page's right-click menu**: *Ask Agent ▸ Run Automation* lists these, and
+- **a page's right-click menu**: *Ask agent ▸ Run automation* lists these, and
   the page's title, address and text become `{last}`.
 
 **Its steps, in order**, each able to use what the step before found by
@@ -2291,7 +2297,7 @@ the run gave, whole and as written (three headlines read as three lines), then
 what started it, each step with a short part of the text it had and gave, and
 the step that stopped it, so you can see why it did (or didn't) act. History
 is kept on this computer only (`automation_runs.json`), goes when you remove
-the automation, never goes into a pack, and **Clear History** empties it. Pause All Agents stops steps that need an assistant. Your own
+the automation, never goes into a pack, and **Clear history** empties it. Pause all agents stops steps that need an assistant. Your own
 pages can list automations and run them (`/api/automations`,
 `/api/run-automation?id=…`). Kept in `automations.json`; never in incognito.
 
@@ -2299,7 +2305,7 @@ pages can list automations and run them (`/api/automations`,
 
 Ask Steed to keep an eye on a page for you. Right-click a page — or select the
 part you care about first (a price, a status, a list of replies) — and choose
-**Ask Agent ▸ Watch This…** (**Watch This Page…** with nothing selected). Say what matters in your own words ("tell me when
+**Ask agent ▸ Watch this…** (**Watch this page…** with nothing selected). Say what matters in your own words ("tell me when
 it's under $50", "when grades are posted"; empty means any change) and how
 often to look (15 minutes to daily). The example in the box fits what you
 watch: where there is a price, the page's own currency, a little under the
@@ -2357,7 +2363,7 @@ site, as in any conversation. The Watches page shows each watch's action.
 
 ### Tab map
 
-**Tabs → Tab Groups → Tab Map** (`Ctrl+Shift+\`, Safari's key for its tab overview; the
+**Tabs → Tab groups → Tab map** (`Ctrl+Shift+\`, Safari's key for its tab overview; the
 command palette finds it as "constellation" or "overview" too) zooms out over
 the window to every tab at once, each a card with its icon, what the tab is
 about and its site, gathered into clusters: pinned tabs, your tab groups, then
@@ -2386,7 +2392,7 @@ your tabs instead.
 
 ### Organize and compare tabs with your agent
 
-**Tabs → Organize Tabs with Agent…** sends your agent the window's web pages
+**Tabs → Organize tabs with agent…** sends your agent the window's web pages
 (only their titles and addresses, numbered) and shows every tab with the
 group it proposes, **No group** for the ones it left out (the plan names
 them: they stay as they are), and any duplicates. Change it first if you like:
@@ -2396,7 +2402,7 @@ named tab groups (pinned tabs stay put), and duplicates are closed if
 **Close duplicates** stays ticked. It uses the assistant for quick jobs, like
 watches.
 
-**Quick jobs** (Write it for me, Help Me Write, history topics, Find a page
+**Quick jobs** (Write it for me, Help me write, history topics, Find a page
 you saw, organizing tabs, watches, and automations' ask and decide steps)
 each send one question to an assistant: your agent in the sidebar (the agent
 for new chats, the one Welcome set up) with the model chosen for it. Steed
@@ -2427,8 +2433,8 @@ OpenAI-compatible address and model: on this computer or your network
 come from: "Answered on this computer: nothing leaves it." A model of yours
 is asked at temperature 0 for the job's JSON shape (servers that can't shape
 answers are asked plainly), and gets a smaller question: Find a page you saw
-sends the 60 pages most like your words (not 400), Group into Topics the
-newest 80, Organize Tabs 60 tabs by site and path, a watch's check 1,500
+sends the 60 pages most like your words (not 400), Group into topics the
+newest 80, Organize tabs 60 tabs by site and path, a watch's check 1,500
 characters of the page before and now; small models often read only 4,096
 tokens. **When its answer doesn't fit** (not the job's shape, no answer, or
 too slow), your sidebar agent answers instead and the job says so ("qwen3:4b
@@ -2439,22 +2445,22 @@ tokens on this computer." Find a page you saw's **Find with** lists the same
 models.
 
 What a quick job used shows where it ran: Find a page you saw and Organize
-Tabs say it under their status ("Claude Code used 4,043 tokens on your Claude
-Max plan ($0.01 at API prices)."), and Agent Activity's rows for watches and
+tabs say it under their status ("Claude Code used 4,043 tokens on your Claude
+Max plan ($0.01 at API prices)."), and Agent activity's rows for watches and
 automations add up their looks' and runs' ("28k tokens on your ChatGPT Plus
 plan"). Claude Code says which kind of account it runs on with each job; the
 plan's name, and Codex's kind of account, are as the agent last said them in
 a chat; "(plan not reported)" when it hasn't said.
 
-**Tabs → Compare Tabs with Agent…** (or right-click → **Ask Agent ▸ Compare
-with Other Tabs…**) lists the window's web pages with the current tab (and the
+**Tabs → Compare tabs with agent…** (or right-click → **Ask agent ▸ Compare
+with other tabs…**) lists the window's web pages with the current tab (and the
 split-view tab) ticked; tick two to six. The agent sidebar's message box then
 reads "Compare these tabs: ", ready for your question ("which one fits a small
 kitchen?"), with the tabs attached as chips (× leaves one out). Their visible
 text goes with your message when you send it, sharing the room one message
 has, and only the agent sees it: the box and the chat show the chips, not the
 pages' text. A chat about another page is left to itself and a new one starts,
-as for Ask Agent. Only the tabs you tick are shared, and nothing is sent until
+as for Ask agent. Only the tabs you tick are shared, and nothing is sent until
 you send it.
 
 ### Dictation
@@ -2476,7 +2482,7 @@ microphone level and, on this computer, the words as they are recognized;
 
 Say "new line" or "new paragraph" for breaks (single-line fields get a space).
 
-**Dictation Settings** (same menu) chooses how speech becomes text:
+**Dictation settings** (same menu) chooses how speech becomes text:
 
 - **On this computer** (default) — private, offline. Choose a model; it is
   downloaded once from the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)
@@ -2515,7 +2521,7 @@ WebEngine has none of its own (starting it used to end the tab), so Steed's
 script answers instead:
 
 - The first time, the site asks for the **microphone** like any other site
-  request; the answer can be remembered in Website Permissions.
+  request; the answer can be remembered in Website permissions.
 - The pill shows "‹site› is listening…" with the words as they come; `Escape`
   stops it. Leaving or closing the page ends it.
 - Sites get the standard events and results: interim results when they ask,
@@ -2543,7 +2549,7 @@ Extension pages (popups, options and background pages) don't get this yet.
 
 ### Creating and Switching Profiles
 
-1. Go to **Profile → New Profile** to open the HTML settings/profile workspace.
+1. Go to **Profile → New profile** to open the HTML settings/profile workspace.
 2. Enter a name under **New profile** and choose **Create and open in a new
    window** (or press Enter in the name, as in a dialog). The new profile opens in a window of its own; the window you were
    in keeps its tabs, and the new window says so at its top right (click the
@@ -2557,9 +2563,9 @@ Extension pages (popups, options and background pages) don't get this yet.
    any, and on unless you turn it off) adds the same extensions to the new
    profile, on or off, pinned and limited to sites as here; their settings and
    sign-ins stay in this profile, since each profile has its own extensions.
-   **New Profile in New Window** (`Ctrl+Alt+N`) starts it alike, with the
+   **New profile in new window** (`Ctrl+Alt+N`) starts it alike, with the
    extensions, in a new window that says so, and its status bar names them.
-   **Profile → New Profile…** opens this form. Tabs, layout and spacing are the
+   **Profile → New profile…** opens this form. Tabs, layout and spacing are the
    same in every profile already.
 
    Steed's colours follow the New Tab photo, which changes now and then (the
@@ -2586,13 +2592,13 @@ what profiles are (each keeps its own sign-ins, history and tabs; Global is the
 profile Steed comes with, whichever profile it starts with), as Settings →
 Profile, its Global row, Style's first line and New Tab's "Profile: Global" do,
 in the same words. Each setting in Settings and Style has a small badge saying
-**Every profile** or **This profile only** (View's Colours and Accent colour). In **Open Profile in New
-Window** the window's own is marked "(this window's profile)". Style → Layout
+**Every profile** or **This profile only** (View's Colours and Accent colour). In **Open profile in new
+window** the window's own is marked "(this window's profile)". Style → Layout
 can hide it.
 
 Rename and Delete show a review with the exact profile and proposed change.
 **Delete** (the same in Settings → Profile and the Profile menu's **Delete
-Profile…**) takes the profile out of your profiles but keeps its data: its
+profile…**) takes the profile out of your profiles but keeps its data: its
 complete directory moves to `deleted_profiles` in Steed's data folder, so it
 can be recovered, and the review and the menu say so. Built-in profiles
 cannot be renamed or deleted; profiles in use by windows or agents must be
@@ -2614,11 +2620,11 @@ Incognito is a special profile that:
   still running in incognito delay this until they finish. Sites can still
   recognize you by your network address.
 
-Open it with **Profile → New Incognito Window** (`Ctrl+Shift+N`), or turn this
-window incognito with **Profile → Switch to Incognito** (`Ctrl+Shift+0`). In
-incognito the same item reads **Leave Incognito** and takes the window back to
-the profile it was using, and the menu leaves out Rename and Delete Profile…,
-which never apply to incognito (Manage Profiles… still has them).
+Open it with **Profile → New incognito window** (`Ctrl+Shift+N`), or turn this
+window incognito with **Profile → Switch to incognito** (`Ctrl+Shift+0`). In
+incognito the same item reads **Leave incognito** and takes the window back to
+the profile it was using, and the menu leaves out Rename and Delete profile…,
+which never apply to incognito (Manage profiles… still has them).
 
 An incognito window looks like no other: dark and purple whatever your
 profiles' style, with the same purple light whatever the site, and an
@@ -2633,7 +2639,7 @@ Ctrl+D saves there. Its New Tab says so, and the badge's tooltip (and the
 bookmarks bar's) names that profile. A style you save in Style while incognito replaces this until
 the incognito session ends.
 
-**Profile → Quick Switch** lists existing profiles immediately at startup,
+**Profile → Quick switch** lists existing profiles immediately at startup,
 with a check beside the one this window shows. The numbered shortcuts work
 before the menu is opened. Profiles are listed in the order they were made
 (profiles from before keep the alphabetical order they had), so a new profile
@@ -2642,7 +2648,7 @@ keeps its own.
 
 ## Tabs and groups
 
-**Tabs on the side.** View → Appearance → **Tabs on the Side** puts tabs in a
+**Tabs on the side.** View → Appearance → **Tabs on the side** puts tabs in a
 list on the left (Style → Tabs also offers the right, and the width can be
 dragged); a one-time tip offers it once the tabs along the top get narrow.
 Dragged narrower than 120 px, side tabs snap to a 56 px rail of site icons
@@ -2682,11 +2688,11 @@ on hover** in Settings turns them off.
 **Session history.** Every 10 minutes Steed records this profile's open windows
 and tabs (only when they changed; also once when Steed quits), keeping the last
 48, and records each window you close while another of the profile stays open,
-keeping the last 20. **Tabs → More Tab Tools → Session History…** lists them with a preview of
+keeping the last 20. **Tabs → More tab tools → Session history…** lists them with a preview of
 their tabs; **Open** brings an entry back in new windows (tabs load when
 selected, and tab groups the entry used return with their colours), **Delete**
-removes it. **Tabs → Reopen Closed Window** brings back the last closed window.
-**Tabs → Recently Closed Windows** lists this profile's windows that are shown
+removes it. **Tabs → Reopen closed window** brings back the last closed window.
+**Tabs → Recently closed windows** lists this profile's windows that are shown
 nowhere, newest first, each with its first tab and how many more: those closed
 while another window stayed open, those whose window switched to another
 profile ("switched to Work"; their tabs stay in this profile's session), and
@@ -2696,13 +2702,13 @@ window. Reopened closed windows leave the list; sessions stay. Stored in
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
 purple, pink, orange, grey, or Automatic, which takes the next unused colour;
-the choice is kept with the group) and **Save and Close Group**, which keeps
+the choice is kept with the group) and **Save and close group**, which keeps
 the group's name, colour and web pages in `<profile>/saved_groups.json` (up to
 50 groups of 200 pages, newest first) and closes its tabs; if they were the
-window's only tabs, a new tab keeps the window open. **Tabs → Saved Groups**
+window's only tabs, a new tab keeps the window open. **Tabs → Saved groups**
 lists them: **Open** reopens one as a group again (named "Name 2" if the name
 is taken; its tabs load when first selected, and it leaves the list), and
-**Delete** removes it. **Tabs → More Tab Tools → Save All Tabs as Group…** saves the window's web
+**Delete** removes it. **Tabs → More tab tools → Save all tabs as group…** saves the window's web
 pages as a group the same way without closing them. Saved groups also appear in
 the command palette (with bookmarks under `*`); choosing one reopens it.
 Incognito windows do not save groups.
@@ -2741,10 +2747,10 @@ Incognito windows do not save groups.
   when Steed starts** does it as Steed opens a profile too. A new install starts
   with **Never: each profile keeps its own sign-ins**; Steed from before keeps
   the choice it had (sharing when you switch, and when Steed starts). With
-  Never, only a site you choose from the cookie list (**Use Global Cookies for
-  This Site…**) gets Global's cookies
+  Never, only a site you choose from the cookie list (**Use global cookies for
+  this site…**) gets Global's cookies
 
-Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use Global Cookies for This Site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
+Existing profiles are migrated conservatively: pre-existing cookies remain local rather than being overwritten by the global profile. **History → Use global cookies for this site…** explicitly resets the current site's baseline, after confirmation. Local changes/deletions prevent automatic reinheritance. Cookie sharing does not copy local storage or guarantee a complete signed-in session.
 
 ## Downloads and ad blocking
 
@@ -2760,7 +2766,7 @@ says how far, "42% done"; a quarter ring while sizes are unknown). A click on
 it opens a small popover under it, as Chrome's: the five latest downloads,
 each with how far it has got (a thin bar while it runs), **Pause** and
 **Cancel** for a running one, a click to open a finished one and **Show in
-folder** beside it, and **All Downloads** (`Ctrl+J`) for the page. The
+folder** beside it, and **All downloads** (`Ctrl+J`) for the page. The
 button shows a tick for a few seconds after the last one finishes,
 then settles to the downloads icon alone for an hour, and the status bar
 names the file. It keeps one size throughout, so the toolbar never moves
@@ -2777,7 +2783,7 @@ of that profile, or from a hidden blank page of it.
 Local pages (`steed:` pages such as New Tab, and `file://` pages) may not reach
 the web, so a local HTML file cannot read online content. The engine counts a
 download a local page starts as reaching the web and refuses it, which made a
-download link in a local file do nothing and Save Link As fail on New Tab. Steed
+download link in a local file do nothing and Save link as fail on New Tab. Steed
 now opens a link clicked on a local page the way a typed address opens (ordinary
 links behave as before; downloads work), and starts Save Link/Image/Media As
 from those pages itself. Local pages' own scripts still cannot fetch from the
@@ -2804,4 +2810,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad Blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules; each change saves as you make it and says "✓ Saved" in its section for a moment, sites to leave alone once you stop typing, and only your own lists and rules wait for **Save lists and rules**, as your CSS does in Style, so a half-typed address is never downloaded) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.
+Open **Tools → Ad blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules; each change saves as you make it and says "✓ Saved" in its section for a moment, sites to leave alone once you stop typing, and only your own lists and rules wait for **Save lists and rules**, as your CSS does in Style, so a half-typed address is never downloaded) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

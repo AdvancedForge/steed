@@ -9,8 +9,8 @@ chats, and local MCP access. [Documentation index](README.md).
 
 **Agent features, on or off.** Settings → Agents → **Agent features** is one
 switch for all of them. Off, Steed is a plain browser: the Agents menu,
-Tabs → Organize and Compare Tabs with Agent, Ask Agent ▸ (with its errands
-and Watch This Page) and Help Me Write in the page menu, New Tab's errands and its
+Tabs → Organize and compare tabs with agent, Ask agent ▸ (with its errands
+and Watch this page) and Help me write in the page menu, New Tab's errands and its
 ☰ menu's Agents, "@" questions in the address bar (an "@…" there is an
 ordinary search) and the agent sidebar (Ctrl+Shift+A) are hidden, also from
 the command palette. Nothing is deleted. Watches and automations that use an
@@ -28,17 +28,17 @@ choices stay where they were: New Tab's errands alone (Customize New Tab),
 the menus' order (Layout).
 
 The **Agents** menu (also ☰ → Agents) keeps the everyday items: the Agent
-Sidebar, Ask About This Page, Watches, Automations, Agent Activity, Pause All
-Agents, the tour (What Can My Assistant Do?) and **Agent Settings…**, which
+sidebar, Ask about this page, Watches, Automations, Agent activity, Pause all
+agents, the tour (What can my assistant do?) and **Agent settings…**, which
 opens Settings → Agents. Everything else is listed there (**More for your
 agents**: Skills, Agent dashboards, Website chats, Add an assistant, App
 connections and Agent files; and the permissions and connection setup cards;
 Website chats opens a page of its own in Settings, with a card for each
 chatbot's website and for the current tab, sharing instructions and the
 chatbot relay, and **‹ Agents** back),
-and the command palette still finds each item under *Agents › Agent Settings*
-(Agents in a Tab, Agent permissions, Approvals, Enable Local Agent
-Access…), with its shortcut. Pointing at an item
+and the command palette still finds each item under *Agents › Agent settings*
+(Agents in a tab, Agent permissions, Approvals, Enable local agent
+access…), with its shortcut. Pointing at an item
 says what it does.
 
 **How much agents ask first** (Settings → Agents, and at the top of
@@ -56,8 +56,8 @@ says what it does.
 - **YOLO**: nothing asks: agents may use your tabs, press buttons, send forms,
   sign in and download. Choosing it asks once, in plain words, what it means
   and that your site rules still apply, and offers to remove the starter list
-  with it. The banner over a tab an agent uses, with **Take back tab**, stays, Pause All
-  Agents stops everything, and your saved passwords are never handed over
+  with it. The banner over a tab an agent uses, with **Take back tab**, stays, Pause all
+  agents stops everything, and your saved passwords are never handed over
   (Steed types them in itself). It stays on after a restart; the status bar
   and the ☰ button say so.
 
@@ -70,12 +70,12 @@ password and account sites (sites with *bank*, *paypal*, *health*, *login*,
 already leave out, and mail.google.com, outlook, proton.me, 1password.com and
 the like) until you remove it. Manage the list in Agent permissions (add a
 site, change or remove one, **Remove the starter list**), from the site icon
-beside the address (**Agents on This Site**), or in a popup: **Always on this
+beside the address (**Agents on this site**), or in a popup: **Always on this
 site** and **Never on this site** answer and set the rule. A popup's **Deny
 everything from this chat** declines what that chat asks for now and from then
 on, without popups, until you start a new chat: its agent's own web searches,
 page fetches and commands included. Incognito tabs are never
-handed to agents, in any mode. Turning agent features off, Pause All Agents
+handed to agents, in any mode. Turning agent features off, Pause all agents
 and a capability set to Never stay the ways to keep agents out entirely.
 
 Three places say what agents may do, and Settings → Agents lists them (a
@@ -89,7 +89,7 @@ follow the mode and site rules as reading public sites does; Off starts their
 chats without those tools (Codex with `web_search = "disabled"`, Claude Code
 with `--disallowedTools WebSearch WebFetch`), so lookups go through Steed); **Approvals** lists the
 approvals you gave each chat or task while it ran, with its steps and
-receipts, and takes them back; **Enable Local Agent Access** lets agent
+receipts, and takes them back; **Enable local agent access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
 under those permissions.
 
@@ -104,8 +104,8 @@ asks what you already have (a ChatGPT or Claude subscription, a free chat
 account, an API key, nothing at all, or claude.ai or ChatGPT on the web) and
 suggests one in plain words, with **Set it up**.
 
-**What can it do?** (on Welcome's assistant step, and Agents → **What Can My
-Assistant Do?**) is a short page of the five things worth knowing: asking
+**What can it do?** (on Welcome's assistant step, and Agents → **What can my
+assistant do?**) is a short page of the five things worth knowing: asking
 about any page, handing it errands, how it asks you first and hands pages
 over, watching pages, and seeing what it did. Steed's pages can be opened at a
 place in them (`steed:welcome#tour`).
@@ -219,11 +219,11 @@ asks it, with the page attached (round 14's design review: the empty chat was
 a wall of tips on how to ask, not what). One quiet line under them says the
 other ways in: type `@` to add a tab (in the message box, or in the address
 bar to ask about the page you're on), or select words on a page and
-right-click for **Ask Agent ▸**. Under it, **What else agents do for you**
+right-click for **Ask agent ▸**. Under it, **What else agents do for you**
 (folded to one line, and in the empty sidebar too) says in a few words what
 the other places are for: **Watches** (Steed checks a page and tells you when
 it changes), **Automations** (a skill or question on a schedule, or when
-something happens), **Agent Activity** (what your agents did and used, day by
+something happens), **Agent activity** (what your agents did and used, day by
 day) and New Tab's **Errands** (one-click starts: watch a price, sum up your
 tabs, fill a form). The Agents menu's tooltips use the same words
 (`AGENT_PLACES` in `ui/menu_layout.py`). The lists go once the chat has a
@@ -240,7 +240,7 @@ nothing), so "Summarize this page" sends the ask with this page's title,
 address and text (form fields are never included). A skill can also carry
 saved steps (as routines do, or taken from one) that Steed replays itself,
 with no model, before asking; what they read goes along, and if one breaks the
-assistant is told where. **Manage Skills…** adds, edits and removes them;
+assistant is told where. **Manage skills…** adds, edits and removes them;
 **Write it for me** turns a one-line description into the ask with your
 assistant. Steed starts you with a few (Summarize this page, Explain simply,
 Draft a reply, Compare options), all editable. Kept in `skills.json`; not in
@@ -268,7 +268,7 @@ keep it to yourself.
 Everything that comes through the link is treated as a cloud agent: Steed asks
 you about every request it makes (permissions, sign-in, reading, tab
 control), whatever your access settings, saved approvals or auto-approval say,
-and the task's journal says it came from a cloud agent. Pause All Agents holds
+and the task's journal says it came from a cloud agent. Pause all agents holds
 it like any other. The link ends after eight hours, when you press **Stop
 link**, when agent access is turned off, or when Steed closes; while one is
 open the sidebar says so.
@@ -303,7 +303,7 @@ a chat grows.
 These hold for every agent and model, whatever its permissions, and even with
 unsafe auto-approval on:
 
-- **Pause All Agents** (Agents menu, `Ctrl+Alt+P`, or **Pause all agents** in
+- **Pause all agents** (Agents menu, `Ctrl+Alt+P`, or **Pause all agents** in
   the sidebar) holds every agent at once. While paused, agents can only read
   their conversation and check their task; anything else returns
   `agents_paused` and does nothing. Routines that come due wait and run after
@@ -360,7 +360,7 @@ with their state in plain words (Open, Done, Stopped when Steed closed…) and
 what access they have. A chat holding several grants has a row for each, in
 plain words with its time left ("May read wikipedia.org in a private window ·
 9 min left", "May use your tabs on rei.com · 9 min left", "Asks to fill in
-forms on rei.com…"), each with its own details and **Revoke Access**; a
+forms on rei.com…"), each with its own details and **Revoke access**; a
 request waiting for you comes first. Revoking the last of a task's grants
 here still cancels the task.
 
@@ -394,7 +394,7 @@ screen (a tab you lent the agent, or one shown with `session.watch`); Steed
 never renders a hidden page to photograph it, so background work has steps but
 no pictures. They are saved as small JPEGs in `task_replays/<task>` under
 Steed's settings (readable only by you), at most 300 per task, until you press
-**Delete Pictures**. Agents cannot change this setting.
+**Delete pictures**. Agents cannot change this setting.
 
 ## Local agent access (MCP)
 
@@ -601,9 +601,9 @@ process. Local access is off when the browser starts.
    .venv/bin/python -m pip install -r requirements/mcp.txt
    ```
 
-2. Start Steed and select **Agents → Enable Local Agent Access**. This enables
+2. Start Steed and select **Agents → Enable local agent access**. This enables
    local connections for the current browser run; it grants no site access.
-3. Configure your MCP client to launch the adapter. **Agent Setup → Copy
+3. Configure your MCP client to launch the adapter. **Agent setup → Copy
    settings** gives the exact `mcpServers` entry; with the default data folder
    it is:
 
@@ -660,11 +660,11 @@ process. Local access is off when the browser starts.
 
 ### External-agent conversation sidebar
 
-**Agents → Agent Connection Setup…**, also available from the sidebar's
+**Agents → Agent connection setup…**, also available from the sidebar's
 **Connect another agent** button (or **Settings → Agents → Connection
 setup**), opens a nonmodal setup screen. It enables local
-access only when you click **Enable Local Agent Access**, then offers **Copy
-Connection Settings** and **Copy Starter Prompt**. The settings use the running
+access only when you click **Enable local agent access**, then offers **Copy
+connection settings** and **Copy starter prompt**. The settings use the running
 Python interpreter, repository and browser data directory, including paths with
 spaces. Add the Steed server entry to your client's existing configuration;
 clients without `mcpServers` JSON can use the displayed command and arguments.
@@ -686,7 +686,7 @@ The Agents page has two parts: your chats and the open conversation. In a tab
 (or a wide sidebar) the chats sit in a column on the left, like other chat
 apps; in a narrow sidebar they fold behind **Chats** at the top (and fold away
 again once a chat opens, whether you picked it or Steed opened it for you, as
-Extract This does; Escape or a click elsewhere closes it too). The list shows
+Extract this does; Escape or a click elsewhere closes it too). The list shows
 your five most recent chats, newest first, each with what it was about (the
 question its first message asked, shortened, not the page sent with it nor a
 dash it starts with; or its saved title), the agent and when it was last used;
@@ -741,7 +741,7 @@ Your unsent draft comes along, even what you type while it starts (the
 keyboard goes to the new chat's message box, and choosing a model there hands
 it back too, so typing straight away isn't lost in the list; a message sent
 while the chat still connects shows as sending and goes once it is; so does a
-question from Ask Agent, "@" in the address bar or a routine that starts a new
+question from Ask agent, "@" in the address bar or a routine that starts a new
 chat, rather than waiting in the message box under "Connecting to Codex…" as
 if nothing had happened, round 13), and the
 chat you leave keeps going, or closes if nothing was sent in it (or if Steed
@@ -804,7 +804,7 @@ after 5, 10 (the default), 30 or 60 minutes, or **Never**
 `agent_keep_ready`): a new chat's agent takes 1-3 seconds to connect. With
 this on, after a reply finishes Steed starts one chat out of sight, with the
 agent and model for new chats, when there is room: fewer than two chats
-going, and 2 GB of memory free besides it. The next new chat (Ask Agent on
+going, and 2 GB of memory free besides it. The next new chat (Ask agent on
 another page, New chat) is that one, already connected, and from then on it
 is listed in that window's profile like any chat; until then no list shows it
 and nothing is sent in it. One is kept ready at a time. Unused, it stops after
@@ -839,7 +839,7 @@ resumes after a paragraph starts at its own number. They are built from
 plain text nodes, never parsed as HTML, so markup in a reply shows as text. A
 link to a web address (a source the agent cites, or a bare address) shows the
 address when pointed at and opens in a new tab beside the one you are on; any
-other kind of link is shown, not followed. **Copy** under a reply (or **Copy Reply** when
+other kind of link is shown, not followed. **Copy** under a reply (or **Copy reply** when
 you right-click it) puts it on the clipboard twice over: as the agent wrote it
 (Markdown, for plain-text places) and as shown, so a table pastes as a table
 into a document or spreadsheet. Beside it (round 14, design: Copy was the
@@ -858,9 +858,9 @@ colour for a few seconds; **Highlight on page** under the reply goes through its
 quotes in turn, switching to the page's tab, or opening it when it is no
 longer open. A passage no longer on the page says so. It runs in Steed's own
 script world (the page can't see or change it) and leaves nothing behind. Right-click elsewhere offers Copy and Select
-All, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
+all, and in the message box Cut, Copy, Paste and Undo. The message box grows as you type; **Enter**
 sends and **Shift+Enter** starts a new line (**Ctrl+Enter** also sends), in a
-draft Steed put there for you (Ask Agent ▸ Extract This) as in one you
+draft Steed put there for you (Ask agent ▸ Extract this) as in one you
 typed. What you send leaves
 the box at once and shows in the chat at once, marked **Sending…** with the
 busy bar (a page sent with it may take a moment to read: its chip says
@@ -901,7 +901,7 @@ that an external action succeeded. Other MCP clients show **External agent
 connected** because Steed cannot observe their execution. While all agents are
 paused, a live chat reads **… is paused** with a **Paused** badge.
 
-**Pause All Agents** (the Agents menu, Ctrl+Alt+P, or ">pause" in the command
+**Pause all agents** (the Agents menu, Ctrl+Alt+P, or ">pause" in the command
 palette) is a kill switch: a reply under way stops (the chat stays, with a
 note), messages you send wait in the chat until you resume, agents' requests
 to Steed are refused, tabs you handed over come back as with **Take back tab**,
@@ -932,7 +932,7 @@ stops that reply and sends your message again (the chat stays; a reply that
 doesn't stop within 15 seconds closes the chat instead, with why, and
 **Continue this chat** carries on where it was saved); Stop ends the reply
 and keeps the chat. Nothing shows while it waits for you (a question, an
-approval, Pause All Agents, the cost you chose to be asked at). Round 11's
+approval, Pause all agents, the cost you chose to be asked at). Round 11's
 Codex chat that never answered had sent its request and got its service's
 first response, then nothing at all came back for minutes (its session log
 shows no reasoning, text or error); Codex itself only retries a silent
@@ -1016,7 +1016,7 @@ checks use temporary profiles and synthetic messages in
    may be incompatible; failed setup leaves a cancelled, read-only task.
 2. Install Steed's optional adapter dependencies:
    `.venv/bin/python -m pip install -r requirements/mcp.txt`.
-3. Open **Agents → Agent Sidebar** (`Ctrl+Shift+A`) and choose **Start** with Codex
+3. Open **Agents → Agent sidebar** (`Ctrl+Shift+A`) and choose **Start** with Codex
    (or the **+**).
    This explicitly enables local agent access for this browser run and starts a
    new task. No MCP client configuration or starter prompt is required.
@@ -1109,7 +1109,7 @@ call `steed_task_capabilities`, `steed_browser_context`, `steed_library_folders`
 and `steed_app_list_tools` with `{}` before requesting a grant. Task identity is
 bound to the connection; supplying `task_id` is invalid. Empty folder/connector
 lists mean nothing is enabled/available. Enable the intended folder in **File
-library** or connect the service in **App Connections**; discovery itself does
+library** or connect the service in **App connections**; discovery itself does
 not connect accounts or expose disabled folders. Enabled library folders already
 permit file access without repeated task grants.
 
@@ -1123,7 +1123,7 @@ or exception text. Restart Steed and start a new Codex chat to load changed nati
 connection settings/instructions. Existing conversations keep their original
 runtime configuration.
 
-Hiding the dock keeps the chat running. **Cancel Task**, disabling local agent
+Hiding the dock keeps the chat running. **Cancel task**, disabling local agent
 access, ending the task or closing the last browser window stops the dedicated
 child and its adapter. This never controls another Codex instance or its daemon.
 Restart/disconnect retains Steed history but does not reconnect, retry turns,
@@ -1169,8 +1169,8 @@ chat's), and Steed remembers it per agent (`agent_models` in
   careful); pointing at the one by the message box shows what it is for.
 
 Models you added yourself (On this computer, With your API key) are one model
-each, chosen in Agents → Models. The quick helpers (Help me write, Find a Page
-I Saw, watches) use the same model you chose for their agent.
+each, chosen in Agents → Models. The quick helpers (Help me write, Find a page
+I saw, watches) use the same model you chose for their agent.
 
 #### Claude Code chats from Steed
 
@@ -1259,7 +1259,7 @@ chat made 7 such calls in 22, each a request re-reading about 40k tokens,
 after the MCP library's bare "Input validation error: 'url' was unexpected".
 
 **A page sent again.** Asking about the same page again in a chat (an `@`
-question after Ask Agent ▸ About This Page, or the page attached a second time)
+question after Ask agent ▸ About this page, or the page attached a second time)
 doesn't send its words twice: the agent gets the page's line and a note that it
 already has that text (with where to read on, for a page cut short, and how to
 read it again if it no longer has it); a page that goes on from what was sent
@@ -1303,12 +1303,12 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 
 #### Asking your agent from anywhere
 
-- **Right-click a page** → **Ask Agent ▸**: the agent's items, together under
+- **Right-click a page** → **Ask agent ▸**: the agent's items, together under
   one entry after the browser's usual ones (as in Chrome: Back, Forward,
-  Reload, Save Page As…, Print…, Select All; Copy over a selection, Copy Link
-  Address over a link; View Page Source and Inspect last). It starts with
-  **About Selection** (with text selected), **About This Link** (on a link) or
-  **About This Page**. The
+  Reload, Save page as…, Print…, Select all; Copy over a selection, Copy link
+  address over a link; View page source and Inspect last). It starts with
+  **About selection** (with text selected), **About this link** (on a link) or
+  **About this page**. The
   sidebar opens on your current conversation when it is about this page (or
   nothing was sent in it yet, or it is an outside agent's), else on a new
   chat (the other keeps going in the chat list; with two chats already in
@@ -1334,12 +1334,12 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   that can't be sent leaves your draft as you typed it, and the page goes
   with the next try. One click does it, even with a sub-menu open
   beside it (that click used to close the sub-menu only).
-- **Right-click a selection → Ask Agent ▸** is about the words: **Explain**,
+- **Right-click a selection → Ask agent ▸** is about the words: **Explain**,
   **Define** (for a term of up to four words), **Translate into …** (your
-  language, the one Translate Page uses) and **Find More Like This**, then
-  **Extract This**, **Run Automation ▸** and **Watch This…** (a form or
-  Compare with Other Tabs were beside the point for a selected word: design
-  review). Find More Like This and Extract This wait in the message box with
+  language, the one Translate page uses) and **Find more like this**, then
+  **Extract this**, **Run automation ▸** and **Watch this…** (a form or
+  Compare with other tabs were beside the point for a selected word: design
+  review). Find more like this and Extract this wait in the message box with
   the words quoted.
 - **Margin notes.** Explain, Define and Translate answer beside the words: a
   soft note in the page's margin, in the agent's colour, the words underlined
@@ -1360,19 +1360,19 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   page's light or dark. A PDF, words in a frame and Steed's own pages answer
   in the sidebar, as does **Settings → Agents → Explain, Define and Translate
   answer: In the agent sidebar** (`selection_answers`).
-- **Right-click a page → Ask Agent ▸** also has ready-made requests: **Fill a
-  Form on This Page** (**Fill This Form** on a form field: a draft asking the
+- **Right-click a page → Ask agent ▸** also has ready-made requests: **Fill a
+  form on this page** (**Fill this form** on a form field: a draft asking the
   agent to fill the form from what it knows about you and ask about the rest,
   without sending it), **Extract
-  This** (the selection, or the page's main facts and figures, as a table to
-  copy; put in the message box for you to add to and send) and **Compare with Other Tabs…** (the Compare dialog,
-  when another web page is open), then **Run Automation ▸** (your automations
-  for pages) and **Watch This Page…** (**Watch This…** over a selection).
+  this** (the selection, or the page's main facts and figures, as a table to
+  copy; put in the message box for you to add to and send) and **Compare with other tabs…** (the Compare dialog,
+  when another web page is open), then **Run automation ▸** (your automations
+  for pages) and **Watch this page…** (**Watch this…** over a selection).
 - **Type `@` in the address bar**, then a question (`@summarize this`), and
   press Enter: it goes straight to your agent (the chat open in the sidebar,
   as a follow-up; with the sidebar closed, the last chat only when it is about
-  this page or nothing was sent in it yet, else a new chat, as Ask Agent ▸
-  About This Page does; with none, a new chat with the agent for new chats)
+  this page or nothing was sent in it yet, else a new chat, as Ask agent ▸
+  About this page does; with none, a new chat with the agent for new chats)
   with the page's title, address
   and as much of its text as fits in one message (8 KiB), trimmed with a note
   when the page has more. While a new chat connects, its message box holds
@@ -1432,7 +1432,7 @@ access still needs Steed's approval.
 Agents that speak the [Agent Client Protocol](https://agentclientprotocol.com)
 can chat in the sidebar too. **Add an assistant…** in the agent list (or
 **Use another agent…** after choosing **A coding agent** in Welcome or Add an
-Assistant, which otherwise just picks Codex or Claude Code) keeps a
+assistant, which otherwise just picks Codex or Claude Code) keeps a
 list of them: a name and the command that starts the agent in ACP mode (for
 example `gemini --experimental-acp`). Each then appears under **Agent for new
 chats**. Steed starts the command in a private folder, speaks ACP version 1
@@ -1543,10 +1543,10 @@ preserves that task page.
 
 1. Open the agent sidebar and select a connected task.
 2. Click **⋯** beside Send, then **Give tab control…** (or choose **Agents →
-   Give Tab Control…**, also
+   Give tab control…**, also
    in the command palette: it opens the sidebar and starts a chat when none is
-   open; while an agent uses the tab in front, **Agents → Take Back Tab** and
-   the palette's "Take Back Tab" end it as the banner's button does). In "Let
+   open; while an agent uses the tab in front, **Agents → Take back tab** and
+   the palette's "Take back tab" end it as the banner's button does). In "Let
    Codex use your tabs?" choose this tab or
    all open website tabs on this named profile, across its windows: each is
    listed with a tick, the most recently used first, so you can untick any you
@@ -1735,7 +1735,7 @@ lifetime and each frame's authority must be checked before exposing its content.
 1. Complete the local MCP setup above and connect your external agent client.
 2. Ask the agent to call `steed_task_start` and keep that connection open. Give
    the task a recognizable objective so you can choose it in Steed.
-3. Open **Agents → Agent Sidebar**, or press `Ctrl+Shift+A`. Select the connected
+3. Open **Agents → Agent sidebar**, or press `Ctrl+Shift+A`. Select the connected
    chat from the list (**Chats** in a narrow sidebar). The dock can move between the left and right sides.
 4. Type a message and press **Enter** or **Send**. Only the submitted
    text is shared. Unsent drafts remain in that window and are not sent when
@@ -1773,7 +1773,7 @@ fresh permissions.
 
 ##### Structured chatbot relay
 
-Open **Agents → Website Chats → Chatbot relay…**, or **Use as agent…** in
+Open **Agents → Website chats → Chatbot relay…**, or **Use as agent…** in
 website-chat sidebar controls. This lets a chatbot propose tool requests through
 structured messages in **both directions**. It uses the existing task broker,
 tool schemas, grant approvals and receipts. It does not give a website native MCP
@@ -1916,10 +1916,10 @@ the review. An uncertain send is never retried automatically; check the recipien
 conversation and Receipts before preparing another attempt. Interrupted work may
 already have affected a website or external service.
 
-Choose **Agents → Agents in a Tab** or **Open as tab** in the agent sidebar to move
+Choose **Agents → Agents in a tab** or **Open as tab** in the agent sidebar to move
 the same Steed conversation into a full browser tab. The chats stay in their
 tab: asking your agent from a page, **Summarise my tabs**, a notification or
-**Add an Assistant** switch to it rather than taking them out. **Show sidebar**
+**Add an assistant** switch to it rather than taking them out. **Show sidebar**
 (or `Ctrl+Shift+A`) returns them to the dock, and the status bar says they
 moved. Sent messages, selected task and unsent draft survive the move;
 closing the tab hides the conversation and keeps its task running. Normal saved
@@ -1927,7 +1927,7 @@ tab restoration can reopen this local HTML interface. Its address is
 `steed:agents`; it does not load a remote page or confer browser permission. Incognito still clears
 and disables the Steed conversation.
 
-For website subscriptions, choose **Agents → Website Chats → ChatGPT / Claude /
+For website subscriptions, choose **Agents → Website chats → ChatGPT / Claude /
 Gemini**. These open `chatgpt.com`, `claude.ai` and `gemini.google.com` in the
 chat sidebar beside your browsing (and your agent chat), using the current
 profile's ordinary cookies and sign-in. To use another HTTPS chat website, open
@@ -1947,7 +1947,7 @@ incognito profile; a provider's server-side retention still applies.
 To pass instructions:
 
 1. Open a website chat. While browsing the source page, choose **Agents → Website
-   Chats → Share instructions with a chat…**, or **Share instructions…** in the
+   chats → Share instructions with a chat…**, or **Share instructions…** in the
    website-chat sidebar.
 2. Write the instructions in the preview dialog. Optionally include the current
    page's title, address and selected text. This starts unchecked; no full page,
@@ -2125,7 +2125,7 @@ Restart Steed after updating the browser source to expose the new context tool.
 
 ### What your agents did
 
-Agents → **Agent Activity** (steed:activity) shows one day at a time, today
+Agents → **Agent activity** (steed:activity) shows one day at a time, today
 first, with Previous day and Next day. Each conversation or task gets one row:
 which assistant, when, the sites it visited, pages it read (counting pages you
 attached to a message: "read 2 pages you attached"), actions it took
@@ -2155,7 +2155,7 @@ prices)", "116k tokens, $0.32 on your Anthropic API key"). **Tell me when a day'
 $20, or Never; $5 until you choose, config `agent_cost_alert`; a limit set
 another way shows as its amount, "(yours)") sends a desktop
 notification and a status-bar note the first time a day's reported cost goes
-over the limit. Agents keep working: Pause All Agents stops them. Only costs
+over the limit. Agents keep working: Pause all agents stops them. Only costs
 the assistants report count, so Codex and models Steed runs itself never
 trigger it.
 
@@ -2288,12 +2288,12 @@ without a saved login, a verification code from your phone, confirming a
 payment. An agent that reaches one calls `browser.ask_person` with a reason and
 one short sentence. Steed brings that page to the front (a tab of yours, or the
 task page in its watch window), hands it to you at once (the agent's page
-commands pause, as with Take Control), and shows a bar: *Claude Code needs you
+commands pause, as with Take control), and shows a bar: *Claude Code needs you
 to solve a check that you are a person: "Please tick the box". Do it on this
 page, then hand it back.* If the agent names the element (the `snapshot_id` and
 `target_id` from its last look at the page), Steed scrolls to it and rings it
 for a few seconds, and the bar names it. A desktop notification says the
-same when Steed is not in front. **Done, hand back** (or Return to Agent in the watch window)
+same when Steed is not in front. **Done, hand back** (or Return to agent in the watch window)
 gives the page back and the agent carries on; **I can't** tells it you could
 not, so it asks you in the conversation instead of trying again. The agent's
 call waits for you (and keeps waiting without ending its turn). Asking needs
@@ -2311,16 +2311,16 @@ the adapter as described above. To collaborate on an approved task page:
    Include `navigate`, `edit`, `scroll`, and `submit` only as needed; the usual
    approval popup applies.
 2. Open **Agents → Approvals**, select the task and its session, then click
-   **Watch Page**. The agent can also call `steed_session_watch` with its
+   **Watch page**. The agent can also call `steed_session_watch` with its
    `session_id` to open this window.
 3. Watching shows the same page and profile while the agent continues. The
    rendered page is read-only; opening the window never clones the session.
-4. Click **Take Control** after the current page operation finishes. Choose an
-   observed link or field and use **Open Link**, **Fill Field**, **Toggle**,
-   **Choose Option**, **Select File** with an approved source, **Submit Form**, or
+4. Click **Take control** after the current page operation finishes. Choose an
+   observed link or field and use **Open link**, **Fill field**, **Toggle**,
+   **Choose option**, **Select file** with an approved source, **Submit form**, or
    the scroll buttons. The agent's page
    operations and content reads are blocked until you return control.
-5. Click **Return to Agent** to continue delegation. The page and your edits
+5. Click **Return to agent** to continue delegation. The page and your edits
    remain intact. Old target references are invalidated; the agent must inspect
    again. `steed_session_inspect` reports `control_owner: "user"` or `"agent"`
    so clients can wait for the handoff.
@@ -2330,13 +2330,13 @@ restricted tasks. Direct clicking/typing inside the watched task page, website s
 password/multiple-file/folder forms, and custom controls remain unavailable. Site restrictions,
 operation budgets, and grant deadlines still apply during user control;
 ordinary browsing windows remain usable on the same profile.
-Take Control pauses page operations; app operations belong to the task and use
+Take control pauses page operations; app operations belong to the task and use
 their own cancellation controls in the Apps panel.
 
 Closing an idle watch window, including Escape or closing its parent browser
 window, returns control and leaves the task page alive while another browser
 window remains. Closing during a pending user mutation cancels the task rather
-than resuming the agent with an uncertain action. **Cancel Task**, revocation,
+than resuming the agent with an uncertain action. **Cancel task**, revocation,
 expiry, completion, disabling access, and last-window shutdown dispose owned
 pages and close their watch windows. Cancellation cannot undo an effect already
 sent to a website. Shared-profile cookies/storage follow the existing profile's
@@ -2359,9 +2359,9 @@ connection, restores pages/grants or dispatches an old operation.
    activity entries, the selected drafts' recorded source inspections and app
    receipt summaries. Receipt text is limited to 512 characters with an explicit
    truncation flag. Source profile/scope is historical information only.
-3. Click **Share Selected Material**, or **Deny** to disclose nothing. Closing or
+3. Click **Share selected material**, or **Deny** to disclose nothing. Closing or
    Escape leaves the request pending; reopen it in **Agents → Approvals →
-   Recovery → Choose Recovery Material…**. This tab also shows retained context.
+   Recovery → Choose recovery material…**. This tab also shows retained context.
 4. The agent polls `steed_task_recovery`. After approval it receives only the
    selected context, new artifact IDs and `context.imported_files` mappings.
    Each file mapping has fresh `file_id`, `source_file_id`, name/type/size/hash;
@@ -2437,7 +2437,7 @@ independently confirmed evidence. Restart retains source mappings without replay
 requests. Google Drive's absent search result never proves `not_applied`.
 
 **Agents → Approvals → Receipts** shows shared receipts as **Previous** rows.
-Select an uncertain row and use **Reconcile Uncertain Result** after fresh read
+Select an uncertain row and use **Reconcile uncertain result** after fresh read
 approval. The new check appears as a separate READ receipt. Archived receipts of
 checks themselves are not original provider operations: choose the original task
 when checking again. Gmail send has no read-only lookup; use **Sent** manually.

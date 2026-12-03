@@ -178,7 +178,7 @@ console, request and crash kind has a Steed name.
 
 ## Engine and storage internals
 
-**Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & Performance…**,
+**Memory & performance (`steed:memory`).** Open **View → Advanced → Memory & performance…**,
 press **Shift+Esc** (Chrome's task manager key) or type `steed:memory`. Choose a mode on the axis from least memory to smoothest,
 then change any setting on its own (the mode then shows as Custom). Each
 mode's button says what it does to background tabs ("Freeze after 2 min,
@@ -209,7 +209,7 @@ profiles", its figure "Global's sign-ins in your other profiles", Global
 explained when you point at it) and what they cost (about 60 MB each while
 working), not why they exist. With sharing off (a new
 install's choice), **Only when needed** starts none until a site is chosen from
-the cookie list (**Use Global Cookies for This Site…**) or sharing is turned
+the cookie list (**Use global cookies for this site…**) or sharing is turned
 on; the cookie list then shows cookies as sites set them, as it does for
 Global.
 
@@ -237,7 +237,7 @@ it may freeze or unload, since what is left is a part of the page that never
 finishes; Qt WebEngine signals no new load in such a tab, so a page asked for
 in it shows loading again until it settles in turn; `LOAD_SETTLE_MS` and
 `_settle_load` in `browser/browser_window.py`), and tabs you mark with
-**Keep This Tab Loaded** (tab right-click menu, beside Mute while tabs freeze
+**Keep this tab loaded** (tab right-click menu, beside Mute while tabs freeze
 or unload within the hour, else under More; a marked frozen tab wakes at
 once; the mark is saved with the session; a frozen or unloaded tab's hover card
 says which setting did it and points there) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
@@ -266,7 +266,7 @@ loaded, and again 1.5 s after the address changes to another site. Sent on
 while it loads again, such a page reported its load finishing as its old
 about:blank's, never the new page's (Qt 6.11), so nothing that runs on a
 loaded page ran for the first website typed into a former Steed page's tab
-(extensions' onCompleted, the password assistant, Reader View's check,
+(extensions' onCompleted, the password assistant, Reader view's check,
 focus): leaving a Steed page, the empty page that went loads again first
 (about 20 ms) and the address the tab was sent to waits for it
 (`page_sleep.keep_under`, `when_awake`, `BrowserTab.setUrl`; asked before
@@ -425,7 +425,7 @@ cached to reduce repeated load cost. Full enumeration still takes seconds.
 
 Selected deletion expires the exact cookie identity rather than relying on
 Qt's broad name/URL deletion filter. Explicit deletion blocks reinheritance;
-resetting a site after Clear All opts in only that site. Inheritance records
+resetting a site after Clear all opts in only that site. Inheritance records
 contain hashes instead of additional plaintext cookie values.
 
 `global_cookie_sharing_apply_on_startup` gates both sharing modes. When disabled,
@@ -462,14 +462,14 @@ future work. Implementation order and status live in [ROADMAP.md](../ROADMAP.md)
 
 Layout settings change the presentation of the browser chrome and nothing else.
 They are a section of the Style page (`steed:style`; `steed:layout` and
-**Tools → Customize → Layout Settings…** open Style there; until round 9 Layout was a page
-of its own), or use **View → Reset Layout** to return to today's defaults. The first milestone covers manual editing:
+**Tools → Customize → Layout settings…** open Style there; until round 9 Layout was a page
+of its own), or use **View → Reset layout** to return to today's defaults. The first milestone covers manual editing:
 
 - Show, hide and reorder the address bar buttons (Back, Forward, Reload, Home,
   Reset zoom, Passwords, Profile). Each button has a stable identifier, so a saved layout
   does not depend on widget names. The address/search field can move within the
   order and is always visible. Defaults keep it between Home and Reset zoom.
-- Reorder the menu bar between Tools, Profile, Tabs, View, Bookmarks and History
+- Reorder the menu bar between Tools, Profile, Tabs, View, Bookmarks and history
   and Agents; the ☰ menu's sub-menus follow the same order (with the menu bar
   hidden, the default, that is where people see it).
   Today's order is the default.
@@ -485,13 +485,13 @@ of its own), or use **View → Reset Layout** to return to today's defaults. The
   the new-tab button sits, and whether tabs that don't fit shrink (down to
   an icon and a few letters, 76 px, the current tab keeping its title, then scroll), scroll or wrap onto more rows (up to four). A row that
   overflows gets scroll arrows; the tab search button (⌄, always shown) opens the tab search. Grouping shows your tab groups as coloured chips
-  (click to collapse, right-click for Rename, Ungroup, New Tab in Group and Close
-  Group), colour-codes tabs by website (vertical tabs list each site as a
+  (click to collapse, right-click for Rename, Ungroup, New tab in group and Close
+  group), colour-codes tabs by website (vertical tabs list each site as a
   section), or turns grouping off. Site icons and a tab count are optional;
   a one-colour site icon that would vanish on the strip (a black logo on dark
   tabs) sits on a small backing in the strip's text colour.
 - Save the current appearance under a name, apply a saved layout later, or
-  delete one. **Reset Layout** restores today's appearance and keeps the saved
+  delete one. **Reset layout** restores today's appearance and keeps the saved
   layouts available.
 
 Style saves them as you change them (as Settings does) and every window
@@ -505,7 +505,7 @@ width is saved there; dragging the dock only resizes it for that window and
 session.
 
 Settings stay reachable when controls are hidden. Menus cannot be hidden at all,
-`Layout Settings…` (Style's Layout section) sits beside `Settings…` in Tools, `Reset Layout` stays in
+`Layout settings…` (Style's Layout section) sits beside `Settings…` in Tools, `Reset layout` stays in
 View, and `Home` was added to the Tabs menu so hiding the Home button does not
 remove the only route to it. Reload, Reset zoom, Passwords and the address bar
 keep their existing menu entries and keyboard shortcuts.
@@ -528,12 +528,12 @@ and two densities. Agent proposals use the portable format below.
 
 ### Portable layouts and agent proposals — implemented
 
-**View → Appearance → Export Layout…** saves the committed appearance as a small JSON file.
-Choose a new filename; existing files are preserved. **View → Appearance → Import Layout…**
+**View → Appearance → Export layout…** saves the committed appearance as a small JSON file.
+Choose a new filename; existing files are preserved. **View → Appearance → Import layout…**
 validates the file and opens a preview of the actual control changes. Click
 **Apply layout** to commit, or Close to leave settings unchanged. Import changes
 appearance only and preserves named layouts. Style → Layout → Saved layouts can
-name an imported appearance, and imports or exports one too. **View → Appearance → Recover Previous Layout** restores the previous
+name an imported appearance, and imports or exports one too. **View → Appearance → Recover previous layout** restores the previous
 committed appearance across windows and retains current named layouts; subsequent
 recovery swaps back. Preset-only edits do not erase the appearance recovery point.
 
@@ -570,7 +570,7 @@ both disk and in-memory settings on failure.
 
 ### Native quick-action panels and browser text — implemented
 
-Open **Style → Layout → Quick-action panels** (Tools → Customize → Layout Settings… opens
+Open **Style → Layout → Quick-action panels** (Tools → Customize → Layout settings… opens
 it there) and click **Add a panel**. Set a name, above or below the page and a
 plain or accent look; tick one to eight actions and drag their handles (or press ↑ and ↓ on one)
 to arrange them. Add up to two panels. Each change is saved for all windows as you make it
@@ -600,7 +600,7 @@ remain native UI in private windows; they create no agent access or data grant.
 ### Native data panels (Agent dashboards) — implemented (first milestone)
 
 The maintained display is now HTML: open `steed:panels` for a full-page dashboard,
-or **Agents → Agent Dashboards** (called Data Panels before) for the compact HTML sidebar. **Open full page** in the
+or **Agents → Agent dashboards** (called Data Panels before) for the compact HTML sidebar. **Open full page** in the
 sidebar opens the same profile's panels in a tab. Both inherit `steed:style` and
 retain the existing reviewed panel format and backend controls. They have separate
 offline presentation engines; generated text stays literal and cannot execute
@@ -610,7 +610,7 @@ from presentation state. Account reads still require **Refresh linked sources**;
 opening or reloading either interface never fetches them. Form previews still
 require **Send to agent** before any message is delivered.
 
-Open **Agents → Agent Dashboards** to view agent-designed dashboards in the current
+Open **Agents → Agent dashboards** to view agent-designed dashboards in the current
 normal profile. The dock starts empty and stays closed until requested or an
 approved panel is enabled in that window. When the agent sidebar already uses the
 same dock area, the two share tabs to keep the page usable. Panel selection and
@@ -736,7 +736,7 @@ it unchecked installs the panel with linked contents hidden. This gives neither
 file edits nor new agent-task access. Agents cannot enable this permission or
 change the selected paths through `panel.publish`.
 
-In **Agents → Agent Dashboards**, **Refresh linked sources** reads the latest file
+In **Agents → Agent dashboards**, **Refresh linked sources** reads the latest file
 revision; local library changes also refresh visible panels. **Disable linked
 reads** immediately hides linked contents. **Allow linked reads…** opens a readable
 confirmation with the exact files/profile. A disabled library folder, removed
@@ -777,7 +777,7 @@ placeholder connector/tool with the actual configured names:
 
 The native review lists the account, tool, destination and resolved inputs. The
 separate linked-read checkbox grants reusable permission to this panel/display
-profile. The account's **Read** switch in **App Connections** must also cover this
+profile. The account's **Read** switch in **App connections** must also cover this
 exact read tool. Neither permission substitutes for the other. Writes, sends,
 artifact-consuming tools and arbitrary request callbacks are rejected.
 
@@ -860,7 +860,7 @@ Panel version 6 adds a native `instruction` widget. See
 ```
 
 An agent proposes the declaration through the existing `steed_panel_propose`
-review. Enabling the panel sends nothing. In **Agents → Agent Dashboards**, click
+review. Enabling the panel sends nothing. In **Agents → Agent dashboards**, click
 **Choose agent and review…**, select a connected conversation, inspect the exact
 instruction and click **Send to agent**. The preview names the display profile
 and recipient task; **Show message details** exposes the full queued message.

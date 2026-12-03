@@ -231,6 +231,43 @@ class SentenceCaseTests(unittest.TestCase):
                     wrong.append(f"{path.name}: {shown!r}")
         self.assertEqual(wrong, [])
 
+    def test_the_docs_name_menu_items_as_the_menus_write_them(self):
+        # docs/ walks people through menus ("Tools → Customize → Keyboard
+        # shortcuts…"): each item it names in bold or on a path reads as the
+        # menu writes it.
+        menu_calls = {"QAction", "addAction", "addMenu", "QMenu"}
+        labels = {}
+        sources = [ROOT / "main.py"]
+        for folder in ("browser", "ui", "services"):
+            sources += sorted((ROOT / folder).rglob("*.py"))
+        for path in sources:
+            for node in ast.walk(ast.parse(path.read_text())):
+                name = getattr(getattr(node, "func", None), "attr", None) or getattr(
+                    getattr(node, "func", None), "id", None
+                )
+                if not (isinstance(node, ast.Call) and name in menu_calls):
+                    continue
+                if node.args and isinstance(node.args[0], ast.Constant):
+                    text = str(node.args[0].value).replace("&&", "&")
+                    text = text.rstrip("…").strip()
+                    if len(text.split()) >= 2:
+                        labels[text.casefold()] = text
+        self.assertGreater(len(labels), 150)
+        wrong = []
+        documents = sorted((ROOT / "docs").glob("*.md")) + [ROOT / "README.md"]
+        for path in documents:
+            flat = " ".join(path.read_text(encoding="utf-8").split())
+            named = re.findall(r"\*\*([^*]+)\*\*", flat)
+            named += re.findall(r"→ ([^→,.;:()*]+?)(?=[,.;:()*]| →| \(|$)", flat)
+            for span in named:
+                for part in re.split(r"\s*[→▸›]\s*", span):
+                    part = part.strip(" *.,;:()").rstrip("…").strip()
+                    known = labels.get(part.casefold())
+                    # Lower case is the docs' prose ("your reading list").
+                    if known and part != known and title_case_words(part):
+                        wrong.append(f"{path.name}: {part!r}, the menu says {known!r}")
+        self.assertEqual(sorted(set(wrong)), [])
+
     def test_shortcuts_saved_under_old_title_case_labels_keep_working(self):
         # A config from before the change: shortcuts saved by the menus'
         # Title Case names, one of them a name renamed before that.

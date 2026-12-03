@@ -1,6 +1,6 @@
 # Quick job evaluation
 
-Steed's quick jobs (Find a page you saw, Group into Topics, Organize Tabs, a
+Steed's quick jobs (Find a page you saw, Group into topics, Organize tabs, a
 watch's check, a short question about a page) each ask an assistant one
 question and read a JSON answer of a known shape. They are small enough for a
 small model on this computer, and the harness here says how well one does:

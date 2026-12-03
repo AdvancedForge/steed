@@ -40,8 +40,8 @@ If an automatic approval fails, for example because the profile cannot be
 reserved, the request stays pending for review and the journal records
 `permission.auto_approval_failed`; other tasks keep running.
 
-Manage rules in **Agents → Approvals → Saved approvals**. **Forget and Revoke
-Access** removes the rule and revokes all active tasks approved through it.
+Manage rules in **Agents → Approvals → Saved approvals**. **Forget and revoke
+access** removes the rule and revokes all active tasks approved through it.
 Revoking one task leaves its saved rule intact. Disconnecting an app account
 removes matching rules and revokes matching grants; reconnecting creates a new
 account identity requiring fresh approval. Profile rules follow renames, but not
@@ -682,8 +682,8 @@ publication disables task access; reconcile the destination before retrying.
 
 In **Agents → Approvals**, select a task, then open **Activity** for its
 latest 200 journal events or **Downloads** for progress, approved destination,
-byte counts and results. Select a pending transfer and click **Cancel Selected
-Download** to stop that file while retaining the task. Completed/failed receipts
+byte counts and results. Select a pending transfer and click **Cancel selected
+download** to stop that file while retaining the task. Completed/failed receipts
 remain available after its pages close. The display is task-scoped and excludes
 page/form contents. It refreshes while the dialog is open; closing stops polling.
 
@@ -721,14 +721,14 @@ or automatically sent to any provider, app or website.
 
 In **Agents → Approvals → Notes and drafts**, choose a draft to review it as plain
 text. Markdown/HTML do not run scripts, load images or follow links. Completed and
-interrupted tasks retain drafts for user review after restart. **Delete Selected
-Draft** asks for confirmation and removes the stored draft with a content-free
+interrupted tasks retain drafts for user review after restart. **Delete selected
+draft** asks for confirmation and removes the stored draft with a content-free
 receipt; this trusted user action is unavailable to agents. It does not promise
 forensic erasure from SQLite journals, free pages or external copies.
 
 ### Persistent agent file library
 
-Use **Agents → Agent File Library…** (or Settings → Agents → More for your
+Use **Agents → Agent file library…** (or Settings → Agents → More for your
 agents) to keep reusable files outside individual tasks:
 
 1. Choose **New library folder…** and name it, for example `Research` (the
@@ -829,15 +829,15 @@ missing generator or integration using supported app tools.
 
 For users, open **Agents → Approvals → Files**, then select the task:
 
-1. **Share File With Task…** selects one regular local file. Its snapshot becomes
+1. **Share file with task…** selects one regular local file. Its snapshot becomes
    readable by the connected agent while that task has approved `workspace`
    permission. Sharing may disclose its contents to the agent's model provider.
    Host folders, other task files and browser credentials are not included.
 2. Select a generated or shared file to see its name, source, type, state, size
    and SHA-256. Contents are not rendered or executed in this panel.
-3. **Export Selected File…** saves a sealed file to a new filename, including
+3. **Export selected file…** saves a sealed file to a new filename, including
    after completion or restart. Existing filenames and symlink paths are rejected.
-4. **Delete Selected File** defaults to No and clears the retained bytes after
+4. **Delete selected file** defaults to No and clears the retained bytes after
    confirmation. Packages depending on the file become unavailable. Exported
    copies and the content-free journal remain; forensic SQLite erasure is not promised.
 
@@ -918,7 +918,7 @@ no page, reads no task/user files and grants no execution or account access.
 Concurrent callers share the cached check; agents cannot force repeats or supply
 probe code. Actual package runs independently recheck setup and permissions.
 
-Users can click **Agents → Approvals → Programs → Check Worker Setup** to
+Users can click **Agents → Approvals → Programs → Check worker setup** to
 retry after installing dependencies or correcting machine policy. The UI stays
 responsive, reports readiness or setup guidance, and never exposes exception
 details. Restart resets the support snapshot; shutdown ends a pending check.
@@ -942,7 +942,7 @@ deployment option.
    `"stdlib"`. No agent argument accepts dependency paths, URLs or installations.
 4. The user sees **Run custom code?**, the pinned source/hash, declared app access
    and limits, plus the environment name and library versions. **Deny** is the
-   default. **Run Package** approves that source in that environment. The optional
+   default. **Run package** approves that source in that environment. The optional
    checkbox remembers both hashes for this task and current grant; changed code,
    runtime, Python or bundle bytes need fresh approval. Decisions end on restart.
 5. Poll `steed_worker_status`, then read/export the generated Workspace files.
@@ -1030,7 +1030,7 @@ There are no host package imports, setup hooks or source builds. For offline set
 add `--wheel-directory /path/to/exact/wheels`. `--destination` is for packaging/tests;
 Steed itself always discovers its repository's `.worker-bundles` directory.
 
-Restart Steed or click **Approvals → Programs → Check Worker Setup**.
+Restart Steed or click **Approvals → Programs → Check worker setup**.
 An agent calls `steed_worker_capabilities`, checks the `documents` entry's
 `available` flag, then uses `runtime: "documents"` with `steed_worker_run`.
 For example, a reviewed package can save a PDF with:
@@ -1102,19 +1102,19 @@ To add a service:
    no popup and installs nothing. Correct invalid source in a new sealed file,
    then call `steed_recipe_propose` with `file_id` and a stable `request_id`.
    Successful preflight is not approval or verification of provider semantics.
-   Alternatively, choose **Agents → App Connections → Add Connector Recipe…** and
+   Alternatively, choose **Agents → App connections → Add connector recipe…** and
    select a local JSON file.
 2. Review **Add this service connection?**. It shows the actual HTTPS domain,
    identity endpoint, tool paths, selected returned fields and exact source hash.
    OAuth recipes also show both authorization/token endpoints and every scope.
    Check the actual service, declared effects and payload bindings against its API documentation;
-   a method or declared effect is not proof of what that service does. Click **Add Connection Recipe** or **Deny**.
+   a method or declared effect is not proof of what that service does. Click **Add connection recipe** or **Deny**.
    Closing leaves an agent proposal pending. Reopen it in
-   **Approvals → App connections → Review Connection Recipe…**.
-3. Select the installed service in **App Connections**, choose its tools, and click
+   **Approvals → App connections → Review connection recipe…**.
+3. Select the installed service in **App connections**, choose its tools, and click
    **Connect**. For bearer recipes, enter that service's API token in the password
-   field. For OAuth recipes, import a native client JSON once under **Set Up App
-   Access…**, then sign in through your system browser. Future connections reuse
+   field. For OAuth recipes, import a native client JSON once under **Set up app
+   access…**, then sign in through your system browser. Future connections reuse
    client setup from the keyring. Steed verifies the account ID/label at the reviewed
    identity endpoint. Credentials are never workspace inputs.
 4. Enable the account's **Read**, **Write** or **Send** switches if agents should
@@ -1131,9 +1131,9 @@ To add a service:
    `request_id`. Poll `steed_app_status`; the normal receipt keeps selected JSON
    fields and replay returns the same receipt without repeating the HTTP request.
    For creates/sends, request both `app` and `artifact` permission, store the draft
-   with `steed_artifact_store`, and pass its owned `artifact_id`. Review **Review App
-   Action**: account, exact URL, destination and **Request Payload**. Approve once
-   with **Create This Item** or **Send This Message**, or choose **Deny**. The
+   with `steed_artifact_store`, and pass its owned `artifact_id`. Review **Review app
+   action**: account, exact URL, destination and **Request payload**. Approve once
+   with **Create this item** or **Send this message**, or choose **Deny**. The
    **Draft** tab displays the original text. Only the trusted browser UI can approve.
 
 The [example recipe](../examples/connector_recipes/notes.json) uses a synthetic
@@ -1232,7 +1232,7 @@ headers or invoke the trusted installation/account methods.
 
 Each recipe hashes its exact source bytes into a new immutable provider identity.
 Even a formatting-only change is a new version with a fresh account and switches
-initially off. **Remove Selected Recipe** persists catalog denial first, revokes
+initially off. **Remove selected recipe** persists catalog denial first, revokes
 matching tasks/saved permissions and disables accounts before deleting local
 credentials and forgetting saved OAuth client setup. A failed cleanup cannot restore an old account upon reinstallation.
 Existing workspace files, drafts and receipts remain independently manageable.
@@ -1292,7 +1292,7 @@ Logs: `/tmp/steed-menus-headers-final-full.log`,
 `/tmp/steed-headers-mcp-{stdio,http}.log`, `/tmp/steed-headers-startup.log`.
 Live provider/native desktop acceptance remains separate.
 
-Packaged service discovery: open **Agents → App Connections → Add a Service…**.
+Packaged service discovery: open **Agents → App connections → Add a service…**.
 Steed loads bounded JSON recipes from `connectors/recipes/`; choosing a service
 opens the same default-Deny source review as importing a recipe. This installs
 only the reviewed source. Connect its account, enable its action switches, and
@@ -1909,10 +1909,10 @@ A client cannot adopt another task's ledger.
 
 ### Clearing saved app results
 
-Open **Agents → Approvals → Receipts** and select a receipt. **Clear Saved Result**
+Open **Agents → Approvals → Receipts** and select a receipt. **Clear saved result**
 removes its saved provider text and link after confirmation. A **Previous** row
-clears the original receipt and its shared recovery summaries. **Clear This Task’s
-Results** clears the selected task's own receipts (up to fifty); Previous rows
+clears the original receipt and its shared recovery summaries. **Clear this task’s
+results** clears the selected task's own receipts (up to fifty); Previous rows
 belong to their original tasks. The confirmation defaults to **No**.
 
 Outcomes, accounts, destinations, request/operation IDs, fingerprints, draft IDs
@@ -1938,7 +1938,7 @@ policies remain future work.
 
 ### Google app connections
 
-**Agents → App Connections** now provides persistent switches for each connected
+**Agents → App connections** now provides persistent switches for each connected
 account: read/check results, create/add content, direct replacements, sending,
 and any supported delete/spend tools. Sign-in alone grants no task authority.
 Turn on only the actions you want to allow without another app-task prompt.
@@ -1991,8 +1991,8 @@ To configure Google:
    production client. The import ignores endpoints supplied by the JSON and uses
    fixed Google HTTPS endpoints. Google's [desktop OAuth guide](https://developers.google.com/identity/protocols/oauth2/native-app)
    describes client creation and the system-browser/loopback flow.
-4. Open **Agents → App Connections**, select **Google Docs and folders** and/or **Send
-   Gmail**, expand **Set Up App Access…**, and choose the JSON once. **Open Google
+4. Open **Agents → App connections**, select **Google Docs and folders** and/or **Send
+   Gmail**, expand **Set up app access…**, and choose the JSON once. **Open Google
    Setup** links to the Cloud client page. Click **Connect Google**. Steed saves
    the app configuration in your desktop keyring for subsequent connections;
    after this first setup, just select capabilities and click **Connect Google**.
@@ -2003,7 +2003,7 @@ To configure Google:
    flow; if Steed is your default and authorization is refused, temporarily select
    Firefox/Chrome as your default browser for setup. Steed does not extract cookies
    from your tabs or perform this consent inside its embedded WebEngine.
-5. The connected account and enabled tools appear in App Connections. Enable
+5. The connected account and enabled tools appear in App connections. Enable
    local agent access as usual. Agents discover the account-specific connector
    through `steed_app_list_tools`, request exact app permissions, retain a draft
    with `steed_artifact_store`, and send its ID to `steed_app_call_tool`. Connecting
@@ -2012,11 +2012,11 @@ To configure Google:
    tasks proceed without a popup. Otherwise, approve the task popup only for the
    account, tool and destination you intend.
    Review results in **Agents → Approvals → Receipts** and drafts in **Notes and drafts**.
-   **Disconnect Account** disables the connection, denies pending
+   **Disconnect account** disables the connection, denies pending
    requests and revokes active grants using it before attempting keyring deletion.
    If the keyring is locked, unlock it and retry removal; the connection stays disabled.
 
-**Forget Saved App Setup** removes the reusable registration from the keyring;
+**Forget saved app setup** removes the reusable registration from the keyring;
 existing accounts stay connected, but adding another account requires importing
 the client JSON again. Disconnecting an account retains this reusable setup.
 Importing a client saves configuration even if OAuth consent is later cancelled;
@@ -2097,8 +2097,8 @@ For collaborative document updates:
    revision change rejects the entire batch as `not_applied`; Steed does not
    reread and resend automatically. Characters Google strips during insertion
    are rejected before any API request so UTF-16 range offsets stay correct.
-6. A lost/malformed response leaves an uncertain receipt. **Reconcile Uncertain
-   Result**, or a fresh read-only [archived receipt check](agents.md#checking-an-archived-app-receipt),
+6. A lost/malformed response leaves an uncertain receipt. **Reconcile uncertain
+   result**, or a fresh read-only [archived receipt check](agents.md#checking-an-archived-app-receipt),
    looks for the unique operation range in the original tab. It never calls the
    append operation. Missing, ambiguous or removed ranges remain uncertain;
    absence never proves the edit did not happen. A confirmed range establishes
@@ -2130,9 +2130,9 @@ draft and exact tab write permission, then reads the complete current plain-text
 body and revision in a worker. Its receipt stays `requested` with reason
 `awaiting_review`; no mutation has been sent. A popup shows the account,
 destination, a diff and separate current/proposed text views. **Deny** is the
-default. **Apply This Change** authorizes that captured draft and revision only.
+default. **Apply this change** authorizes that captured draft and revision only.
 Closing/Escape defers the popup; reopen it through **Approvals → Receipts →
-Review Proposed Change**. Cancel the app operation to discard the proposal.
+Review proposed change**. Cancel the app operation to discard the proposal.
 The management window and automatic approval queue share the same user-only
 decision method; no agent command can approve a content review.
 
@@ -2254,8 +2254,8 @@ teardown. Successful copies remain until their session closes; cleanup removes
 them. A crash can leave private staging directories; automatic orphan recovery is
 not implemented. There is no raw file-reading API or automatic submission retry.
 
-During **Take Control**, select the file input, choose an approved **Source** and
-click **Select File**. Return control to let the agent inspect fresh references and
+During **Take control**, select the file input, choose an approved **Source** and
+click **Select file**. Return control to let the agent inspect fresh references and
 continue; source and destination permissions stay the same.
 
 ### Existing signed-in task profiles

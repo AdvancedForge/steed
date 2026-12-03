@@ -57,7 +57,7 @@ does is Settings → General → **When Steed is opened again**: show the window
 you were using (the default), open a new window, or open a new tab in your
 window (`Ctrl+N` always opens a new window). Closing a window closes only that
 window; windows opened from it stay open. A window closed while others stay
-open can be brought back with Tabs → Reopen Closed Window; when the last window
+open can be brought back with Tabs → Reopen closed window; when the last window
 closes, or you quit with `Ctrl+Q`, every window comes back at the next start. `./steed https://example.org` opens the link
 as a tab in the most recently used window, and `./steed page.html` opens a
 local file. Only HTTP/HTTPS addresses and existing local pages, PDFs, images
@@ -146,7 +146,7 @@ startup; `python -m browser.build_codecs status` compares the full checksum.
 
 ### Engine & features (`steed:features`)
 
-**View → Advanced → Engine & Features…** or `steed:features` shows the Qt WebEngine
+**View → Advanced → Engine & features…** or `steed:features` shows the Qt WebEngine
 version, the Chromium version its web features come from, the Chromium version
 of its security fixes, and whether the video-codec build is installed. Below,
 44 web features are tested in a real https page in a private throwaway profile

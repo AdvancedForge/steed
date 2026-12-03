@@ -36,7 +36,7 @@ through Steed.
 | Agents and pages | Page reads come from Steed's own script world; values of form fields are never returned; the journal keeps origins, not page text. Restricted sessions run no site scripts. |
 | Passwords and cards | Agents cannot read, type into or submit password or card fields (by DOM action, by custom-button or keyboard activation, or by screenshot click and typing). Vault sign-in fills them without the agent seeing them, only on forms that look like signing in and that send to the same site in the same window. |
 | Cloud agents | Only through a pairing link you make: a random secret in its path, reached through an outbound tunnel, no browser origins. Every request from it asks you, whatever your settings; the link expires after eight hours or when you stop it. |
-| You stay in charge | Pause All Agents is a kill switch: replies under way stop, messages wait, requests are refused at the gateway, handed-over tabs come back and automations don't run; Take back tab ends a tab hand-off; cancelling a task ends its grants. |
+| You stay in charge | Pause all agents is a kill switch: replies under way stop, messages wait, requests are refused at the gateway, handed-over tabs come back and automations don't run; Take back tab ends a tab hand-off; cancelling a task ends its grants. |
 
 ## Findings and what changed
 
@@ -79,7 +79,7 @@ agents can do to and read from pages. Findings, most severe first:
    signed-in profiles.* It no longer does.
 10. *Recovered tasks were still approved automatically* by access settings or
     auto-approval. They now always ask, as documented.
-11. *Pause All Agents let agents start or resume tasks, and relay batches
+11. *Pause all agents let agents start or resume tasks, and relay batches
     kept going.* The pause now comes first; stopping things is still allowed.
 12. *One-shot model questions (watches, tab organizer) followed redirects
     with the API key.* They no longer follow redirects or use cookies.

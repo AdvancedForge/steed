@@ -170,7 +170,7 @@ Every menu is one component (`ui/html_menu.py`, `ui/web/menu.*`): the ☰
 menu and its sub-menus, right-click menus on pages, links, images,
 selections and tabs, the site, key, profile and extensions menus, the media
 button's menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
-and Steed's pages' own Copy / Select All menu. A panel with
+and Steed's pages' own Copy / Select all menu. A panel with
 `--radius-card` corners and 6 px inside, rows of `--row-menu` (32 px at
 Comfortable) with a `--radius-control` highlight in `--accent-soft`,
 shortcuts in `--text-tertiary` with tabular numerals, a 12 px chevron icon
@@ -278,16 +278,37 @@ pictures (`PICTURES` in `ui/web/dialog.js`, by name; Panel apps' page has its
 own), in the page's colours (`--raised`, `--line-strong`, `--accent-soft`,
 `--agent-soft`), with what it shows under it.
 
+### Labels in sentence case
+
+Every label people read is in sentence case, as Chrome writes its menus:
+menu items and sub-menus ("Open link in new tab"), the command palette,
+dialog titles ("Edit bookmark"), buttons, tooltips and Steed's pages.
+Names keep their capitals: Steed, Codex, Claude Code, the Chrome Web Store,
+and New Tab and Welcome where they name the pages ("Customize New Tab…";
+a new tab's own title reads "New tab"). A message that names a label writes
+it as the label reads ("View → Translate page shows the original"). What
+people named themselves (profiles, groups, bookmarks, extensions, commands)
+is left as they wrote it. `tests/test_sentence_case.py` holds Steed's
+windows, pages and docs to this.
+
+Labels are keys too: the menus' tables (`ui/menu_layout.py`), the
+palette's words, pages asking for a command's shortcut (`data-keys`) and
+the shortcuts you saved (config.json's "shortcuts", by command name) find a
+label with `menu_layout.key()`, whatever its case. A shortcut saved under a
+label's older Title Case name keeps working and is saved again under the
+name the menu shows; a name no command has now (an automation's that is
+gone, say) is kept as it is.
+
 ### Dialogs
 
 A modal dialog (one you must answer before going back to the window, such
-as New Skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
+as New skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
 window with a lightly blurred copy of it under `--scrim` (black at 40%),
 and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
 modal (a bookmark bubble, a website's question) dim nothing. In a dialog
 (`dialog.css`) a label sits 8px above the field it names, and a field has
 16px before the next label, tabs or row of buttons; a choice between two
-ways of doing one thing is tabs (New Skill: Write it / Describe it).
+ways of doing one thing is tabs (New skill: Write it / Describe it).
 
 ### Lists and empty states
 
