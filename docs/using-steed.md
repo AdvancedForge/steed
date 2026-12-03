@@ -295,7 +295,12 @@ to, and changes nothing until you press **Apply**. The same document can set
 the **memory mode** (`memory_mode`: Memory saver, Balanced or Performance, as
 steed:memory chooses it) and **layout values**: `layout` names only what
 changes (`{"tabs": {"vertical_width": 200}}`), and the rest of your layout
-(spacing, toolbar, sidebar) stays as it is. How Steed treats agents cannot be
+(spacing, toolbar, sidebar) stays as it is. It can also set **Style's own values**
+(`style`: the page card's light, corners, space and shadow, the typeface,
+liquid glass, the browser bars, the loading bar, the accent, Browser colours
+and the personality), again naming only what changes
+(`{"lumen": {"card_radius": 18}, "glass": true}`) for a profile you choose in
+the popup; your own CSS and theme colours keep their own proposal. How Steed treats agents cannot be
 proposed; a change that weakens security or privacy is marked in the popup.
 Capabilities lists what can be proposed with the values now (the preferences,
 the memory mode, the layout as `layout.now`) and every menu command's
