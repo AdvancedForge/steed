@@ -2062,6 +2062,7 @@ class HtmlAgentTests(unittest.TestCase):
             ),
             [
                 "Give tab control…",
+                "What it may do…",
                 "Approvals and steps",
                 "Task files",
                 "Receipts",
@@ -2147,6 +2148,7 @@ class HtmlAgentTests(unittest.TestCase):
             found["words"],
             [
                 "Give tab control…",
+                "What it may do…",
                 "Approvals and steps",
                 "Task files",
                 "Receipts",
@@ -2157,7 +2159,7 @@ class HtmlAgentTests(unittest.TestCase):
             ],
         )
         self.assertTrue(all(size >= 12 for size in found["sizes"]), found)
-        self.assertEqual(found["lines"], [1] * 8, found)
+        self.assertEqual(found["lines"], [1] * 9, found)
         self.assertTrue(found["inside"], found)
         self.assertTrue(found["onTop"], found)
         # Choosing one does it and folds the menu; Escape folds it too.

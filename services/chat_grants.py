@@ -272,9 +272,15 @@ def grant_words(scope, kind, name="The agent"):
         things.append("save the downloads you allowed")
     if not things:
         things.append("use what this chat was given")
+    # In your signed-in profile: which one (the chat's grant stays there).
+    where = (
+        ""
+        if profile == "private"
+        else f" in your {profile.removeprefix('existing:')} profile"
+    )
     if len(things) > 1:
-        return f"{name} may " + ", ".join(things[:-1]) + " and " + things[-1]
-    return f"{name} may {things[0]}"
+        return f"{name} may " + ", ".join(things[:-1]) + " and " + things[-1] + where
+    return f"{name} may {things[0]}{where}"
 
 
 def time_left(expires_at, now=None):
