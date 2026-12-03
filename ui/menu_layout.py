@@ -64,7 +64,7 @@ GROUPS = {
         ),
         ("back", "forward", "reload", "home"),
         ("tab_groups", "saved_groups", "workspaces", "containers"),
-        ("organize_tabs", "compare_tabs"),
+        ("organize_tabs",),
     ),
     "view": (
         ("find_in_page", "command_palette"),
@@ -154,7 +154,7 @@ SUBMENUS = {
                 ("next_tab", "previous_tab"),
                 ("save_session", "sessions", "session_history"),
                 ("save_all_tabs_as_group",),
-                ("send_to_phone", "history_topics"),
+                ("send_to_phone", "history_topics", "compare_tabs"),
             ),
         ),
         ("site_apps_menu", (("install_site_app", "site_apps"),)),
