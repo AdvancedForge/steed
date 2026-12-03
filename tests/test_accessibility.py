@@ -17,11 +17,12 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWebEngineWidgets import QWebEngineView
-from PyQt6.QtWidgets import QAbstractButton, QLabel, QWidget
+from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
+from browser.shortcuts import commands
 from ui.management_pages import PAGES
 from ui.settings_dialog import SECTIONS
 
@@ -334,6 +335,49 @@ class AccessibilityTests(unittest.TestCase):
         problems += self.walk("clear data", host.surface.view, host.surface.page)
         host.close()
         self.assertEqual(problems, [], "\n" + "\n".join(problems))
+
+    def test_f6_moves_the_keyboard_between_the_parts_of_the_window(self):
+        # Without a mouse there was no way to the tabs or the agent sidebar:
+        # F6 (Shift+F6 back) goes from the address bar to the page, the
+        # sidebar and the tabs, and round again, as in Chrome.
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        sidebar = window.agent_sidebar
+        self.drawn(sidebar.surface)
+        window.activateWindow()
+        window.address_bar.focus_address()
+        self.wait(
+            lambda: QApplication.focusWidget() is window.address_bar.address_input
+        )
+
+        def inside(holder):
+            focused = QApplication.focusWidget()
+            return focused is not None and (
+                focused is holder or holder.isAncestorOf(focused)
+            )
+
+        self.assertEqual(window.next_pane_action.shortcut().toString(), "F6")
+        for holder in (tab, sidebar, window.tab_bar, window.address_bar):
+            QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_F6)
+            self.wait(lambda h=holder: inside(h))
+        # In the tab strip, the keyboard is on the tab you are on.
+        window.previous_pane_action.trigger()
+        self.wait(lambda: inside(window.tab_bar))
+        self.wait(
+            lambda: self.run_js(
+                window.tab_bar.surface.page,
+                "document.activeElement?.getAttribute('aria-selected') === 'true'",
+            )
+        )
+        window.previous_pane_action.trigger()
+        self.wait(lambda: inside(sidebar))
+        # The site button's menu has a command too (no mouse needed).
+        self.assertIn(
+            window.site_menu_action,
+            [action for _, action in commands(window)],
+        )
 
     def test_the_windows_own_controls_have_names(self):
         # What a screen reader says for each toolbar control (Qt's name).

@@ -1167,6 +1167,21 @@ class BrowserWindow(QMainWindow):
         focus_address_action.setShortcut(QKeySequence("Ctrl+L"))
         focus_address_action.triggered.connect(lambda: self.address_bar.focus_address())
         view_menu.addAction(focus_address_action)
+        # F6 moves the keyboard to the window's next part (the address bar,
+        # the page, the agent sidebar, the tabs), as in Chrome and Firefox:
+        # the only way to the tabs and the sidebar without a mouse.
+        self.next_pane_action = QAction("Next part of the window", self)
+        self.next_pane_action.setShortcut(QKeySequence("F6"))
+        self.next_pane_action.triggered.connect(lambda: self._cycle_pane(1))
+        view_menu.addAction(self.next_pane_action)
+        self.previous_pane_action = QAction("Previous part of the window", self)
+        self.previous_pane_action.setShortcut(QKeySequence("Shift+F6"))
+        self.previous_pane_action.triggered.connect(lambda: self._cycle_pane(-1))
+        view_menu.addAction(self.previous_pane_action)
+        # The site button's menu (this site's permissions), from the keyboard.
+        self.site_menu_action = QAction("This site's settings…", self)
+        self.site_menu_action.triggered.connect(self._show_site_menu)
+        view_menu.addAction(self.site_menu_action)
         # Ctrl+K and Ctrl+E search from the address bar, as in Chrome and
         # Firefox: an empty box whose text goes to your search engine.
         web_search_action = QAction("Web search", self)
@@ -6762,6 +6777,52 @@ class BrowserWindow(QMainWindow):
         return (
             tab.workspace_controller.surface.page if tab.workspace_name else tab.page()
         )
+
+    def _panes(self):
+        """The parts of the window F6 moves between, in order, each as
+        (what holds it, what gives it the keyboard): the address bar, the
+        page, the agent sidebar (when open beside it) and the tabs."""
+        panes = [(self.address_bar, self.address_bar.focus_address)]
+        if self.tabs and not self._closing:
+            tab = self.tabs[self.current_tab_index]
+            controller = tab.workspace_controller if tab.workspace_name else None
+            if controller is not None and getattr(controller, "surface", None):
+                panes.append((tab, controller.surface.focus_content))
+            else:
+                panes.append((tab, tab.setFocus))
+        sidebar = self.agent_sidebar
+        if sidebar is not None and sidebar.isVisible() and not self._agent_in_tab():
+            panes.append((sidebar, sidebar.focus_composer))
+        strip = self.tab_bar
+        if strip.isVisible():
+            surface = getattr(strip, "surface", None)
+            panes.append(
+                (strip, lambda: surface.focus_content(field=True))
+                if surface is not None
+                else (strip, strip.setFocus)
+            )
+        return panes
+
+    def _agent_in_tab(self):
+        return self.agent_tab is not None and self.agent_tab in self.tabs
+
+    def _cycle_pane(self, step=1):
+        """F6: the keyboard to the window's next part (Shift+F6: the one
+        before), from wherever it is now."""
+        panes = self._panes()
+        focused = QApplication.focusWidget()
+        here = next(
+            (
+                index
+                for index, (holder, _) in enumerate(panes)
+                if focused is not None
+                and (focused is holder or holder.isAncestorOf(focused))
+            ),
+            None,
+        )
+        if here is None:
+            here = -1 if step > 0 else 0
+        panes[(here + step) % len(panes)][1]()
 
     def _bind_live_tasks(self, service):
         if self._live_tasks is service:
