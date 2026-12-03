@@ -353,9 +353,9 @@ describe, so a new setting gets its row.
 - `language`: The language Steed's menus and pages are shown in: `"system"`
   (the default) follows your desktop's languages, the first Steed has (else
   English); or a language code such as `"fr-CA"`, or `"en-XA"` / `"ar-XB"`,
-  made-up languages for checking layouts and right to left. Settings → General
-  → Language lists Steed's languages and yours; it takes effect the next time
-  Steed starts. Separate from `page_languages` and `spellcheck_language`. See
+  made-up languages for checking layouts and right to left (set here or in
+  steed:config). Settings → General → Language lists Steed's languages and
+  yours; it takes effect the next time Steed starts. Separate from `page_languages` and `spellcheck_language`. See
   [Translation](translation.md).
 - `page_languages`: The languages sites are asked for, in order, such as
   `"fr-CA, en"`; empty (the default) uses your desktop's languages. Steed sends

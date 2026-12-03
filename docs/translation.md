@@ -113,8 +113,9 @@ isn't marked, and when `steed.pot` is out of date.
 **Made-up languages** for checking Steed itself, as Chrome has them:
 `en-XA` (every marked text accented and a third longer, in brackets: text
 that grows, as German's does, and anything left unmarked shows plain) and
-`ar-XB` (right to left). Choose them in Settings → Language or set
-`"language": "en-XA"`.
+`ar-XB` (right to left). Set `language` to `en-XA` or `ar-XB` in
+steed:config (Settings → Language lists them only once chosen, as Chrome keeps
+its own out of its settings).
 
 ## What is covered
 
@@ -151,7 +152,9 @@ surface at a time, each with its slice of the guard test. Translating is
 then about 50,000 words per language, plus review. Right to left needs more
 than the switch: Steed's stylesheets have about 140 `left`/`right`
 properties and no logical ones (`margin-inline-start`), so pages need them
-converted before Arabic or Hebrew reads well; Qt widgets mirror on their own,
-except what Steed draws itself. Known traps for later: the page right-click
+converted before Arabic or Hebrew reads well. Shown in `ar-XB`, the window,
+its toolbar and tabs, and Settings mirror already; Steed's menu panels
+(`menu.css`) still put labels left and shortcuts right. Qt widgets mirror on
+their own, except what Steed draws itself. Known traps for later: the page right-click
 menu's English name matching (above), the closed-windows list's dates
 (`strftime`), and English grammar built from pieces in some messages.

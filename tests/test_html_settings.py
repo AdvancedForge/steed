@@ -119,15 +119,21 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(options[0][0], "system")
         self.assertIn("Your desktop's language", options[0][1])
         self.assertIn(["en", "English"], options)
-        self.assertIn(i18n.PSEUDO_RTL, [value for value, _ in options])
+        self.assertIn(["fr-CA", "Français (Canada)"], options)
+        # The made-up languages for testing Steed are steed:config's.
+        self.assertNotIn(i18n.PSEUDO_RTL, [value for value, _ in options])
         self.assertEqual(
             self.value(dialog, "document.getElementById('language').value"), "system"
         )
-        self.choose(dialog, "language", i18n.PSEUDO_RTL)
-        self.wait_for(lambda: window.config.get("language") == i18n.PSEUDO_RTL)
+        self.choose(dialog, "language", "fr-CA")
+        self.wait_for(lambda: window.config.get("language") == "fr-CA")
         self.wait_for(lambda: "next time it starts" in dialog.state["notice"])
-        self.assertIn("right to left", dialog.state["notice"])
-        # Shown in it, Steed's pages run right to left in that language.
+        self.assertIn("Français (Canada)", dialog.state["notice"])
+        # One chosen in steed:config shows here as chosen.
+        dialog._draft["language"] = i18n.PSEUDO_LONG
+        self.assertIn(i18n.PSEUDO_LONG, [code for code, _ in dialog._languages()])
+        dialog._draft["language"] = "fr-CA"
+        # Shown in a right-to-left language, Steed's pages run right to left.
         self.assertEqual(self.value(dialog, "document.documentElement.dir"), "ltr")
         try:
             i18n.use(i18n.PSEUDO_RTL)

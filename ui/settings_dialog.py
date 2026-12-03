@@ -311,14 +311,20 @@ class SettingsDialog(QDialog):
 
     def _languages(self):
         """The Language list: your desktop's (saying which that is now),
-        then every language Steed can be shown in (yours too)."""
+        then every language Steed can be shown in (yours too). The made-up
+        ones for testing Steed are chosen in steed:config, as Chrome keeps
+        its own out of its settings; one chosen there shows here."""
         from browser import i18n
 
         folder = i18n.user_folder(self.config)
         desktop = dict(i18n.available(folder)).get(i18n.choose(i18n.SYSTEM, folder))
         return [
             [i18n.SYSTEM, f"Your desktop's language ({desktop})"],
-            *([code, name] for code, name in i18n.available(folder)),
+            *(
+                [code, name]
+                for code, name in i18n.available(folder)
+                if code not in i18n.PSEUDO or code == self._draft["language"]
+            ),
         ]
 
     def _agent_off(self):
