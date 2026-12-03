@@ -8,13 +8,16 @@ second question; Settings → Agents → Quick jobs picks another ("watch_agent"
 "" for the sidebar's).
 """
 
-from services import agent_once
+from services import agent_once, local_models
 
 
 def choose(config, key):
     """Remember ``key`` as the assistant for quick jobs."""
     if key not in dict(agent_once.helper_choices(config)):
         raise ValueError("That assistant is not available.")
+    if key.startswith(local_models.PREFIX):
+        local_models.choose(config, key)  # It stays offered from now on.
+        return
     config.set("watch_agent", key)
 
 
