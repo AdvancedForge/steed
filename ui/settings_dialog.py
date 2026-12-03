@@ -57,6 +57,7 @@ DEFAULTS = {
     "ask_download_location": False,
     "tab_previews": True,
     "visual_effects": "full",
+    "contrast": "auto",
     "tab_card_fixed_width": True,
     "auto_zoom_small_text": True,
     "strip_tracking": True,
@@ -832,6 +833,8 @@ class SettingsDialog(QDialog):
             raise ValueError("Choose where Developer tools open.")
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
             raise ValueError("Choose how much animation Steed shows.")
+        if values["contrast"] not in ("auto", "more", "standard"):
+            raise ValueError("Choose how much contrast Steed's pages have.")
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:

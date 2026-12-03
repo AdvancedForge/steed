@@ -96,6 +96,36 @@
   :root { --popover-scale: 1; --motion-popover: 120ms; --motion-exit: 120ms;
     --motion-panel: 120ms; --motion-theme: 120ms; }
 }
+/* More contrast (Settings → View → Contrast, or the desktop's high-contrast
+   setting, which Steed passes on as data-contrast: Qt WebEngine never
+   reports prefers-contrast): quiet text and lines at near full strength, a
+   thicker focus ring, solid glass. Above your own colours, on purpose. */
+:root[data-contrast="more"] {
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--bg));
+  --border: color-mix(in srgb, var(--ink) 55%, var(--bg));
+  --text-secondary: var(--ink); --line-subtle: var(--border);
+  --glass-fill: var(--overlay); --popover-fill: var(--overlay);
+  --focus-ring: 3px solid var(--accent-fill); --focus-offset: 2px;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="standard"]) {
+    --muted: color-mix(in srgb, var(--ink) 82%, var(--bg));
+    --border: color-mix(in srgb, var(--ink) 55%, var(--bg));
+    --text-secondary: var(--ink); --line-subtle: var(--border);
+    --glass-fill: var(--overlay); --popover-fill: var(--overlay);
+    --focus-ring: 3px solid var(--accent-fill); --focus-offset: 2px;
+  }
+}
+/* Forced colours (Windows' high contrast; an engine that offers it): the
+   system's colours, and where the keyboard is and what is chosen still show
+   (backgrounds and shadows alone are dropped there). */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
+  :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])[role] {
+    forced-color-adjust: none; background: Highlight !important; color: HighlightText !important;
+  }
+  input[role="switch"], .steed-segmented, .steed-select { border: 1px solid CanvasText; }
+}
 /* One scrollbar everywhere: thin, rounded, in the page's own ink, the thumb
    inset evenly from both sides, no arrows. (Elements must not set
    scrollbar-width or scrollbar-color, or Chromium skips these rules.) */

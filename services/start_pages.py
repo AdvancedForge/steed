@@ -1142,11 +1142,12 @@ class StartPages(QObject):
                 / "start_page.html"
             ).read_text(encoding="utf-8")
         )
-        from ui.lumen import level
+        from ui.lumen import contrast, level
 
         return template.substitute(
             theme=theme,
             effects=level(self.registry.config),
+            contrast=contrast(self.registry.config),
             title="Welcome to Steed",
             css=css,
             body=body,
@@ -1211,7 +1212,7 @@ class StartPages(QObject):
         private = profile == "search"
         glass = styles.get(profile)["glass"]
         classic = sections is not None
-        from ui.lumen import level
+        from ui.lumen import contrast, level
 
         css = (
             SIMPLE_CSS
@@ -1255,6 +1256,7 @@ class StartPages(QObject):
                 sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
                 effects=level(self.registry.config),
+                contrast=contrast(self.registry.config),
                 css=css,
                 live=live,
                 scrim=" ".join(
@@ -2894,7 +2896,8 @@ html[data-effects=full] .cards > :nth-child(3) { animation-delay: .12s; }
 """
 
 SIMPLE_PAGE = (
-    '<!doctype html><html lang="en" data-theme="$theme" data-effects="$effects">'
+    '<!doctype html><html lang="en" data-theme="$theme" data-effects="$effects"'
+    ' data-contrast="$contrast">'
     '<head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';'

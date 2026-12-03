@@ -379,6 +379,82 @@ class AccessibilityTests(unittest.TestCase):
             [action for _, action in commands(window)],
         )
 
+    def test_more_contrast_makes_quiet_text_and_lines_full_strength(self):
+        # Qt WebEngine never reports the desktop's high contrast to pages
+        # (prefers-contrast and forced-colors stay off, even with Chromium's
+        # --force-high-contrast): Settings → View → Contrast does it, and
+        # by default follows the desktop's setting through Qt.
+        from ui import lumen
+
+        window = self.window
+        tab, host = self.in_tab("memory")
+        page = host.surface.page
+        quiet = (
+            "(() => { const p = document.querySelector('.memory-shell p');"
+            " return getComputedStyle(p).color; })()"
+        )
+        self.assertEqual(
+            self.run_js(page, "document.documentElement.dataset.contrast"), "standard"
+        )
+        before = self.run_js(page, quiet)
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        self.wait(
+            lambda: (
+                self.run_js(page, "document.documentElement.dataset.contrast") == "more"
+            )
+        )
+        self.assertNotEqual(self.run_js(page, quiet), before)
+        found = self.run_js(page, AUDIT)
+        self.assertEqual([i for i in found["issues"] if i["kind"] == "contrast"], [])
+        style = "getComputedStyle(document.documentElement)"
+        self.assertEqual(
+            self.run_js(
+                page, f"{style}.getPropertyValue('--focus-ring').trim()"
+            ).split()[0],
+            "3px",
+        )
+        # Following the desktop: its high contrast is Steed's More.
+        window.config.set("contrast", "auto")
+        with patch.object(lumen, "desktop_contrast", return_value="more"):
+            self.assertEqual(lumen.contrast(window.config), "more")
+            QApplication.sendEvent(window, QEvent(QEvent.Type(210)))  # ThemeChange
+            self.wait(
+                lambda: (
+                    self.run_js(page, "document.documentElement.dataset.contrast")
+                    == "more"
+                )
+            )
+            # New Tab too (a page of its own, not a Steed surface).
+            newtab = window._new_tab(url="steed:newtab", return_tab=True)
+            self.wait(
+                lambda: (
+                    newtab.url().scheme() == "steed" and not newtab.page().isLoading()
+                )
+            )
+            self.wait(
+                lambda: (
+                    self.run_js(
+                        newtab.page(),
+                        "document.documentElement.dataset.contrast",
+                        webengine.PAGE_WORLD,
+                    )
+                    == "more"
+                )
+            )
+            window._close_tab_object(newtab)  # Memory's page in front again.
+        QApplication.sendEvent(window, QEvent(QEvent.Type(210)))  # ThemeChange
+        self.wait(
+            lambda: (
+                self.run_js(page, "document.documentElement.dataset.contrast")
+                == "standard"
+            )
+        )
+        # Standard stays standard whatever the desktop says.
+        window.config.set("contrast", "standard")
+        with patch.object(lumen, "desktop_contrast", return_value="more"):
+            self.assertEqual(lumen.contrast(window.config), "standard")
+
     def test_the_windows_own_controls_have_names(self):
         # What a screen reader says for each toolbar control (Qt's name).
         self.settle(1)

@@ -70,6 +70,15 @@ it; as text it is moved just far enough to read (`--accent-text`, written by
 `services.page_style.PageStyle.css`). Never use OS blue: every highlight is
 the accent.
 
+More contrast (Settings → View → Contrast: More, or Follow the desktop with
+the desktop's high contrast on; Steed's pages get `data-contrast="more"`,
+as Qt WebEngine never reports `prefers-contrast`) makes `--muted` 82% ink,
+`--border` 55% ink (so lines read 3:1), `--text-secondary` full ink,
+glass solid and the focus ring 3 px. It sits above your own colours on
+purpose. An engine that reports `prefers-contrast: more` gets the same;
+`forced-colors: active` keeps the focus ring and chosen items in the
+system's Highlight.
+
 Incognito is a full theme built from the same roles: its own palette
 (`INCOGNITO_COLORS` in `services/page_style.py`: a deep plum canvas and
 cards, violet lines and a violet accent, every text role 4.5:1 on it) for

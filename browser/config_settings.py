@@ -222,6 +222,7 @@ SHARING = {
 }
 SIDES = {"right": "On the right", "bottom": "At the bottom", "window": "In a window"}
 EFFECTS = {"full": "Full", "balanced": "Balanced", "minimal": "Minimal"}
+CONTRAST = {"auto": "Follow the desktop", "more": "More", "standard": "Standard"}
 READERS = {
     "defuddle": "Defuddle (Obsidian's web clipper)",
     "readability": "Readability (Firefox's reader mode)",
@@ -326,6 +327,10 @@ SETTINGS = (
     S("visual_effects", "choice", "full",
       "How much animation and light Steed's own pages and menus show.",
       choices=_choices(EFFECTS)),
+    S("contrast", "choice", "auto",
+      "How strongly Steed's pages set text and lines apart (More: quiet text "
+      "at full strength).",
+      choices=_choices(CONTRAST)),
     S("devtools_side", "choice", "right",
       "Where Developer tools open.", choices=_choices(SIDES)),
     S("native_interface", "bool", False,

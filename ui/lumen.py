@@ -46,6 +46,29 @@ def level(config):
     return value if value in LEVELS else "full"
 
 
+def desktop_contrast():
+    """ "more" when the desktop asks for high contrast (GNOME's or KDE's
+    setting, through Qt), else "standard". The engine never tells Steed's
+    pages (prefers-contrast and forced-colors stay off in Qt WebEngine on
+    Linux), so Steed passes it on itself."""
+    try:
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QGuiApplication
+
+        hints = QGuiApplication.styleHints().accessibility()
+        high = hints.contrastPreference() == Qt.ContrastPreference.HighContrast
+    except (AttributeError, RuntimeError):
+        return "standard"
+    return "more" if high else "standard"
+
+
+def contrast(config):
+    """Settings → View → Contrast for Steed's pages: "more" or "standard"
+    ("auto", the default, follows the desktop)."""
+    value = config.get("contrast", "auto")
+    return value if value in ("more", "standard") else desktop_contrast()
+
+
 def site_color(icon):
     """The colour a site's icon is known by (the strongest common hue), or
     None for grey or missing icons."""

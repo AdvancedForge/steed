@@ -81,6 +81,14 @@ from ui.tab_strip import TabStrip
 logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
+# When the desktop's look may have changed (its high contrast): a theme
+# change (QEvent::ThemeChange, 210, which PyQt6 doesn't name), a new
+# palette, or coming back to the window.
+DESKTOP_LOOK_EVENTS = (
+    QEvent.Type(210),
+    QEvent.Type.ApplicationPaletteChange,
+    QEvent.Type.WindowActivate,
+)
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
 # Tabs along the top narrower than this on average (pixels): their titles
 # are cut to a word, and a tip offers tabs down the side, once.
@@ -2008,6 +2016,11 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
+        # The desktop's high-contrast setting as last seen: turned while
+        # Steed runs, it arrives as a theme change (see event()).
+        from ui.lumen import desktop_contrast
+
+        self._desktop_contrast = desktop_contrast()
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(self._show_downloads_menu)
@@ -6803,6 +6816,21 @@ class BrowserWindow(QMainWindow):
             )
         return panes
 
+    def _desktop_contrast_changed(self):
+        """The desktop's high contrast, turned: Steed's pages follow it
+        (unless Settings → View → Contrast says More or Standard)."""
+        from ui.lumen import desktop_contrast
+
+        if sip.isdeleted(self) or self._closing:
+            return
+        now = desktop_contrast()
+        if now == self._desktop_contrast:
+            return
+        self._desktop_contrast = now
+        if self.config.get("contrast", "auto") == "auto":
+            self.apply_dark_mode()
+            self._start_page_changed(self.profile_manager.current_profile_name)
+
     def _agent_in_tab(self):
         return self.agent_tab is not None and self.agent_tab in self.tabs
 
@@ -7442,6 +7470,11 @@ class BrowserWindow(QMainWindow):
             self.find_bar.open_find()
 
     def event(self, event):
+        if event.type() in DESKTOP_LOOK_EVENTS and hasattr(self, "_desktop_contrast"):
+            # Settings → View → Contrast: Follow the desktop (its high
+            # contrast turned on or off while Steed runs; looked at again
+            # when you come back to the window too).
+            QTimer.singleShot(0, self._desktop_contrast_changed)
         if event.type() == QEvent.Type.WindowActivate and hasattr(
             self, "profile_manager"
         ):
