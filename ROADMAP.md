@@ -79,51 +79,41 @@ daily-use workflow; they do not automatically block the agent milestones.
   Bitwarden 2026.10.2 installs and runs. Manual check: sign in to Bitwarden
   and fill a login on the desktop. Vimium's link hints work in a tab's top
   frame; extensions don't reach iframes yet.
-- **Tab strip:** a group's chip scrolls away with the row instead of staying at
-  its edge, and switching to side tabs briefly shows an empty sidebar.
-- **Left from the fifth reviews (November 29, 2026):** a folder tree beside
-  the Bookmarks manager's list; a visible grip on the agent sidebar's edge,
-  and its dragged width remembered; watches while Steed is closed (like
-  Chrome's background apps). Extension redirect rules that change a
-  main-frame redirect's address will meet the same Qt WebEngine 6.11 failure
-  Google's bot check did (ERR_FAILED); load such a redirect afresh, as page
-  navigation now does. For the user to decide: Layout folded into Style;
-  renaming Access & Permissions and Task Permissions.
-- **Left from the sixth reviews (November 29, 2026):** answers that link to
-  the spot on the page they came from ("show me where"); a brand-new
-  window's white flash before its first page. With the desktop's keyring
-  locked, Steed stops at the first page load until it is unlocked (the
-  password vault's key is fetched on the GUI thread): fetch it off that
-  thread, or only when passwords are needed. Profiles that saved New Tab
-  settings before November 30 keep top sites off (the old default can't be
-  told from a choice).
-- **Left from the seventh reviews (December 1, 2026):** a three-way
-  bookmarks bar setting (always, New Tab only, never); a Steed page you typed
-  into stays loaded until it is closed or reloaded (Memory saver could keep
-  just its draft instead); pausing agents mid-reply was tested against
-  stand-in agents only. Asked for: an about:config-style settings editor,
-  containers within one profile, named sessions, sync between devices.
-- **Left from the eighth reviews (December 1, 2026):** an agent holding
-  your tab can't also open a private window (the task store keeps one grant
-  per chat; side-by-side grants would need a store change); "Allow in
-  incognito" per extension (each incognito window is a fresh profile:
-  load chosen extensions into it); a tab group colour of your own beyond
-  the nine; notes between steps are told apart for Claude Code only; YouTube
-  ads (no scriptlets). Asked for again: about:config, containers, sync,
-  Firefox extensions, settings export and import.
-- **Left from the eleventh reviews (December 2, 2026):** Allow in incognito
-  waits for Qt WebEngine to load extensions in off-the-record profiles
-  (6.11 refuses: "Can't load in off-the-record mode"); fallback: an opt-in,
+- **Open from the reviews (December 3, 2026).** Round 17 is working on:
+  every window of a profile coming back after a restart (today only the most
+  recently saved one does); the stall with the desktop's keyring locked (the
+  password vault's key is fetched on the GUI thread); Chrome extension APIs
+  Steed can supply itself (bookmarks, history, sessions, content scripts in
+  frames); scriptlets and resource redirects for the ad blocker (YouTube
+  ads); watches while Steed is closed; per-chat credentials for agents'
+  connection; checking the address a name resolves to before private-network
+  access (DNS rebinding); a brand-new window's white flash; the empty
+  sidebar when switching to side tabs; a group's chip scrolling away instead
+  of staying at its edge; accessibility (screen readers, high contrast,
+  keyboard only) and translation readiness, never tested so far; signing in
+  (staying signed in after a restart, signing in to other sites with an
+  account); sync between devices, named sessions, containers within one
+  profile, settings export and import; a check for a real GPU.
+- **Waiting on the engine (Qt WebEngine 6.11):** Allow in incognito per
+  extension (it won't load extensions off the record; fallback: an opt-in,
   memory-backed temporary profile loading only chosen extensions from
-  Steed's copy, never their data. Each loaded tab keeps about 12 MB of the
-  engine's software drawing in Steed's own process; only unloading frees it.
-  Opening an agent's private pages as tabs you can watch (an agent holding
-  your tab and reading other sites at once needs more than one grant per
-  chat).
-- **Left from round 14 (December 2, 2026):** done in round 15 except
-  sentence case for menu labels (a sweep after round 15). Open: the quick-job
-  task set is a seed of 33 (grow it before comparing models); Ctrl+Shift+\
-  for the Tab Map needs checking on a real keyboard.
+  Steed's copy, never their data); about 12 MB of software drawing per loaded
+  tab in Steed's own process (only unloading frees it); Firefox extensions.
+  Extension redirect rules that change a main-frame redirect's address meet
+  6.11's ERR_FAILED: load such a redirect afresh, as page navigation does.
+- **Smaller, open:** a visible grip on the agent sidebar's edge, its dragged
+  width remembered; a Steed page you typed into stays loaded until closed or
+  reloaded (Memory saver could keep just its draft); pausing agents mid-reply
+  tested against stand-in agents only; a tab group colour of your own beyond
+  the nine; notes between steps told apart for Claude Code only; profiles
+  that saved New Tab settings before November 30 keep top sites off (the old
+  default can't be told from a choice); Ctrl+Shift+\ on a real keyboard
+  (Steed also accepts it as Ctrl+Shift+|).
+- **Done since they were listed:** the Bookmarks folder tree, the three-way
+  bookmarks bar, steed:config (an about:config-style editor), several grants
+  per chat side by side, an agent's private pages as tabs you watch, answers
+  that show where on the page they came from, Layout folded into Style with
+  clearer names, sentence case, a harder quick-job set.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.
