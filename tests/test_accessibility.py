@@ -455,6 +455,36 @@ class AccessibilityTests(unittest.TestCase):
         with patch.object(lumen, "desktop_contrast", return_value="more"):
             self.assertEqual(lumen.contrast(window.config), "standard")
 
+    def test_the_desktops_less_motion_reaches_steeds_pages(self):
+        # "Steed also follows your desktop's reduce-motion setting" (Settings
+        # → View) wasn't so: the engine never reports it to Steed's pages.
+        # Steed reads it from the desktop's settings portal: animations off
+        # there are Minimal here, whatever Animations and effects says.
+        from ui import lumen
+
+        self.assertEqual(lumen.level(self.window.config), "full")
+        with patch.object(lumen, "_desktop_motion", True):
+            self.assertEqual(lumen.level(self.window.config), "minimal")
+            tab, host = self.in_tab("memory")
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page, "document.documentElement.dataset.effects"
+                ),
+                "minimal",
+            )
+            style = "getComputedStyle(document.documentElement)"
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page,
+                    f"{style}.getPropertyValue('--popover-scale').trim()",
+                ),
+                "1",
+            )
+        # The portal's answers, as GNOME, Cinnamon and KDE give them.
+        self.assertEqual(
+            [off for _, _, off in lumen.MOTION_SETTINGS], [False, False, 0]
+        )
+
     def test_the_windows_own_controls_have_names(self):
         # What a screen reader says for each toolbar control (Qt's name).
         self.settle(1)

@@ -145,6 +145,10 @@ it was (`--motion-exit` on `--ease-exit`); with less motion nothing moves.
 
 With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
+Qt WebEngine doesn't pass the desktop's setting to pages, so Steed reads it
+from the desktop's settings portal (GNOME's and Cinnamon's
+`enable-animations`, KDE's `AnimationDurationFactor`; `ui.lumen.desktop_reduces_motion`)
+and runs at Minimal while it is on;
 short fades, nothing moves.
 
 Menus grow from where they were opened (their button, the pointer, the row
