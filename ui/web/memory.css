@@ -8,6 +8,9 @@
 .schedule { color: var(--ink) !important; margin: 12px 0 0; }
 .axis button[aria-checked=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 :root[data-theme="dark"] .axis button[aria-checked=true] { color: #142440; }
+/* The chosen mode's line on the accent reads at full strength (at 80% it
+   was 4.2:1, under the 4.5:1 text needs). */
+.axis button[aria-checked=true] small { opacity: 1; }
 .axis-ends { display: flex; justify-content: space-between; font-size: 12px; margin: 8px 4px 0; }
 /* Each card its own height: opening one stretched every card in its row
    (power, round 9). */
