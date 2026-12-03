@@ -273,6 +273,78 @@ class TaskStoreTests(unittest.TestCase):
             self.store._db.execute("PRAGMA user_version").fetchone()[0], 22
         )
 
+    def test_an_older_database_is_backed_up_before_it_migrates(self):
+        from services.task_store import SCHEMA_VERSION, backup_path
+
+        task = self.store.create("Kept through an update").task_id
+        events = self.store.events(task)
+        self.store.close()
+        # A new database has nothing to keep: no copy.
+        self.assertFalse(backup_path(self.path, 0).exists())
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=21")
+        self.store = TaskStore(self.path)
+        copy = backup_path(self.path, 21)
+        self.assertTrue(copy.exists())
+        self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+        with sqlite3.connect(copy) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 21
+            )
+            self.assertEqual(
+                connection.execute(
+                    "SELECT count(*) FROM events WHERE task_id = ?", (task,)
+                ).fetchone()[0],
+                len(events),
+            )
+        self.assertEqual(
+            self.store._db.execute("PRAGMA user_version").fetchone()[0],
+            SCHEMA_VERSION,
+        )
+        # A second start migrates nothing and keeps the first copy.
+        before = copy.stat().st_mtime_ns
+        self.store.close()
+        self.store = TaskStore(self.path)
+        self.assertEqual(copy.stat().st_mtime_ns, before)
+
+    def test_without_a_copy_nothing_is_migrated(self):
+        from services.task_store import TaskDatabaseError
+
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=21")
+        with patch.object(TaskStore, "_back_up", side_effect=OSError("disk full")):
+            with self.assertRaises(TaskDatabaseError) as refused:
+                TaskStore(self.path)
+        self.assertIn("left it as it was", str(refused.exception))
+        with sqlite3.connect(self.path) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 21
+            )
+        self.store = TaskStore(self.path)
+
+    def test_a_newer_database_is_refused_in_plain_words_and_left_alone(self):
+        from services.task_store import TaskDatabaseError, plain_failure
+
+        self.store.create("Written by a later Steed")
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=40")
+        with self.assertRaises(TaskDatabaseError) as refused:
+            TaskStore(self.path)
+        said = plain_failure(refused.exception, "fallback")
+        self.assertIn("saved by a newer Steed", said)
+        self.assertIn("update Steed", said)
+        self.assertEqual(
+            plain_failure(RuntimeError("internal"), "fallback"), "fallback"
+        )
+        with sqlite3.connect(self.path) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 40
+            )
+            connection.execute("PRAGMA user_version=22")
+        self.store = TaskStore(self.path)
+
     def test_partially_added_worker_columns_can_finish_migration(self):
         task = self.store.create("Interrupted dependency-environment migration")
         self.store.transition(task.task_id, "completed")

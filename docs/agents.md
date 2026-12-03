@@ -406,6 +406,12 @@ its task sessions, and the other grant and its pages carry on. Reopen/adopt
 pages after replacement. A different pending request must finish before
 another can be queued. The task database migrates to schema 22 (each grant
 records which of the two it is; earlier grants are sorted by their profile).
+Migrations only go forward, and Steed first copies an older database aside,
+beside it (`tasks.sqlite.schema21.bak`, private to you, kept as it was before
+any change); if it can't make the copy it changes nothing and says so. A
+database saved by a newer Steed is left alone: agents stay off, and opening
+the agent sidebar or local agent access says so in plain words ("Your agent
+history was saved by a newer Steed…").
 
 For an isolated, interactive website, a minimal screenshot-control request is:
 

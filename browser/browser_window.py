@@ -4517,10 +4517,14 @@ class BrowserWindow(QMainWindow):
                     self,
                     providers=self.profile_manager.registry.agent_providers,
                 )
-            except (OSError, ValueError, RuntimeError, sqlite3.Error):
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+                from services.task_store import plain_failure
+
                 self.agent_sidebar_action.setChecked(False)
                 QMessageBox.warning(
-                    self, "Agents", "The agent sidebar could not be opened."
+                    self,
+                    "Agents",
+                    plain_failure(error, "The agent sidebar could not be opened."),
                 )
                 return
             self.agent_sidebar.setTitleBarWidget(QWidget(self.agent_sidebar))
@@ -7253,10 +7257,14 @@ class BrowserWindow(QMainWindow):
     def _set_agent_access(self, enabled):
         try:
             self.profile_manager.registry.set_agent_access(enabled)
-        except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+            from services.task_store import plain_failure
+
             self.agent_access_action.setChecked(False)
             QMessageBox.warning(
-                self, "Agent Access", "Local agent access could not be started."
+                self,
+                "Agent Access",
+                plain_failure(error, "Local agent access could not be started."),
             )
             return
         self.status_bar.showMessage(

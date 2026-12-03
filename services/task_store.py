@@ -83,6 +83,32 @@ def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+# The task database's schema, as this Steed writes it. Migrations only go
+# forward: an older database is copied aside first (a backup beside it,
+# tasks.sqlite.schema21.bak), and a newer one, written by a later Steed, is
+# left alone with a plain reason.
+SCHEMA_VERSION = 22
+
+
+class TaskDatabaseError(RuntimeError):
+    """A task database Steed can't use, in plain words for the person (the
+    agent sidebar and Enable Local Agent Access show the message as is)."""
+
+    plain = True
+
+
+def plain_failure(error, fallback):
+    """What to tell the person about error: its own words when it has plain
+    ones (TaskDatabaseError), else fallback."""
+    return str(error) if getattr(error, "plain", False) else fallback
+
+
+def backup_path(path, version):
+    """Where the copy of a task database made before migrating it from
+    version goes: beside it, named for that version."""
+    return path.with_name(f"{path.name}.schema{version}.bak")
+
+
 class TaskStore:
     """Atomically persist state changes and their journal entries."""
 
@@ -98,9 +124,33 @@ class TaskStore:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in range(23):
+        if version > SCHEMA_VERSION:
             self._db.close()
-            raise RuntimeError("Unsupported task database version")
+            raise TaskDatabaseError(
+                "Your agent history was saved by a newer Steed (task database "
+                f"version {version}; this Steed reads up to {SCHEMA_VERSION}). "
+                "Agents stay off so nothing in it changes: update Steed to use "
+                "them again."
+            )
+        if version < 0:
+            self._db.close()
+            raise TaskDatabaseError(
+                "Steed can't read your agent history (an unknown task database "
+                "version), so agents stay off and nothing in it changes."
+            )
+        tables = self._db.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table'"
+        ).fetchone()[0]
+        if tables and version < SCHEMA_VERSION:
+            try:
+                self._back_up(path, version)
+            except (OSError, sqlite3.Error) as error:
+                self._db.close()
+                raise TaskDatabaseError(
+                    "Steed couldn't save a copy of your agent history before "
+                    "updating it, so it left it as it was and agents stay off. "
+                    "Free some disk space and start Steed again."
+                ) from error
         with self._db:
             # Legacy approvals cannot authorize any dependency environment.
             columns = {
@@ -217,6 +267,23 @@ class TaskStore:
         for task in self.list_tasks():
             if task.status in ACTIVE_STATUSES:
                 self.transition(task.task_id, "interrupted", reason="restart")
+
+    def _back_up(self, path, version):
+        """A copy of the database as it is, before it migrates forward from
+        version; an earlier copy from that version is kept as it was (the
+        first one is the one from before any change)."""
+        target = backup_path(path, version)
+        if target.exists():
+            return
+        staging = target.with_name(target.name + ".part")
+        with staging.open("wb"):
+            staging.chmod(0o600)
+        copy = sqlite3.connect(staging)
+        try:
+            self._db.backup(copy)
+        finally:
+            copy.close()
+        staging.replace(target)
 
     def _check(self):
         if threading.get_ident() != self._owner:

@@ -43,6 +43,29 @@ class ApprovalsPageTests(unittest.TestCase):
         self.opened.append(dialog)
         return dialog
 
+    def test_a_newer_agent_history_is_said_plainly_when_agents_open(self):
+        from unittest.mock import PropertyMock
+
+        from services.task_store import TaskDatabaseError
+
+        registry = self.window.profile_manager.registry
+        if self.window.agent_sidebar is not None:
+            self.window.agent_sidebar.close()
+            self.window.agent_sidebar = None
+        refused = TaskDatabaseError("Your agent history was saved by a newer Steed.")
+        with (
+            patch.object(
+                type(registry), "tasks", new_callable=PropertyMock, side_effect=refused
+            ),
+            patch("browser.browser_window.QMessageBox.warning") as warned,
+        ):
+            self.window._toggle_agent_sidebar(True)
+            self.window._set_agent_access(True)
+        self.assertEqual(
+            [call.args[2] for call in warned.call_args_list],
+            ["Your agent history was saved by a newer Steed."] * 2,
+        )
+
     def test_activity_times_are_on_this_computers_clock(self):
         # Round 10 (ai): the steps said 04:27 while the chat said 23:24.
         task = self.service._create("Find boots")
