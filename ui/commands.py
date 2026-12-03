@@ -284,6 +284,8 @@ def id_of(action):
     found = action.property(PROPERTY)
     if found:
         return found
+    if action.property("steed_user_text"):
+        return None  # Yours (an extension called "Reload" is not Reload).
     found = by_label(label(action))
     if found is not None:
         action.setProperty(PROPERTY, found)

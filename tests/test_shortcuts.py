@@ -145,6 +145,24 @@ class ShortcutTests(unittest.TestCase):
         # And agents are told it by its English label.
         self.assertIn("Reload", dict(shortcuts.commands(window, english=True)))
 
+    def test_something_of_yours_named_like_a_command_is_not_that_command(self):
+        # An extension, profile or workspace of yours called "Reload" or
+        # "Settings…" keeps its own place, shortcut and icon: it is found by
+        # its own label, not taken for Steed's command.
+        from PyQt6.QtGui import QAction
+
+        from ui import commands
+        from ui.menu_layout import icon
+
+        window = self.window
+        mine = QAction("Reload", window)
+        mine.setProperty("steed_user_text", True)
+        window.extensions_menu.addAction(mine)
+        self.assertIsNone(commands.id_of(mine))
+        self.assertEqual(commands.saved_key(mine), "Reload")
+        self.assertEqual(icon(mine), "")
+        self.assertEqual(commands.id_of(window.reload_action), "reload")
+
     def test_menus_are_arranged_by_command_whatever_the_labels_say(self):
         # The menu tables name commands by id: actions labelled in another
         # language still take their places, groups and sub-menus.
