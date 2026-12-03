@@ -53,6 +53,7 @@ KEYWORDS = {
     "Duplicate Tab": "copy clone",
     "Give Tab Control…": "agent use my tab hand over share delegate",
     "Take Back Tab": "stop agent return tab",
+    "Tab Map": "constellation overview all tabs zoom out expose clusters topics groups",
 }
 # What narrows the search when typed first (and "@", which asks your agent).
 SCOPES = ">%#*@"

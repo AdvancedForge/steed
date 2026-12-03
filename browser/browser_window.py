@@ -917,6 +917,8 @@ class BrowserWindow(QMainWindow):
         self.closed_tabs = self.profile_manager.registry.closed_tabs
         self._child_windows: list[BrowserWindow] = []
         self._palette = None
+        # The tab map (Tab Map): built on first use, freed when idle.
+        self._tab_map = None
         self.agent_sidebar = None
         self.data_panels_dock = None
         self.app_panel = None
@@ -1771,6 +1773,14 @@ class BrowserWindow(QMainWindow):
         general_menu.addAction(exit_action)
         tabs_menu.addSeparator()
         group_menu = tabs_menu.addMenu("Tab Groups")
+        # Every tab at once, zoomed out and clustered, where groups are made
+        # by dragging (Safari's Show All Tabs key; Ctrl+Shift+Space is
+        # Dictation's). Tabs and View are full (at most 18 and 24 items).
+        self.tab_map_action = QAction("Tab Map", self)
+        self.tab_map_action.setShortcut(QKeySequence("Ctrl+Shift+\\"))
+        self.tab_map_action.triggered.connect(self.show_tab_map)
+        group_menu.addAction(self.tab_map_action)
+        group_menu.addSeparator()
         group_menu.addAction("Set Current Tab Group…").triggered.connect(
             lambda: self._handle_group_rename_request(self.current_tab_index)
         )
@@ -1931,6 +1941,8 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.new_tab_requested.connect(self.new_tab_from_you)
         # List all tabs: the tab search (Ctrl+Shift+E).
         self.tab_bar.list_requested.connect(lambda: self._open_palette("%"))
+        # Zoomed out on the strip (Ctrl+wheel, a pinch): the tab map.
+        self.tab_bar.overview_requested.connect(self.show_tab_map)
         self.tab_bar.page_focus_requested.connect(self._focus_clicked_tab)
         self.tab_bar.tab_changed.connect(self._switch_tab)
         self.tab_bar.tab_close_requested.connect(self._close_tab)
@@ -7314,6 +7326,12 @@ class BrowserWindow(QMainWindow):
             tab.setFocus()
 
     def _zoom(self, direction=0):
+        from ui.tab_map import focus_in
+
+        if direction < 0 and not self._closing and focus_in(self.tab_bar):
+            # Ctrl+− on the tab strip zooms out to the tab map.
+            self.show_tab_map()
+            return
         if not self._closing and self.tabs:
             tab = self.tabs[self.current_tab_index]
             tab.zoom_offer = None  # Your own zoom answers the offer.
@@ -10381,6 +10399,35 @@ class BrowserWindow(QMainWindow):
         self._ensure_palette()
         self._palette.present(mode)
 
+    def show_tab_map(self):
+        """The tab map: every tab of this window as a card, clustered by
+        topic, over the window; again, it closes. The plain interface
+        (no web pages for Steed's own parts) searches tabs instead."""
+        from ui.interface_mode import native
+
+        if self._closing or not self.tabs:
+            return
+        if self._tab_map is not None and self._tab_map.isVisible():
+            self._tab_map.dismiss()
+            return
+        if native():
+            self._open_palette("%")
+            return
+        if self._tab_map is None:
+            from ui.tab_map import TabMap
+
+            self._tab_map = TabMap(self)
+            self._tab_map.released.connect(self._release_tab_map)
+        self._tab_map.keep_ms = self._memory["palette_keep_seconds"] * 1000
+        self._tab_map.present()
+
+    def _release_tab_map(self):
+        """Free an idle tab map's page; the next open builds a new one."""
+        tab_map, self._tab_map = self._tab_map, None
+        if tab_map is not None:
+            tab_map.dispose()
+            tab_map.deleteLater()
+
     def _ensure_palette(self):
         from ui.command_palette import CommandPalette
         from ui.interface_mode import native
@@ -12339,6 +12386,8 @@ class BrowserWindow(QMainWindow):
         self.devtools.dispose()
         if self._palette is not None:
             self._palette.dispose()
+        if self._tab_map is not None:
+            self._tab_map.dispose()
         if self.history is not None:
             self.history.changed.disconnect(self._refresh_address_history)
 

@@ -651,6 +651,26 @@ document.addEventListener("contextmenu", event => {
   else if (chip && state.appearance.grouping === "manual") command("group_context", {group: chip.dataset.group, ...menuAt(chip, event)});
 });
 
+// Zooming out on the strip (Ctrl+wheel down, or a pinch, which arrives as
+// one) opens the tab map; the strip itself never zooms.
+let pinch = 0, pinchTimer = null;
+document.addEventListener("wheel", event => {
+  if (!event.ctrlKey) return;
+  event.preventDefault();
+  event.stopPropagation();
+  clearTimeout(pinchTimer);
+  pinchTimer = setTimeout(() => { pinch = 0; }, 400);
+  pinch = event.deltaY > 0 ? pinch + event.deltaY : 0;
+  if (pinch >= 40) { pinch = 0; command("overview"); }
+}, {passive: false, capture: true});
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey && !event.altKey && (event.key === "-" || event.key === "_")) {
+    event.preventDefault();
+    event.stopPropagation();
+    command("overview");
+  }
+}, true);
+
 $("tabs").addEventListener("wheel", event => {
   if (vertical() || state.appearance.overflow === "wrap") return;
   const list = $("tabs");

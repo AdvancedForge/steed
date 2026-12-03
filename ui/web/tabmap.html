@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src data:; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Steed tab map</title>
+  <style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style>
+</head>
+<body>
+  <div id="map" class="map" role="dialog" aria-modal="true" aria-labelledby="title" aria-describedby="keys">
+    <header class="bar">
+      <div class="heading">
+        <h1 id="title">Your tabs</h1>
+        <p id="summary" class="summary"></p>
+      </div>
+      <div class="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="find" type="text" autocomplete="off" spellcheck="false" placeholder="Find a tab" aria-label="Find a tab"></div>
+      <div class="arrange"><label id="arrange-label" for="arrange" class="sr-only">Arrange tabs</label><select id="arrange" data-control="segmented" aria-labelledby="arrange-label"><option value="topics">By topic</option><option value="sites">By site</option></select></div>
+      <button id="suggest" class="suggest" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg><span id="suggest-label">Suggest groups</span></button>
+      <button id="close" class="close-map" type="button" aria-label="Close the tab map (Esc)" title="Close (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </header>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <main id="sky" class="sky" aria-label="Your tabs, by cluster"></main>
+    <footer id="keys" class="keys">Arrows move · Enter goes to the tab · Space picks a tab up (Shift+Space its cluster), then arrows and Space drop it · Delete closes a tab · Esc closes the map</footer>
+  </div>
+  <div id="live" class="sr-only" aria-live="assertive"></div>
+  <script nonce="{{NONCE}}">{{CHANNEL}}</script>
+  <script nonce="{{NONCE}}">"use strict"; const STEED_GENERATION = "{{GENERATION}}"; {{SCRIPT}}</script>
+</body>
+</html>
