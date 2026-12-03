@@ -1527,7 +1527,8 @@ about Chrome; Steed leaves Google's page as it is). Steed downloads the extensio
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
 dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
-"See the addresses and titles of your tabs"…) and, plainly, what Steed
+"See the addresses and titles of your tabs", "See and reopen your recently
+closed tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
 doesn't give extensions your search engine yet, so only the parts of it that
 need it won't work"),

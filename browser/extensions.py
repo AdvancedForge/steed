@@ -80,6 +80,7 @@ PERMISSIONS = {
     "tabs": "See the addresses and titles of your tabs",
     "history": "Read and change your browsing history",
     "bookmarks": "Read and change your bookmarks",
+    "sessions": "See and reopen your recently closed tabs",
     "cookies": "Read and change cookies",
     "downloads": "Manage your downloads",
     "webRequest": "Watch your network requests",

@@ -265,7 +265,20 @@ class InspectTests(unittest.TestCase):
                     "search",
                 ],
             )  # fmt: skip
-            # Its bookmarks, history and recently closed tabs Steed gives.
+            # Its bookmarks, history and recently closed tabs Steed gives,
+            # and says so before adding it.
+            self.assertEqual(
+                inspect(vimium)["permissions"],
+                [
+                    "Read and change pages on 127.0.0.1",
+                    "See the addresses and titles of your tabs",
+                    "Read and change your bookmarks",
+                    "Read and change your browsing history",
+                    "See and reopen your recently closed tabs",
+                    "Show notifications",
+                    "Run scripts in pages",
+                ],
+            )
             missing = inspect(vimium)["unsupported"]
             self.assertEqual(missing, ["search"])
             self.assertEqual(ext.missing_words(missing), "your search engine")
