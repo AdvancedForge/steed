@@ -1,8 +1,9 @@
 """Steed's quick jobs: the questions small enough for a small model.
 
 Find a page you saw (describe it), Group into Topics, Organize Tabs, a
-watch's check and a short question about a page each ask one question and
-want a JSON answer of a known shape (a small JSON schema, below). Each job's
+watch's check, a short question about a page, whether a chat message needs
+the agent, and Style by talking each ask one question and want a JSON answer
+of a known shape (a small JSON schema, below). Each job's
 prompt says the shape; a model on this computer is asked for it too
 (services.local_models), and an answer that doesn't fit makes way for your
 sidebar agent (AgentOnce). A model on this computer gets a smaller prompt
@@ -200,6 +201,64 @@ def question_answer(reply):
     }
 
 
+# Whether a chat message needs the agent, or a quick answer from the attached
+# page's text (a page question, above) will do. It would run before every
+# message, so it gets the message and what is attached, never the page's text.
+# Not used by Steed yet: the harness measures it.
+NEEDS_AGENT_SCHEMA = {
+    "type": "object",
+    "properties": {"needs_agent": {"type": "boolean"}},
+    "required": ["needs_agent"],
+}
+NEEDS_AGENT_PROMPT = """Someone wrote this to a web browser's assistant:
+"{message}"
+{attached}
+
+A quick reader can answer from that page's text alone, in a sentence at most:
+a fact the page states (a price, a date, a name, yes or no, a step it lists)
+or a small sum from those. Everything else needs the agent: other pages or
+sites; clicking, forms or buying; the browser's tabs, settings or history;
+several steps; summaries, translations or other writing; advice or knowledge
+the page doesn't hold; anything about a page when none is attached.{examples}
+
+Answer with JSON only: {{"needs_agent": true}} when it needs the agent,
+{{"needs_agent": false}} when the quick reader can answer.
+"""
+NEEDS_AGENT_EXAMPLES = """
+
+For example, with a concert's page attached, "what time do doors open?" and
+"is there an age limit?" are false; "buy two tickets", "are seats cheaper on
+other sites?" and "what's this page about?" are true."""
+
+
+def needs_agent_prompt(message, title=None, url=None, selected=False, small=False):
+    """The question for a message and what is attached to it (no page: no
+    title or address); small: without the examples."""
+    if url or title:
+        attached = 'Attached: the page "{}" ({})'.format(
+            " ".join(str(title or "").split())[:200], str(url or "")[:300]
+        )
+        attached += ", some of its text selected." if selected else "."
+    else:
+        attached = "Attached: no page."
+    return NEEDS_AGENT_PROMPT.format(
+        message=" ".join(str(message).split())[:500],
+        attached=attached,
+        examples="" if small else NEEDS_AGENT_EXAMPLES,
+    )
+
+
+def needs_agent_answer(reply):
+    """{"needs_agent": true or false} from a reply, or None."""
+    try:
+        value = json_answer(reply)
+    except ValueError:
+        return None
+    if not isinstance(value, dict) or not isinstance(value.get("needs_agent"), bool):
+        return None
+    return {"needs_agent": value["needs_agent"]}
+
+
 # ----- The jobs, for the evaluation harness -----
 
 
@@ -288,6 +347,16 @@ def _question_answer(reply, task):
     return question_answer(reply)
 
 
+def _needs_agent_prompt(task, small):
+    return needs_agent_prompt(
+        task["message"], task["title"], task["url"], task["selected"], small=small
+    )
+
+
+def _needs_agent_answer(reply, task):
+    return needs_agent_answer(reply)
+
+
 def _pairs(groups):
     return {(a, b) for group in groups for a in group for b in group if a < b}
 
@@ -356,6 +425,12 @@ def _question_score(answer, expected):
     return 1.0 if any(str(a).lower() in text for a in accepted) else 0.5
 
 
+def _needs_agent_score(answer, expected):
+    if answer is None:
+        return 0.0
+    return 1.0 if answer["needs_agent"] == expected["needs_agent"] else 0.0
+
+
 @dataclass(frozen=True)
 class Job:
     key: str
@@ -382,5 +457,7 @@ JOBS = {
             _watch_answer, _watch_score),
         Job("page_question", "A short question about a page", QUESTION_SCHEMA,
             _question_prompt, _question_answer, _question_score),
+        Job("needs_agent", "Does a message need the agent?", NEEDS_AGENT_SCHEMA,
+            _needs_agent_prompt, _needs_agent_answer, _needs_agent_score),
     )
 }  # fmt: skip

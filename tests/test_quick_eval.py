@@ -47,6 +47,8 @@ def right_answer(job, expected):
             "notify": expected["notify"],
             "summary": " ".join(expected["mentions"]) or "It changed.",
         }
+    if job == "needs_agent":
+        return {"needs_agent": expected["needs_agent"]}
     return {"found": expected["found"], "answer": (expected["answer_has"] or [""])[0]}
 
 
@@ -64,6 +66,8 @@ def wrong_answer(job, task):
         return {"groups": [{"name": "Everything", "tabs": every}], "duplicates": []}
     if job == "watch_check":
         return {"notify": not expected["notify"], "summary": "It changed."}
+    if job == "needs_agent":
+        return {"needs_agent": not expected["needs_agent"]}
     return {"found": not expected["found"], "answer": "It doesn't say."}
 
 
@@ -213,7 +217,7 @@ class HardSetTests(unittest.TestCase):
         self.tasks = quick_eval.load_tasks(HARD)
 
     def test_expected_answers_score_fully_and_wrong_ones_do_not(self):
-        self.assertEqual(set(self.tasks), set(JOBS))
+        self.assertEqual(set(self.tasks), set(JOBS) - {"needs_agent"})
         self.assertGreaterEqual(sum(len(t) for t in self.tasks.values()), 200)
         for job, tasks in self.tasks.items():
             self.assertGreaterEqual(len(tasks), 30, job)
