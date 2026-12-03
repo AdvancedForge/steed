@@ -61,7 +61,10 @@ Nothing is set below 12 px (a test checks every shared and page stylesheet).
 Every text role (primary, secondary, tertiary and `--accent-text`) reads at
 4.5:1 or more on canvas, raised and overlay, in light and dark, and on the
 colours taken from any New Tab photo (`ui.chrome_style.page_colors` clamps
-`--muted` and the photo's accent against all three). An accent the person
+`--muted` and the photo's accent against all three). Success, warning and
+danger text read at 4.5:1 on their own soft backgrounds too (a badge, a
+notice), in light and dark; `tests/test_accessibility.py` measures the text
+on every Steed page. An accent the person
 picks is kept as chosen for buttons, with `--on-accent` text that reads on
 it; as text it is moved just far enough to read (`--accent-text`, written by
 `services.page_style.PageStyle.css`). Never use OS blue: every highlight is

@@ -2,7 +2,7 @@
   color-scheme: light;
   --bg: #f5f7fb; --surface: #ffffff; --ink: #202b40; --muted: #5d6c83;
   --border: #dce3ee; --accent: #355ed6; --accent-hover: #284db9; --on-accent: #ffffff;
-  --soft: #edf1fc; --green: #198263; --green-soft: #e8f5ef;
+  --soft: #edf1fc; --green: #167a5c; --green-soft: #e8f5ef;
   --warning: #805016; --warning-bg: #fff4df; --error: #a33840; --error-bg: #fff0f0;
   --shadow: 0 3px 16px #1c315908;
   font: var(--text-sm)/1.55 var(--font-ui);

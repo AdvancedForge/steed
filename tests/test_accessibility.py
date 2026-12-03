@@ -36,7 +36,6 @@ KNOWN = {
     "newtab-settings": {"unnamed"},
     "packs": {"unnamed"},
     "menu": {"unnamed"},
-    "settings profile": {"contrast"},
 }
 DARK = "document.documentElement.dataset.theme === 'dark'"
 # Qt controls known to have no name yet (by class).
