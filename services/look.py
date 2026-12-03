@@ -4,13 +4,17 @@ Style's own values (the page card's light, corners, space and shadow, the
 typeface, liquid glass, the browser bars, the loading bar, the accent,
 where the browser's colours come from, the personality) belong to each
 profile (services.page_style). settings.propose takes them as "style",
-reviewed like any other change.
+reviewed like any other change. Style's "Describe a look" (ui/style_talk.py)
+takes only the look: these, View's appearance settings (APPEARANCE) and the
+tabs' look, density and browser text from the layout (LAYOUT), never
+anything else, so it applies them as the person asked, without a review.
 
 Your own CSS and theme colours are not here: they are code and a palette,
 with a review of their own (steed_start_page_propose, page=style,
 mode=theme).
 """
 
+import json
 import re
 from copy import deepcopy
 from dataclasses import dataclass
@@ -125,6 +129,40 @@ STYLE = {
         about="photo: from the New Tab background; neutral: greys",
     ),
 }
+
+
+# View's appearance settings (steed:config names) and the layout's parts that
+# are only a look; the rest of Settings, and the toolbar, menus, sidebar and
+# panels, are not. Each: its control on the Style page ("" for none there).
+APPEARANCE = {
+    "dark_mode": "dark_mode",
+    "dark_pages": "",
+    "visual_effects": "",
+}
+LAYOUT = {
+    ("density",): "layout-density",
+    ("text_size",): "layout-text_size",
+    ("tabs", "style"): "tab-style",
+    ("tabs", "size"): "tab-size",
+    ("tabs", "accent"): "tab-accent",
+    ("tabs", "favicons"): "tab-favicons",
+}
+
+
+def layout_choices():
+    """What each of LAYOUT's values can be."""
+    from browser.layout_components import TEXT_SIZES
+    from browser.layout_preferences import DENSITIES
+    from browser.tab_appearance import TAB_ACCENTS, TAB_SIZES, TAB_STYLES
+
+    return {
+        ("density",): DENSITIES,
+        ("text_size",): TEXT_SIZES,
+        ("tabs", "style"): TAB_STYLES,
+        ("tabs", "size"): TAB_SIZES,
+        ("tabs", "accent"): TAB_ACCENTS,
+        ("tabs", "favicons"): (True, False),
+    }
 
 
 def leaves(value, path=()):
@@ -324,3 +362,33 @@ def apply(registry, profile, changes, *, all_profiles=False, expected=None):
             except LayoutConflict:
                 skipped.append("density: another window changed the layout")
     return skipped
+
+
+def appearance_only(document):
+    """A checked settings proposal (services.settings_proposals.check) that
+    changes only the look, else ValueError saying what isn't."""
+    if document.get("shortcuts"):
+        raise ValueError("Shortcuts are not part of the look.")
+    if document.get("sites"):
+        raise ValueError("Site settings are not part of the look.")
+    if any((document.get("blocking") or {}).values()):
+        raise ValueError("Ad blocking is not part of the look.")
+    search = document.get("search_keywords") or {}
+    if search.get("add") or search.get("remove"):
+        raise ValueError("Search keywords are not part of the look.")
+    for key in document.get("preferences") or {}:
+        if key not in APPEARANCE:
+            raise ValueError(f"{key} is not part of the look.")
+    choices = layout_choices()
+    for path, value in flat(document.get("layout")).items():
+        if path not in LAYOUT:
+            raise ValueError(f"layout.{_named(path)} is not part of the look.")
+        if value not in choices[path] or (type(value) is bool) != (
+            path == ("tabs", "favicons")
+        ):
+            raise ValueError(
+                f"layout.{_named(path)} is one of: "
+                + ", ".join(json.dumps(choice) for choice in choices[path])
+                + "."
+            )
+    return document

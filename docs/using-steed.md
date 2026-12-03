@@ -300,7 +300,10 @@ changes (`{"tabs": {"vertical_width": 200}}`), and the rest of your layout
 liquid glass, the browser bars, the loading bar, the accent, Browser colours
 and the personality), again naming only what changes
 (`{"lumen": {"card_radius": 18}, "glass": true}`) for a profile you choose in
-the popup; your own CSS and theme colours keep their own proposal. How Steed treats agents cannot be
+the popup; your own CSS and theme colours keep their own proposal. On the Style
+page itself, **Describe a look** asks your agent for such a change in your own
+words and applies it at once, kept to the look, with one Undo
+([Describe a look](design-system.md#describe-a-look)). How Steed treats agents cannot be
 proposed; a change that weakens security or privacy is marked in the popup.
 Capabilities lists what can be proposed with the values now (the preferences,
 the memory mode, the layout as `layout.now`) and every menu command's

@@ -146,3 +146,52 @@ fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
 .thumb-boxed i { border-radius: 2px 2px 0 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent); }
 .thumb-minimal { border-bottom-color: transparent; } .thumb-minimal i { height: 4px; margin-bottom: 5px; border-radius: 2px; }
 .thumb-minimal i.on { background: var(--ink); box-shadow: none; }
+/* Describe a look: your agent restyles Steed, moving the controls below
+   (each lit as it moves), in the agent's own colour. */
+.style-shell section.talk { border-color: color-mix(in srgb, var(--agent) 30%, var(--border));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--agent) 9%, var(--surface)), var(--surface) 70%); }
+.talk-form { display: grid; gap: 10px; }
+.talk-label { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--text-primary); font-size: var(--text-md);
+  font-weight: var(--weight-label); }
+.talk-label svg { width: 16px; height: 16px; fill: var(--agent); }
+.talk-field { display: flex; gap: 8px; }
+.style-shell .talk-field input[type=text] { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 14px;
+  border-radius: var(--radius-control); background: var(--raised); font-size: var(--text-md); }
+.style-shell .talk-field input[type=text]:focus-visible { outline: 2px solid var(--agent); outline-offset: 2px; }
+.style-shell #talk-send { height: 40px; padding: 0 18px; border: 0; border-radius: var(--radius-control); background: var(--agent);
+  color: #fff; font-weight: var(--weight-label); }
+:root[data-theme="dark"] .style-shell #talk-send { color: #1b1230; }
+.style-shell #talk-send:disabled { opacity: .55; }
+.talk-ideas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.style-shell .talk-ideas button { min-height: 28px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--agent) 24%, var(--line-strong));
+  border-radius: var(--radius-full); background: var(--agent-soft); color: var(--text-secondary); font-size: var(--text-xs);
+  font-weight: var(--weight-label); }
+.style-shell .talk-ideas button:hover:enabled { color: var(--text-primary); border-color: var(--agent); }
+.style-shell .talk-status { margin: 12px 0 0; color: var(--text-secondary); font-size: var(--text-sm); }
+.talk-status:empty { display: none; }
+.talk-status.failed { color: var(--danger); }
+.talk-status.thinking { background: linear-gradient(90deg, var(--text-secondary) 0 35%, var(--agent) 50%, var(--text-secondary) 65% 100%);
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: talk-shimmer 1.6s linear infinite; }
+@keyframes talk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.talk-moved { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
+.talk-moved li { display: flex; align-items: baseline; gap: 8px; color: var(--text-secondary); font-size: var(--text-sm); }
+.talk-moved li.new { animation: talk-in var(--motion-popover) var(--ease-enter); }
+.talk-moved li::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--agent);
+  transform: translateY(-1px); }
+.talk-moved b { color: var(--text-primary); font-weight: var(--weight-label); }
+.talk-moved .was { color: var(--text-tertiary); text-decoration: line-through; }
+@keyframes talk-in { from { opacity: 0; transform: translateY(4px); } }
+.talk-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.talk-used { color: var(--text-tertiary); font-size: var(--text-xs); }
+/* A control your agent just moved: lit in the agent's colour, fading. */
+.talk-lit { border-radius: var(--radius-control); animation: talk-lit 2.4s var(--ease-exit) both; }
+@keyframes talk-lit {
+  0%, 35% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent) 45%, transparent), 0 0 22px 4px color-mix(in srgb, var(--agent) 32%, transparent);
+    background-color: var(--agent-soft); }
+  100% { box-shadow: 0 0 0 3px transparent, 0 0 22px 4px transparent; background-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talk-status.thinking { animation: none; color: var(--text-secondary); background: none; }
+  .talk-moved li.new { animation: none; }
+}
