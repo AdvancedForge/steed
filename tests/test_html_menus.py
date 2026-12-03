@@ -1829,6 +1829,30 @@ class HtmlMenuTests(unittest.TestCase):
                 seen["title"] = self.value(
                     host, "document.getElementById('title').textContent"
                 )
+                # As tall as what it holds (it was a fixed 260 px), so that
+                # is all there, risen into place, before anything is measured.
+                self.wait_for(
+                    lambda: self.value(
+                        host,
+                        "!document.getAnimations().length && innerHeight >="
+                        " document.querySelector('.dialog-main')"
+                        ".getBoundingClientRect().height + 1",
+                    )
+                )
+                seen["room"] = self.value(
+                    host,
+                    "(() => { const pad = parseFloat(getComputedStyle("
+                    "document.documentElement).getPropertyValue('--space-card'));"
+                    " const buttons = [...document.querySelectorAll("
+                    "'button.control')].map(b => b.getBoundingClientRect());"
+                    " const field = document.querySelector('#controls input')"
+                    ".getBoundingClientRect();"
+                    " return {pad, right: innerWidth - Math.max(...buttons.map("
+                    "b => b.right)), bottom: innerHeight - Math.max(...buttons.map("
+                    "b => b.bottom)), left: field.left, field: innerWidth - field.right,"
+                    " clipped: document.documentElement.scrollHeight > innerHeight};"
+                    " })()",
+                )
                 seen["scrim"] = bool(window.findChildren(Scrim))
                 seen["fields"] = self.value(
                     host,
@@ -1860,7 +1884,18 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertTrue(seen["starred"])
         self.assertTrue(seen["popover"])
         self.assertEqual(seen["width"], 280)
-        self.assertEqual(seen["title"], "Bookmark Added")
+        # Sentence case, as its labels (round 14's walk: "Bookmark Added").
+        self.assertEqual(seen["title"], "Bookmark added")
+        # Remove and Done sat against its right edge and were cut off at its
+        # foot: they keep the card padding, as the fields do, and nothing is
+        # cut off.
+        room = seen["room"]
+        self.assertGreaterEqual(room["pad"], 12)
+        self.assertGreaterEqual(room["right"], room["pad"])
+        self.assertGreaterEqual(room["bottom"], room["pad"])
+        self.assertEqual(room["left"], room["field"])
+        self.assertAlmostEqual(room["right"], room["field"], delta=1)
+        self.assertFalse(room["clipped"])
         self.assertFalse(seen["scrim"])
         # The name and a folder; the address is the page's.
         self.assertEqual(seen["fields"], ["Tide pools", "Folder (optional)"])

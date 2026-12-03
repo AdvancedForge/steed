@@ -178,7 +178,7 @@ class BookmarkWorkflowTests(unittest.TestCase):
         with patch.object(BookmarkDialog, "exec", answer):
             window.address_bar.star_action.trigger()
         dialog = shown[0]
-        self.assertEqual(dialog.windowTitle(), "Edit Bookmark")
+        self.assertEqual(dialog.windowTitle(), "Edit bookmark")
         self.assertEqual(dialog.url.text(), front)
         self.assertEqual(dialog.title.text(), "My news")
         self.assertEqual(dialog.folder.currentText(), "Daily")
@@ -190,7 +190,7 @@ class BookmarkWorkflowTests(unittest.TestCase):
         self.wait(lambda: tab.title() == "Notes")
         with patch.object(BookmarkDialog, "exec", lambda dialog: shown.append(dialog)):
             window._bookmark_current()
-        self.assertEqual(shown[0].windowTitle(), "Bookmark Added")
+        self.assertEqual(shown[0].windowTitle(), "Bookmark added")
         self.assertEqual(shown[0].title.text(), "Notes")
         self.assertIn(
             ("https://notes.example/", "Notes"),

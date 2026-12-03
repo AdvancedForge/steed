@@ -43,8 +43,9 @@ def check_profile(pages, profile, identity):
         )
 
 
-# The star's popover (design review): this wide, glass, under the star.
-BUBBLE_SIZE = (280, 260)
+# The star's popover (design review): this wide, glass, under the star; it
+# fits its height to what it holds (HtmlDialogHost._fit), at most this.
+BUBBLE_SIZE = (280, 360)
 
 
 class BookmarkDialog(HtmlSettingsDialog):
@@ -77,7 +78,8 @@ class BookmarkDialog(HtmlSettingsDialog):
         if self.bubble:
             self.popup_size = BUBBLE_SIZE
             self.popup_popover = True
-            self.setWindowTitle("Bookmark Added" if added else "Edit Bookmark")
+            # Sentence case, as its labels and Chrome's bubble.
+            self.setWindowTitle("Bookmark added" if added else "Edit bookmark")
         else:
             self.setWindowTitle("Edit Bookmark" if identity else "Save Bookmark")
         self.resize(540, 220)
