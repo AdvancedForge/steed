@@ -2217,7 +2217,7 @@ class HtmlAgentTests(unittest.TestCase):
 
         window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
         self.assertEqual(
-            shortcuts.overrides(window.config), {"Agents in a tab": "Ctrl+Alt+J"}
+            shortcuts.overrides(window.config), {"agents_in_a_tab": "Ctrl+Alt+J"}
         )
 
     def test_a_chat_connected_as_usual_has_a_one_line_card(self):
@@ -2476,7 +2476,7 @@ class HtmlAgentTests(unittest.TestCase):
             ["Watches", "Automations", "Agent activity", "Errands"],
         )
         for line, item in zip(
-            also[3], ("Watches…", "Automations", "Agent activity"), strict=False
+            also[3], ("watches", "automations", "agent_activity"), strict=False
         ):
             words = line.split(": ", 1)[1].rstrip(".")
             self.assertEqual(words[0].upper() + words[1:], TIPS[item])

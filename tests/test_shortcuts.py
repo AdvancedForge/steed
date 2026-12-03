@@ -55,7 +55,8 @@ class ShortcutTests(unittest.TestCase):
         self.assertIsNone(shortcuts.change(window, "Reload", "Ctrl+Alt+K"))
         self.assertEqual(keys(window, "Reload"), ["Ctrl+Alt+K"])
         self.assertEqual(keys(other, "Reload"), ["Ctrl+Alt+K"])  # Every window.
-        self.assertEqual(window.config.get("shortcuts"), {"Reload": "Ctrl+Alt+K"})
+        # Kept by the command's id, not its label (ui/commands.py).
+        self.assertEqual(window.config.get("shortcuts"), {"reload": "Ctrl+Alt+K"})
         # Taking New Tab's shortcut leaves New Tab without one.
         self.assertEqual(shortcuts.change(window, "Reload", "Ctrl+T"), "New tab")
         self.assertEqual(keys(window, "New tab"), [])
@@ -74,9 +75,9 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(keys(third, "Reload"), ["Ctrl+Alt+K"])
 
     def test_a_shortcut_saved_in_another_case_finds_its_command(self):
-        # Labels are keys: menus went from Title Case to sentence case, and a
-        # shortcut saved under the old name ("Command Palette…") keeps
-        # working, saved again under the name the menu shows. Both ways: a
+        # Shortcuts were once kept by label: menus went from Title Case to
+        # sentence case, and a shortcut saved under the old name ("Command
+        # Palette…") keeps working, saved again under the command's id. A
         # name in either case finds its command; one no command has now (an
         # automation's) is kept as it was.
         window = self.window
@@ -97,8 +98,8 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(
             window.config.get("shortcuts"),
             {
-                "Reload": "Ctrl+Alt+K",
-                palette: "Ctrl+Alt+P",
+                "reload": "Ctrl+Alt+K",
+                "command_palette": "Ctrl+Alt+P",
                 "Run automation: Morning": "Ctrl+Alt+M",
             },
         )
@@ -106,18 +107,69 @@ class ShortcutTests(unittest.TestCase):
         self.assertIsNone(shortcuts.change(window, "reload", "Ctrl+Alt+J"))
         self.assertEqual(keys(window, "Reload"), ["Ctrl+Alt+J"])
         shortcuts.reset(window, "rELOAD")
-        self.assertNotIn("Reload", window.config.get("shortcuts"))
+        self.assertNotIn("reload", window.config.get("shortcuts"))
         # Pages asking for a command's keys get them under the name they ask.
         asked = palette.upper()
         self.assertEqual(
             shortcuts.keys_by_label(window, [asked]), {asked: "Ctrl+Alt+P"}
         )
-        # The menus' tables, icons and the palette's words find labels so too.
+        # The palette's words find a command by its label in any case too.
         from ui.command_palette import keywords
-        from ui.menu_layout import ICONS, find
 
-        self.assertEqual(find(ICONS, "PRINT…"), ICONS["Print…"])
         self.assertIn("unpin", keywords("pin tab"))
+
+    def test_a_command_keeps_its_shortcut_icon_and_words_when_its_label_changes(self):
+        # Labels are display text: shown in another language (or reworded),
+        # a command keeps its shortcut, its place, its icon, its tip and the
+        # words the palette finds it by, all kept by its id.
+        from ui.command_palette import keywords
+        from ui.menu_layout import icon
+
+        window = self.window
+        self.assertIsNone(shortcuts.change(window, "Reload", "Ctrl+Alt+K"))
+        reload = window.reload_action
+        pin = dict(shortcuts.commands(window))["Pin tab"]
+        sidebar = window.agent_sidebar_action
+        reload.setText("Actualiser")
+        pin.setText("Épingler l'onglet")
+        sidebar.setText("Panneau de l'agent")
+        shortcuts.apply(window)
+        self.assertEqual(keys(window, "Actualiser"), ["Ctrl+Alt+K"])
+        self.assertEqual(icon(reload), "reload")
+        self.assertIn("unpin", keywords(pin))
+        self.assertIn("beside the page", sidebar.statusTip())
+        # Changed again under its new label, it is saved under the same key.
+        shortcuts.change(window, "Actualiser", "Ctrl+Alt+L")
+        self.assertEqual(window.config.get("shortcuts"), {"reload": "Ctrl+Alt+L"})
+        self.assertEqual(shortcuts.command_name(window, "reload"), "Actualiser")
+        # And agents are told it by its English label.
+        self.assertIn("Reload", dict(shortcuts.commands(window, english=True)))
+
+    def test_menus_are_arranged_by_command_whatever_the_labels_say(self):
+        # The menu tables name commands by id: actions labelled in another
+        # language still take their places, groups and sub-menus.
+        from PyQt6.QtGui import QAction
+        from PyQt6.QtWidgets import QMenu
+
+        from ui import commands
+        from ui.menu_layout import arrange
+
+        menu = QMenu("Onglets", self.window)
+        made = {}
+        for command, text in (
+            ("close_tab", "Fermer l'onglet"),
+            ("duplicate_tab", "Dupliquer l'onglet"),
+            ("new_tab", "Nouvel onglet"),
+        ):
+            made[command] = commands.name(QAction(text, menu), command)
+            menu.addAction(made[command])
+        arrange({"tabs": menu})
+        top = [a for a in menu.actions() if not a.isSeparator()]
+        self.assertEqual(top[:2], [made["new_tab"], made["close_tab"]])
+        more = top[-1].menu()
+        self.assertIsNotNone(more)
+        self.assertEqual(commands.id_of(top[-1]), "more_tab_tools")
+        self.assertEqual(more.actions(), [made["duplicate_tab"]])
 
     def test_the_tab_menus_actions_are_commands_that_take_a_shortcut(self):
         # A power user found Pin, Duplicate, Move to Window and Mute in the

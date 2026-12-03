@@ -296,14 +296,14 @@ class SentenceCaseTests(unittest.TestCase):
         self.assertEqual(keys("Agent sidebar"), ["Ctrl+Alt+A"])
         self.assertEqual(keys("Reader view"), [])
         self.assertEqual(keys("Agents in a tab"), ["Ctrl+Alt+J"])
-        # Saved again under the names the menus show now.
+        # Saved again under the commands' ids (ui/commands.py).
         self.assertEqual(
             window.config.get("shortcuts"),
             {
-                "Command palette…": "Ctrl+Alt+P",
-                "Agent sidebar": "Ctrl+Alt+A",
-                "Reader view": "",
-                "Agents in a tab": "Ctrl+Alt+J",
+                "command_palette": "Ctrl+Alt+P",
+                "agent_sidebar": "Ctrl+Alt+A",
+                "reader_view": "",
+                "agents_in_a_tab": "Ctrl+Alt+J",
             },
         )
 

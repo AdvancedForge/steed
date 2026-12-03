@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
-from ui.menu_layout import ICONS, find, label
+from ui.menu_layout import icon, label
 
 # A compact popup: rows and separators in pixels (menu.css: --row-menu),
 # inside 6 pixels of padding.
@@ -383,8 +383,7 @@ class HtmlMenu(QDialog):
                 {
                     "id": token,
                     "text": label(action),
-                    "icon": action.property("steed_icon")
-                    or find(ICONS, label(action), ""),
+                    "icon": action.property("steed_icon") or icon(action),
                     # Richer rows (menu.js): a second line, a progress bar
                     # (0-1, -1 unknown), the row's own small buttons
                     # (steed_buttons: [(icon, tip, run, keep_open)]), and

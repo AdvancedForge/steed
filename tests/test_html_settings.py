@@ -961,7 +961,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # A shortcut set under the old name keeps working.
         window.config.set("shortcuts", {"Access & Permissions…": "Ctrl+Alt+K"})
         self.assertEqual(
-            shortcuts.overrides(window.config), {"Agent permissions…": "Ctrl+Alt+K"}
+            shortcuts.overrides(window.config), {"agent_permissions": "Ctrl+Alt+K"}
         )
         tab = window._new_tab(url="steed:access", return_tab=True)
         self.assertEqual(tab.title(), "Agent permissions")

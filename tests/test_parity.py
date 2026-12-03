@@ -604,7 +604,7 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn("Data Panels", labels)
         self.window.config.set("shortcuts", {"Data Panels": "Ctrl+Alt+D"})
         self.assertEqual(
-            shortcuts.overrides(self.window.config), {"Agent dashboards": "Ctrl+Alt+D"}
+            shortcuts.overrides(self.window.config), {"agent_dashboards": "Ctrl+Alt+D"}
         )
         self.window.config.set("shortcuts", {})
         self.assertIn("data panels", keywords("Agent dashboards"))

@@ -33,27 +33,28 @@ MAX_PLACES = 1200
 RELEASE_MS = 60000
 # Words people look for a command by, beyond its name (VS Code's ">theme",
 # Chrome's task manager): matched like its menu path.
+# Keyed by command id (ui/commands.py).
 KEYWORDS = {
-    "Page style…": "theme dark light colours colors accent css fonts appearance look",
-    "Tabs on the side": "vertical tabs side bar sidebar layout",
-    "Layout settings…": "toolbar buttons menu order appearance customize",
-    "Compact mode": "hide toolbar zen focus distraction",
-    "Liquid glass": "transparent translucent theme appearance",
-    "Memory & performance…": "task manager ram processes sleep unload tabs saver",
-    "Settings…": "preferences options configuration",
-    "Every setting by name (steed:config)…": "about:config advanced preferences prefs",
-    "Keyboard shortcuts…": "keys hotkeys keybindings keymap",
-    "Reader view": "reading mode article",
-    "User scripts & styles…": "userchrome usercontent css greasemonkey",
-    "Ad blocking…": "adblock ublock trackers ads",
-    "Agent dashboards": "data panels",  # Their old name.
-    "Pin tab": "unpin",
-    "Mute tab": "unmute sound audio silence",
-    "Move tab to new window": "detach pop out tear off",
-    "Duplicate tab": "copy clone",
-    "Give tab control…": "agent use my tab hand over share delegate",
-    "Take back tab": "stop agent return tab",
-    "Tab map": "constellation overview all tabs zoom out expose clusters topics groups",
+    "page_style": "theme dark light colours colors accent css fonts appearance look",
+    "tabs_on_the_side": "vertical tabs side bar sidebar layout",
+    "layout_settings": "toolbar buttons menu order appearance customize",
+    "compact_mode": "hide toolbar zen focus distraction",
+    "liquid_glass": "transparent translucent theme appearance",
+    "memory_and_performance": "task manager ram processes sleep unload tabs saver",
+    "settings": "preferences options configuration",
+    "every_setting": "about:config advanced preferences prefs",
+    "keyboard_shortcuts": "keys hotkeys keybindings keymap",
+    "reader_view": "reading mode article",
+    "user_scripts_and_styles": "userchrome usercontent css greasemonkey",
+    "ad_blocking": "adblock ublock trackers ads",
+    "agent_dashboards": "data panels",  # Their old name.
+    "pin_tab": "unpin",
+    "mute_tab": "unmute sound audio silence",
+    "move_tab_to_new_window": "detach pop out tear off",
+    "duplicate_tab": "copy clone",
+    "give_tab_control": "agent use my tab hand over share delegate",
+    "take_back_tab": "stop agent return tab",
+    "tab_map": "constellation overview all tabs zoom out expose clusters topics groups",
 }
 # What narrows the search when typed first (and "@", which asks your agent).
 SCOPES = ">%#*@"
@@ -100,12 +101,14 @@ def plain(label):
     return label.replace("&&", "\0").replace("&", "").replace("\0", "&").strip()
 
 
-def keywords(text):
-    """The words a command is also found by (see KEYWORDS), whatever the
-    case its label is written in."""
-    from ui.menu_layout import find
+def keywords(command):
+    """The words a command is also found by (see KEYWORDS): command is an
+    action, a command id, or a label (in any case)."""
+    from ui.commands import by_label, id_of
 
-    return find(KEYWORDS, text, "")
+    if not isinstance(command, str):
+        return KEYWORDS.get(id_of(command), "")
+    return KEYWORDS.get(command) or KEYWORDS.get(by_label(command), "")
 
 
 SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"
@@ -355,7 +358,7 @@ class CommandPalette(QDialog):
                     "kind": "command",
                     "title": text,
                     "detail": path,
-                    "keywords": keywords(text),
+                    "keywords": keywords(action),
                     "shortcut": action.shortcut().toString(),
                 }
             )

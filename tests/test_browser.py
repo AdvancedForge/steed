@@ -1407,7 +1407,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.assertEqual(
             shortcuts.overrides(self.window.config),
-            {"Switch to incognito": "Ctrl+Alt+I"},
+            {"switch_to_incognito": "Ctrl+Alt+I"},
         )
 
     def test_empty_menu_lines_are_not_commands_and_split_view_has_a_menu_item(self):

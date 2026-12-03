@@ -1870,8 +1870,12 @@ class BrowserWindow(QMainWindow):
                 if action.menu() is not None:
                     register_actions(action.menu())
 
+        from ui import commands
         from ui.menu_layout import arrange
 
+        # Each command by its id from here on (its label is display text).
+        commands.name(self.zoom_reset_action, "reset_zoom")
+        commands.assign(self._layout_menus)
         arrange(self._layout_menus)
         from browser import shortcuts
 
@@ -1905,7 +1909,7 @@ class BrowserWindow(QMainWindow):
             "View cookies",
         }
         for action in self.actions():
-            if action.text().replace("...", "").replace("…", "").strip() in editors:
+            if commands.english(action).replace("…", "").strip() in editors:
                 action.setProperty("steed_editor", True)
 
     def setup_ui(self):
@@ -2021,18 +2025,20 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
+        from ui.commands import name as command_named
         from ui.menu_layout import EVERYDAY_LAST, everyday
 
         # Zoom − 100% + as one row of the ☰ menu (its buttons in Steed's
         # menu; a sub-menu of the three in a plain one).
         self.zoom_row = QMenu("Zoom", self)
+        command_named(self.zoom_row.menuAction(), "zoom")
         self.zoom_row.addActions(
             [self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action]
         )
         self.zoom_row.menuAction().setProperty("steed_zoom", True)
         # Settings, History, Downloads and the like at the top; the rest in
         # the menus below them, and Quit last.
-        for group in everyday(self._layout_menus, {"Zoom": self.zoom_row.menuAction()}):
+        for group in everyday(self._layout_menus, {"zoom": self.zoom_row.menuAction()}):
             self.browser_menu.addActions(group)
             self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
@@ -3105,6 +3111,8 @@ class BrowserWindow(QMainWindow):
             skills.changed.connect(self._skills_changed)
         for skill in skills.list():
             action = menu.addAction("Skill: " + skill["name"])
+            # By its id: its name is yours to change.
+            action.setProperty("steed_command", "skill:" + skill["id"])
             action.triggered.connect(
                 lambda _=False, identity=skill["id"]: self.run_skill(identity)
             )
@@ -3126,6 +3134,7 @@ class BrowserWindow(QMainWindow):
         profile = self.profile_manager.current_profile_name
         for item in automations.list():
             action = menu.addAction("Run automation: " + item["name"])
+            action.setProperty("steed_command", "automation:" + item["id"])
             action.triggered.connect(
                 lambda _=False, identity=item["id"]: automations.run(identity)
             )
@@ -3258,6 +3267,7 @@ class BrowserWindow(QMainWindow):
         entries = scripts.commands() if scripts is not None else []
         for entry in entries:
             action = menu.addAction(entry["name"])
+            action.setProperty("steed_command", "command:" + entry["id"])
             action.triggered.connect(
                 lambda _=False, identity=entry["id"]: self.run_command(identity)
             )
