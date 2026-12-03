@@ -33,14 +33,26 @@ ARTICLE = (
     "</td></tr></table></body>"
 )
 OTHER = "<!doctype html><title>Other</title><p>Another page.</p>"
+# An app's own scrolling pane, the page itself still.
+PANE = (
+    "<!doctype html><title>Pane</title><style>html, body { margin: 0; height: 100%;"
+    " overflow: hidden } #pane { height: 300px; width: 500px; overflow: auto }"
+    " #pane p { margin: 0 0 400px }</style><div id='pane'><p>Intro.</p>"
+    "<p id='para'>Plants make sugar by <b id='word'>photosynthesis</b>.</p>"
+    "<p>End.</p></div>"
+)
 
 
 class Pages(BaseHTTPRequestHandler):
     def do_GET(self):
-        body = (ARTICLE if self.path.startswith("/article") else OTHER).encode()
+        pane = self.path.startswith("/pane")
+        body = (
+            PANE if pane else ARTICLE if self.path.startswith("/article") else OTHER
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Security-Policy", "default-src 'none'")
+        if not pane:
+            self.send_header("Content-Security-Policy", "default-src 'none'")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -263,6 +275,21 @@ class MarginNoteTests(unittest.TestCase):
         self.assertTrue(self.window.margin_notes.kept_by_pass(note.pass_))
         self.assertEqual(self.sidebar.kept[0][2], "How plants make sugar from light.")
         self.assertEqual(self.window.margin_notes.notes, {})
+
+    def test_the_note_follows_its_words_in_a_scrolling_pane(self):
+        # Many sites scroll a pane of their own, not the page: the note moves
+        # with the words.
+        self.tab.setUrl(QUrl(self.base + "/pane"))
+        self.wait(lambda: self.tab.title() == "Pane")
+        self.run_in("document.getElementById('pane').scrollTop = 300; true")
+        self.select_word()
+        self.explain()
+        self.wait(lambda: len(FakeAgent.made) == 1)
+        FakeAgent.made[0].answered.emit("How plants make sugar.")
+        self.wait(lambda: "make sugar" in self.note("text()"))
+        top = self.note("at()")["top"]
+        self.run_in("document.getElementById('pane').scrollTop = 350; true")
+        self.wait(lambda: abs(self.note("at()")["top"] - (top - 50)) < 1)
 
     def test_another_page_closes_the_note_and_stops_its_question(self):
         self.select_word()

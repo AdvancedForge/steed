@@ -141,7 +141,13 @@ MOUNT = r"""
       } else { const block = make('p'); inline(block, lines.join(' ').replace(/^#+\s*/, '')); body.append(block); }
     }
   };
-  const remove = () => { host.remove(); notes.delete(p.id); if (!notes.size) removeEventListener('resize', window.__steedNotesPlace); };
+  const remove = () => {
+    host.remove(); notes.delete(p.id);
+    if (notes.size) return;
+    removeEventListener('resize', window.__steedNotesPlace);
+    document.removeEventListener('scroll', window.__steedNotesPlace, {capture: true});
+    window.__steedNotesGrew.disconnect();
+  };
   const place = () => {
     const rects = boxes();
     if (!rects.length) return;
@@ -229,8 +235,20 @@ MOUNT = r"""
   notes.set(p.id, entry);
   document.documentElement.append(host);
   place();
-  if (!window.__steedNotesPlace) window.__steedNotesPlace = () => { for (const n of notes.values()) n.place(); };
+  // Placed again as the page moves under it: the window resized, a box
+  // scrolled inside the page (an app's own scrolling pane), the page grew.
+  if (!window.__steedNotesPlace) {
+    let queued = false;
+    window.__steedNotesPlace = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; for (const n of notes.values()) n.place(); });
+    };
+    window.__steedNotesGrew = new ResizeObserver(window.__steedNotesPlace);
+  }
   addEventListener('resize', window.__steedNotesPlace);
+  document.addEventListener('scroll', window.__steedNotesPlace, {capture: true, passive: true});
+  if (document.body) window.__steedNotesGrew.observe(document.body);
   return {ok: true, around, title: document.title};
 })
 """
