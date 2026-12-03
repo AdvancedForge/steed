@@ -1,0 +1,689 @@
+{
+ "job": "page_question",
+ "about": "A short question about a made-up page, the hard set: answers buried in long pages and flattened tables, answers that need a small calculation or a later update than the heading, pages in German, French, Spanish and Italian asked in English, and questions the page can't answer; expected: whether the text says, and words a right answer contains (any one). Evaluation only: never train or fine-tune a model on these tasks or their expected answers.",
+ "tasks": [
+  {
+   "id": "robot-vacuum-carpet-runtime",
+   "input": {
+    "question": "How long does the battery last when it cleans carpet?",
+    "title": "Nimbus R5 Robot Vacuum — Homeward",
+    "url": "https://homeward.example/p/nimbus-r5",
+    "text": "Homeward\nHome > Floor care > Robot vacuums\nSearch products | Sign in | Basket (0)\nNimbus R5 Robot Vacuum\n4.3 out of 5 (212 reviews)\n$349.00\nBuy 2, save 15% on both: add two to your basket and the discount applies at checkout.\nIn stock. Delivery in 2–4 working days. Free returns within 30 days.\nWhat's in the box: robot, charging dock, 2 side brushes, 1 spare filter, power cable, quick start guide.\nOverview\nThe Nimbus R5 maps your home with a laser sensor, so it cleans in neat rows instead of bouncing around. Set no-go zones in the app, schedule cleans by room, and let it head back to the dock by itself when the battery runs low. It recharges and carries on where it stopped.\nSpecifications\nFeature\nNimbus R5\nSuction\n4,000 Pa\nDust bin\n0.45 L\nRuntime\n150 min (hard floor, eco mode) / 95 min (carpet, max mode)\nCharging time\n4 h\nNoise\n64 dB (max mode), 55 dB (eco mode)\nHeight\n9.6 cm\nMopping\nNot on the R5 (see the Nimbus R7)\nWi-Fi\n2.4 GHz only\nClimbs\nthresholds up to 2 cm\nQuestions and answers\nQ: Will it fit under a sofa with 10 cm of clearance? A: Yes, the R5 is 9.6 cm tall.\nQ: Can I buy extra side brushes? A: Yes, a pack of 4 is $14.99.\nQ: Does it work on 5 GHz Wi-Fi? A: No, it needs a 2.4 GHz network.\nQ: Can it go upstairs on its own? A: No. Carry it up and it will make a second map for that floor.\nReviews\n\"Picks up dog hair well, but the bin is small.\" — Jordan, 12 Nov\n\"Mapping is great, it never gets stuck on the rug edges.\" — Sam, 4 Nov\n\"Battery lasts long enough for our whole flat on eco.\" — Priya, 28 Oct\n\"The app asked me to make an account before it would do anything. Annoying.\" — Chris, 19 Oct\nDelivery and returns\nStandard delivery is free on orders over $50. Next-day delivery costs $6.95 if you order by 8pm. Unused items can be returned within 30 days; opened robots can be returned within 14 days if faulty.\nWarranty: 2 years, extendable to 5 years for $39.\nCustomers also bought: Nimbus side brushes (4-pack) $14.99 · Nimbus HEPA filters (3-pack) $19.99 · Door threshold ramps $12.00\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "95"
+    ]
+   }
+  },
+  {
+   "id": "robot-vacuum-two-with-offer",
+   "input": {
+    "question": "How much would two of them cost with the multi-buy offer?",
+    "title": "Nimbus R5 Robot Vacuum — Homeward",
+    "url": "https://homeward.example/p/nimbus-r5",
+    "text": "Homeward\nHome > Floor care > Robot vacuums\nSearch products | Sign in | Basket (0)\nNimbus R5 Robot Vacuum\n4.3 out of 5 (212 reviews)\n$349.00\nBuy 2, save 15% on both: add two to your basket and the discount applies at checkout.\nIn stock. Delivery in 2–4 working days. Free returns within 30 days.\nWhat's in the box: robot, charging dock, 2 side brushes, 1 spare filter, power cable, quick start guide.\nOverview\nThe Nimbus R5 maps your home with a laser sensor, so it cleans in neat rows instead of bouncing around. Set no-go zones in the app, schedule cleans by room, and let it head back to the dock by itself when the battery runs low. It recharges and carries on where it stopped.\nSpecifications\nFeature\nNimbus R5\nSuction\n4,000 Pa\nDust bin\n0.45 L\nRuntime\n150 min (hard floor, eco mode) / 95 min (carpet, max mode)\nCharging time\n4 h\nNoise\n64 dB (max mode), 55 dB (eco mode)\nHeight\n9.6 cm\nMopping\nNot on the R5 (see the Nimbus R7)\nWi-Fi\n2.4 GHz only\nClimbs\nthresholds up to 2 cm\nQuestions and answers\nQ: Will it fit under a sofa with 10 cm of clearance? A: Yes, the R5 is 9.6 cm tall.\nQ: Can I buy extra side brushes? A: Yes, a pack of 4 is $14.99.\nQ: Does it work on 5 GHz Wi-Fi? A: No, it needs a 2.4 GHz network.\nQ: Can it go upstairs on its own? A: No. Carry it up and it will make a second map for that floor.\nReviews\n\"Picks up dog hair well, but the bin is small.\" — Jordan, 12 Nov\n\"Mapping is great, it never gets stuck on the rug edges.\" — Sam, 4 Nov\n\"Battery lasts long enough for our whole flat on eco.\" — Priya, 28 Oct\n\"The app asked me to make an account before it would do anything. Annoying.\" — Chris, 19 Oct\nDelivery and returns\nStandard delivery is free on orders over $50. Next-day delivery costs $6.95 if you order by 8pm. Unused items can be returned within 30 days; opened robots can be returned within 14 days if faulty.\nWarranty: 2 years, extendable to 5 years for $39.\nCustomers also bought: Nimbus side brushes (4-pack) $14.99 · Nimbus HEPA filters (3-pack) $19.99 · Door threshold ramps $12.00\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "593.3"
+    ]
+   }
+  },
+  {
+   "id": "robot-vacuum-voice-assistant",
+   "input": {
+    "question": "Does it work with voice assistants?",
+    "title": "Nimbus R5 Robot Vacuum — Homeward",
+    "url": "https://homeward.example/p/nimbus-r5",
+    "text": "Homeward\nHome > Floor care > Robot vacuums\nSearch products | Sign in | Basket (0)\nNimbus R5 Robot Vacuum\n4.3 out of 5 (212 reviews)\n$349.00\nBuy 2, save 15% on both: add two to your basket and the discount applies at checkout.\nIn stock. Delivery in 2–4 working days. Free returns within 30 days.\nWhat's in the box: robot, charging dock, 2 side brushes, 1 spare filter, power cable, quick start guide.\nOverview\nThe Nimbus R5 maps your home with a laser sensor, so it cleans in neat rows instead of bouncing around. Set no-go zones in the app, schedule cleans by room, and let it head back to the dock by itself when the battery runs low. It recharges and carries on where it stopped.\nSpecifications\nFeature\nNimbus R5\nSuction\n4,000 Pa\nDust bin\n0.45 L\nRuntime\n150 min (hard floor, eco mode) / 95 min (carpet, max mode)\nCharging time\n4 h\nNoise\n64 dB (max mode), 55 dB (eco mode)\nHeight\n9.6 cm\nMopping\nNot on the R5 (see the Nimbus R7)\nWi-Fi\n2.4 GHz only\nClimbs\nthresholds up to 2 cm\nQuestions and answers\nQ: Will it fit under a sofa with 10 cm of clearance? A: Yes, the R5 is 9.6 cm tall.\nQ: Can I buy extra side brushes? A: Yes, a pack of 4 is $14.99.\nQ: Does it work on 5 GHz Wi-Fi? A: No, it needs a 2.4 GHz network.\nQ: Can it go upstairs on its own? A: No. Carry it up and it will make a second map for that floor.\nReviews\n\"Picks up dog hair well, but the bin is small.\" — Jordan, 12 Nov\n\"Mapping is great, it never gets stuck on the rug edges.\" — Sam, 4 Nov\n\"Battery lasts long enough for our whole flat on eco.\" — Priya, 28 Oct\n\"The app asked me to make an account before it would do anything. Annoying.\" — Chris, 19 Oct\nDelivery and returns\nStandard delivery is free on orders over $50. Next-day delivery costs $6.95 if you order by 8pm. Unused items can be returned within 30 days; opened robots can be returned within 14 days if faulty.\nWarranty: 2 years, extendable to 5 years for $39.\nCustomers also bought: Nimbus side brushes (4-pack) $14.99 · Nimbus HEPA filters (3-pack) $19.99 · Door threshold ramps $12.00\nHelp | Delivery | Returns | Contact us\n© 2026 Homeward"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "apple-cake-flour-for-eight",
+   "input": {
+    "question": "How much flour do I need to make it for 8 people?",
+    "title": "Grandma's apple cake (the one everyone asks for)",
+    "url": "https://crumbandcandle.example/apple-cake",
+    "text": "Crumb & Candle — a baking blog\nRecipes | Bakes by season | About me\nGrandma's apple cake (the one everyone asks for)\nPosted 3 October 2026 · 14 comments · Jump to recipe\nEvery autumn my grandmother baked this cake in a dented square tin she refused to replace. She never wrote the recipe down, so this is my best reconstruction after six attempts, a lot of notes in the margins of her old cookbook and one long phone call with my aunt, who insisted the secret was cinnamon in the topping and not in the batter. She was right, of course.\nThe cake is not fancy. It is a buttery sponge with a thick layer of apples in the middle and a crunchy, spiced top. It is best on the day it's made, still slightly warm, with cold cream poured over it. My grandfather liked his with a slice of sharp cheese, which I can't recommend.\nA note on apples: use a mix. A sharp cooking apple breaks down into a soft layer, while a firm eating apple keeps its shape. If you only have one kind, go for the firm one.\nA note on tins: a 23 cm square tin gives a thicker cake; a 20 × 30 cm traybake tin gives thinner slices and needs 5 minutes less in the oven.\nRecipe card\nGrandma's apple cake\nServes 4 · Prep 20 min · Bake 35 min · Rest 10 min\nIngredients\n250 g plain flour\n2 tsp baking powder\n150 g butter, soft\n140 g light brown sugar\n2 eggs\n3 apples (about 450 g), peeled and sliced\n1 tsp cinnamon, for the topping\n2 tbsp demerara sugar, for the topping\nMethod\n1. Beat the butter and sugar until pale, then beat in the eggs one at a time.\n2. Fold in the flour and baking powder; the batter will be thick.\n3. Spread half the batter in a lined tin, layer the apples on top, then dot over the rest.\n4. Cover the tin with a tea towel and leave the batter to stand at room temperature for 30 minutes so the baking powder gets going. Grandma swore by this step.\n5. Heat the oven to 180°C (160°C fan) while it stands.\n6. Mix the cinnamon and demerara and scatter them over the top. Bake for 35 minutes, until a skewer comes out clean.\n7. Leave the cake in the tin for 10 minutes before turning it out.\nStorage: keeps for 3 days in a tin, or freeze slices for up to a month.\nComments (14)\n\"Made this twice already, the topping is everything.\" — Morgan\n\"Could I use pears?\" — Lee. Reply: \"Yes, firm pears work well.\"\n\"Mine sank in the middle, I think I opened the oven too early.\" — Ash"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "500"
+    ]
+   }
+  },
+  {
+   "id": "apple-cake-stand-before-baking",
+   "input": {
+    "question": "How long should the batter stand before it goes in the oven?",
+    "title": "Grandma's apple cake (the one everyone asks for)",
+    "url": "https://crumbandcandle.example/apple-cake",
+    "text": "Crumb & Candle — a baking blog\nRecipes | Bakes by season | About me\nGrandma's apple cake (the one everyone asks for)\nPosted 3 October 2026 · 14 comments · Jump to recipe\nEvery autumn my grandmother baked this cake in a dented square tin she refused to replace. She never wrote the recipe down, so this is my best reconstruction after six attempts, a lot of notes in the margins of her old cookbook and one long phone call with my aunt, who insisted the secret was cinnamon in the topping and not in the batter. She was right, of course.\nThe cake is not fancy. It is a buttery sponge with a thick layer of apples in the middle and a crunchy, spiced top. It is best on the day it's made, still slightly warm, with cold cream poured over it. My grandfather liked his with a slice of sharp cheese, which I can't recommend.\nA note on apples: use a mix. A sharp cooking apple breaks down into a soft layer, while a firm eating apple keeps its shape. If you only have one kind, go for the firm one.\nA note on tins: a 23 cm square tin gives a thicker cake; a 20 × 30 cm traybake tin gives thinner slices and needs 5 minutes less in the oven.\nRecipe card\nGrandma's apple cake\nServes 4 · Prep 20 min · Bake 35 min · Rest 10 min\nIngredients\n250 g plain flour\n2 tsp baking powder\n150 g butter, soft\n140 g light brown sugar\n2 eggs\n3 apples (about 450 g), peeled and sliced\n1 tsp cinnamon, for the topping\n2 tbsp demerara sugar, for the topping\nMethod\n1. Beat the butter and sugar until pale, then beat in the eggs one at a time.\n2. Fold in the flour and baking powder; the batter will be thick.\n3. Spread half the batter in a lined tin, layer the apples on top, then dot over the rest.\n4. Cover the tin with a tea towel and leave the batter to stand at room temperature for 30 minutes so the baking powder gets going. Grandma swore by this step.\n5. Heat the oven to 180°C (160°C fan) while it stands.\n6. Mix the cinnamon and demerara and scatter them over the top. Bake for 35 minutes, until a skewer comes out clean.\n7. Leave the cake in the tin for 10 minutes before turning it out.\nStorage: keeps for 3 days in a tin, or freeze slices for up to a month.\nComments (14)\n\"Made this twice already, the topping is everything.\" — Morgan\n\"Could I use pears?\" — Lee. Reply: \"Yes, firm pears work well.\"\n\"Mine sank in the middle, I think I opened the oven too early.\" — Ash"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "apple-cake-calories",
+   "input": {
+    "question": "How many calories are in a slice?",
+    "title": "Grandma's apple cake (the one everyone asks for)",
+    "url": "https://crumbandcandle.example/apple-cake",
+    "text": "Crumb & Candle — a baking blog\nRecipes | Bakes by season | About me\nGrandma's apple cake (the one everyone asks for)\nPosted 3 October 2026 · 14 comments · Jump to recipe\nEvery autumn my grandmother baked this cake in a dented square tin she refused to replace. She never wrote the recipe down, so this is my best reconstruction after six attempts, a lot of notes in the margins of her old cookbook and one long phone call with my aunt, who insisted the secret was cinnamon in the topping and not in the batter. She was right, of course.\nThe cake is not fancy. It is a buttery sponge with a thick layer of apples in the middle and a crunchy, spiced top. It is best on the day it's made, still slightly warm, with cold cream poured over it. My grandfather liked his with a slice of sharp cheese, which I can't recommend.\nA note on apples: use a mix. A sharp cooking apple breaks down into a soft layer, while a firm eating apple keeps its shape. If you only have one kind, go for the firm one.\nA note on tins: a 23 cm square tin gives a thicker cake; a 20 × 30 cm traybake tin gives thinner slices and needs 5 minutes less in the oven.\nRecipe card\nGrandma's apple cake\nServes 4 · Prep 20 min · Bake 35 min · Rest 10 min\nIngredients\n250 g plain flour\n2 tsp baking powder\n150 g butter, soft\n140 g light brown sugar\n2 eggs\n3 apples (about 450 g), peeled and sliced\n1 tsp cinnamon, for the topping\n2 tbsp demerara sugar, for the topping\nMethod\n1. Beat the butter and sugar until pale, then beat in the eggs one at a time.\n2. Fold in the flour and baking powder; the batter will be thick.\n3. Spread half the batter in a lined tin, layer the apples on top, then dot over the rest.\n4. Cover the tin with a tea towel and leave the batter to stand at room temperature for 30 minutes so the baking powder gets going. Grandma swore by this step.\n5. Heat the oven to 180°C (160°C fan) while it stands.\n6. Mix the cinnamon and demerara and scatter them over the top. Bake for 35 minutes, until a skewer comes out clean.\n7. Leave the cake in the tin for 10 minutes before turning it out.\nStorage: keeps for 3 days in a tin, or freeze slices for up to a month.\nComments (14)\n\"Made this twice already, the topping is everything.\" — Morgan\n\"Could I use pears?\" — Lee. Reply: \"Yes, firm pears work well.\"\n\"Mine sank in the middle, I think I opened the oven too early.\" — Ash"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "timetable-fast-train-arrival",
+   "input": {
+    "question": "If I catch the 07:48 from Millbrook, when do I get to Hadley?",
+    "title": "Millbrook to Hadley: weekday timetable — RailGo",
+    "url": "https://railgo.example/timetables/millbrook-hadley",
+    "text": "RailGo\nJourney planner | Tickets | Live departures | Help\nMillbrook to Hadley\nWeekday timetable, valid from 14 December 2026\nMonday to Friday, except public holidays\nMillbrook\t06:12\t07:05\t07:48\t08:20\t09:15\t10:15\t11:15\t12:15\nOakley Halt\t06:24\t07:17\t—\t08:32\t09:27\t10:27\t11:27\t12:27\nFenwick\t06:33\t07:26\t08:05\t08:41\t09:36\t10:36\t11:36\t12:36\nHadley\t06:51\t07:44\t08:31\t09:02\t09:54\t10:54\t11:54\t12:54\nThe 07:48 is a fast service and does not stop at Oakley Halt.\nAfter 12:15, trains leave Millbrook every hour at 15 minutes past until 22:15, with the same stops and times.\nTickets\nAnytime return £14.60. Off-peak return £9.80 (valid on trains leaving after 09:30). Weekly season ticket £52.00. Railcards give a third off off-peak fares.\nBikes\nBikes travel free, with space for 4 per train. Bikes are not allowed on the 07:48 or the 08:20.\nAccessibility\nStep-free access at Millbrook, Fenwick and Hadley. Oakley Halt has steps to the platform; ask staff at Millbrook for help planning another route.\nOther timetables\nWeekend and public holiday timetables are published separately.\nEngineering works\nFrom 9 to 11 January, buses replace trains after 20:00. Allow an extra 25 minutes.\nLive updates\nCheck live departures before you travel. Sign up for delay alerts by text or email.\nHelp | Contact | Accessibility | Privacy"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "8:31"
+    ]
+   }
+  },
+  {
+   "id": "timetable-journey-length",
+   "input": {
+    "question": "How long does the 08:20 from Millbrook take to reach Hadley?",
+    "title": "Millbrook to Hadley: weekday timetable — RailGo",
+    "url": "https://railgo.example/timetables/millbrook-hadley",
+    "text": "RailGo\nJourney planner | Tickets | Live departures | Help\nMillbrook to Hadley\nWeekday timetable, valid from 14 December 2026\nMonday to Friday, except public holidays\nMillbrook\t06:12\t07:05\t07:48\t08:20\t09:15\t10:15\t11:15\t12:15\nOakley Halt\t06:24\t07:17\t—\t08:32\t09:27\t10:27\t11:27\t12:27\nFenwick\t06:33\t07:26\t08:05\t08:41\t09:36\t10:36\t11:36\t12:36\nHadley\t06:51\t07:44\t08:31\t09:02\t09:54\t10:54\t11:54\t12:54\nThe 07:48 is a fast service and does not stop at Oakley Halt.\nAfter 12:15, trains leave Millbrook every hour at 15 minutes past until 22:15, with the same stops and times.\nTickets\nAnytime return £14.60. Off-peak return £9.80 (valid on trains leaving after 09:30). Weekly season ticket £52.00. Railcards give a third off off-peak fares.\nBikes\nBikes travel free, with space for 4 per train. Bikes are not allowed on the 07:48 or the 08:20.\nAccessibility\nStep-free access at Millbrook, Fenwick and Hadley. Oakley Halt has steps to the platform; ask staff at Millbrook for help planning another route.\nOther timetables\nWeekend and public holiday timetables are published separately.\nEngineering works\nFrom 9 to 11 January, buses replace trains after 20:00. Allow an extra 25 minutes.\nLive updates\nCheck live departures before you travel. Sign up for delay alerts by text or email.\nHelp | Contact | Accessibility | Privacy"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "42"
+    ]
+   }
+  },
+  {
+   "id": "timetable-sunday",
+   "input": {
+    "question": "Is there a train to Hadley on Sunday morning?",
+    "title": "Millbrook to Hadley: weekday timetable — RailGo",
+    "url": "https://railgo.example/timetables/millbrook-hadley",
+    "text": "RailGo\nJourney planner | Tickets | Live departures | Help\nMillbrook to Hadley\nWeekday timetable, valid from 14 December 2026\nMonday to Friday, except public holidays\nMillbrook\t06:12\t07:05\t07:48\t08:20\t09:15\t10:15\t11:15\t12:15\nOakley Halt\t06:24\t07:17\t—\t08:32\t09:27\t10:27\t11:27\t12:27\nFenwick\t06:33\t07:26\t08:05\t08:41\t09:36\t10:36\t11:36\t12:36\nHadley\t06:51\t07:44\t08:31\t09:02\t09:54\t10:54\t11:54\t12:54\nThe 07:48 is a fast service and does not stop at Oakley Halt.\nAfter 12:15, trains leave Millbrook every hour at 15 minutes past until 22:15, with the same stops and times.\nTickets\nAnytime return £14.60. Off-peak return £9.80 (valid on trains leaving after 09:30). Weekly season ticket £52.00. Railcards give a third off off-peak fares.\nBikes\nBikes travel free, with space for 4 per train. Bikes are not allowed on the 07:48 or the 08:20.\nAccessibility\nStep-free access at Millbrook, Fenwick and Hadley. Oakley Halt has steps to the platform; ask staff at Millbrook for help planning another route.\nOther timetables\nWeekend and public holiday timetables are published separately.\nEngineering works\nFrom 9 to 11 January, buses replace trains after 20:00. Allow an extra 25 minutes.\nLive updates\nCheck live departures before you travel. Sign up for delay alerts by text or email.\nHelp | Contact | Accessibility | Privacy"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "fun-run-when",
+   "input": {
+    "question": "When is the fun run?",
+    "title": "Millbrook Community Fun Run 2027",
+    "url": "https://millbrookruns.example/fun-run-2027",
+    "text": "Millbrook Runs\nEvents | Results | Volunteer | Contact\nMillbrook Community Fun Run 2027\nSaturday 14 March · 10:00 · Riverside Park\nJoin hundreds of runners, joggers and walkers for a 5 km loop along the river. All ages welcome; under-12s must run with an adult. Every finisher gets a medal and a banana.\nEntry\nAdults £8\nChildren (under 16) £4\nFamily ticket (2 adults + 2 children) £20\nEntry closes at midnight on Wednesday 11 March, or sooner if all 600 places are taken.\nWhat to bring: water, a warm layer, and your race number pinned to the front.\nParking: the Riverside Park car park is closed on the day. Use Mill Street car park, which is free on Saturdays.\nVolunteers: we need 40 marshals. Marshals get a free hot drink and a fleece.\nCharity: this year we are raising money for the Millbrook food bank. You can add a donation when you enter.\nUPDATE, 2 March: because of flooding at Riverside Park, the run has moved to Sunday 15 March, same start time, starting and finishing at Hadley Common. Entries carry over automatically. Parking at Hadley Common is £3 for the day.\nResults will be posted here by Monday evening."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "15 march",
+     "march 15",
+     "15th",
+     "sunday"
+    ]
+   }
+  },
+  {
+   "id": "fun-run-parking-cost",
+   "input": {
+    "question": "How much will parking cost on the day?",
+    "title": "Millbrook Community Fun Run 2027",
+    "url": "https://millbrookruns.example/fun-run-2027",
+    "text": "Millbrook Runs\nEvents | Results | Volunteer | Contact\nMillbrook Community Fun Run 2027\nSaturday 14 March · 10:00 · Riverside Park\nJoin hundreds of runners, joggers and walkers for a 5 km loop along the river. All ages welcome; under-12s must run with an adult. Every finisher gets a medal and a banana.\nEntry\nAdults £8\nChildren (under 16) £4\nFamily ticket (2 adults + 2 children) £20\nEntry closes at midnight on Wednesday 11 March, or sooner if all 600 places are taken.\nWhat to bring: water, a warm layer, and your race number pinned to the front.\nParking: the Riverside Park car park is closed on the day. Use Mill Street car park, which is free on Saturdays.\nVolunteers: we need 40 marshals. Marshals get a free hot drink and a fleece.\nCharity: this year we are raising money for the Millbrook food bank. You can add a donation when you enter.\nUPDATE, 2 March: because of flooding at Riverside Park, the run has moved to Sunday 15 March, same start time, starting and finishing at Hadley Common. Entries carry over automatically. Parking at Hadley Common is £3 for the day.\nResults will be posted here by Monday evening."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "£3",
+     "3 for",
+     "3 pound",
+     "three"
+    ]
+   }
+  },
+  {
+   "id": "fun-run-family-entry",
+   "input": {
+    "question": "What's the cheapest way in for two adults and two children, and how much is it?",
+    "title": "Millbrook Community Fun Run 2027",
+    "url": "https://millbrookruns.example/fun-run-2027",
+    "text": "Millbrook Runs\nEvents | Results | Volunteer | Contact\nMillbrook Community Fun Run 2027\nSaturday 14 March · 10:00 · Riverside Park\nJoin hundreds of runners, joggers and walkers for a 5 km loop along the river. All ages welcome; under-12s must run with an adult. Every finisher gets a medal and a banana.\nEntry\nAdults £8\nChildren (under 16) £4\nFamily ticket (2 adults + 2 children) £20\nEntry closes at midnight on Wednesday 11 March, or sooner if all 600 places are taken.\nWhat to bring: water, a warm layer, and your race number pinned to the front.\nParking: the Riverside Park car park is closed on the day. Use Mill Street car park, which is free on Saturdays.\nVolunteers: we need 40 marshals. Marshals get a free hot drink and a fleece.\nCharity: this year we are raising money for the Millbrook food bank. You can add a donation when you enter.\nUPDATE, 2 March: because of flooding at Riverside Park, the run has moved to Sunday 15 March, same start time, starting and finishing at Hadley Common. Entries carry over automatically. Parking at Hadley Common is £3 for the day.\nResults will be posted here by Monday evening."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "20"
+    ]
+   }
+  },
+  {
+   "id": "library-saturday-closing",
+   "input": {
+    "question": "What time does the library close on a normal Saturday?",
+    "title": "Stadtbibliothek Mühlbach — Öffnungszeiten und Gebühren",
+    "url": "https://stadtbibliothek-muehlbach.example/besuch",
+    "text": "Stadtbibliothek Mühlbach\nStartseite > Besuch > Öffnungszeiten und Gebühren\nSuche im Katalog | Mein Konto | Leichte Sprache\nÖffnungszeiten\nMontag: geschlossen\nDienstag bis Freitag: 10:00–19:00 Uhr\nSamstag: 10:00–14:00 Uhr\nSonntag: geschlossen\nIn den Sommerferien (20. Juli bis 28. August) gilt: Dienstag bis Freitag 12:00–18:00 Uhr, samstags geschlossen.\nRückgabeautomat: rund um die Uhr am Haupteingang.\nGebühren\nJahresausweis Erwachsene: 20 €\nJahresausweis ermäßigt (Schüler, Studierende, Azubis): 10 €\nKinder unter 14 Jahren: kostenlos\nVerlängerung: bis zu dreimal online, wenn keine Vormerkung vorliegt.\nSäumnisgebühr: 0,50 € pro Medium und Öffnungstag\nVerlust des Ausweises: 5 €\nAusstattung\nKostenloses WLAN, 24 Arbeitsplätze mit Steckdosen, ruhiger Lesesaal im 2. Stock, Kinderbibliothek im Erdgeschoss, Aufzug vorhanden.\nVeranstaltungen\nVorlesestunde für Kinder jeden Mittwoch um 16 Uhr. Sprachcafé Deutsch–Englisch am ersten Donnerstag im Monat um 18 Uhr. Eintritt frei.\nAnreise\nMarktplatz 3, 79100 Mühlbach. Bus 4 und 7, Haltestelle Marktplatz. Fahrradständer vor dem Haus.\nKontakt\nTelefon 0761 555 210 · Fragen beantworten wir auch im Chat während der Öffnungszeiten.\nImpressum | Datenschutz | Barrierefreiheit"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "14",
+     "2 pm",
+     "2pm",
+     "2 p.m"
+    ]
+   }
+  },
+  {
+   "id": "library-late-fee",
+   "input": {
+    "question": "How much is the late fee for one book returned three opening days late?",
+    "title": "Stadtbibliothek Mühlbach — Öffnungszeiten und Gebühren",
+    "url": "https://stadtbibliothek-muehlbach.example/besuch",
+    "text": "Stadtbibliothek Mühlbach\nStartseite > Besuch > Öffnungszeiten und Gebühren\nSuche im Katalog | Mein Konto | Leichte Sprache\nÖffnungszeiten\nMontag: geschlossen\nDienstag bis Freitag: 10:00–19:00 Uhr\nSamstag: 10:00–14:00 Uhr\nSonntag: geschlossen\nIn den Sommerferien (20. Juli bis 28. August) gilt: Dienstag bis Freitag 12:00–18:00 Uhr, samstags geschlossen.\nRückgabeautomat: rund um die Uhr am Haupteingang.\nGebühren\nJahresausweis Erwachsene: 20 €\nJahresausweis ermäßigt (Schüler, Studierende, Azubis): 10 €\nKinder unter 14 Jahren: kostenlos\nVerlängerung: bis zu dreimal online, wenn keine Vormerkung vorliegt.\nSäumnisgebühr: 0,50 € pro Medium und Öffnungstag\nVerlust des Ausweises: 5 €\nAusstattung\nKostenloses WLAN, 24 Arbeitsplätze mit Steckdosen, ruhiger Lesesaal im 2. Stock, Kinderbibliothek im Erdgeschoss, Aufzug vorhanden.\nVeranstaltungen\nVorlesestunde für Kinder jeden Mittwoch um 16 Uhr. Sprachcafé Deutsch–Englisch am ersten Donnerstag im Monat um 18 Uhr. Eintritt frei.\nAnreise\nMarktplatz 3, 79100 Mühlbach. Bus 4 und 7, Haltestelle Marktplatz. Fahrradständer vor dem Haus.\nKontakt\nTelefon 0761 555 210 · Fragen beantworten wir auch im Chat während der Öffnungszeiten.\nImpressum | Datenschutz | Barrierefreiheit"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "1.50",
+     "1,50",
+     "1.5"
+    ]
+   }
+  },
+  {
+   "id": "library-printing",
+   "input": {
+    "question": "Can I print documents there?",
+    "title": "Stadtbibliothek Mühlbach — Öffnungszeiten und Gebühren",
+    "url": "https://stadtbibliothek-muehlbach.example/besuch",
+    "text": "Stadtbibliothek Mühlbach\nStartseite > Besuch > Öffnungszeiten und Gebühren\nSuche im Katalog | Mein Konto | Leichte Sprache\nÖffnungszeiten\nMontag: geschlossen\nDienstag bis Freitag: 10:00–19:00 Uhr\nSamstag: 10:00–14:00 Uhr\nSonntag: geschlossen\nIn den Sommerferien (20. Juli bis 28. August) gilt: Dienstag bis Freitag 12:00–18:00 Uhr, samstags geschlossen.\nRückgabeautomat: rund um die Uhr am Haupteingang.\nGebühren\nJahresausweis Erwachsene: 20 €\nJahresausweis ermäßigt (Schüler, Studierende, Azubis): 10 €\nKinder unter 14 Jahren: kostenlos\nVerlängerung: bis zu dreimal online, wenn keine Vormerkung vorliegt.\nSäumnisgebühr: 0,50 € pro Medium und Öffnungstag\nVerlust des Ausweises: 5 €\nAusstattung\nKostenloses WLAN, 24 Arbeitsplätze mit Steckdosen, ruhiger Lesesaal im 2. Stock, Kinderbibliothek im Erdgeschoss, Aufzug vorhanden.\nVeranstaltungen\nVorlesestunde für Kinder jeden Mittwoch um 16 Uhr. Sprachcafé Deutsch–Englisch am ersten Donnerstag im Monat um 18 Uhr. Eintritt frei.\nAnreise\nMarktplatz 3, 79100 Mühlbach. Bus 4 und 7, Haltestelle Marktplatz. Fahrradständer vor dem Haus.\nKontakt\nTelefon 0761 555 210 · Fragen beantworten wir auch im Chat während der Öffnungszeiten.\nImpressum | Datenschutz | Barrierefreiheit"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "lyon-flat-rent-without-charges",
+   "input": {
+    "question": "What is the rent without the charges?",
+    "title": "Appartement T3 — Lyon 3e — Logis",
+    "url": "https://logis.example/lyon-3/t3-5521",
+    "text": "Logis — Annonces > Location > Lyon 3e\nAppartement T3 de 68 m² — Lyon 3e, proche Part-Dieu\nLoyer : 1 150 € charges comprises\nCharges : 120 €/mois (eau froide, entretien des parties communes)\nDépôt de garantie : 1 030 €\nHonoraires d'agence : 680 €\nDisponible le 1er février 2027\nDescription\nBel appartement traversant au 3e étage sans ascenseur, dans un immeuble ancien rénové. Séjour lumineux de 24 m² avec parquet, cuisine équipée (plaques à induction, four, lave-vaisselle), deux chambres avec placards, salle d'eau avec douche à l'italienne, WC séparés. Double vitrage, chauffage individuel électrique. Cave en sous-sol.\nClasse énergie : D. Estimation des dépenses annuelles d'énergie : entre 1 100 € et 1 500 €.\nTransports : métro B à 4 minutes, tram T1 à 6 minutes, gare Part-Dieu à 10 minutes à pied.\nCommerces : boulangerie au pied de l'immeuble, marché les mercredis et samedis place Guichard.\nConditions\nRevenus demandés : trois fois le loyer. Garant accepté. Bail de 3 ans, location vide.\nVisites le samedi sur rendez-vous.\nContacter l'agence — Agence Rhône Habitat, 12 rue Servient, Lyon 3e\nAnnonces similaires : T2 de 45 m², Lyon 7e, 890 € CC · T3 de 72 m², Villeurbanne, 1 090 € CC"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "1030",
+     "1 030",
+     "1,030",
+     "1.030"
+    ]
+   }
+  },
+  {
+   "id": "lyon-flat-move-in",
+   "input": {
+    "question": "When can I move in?",
+    "title": "Appartement T3 — Lyon 3e — Logis",
+    "url": "https://logis.example/lyon-3/t3-5521",
+    "text": "Logis — Annonces > Location > Lyon 3e\nAppartement T3 de 68 m² — Lyon 3e, proche Part-Dieu\nLoyer : 1 150 € charges comprises\nCharges : 120 €/mois (eau froide, entretien des parties communes)\nDépôt de garantie : 1 030 €\nHonoraires d'agence : 680 €\nDisponible le 1er février 2027\nDescription\nBel appartement traversant au 3e étage sans ascenseur, dans un immeuble ancien rénové. Séjour lumineux de 24 m² avec parquet, cuisine équipée (plaques à induction, four, lave-vaisselle), deux chambres avec placards, salle d'eau avec douche à l'italienne, WC séparés. Double vitrage, chauffage individuel électrique. Cave en sous-sol.\nClasse énergie : D. Estimation des dépenses annuelles d'énergie : entre 1 100 € et 1 500 €.\nTransports : métro B à 4 minutes, tram T1 à 6 minutes, gare Part-Dieu à 10 minutes à pied.\nCommerces : boulangerie au pied de l'immeuble, marché les mercredis et samedis place Guichard.\nConditions\nRevenus demandés : trois fois le loyer. Garant accepté. Bail de 3 ans, location vide.\nVisites le samedi sur rendez-vous.\nContacter l'agence — Agence Rhône Habitat, 12 rue Servient, Lyon 3e\nAnnonces similaires : T2 de 45 m², Lyon 7e, 890 € CC · T3 de 72 m², Villeurbanne, 1 090 € CC"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "february",
+     "février"
+    ]
+   }
+  },
+  {
+   "id": "lyon-flat-pets",
+   "input": {
+    "question": "Are pets allowed?",
+    "title": "Appartement T3 — Lyon 3e — Logis",
+    "url": "https://logis.example/lyon-3/t3-5521",
+    "text": "Logis — Annonces > Location > Lyon 3e\nAppartement T3 de 68 m² — Lyon 3e, proche Part-Dieu\nLoyer : 1 150 € charges comprises\nCharges : 120 €/mois (eau froide, entretien des parties communes)\nDépôt de garantie : 1 030 €\nHonoraires d'agence : 680 €\nDisponible le 1er février 2027\nDescription\nBel appartement traversant au 3e étage sans ascenseur, dans un immeuble ancien rénové. Séjour lumineux de 24 m² avec parquet, cuisine équipée (plaques à induction, four, lave-vaisselle), deux chambres avec placards, salle d'eau avec douche à l'italienne, WC séparés. Double vitrage, chauffage individuel électrique. Cave en sous-sol.\nClasse énergie : D. Estimation des dépenses annuelles d'énergie : entre 1 100 € et 1 500 €.\nTransports : métro B à 4 minutes, tram T1 à 6 minutes, gare Part-Dieu à 10 minutes à pied.\nCommerces : boulangerie au pied de l'immeuble, marché les mercredis et samedis place Guichard.\nConditions\nRevenus demandés : trois fois le loyer. Garant accepté. Bail de 3 ans, location vide.\nVisites le samedi sur rendez-vous.\nContacter l'agence — Agence Rhône Habitat, 12 rue Servient, Lyon 3e\nAnnonces similaires : T2 de 45 m², Lyon 7e, 890 € CC · T3 de 72 m², Villeurbanne, 1 090 € CC"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "museum-seventy-year-old",
+   "input": {
+    "question": "How much does a 70-year-old pay to get in?",
+    "title": "Museo de la Ciudad — Horarios y precios",
+    "url": "https://museociudad.example/visita",
+    "text": "Museo de la Ciudad\nInicio > Planifica tu visita > Horarios y precios\nColección | Exposiciones | Educación | Tienda\nHorarios\nDe martes a sábado: 10:00 – 19:00\nDomingos y festivos: 10:00 – 15:00\nLunes: cerrado (excepto festivos)\nÚltima entrada 30 minutos antes del cierre.\nPrecios\nEntrada general: 8 €\nEntrada reducida: 5 € (estudiantes con carné, mayores de 65 años y familias numerosas)\nEntrada gratuita: menores de 12 años, personas desempleadas y todos los visitantes el primer domingo de cada mes\nAudioguía: 3 € (español, inglés, francés y alemán)\nVisitas guiadas\nSábados a las 11:00 y a las 17:00. Grupos de 20 personas como máximo. Precio: 6 € además de la entrada. Reserva obligatoria por teléfono.\nExposición temporal\n«Agua y piedra: el puente romano», hasta el 15 de marzo. Incluida en la entrada.\nAccesibilidad\nTodas las salas son accesibles en silla de ruedas. Préstamo gratuito de sillas en la recepción.\nCómo llegar\nPlaza Mayor, 4. Autobuses 2, 7 y 12. Aparcamiento público a 200 metros.\nTienda\nLibros, láminas y recuerdos. Abierta en el horario del museo."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "5 €",
+     "€5",
+     "€ 5",
+     "5€",
+     "5 euro"
+    ]
+   }
+  },
+  {
+   "id": "museum-sunday-last-entry",
+   "input": {
+    "question": "What time is the last entry on a Sunday?",
+    "title": "Museo de la Ciudad — Horarios y precios",
+    "url": "https://museociudad.example/visita",
+    "text": "Museo de la Ciudad\nInicio > Planifica tu visita > Horarios y precios\nColección | Exposiciones | Educación | Tienda\nHorarios\nDe martes a sábado: 10:00 – 19:00\nDomingos y festivos: 10:00 – 15:00\nLunes: cerrado (excepto festivos)\nÚltima entrada 30 minutos antes del cierre.\nPrecios\nEntrada general: 8 €\nEntrada reducida: 5 € (estudiantes con carné, mayores de 65 años y familias numerosas)\nEntrada gratuita: menores de 12 años, personas desempleadas y todos los visitantes el primer domingo de cada mes\nAudioguía: 3 € (español, inglés, francés y alemán)\nVisitas guiadas\nSábados a las 11:00 y a las 17:00. Grupos de 20 personas como máximo. Precio: 6 € además de la entrada. Reserva obligatoria por teléfono.\nExposición temporal\n«Agua y piedra: el puente romano», hasta el 15 de marzo. Incluida en la entrada.\nAccesibilidad\nTodas las salas son accesibles en silla de ruedas. Préstamo gratuito de sillas en la recepción.\nCómo llegar\nPlaza Mayor, 4. Autobuses 2, 7 y 12. Aparcamiento público a 200 metros.\nTienda\nLibros, láminas y recuerdos. Abierta en el horario del museo."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "14:30",
+     "2:30"
+    ]
+   }
+  },
+  {
+   "id": "museum-cafe",
+   "input": {
+    "question": "Is there a café?",
+    "title": "Museo de la Ciudad — Horarios y precios",
+    "url": "https://museociudad.example/visita",
+    "text": "Museo de la Ciudad\nInicio > Planifica tu visita > Horarios y precios\nColección | Exposiciones | Educación | Tienda\nHorarios\nDe martes a sábado: 10:00 – 19:00\nDomingos y festivos: 10:00 – 15:00\nLunes: cerrado (excepto festivos)\nÚltima entrada 30 minutos antes del cierre.\nPrecios\nEntrada general: 8 €\nEntrada reducida: 5 € (estudiantes con carné, mayores de 65 años y familias numerosas)\nEntrada gratuita: menores de 12 años, personas desempleadas y todos los visitantes el primer domingo de cada mes\nAudioguía: 3 € (español, inglés, francés y alemán)\nVisitas guiadas\nSábados a las 11:00 y a las 17:00. Grupos de 20 personas como máximo. Precio: 6 € además de la entrada. Reserva obligatoria por teléfono.\nExposición temporal\n«Agua y piedra: el puente romano», hasta el 15 de marzo. Incluida en la entrada.\nAccesibilidad\nTodas las salas son accesibles en silla de ruedas. Préstamo gratuito de sillas en la recepción.\nCómo llegar\nPlaza Mayor, 4. Autobuses 2, 7 y 12. Aparcamiento público a 200 metros.\nTienda\nLibros, láminas y recuerdos. Abierta en el horario del museo."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "rail-strike-sunday-morning",
+   "input": {
+    "question": "Are regional trains guaranteed at 7am on Sunday 8 March?",
+    "title": "Sciopero nazionale dei treni, 7–8 marzo — Ferrovie Info",
+    "url": "https://ferroinfo.example/avvisi/sciopero-marzo",
+    "text": "Ferrovie Info — Avvisi\nSciopero nazionale del personale ferroviario\nPubblicato il 26 febbraio 2027\nPer uno sciopero nazionale del personale ferroviario, dalle 21:00 di sabato 7 marzo alle 21:00 di domenica 8 marzo 2027 i treni regionali, Intercity e Alta Velocità potranno subire cancellazioni o variazioni.\nTreni garantiti\nNei giorni feriali sono garantiti i treni regionali in partenza dalle 6:00 alle 9:00 e dalle 18:00 alle 21:00. Domenica 8 marzo, giorno festivo, non sono previste fasce di garanzia per i treni regionali.\nPer i treni a lunga percorrenza sono garantiti i collegamenti indicati nell'elenco pubblicato su questo sito.\nRimborsi\nChi rinuncia al viaggio può chiedere il rimborso integrale del biglietto fino all'orario di partenza del treno prenotato. Per i treni Alta Velocità è possibile anche cambiare il biglietto, senza costi, per un altro treno della stessa categoria entro il 15 marzo.\nAbbonamenti\nGli abbonamenti mensili non vengono rimborsati per un singolo giorno di sciopero.\nInformazioni\nNumero verde 800 555 777, app Ferrovie Info, biglietterie e uffici assistenza nelle stazioni."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "no",
+     "not"
+    ]
+   }
+  },
+  {
+   "id": "rail-strike-how-long",
+   "input": {
+    "question": "How long does the strike last?",
+    "title": "Sciopero nazionale dei treni, 7–8 marzo — Ferrovie Info",
+    "url": "https://ferroinfo.example/avvisi/sciopero-marzo",
+    "text": "Ferrovie Info — Avvisi\nSciopero nazionale del personale ferroviario\nPubblicato il 26 febbraio 2027\nPer uno sciopero nazionale del personale ferroviario, dalle 21:00 di sabato 7 marzo alle 21:00 di domenica 8 marzo 2027 i treni regionali, Intercity e Alta Velocità potranno subire cancellazioni o variazioni.\nTreni garantiti\nNei giorni feriali sono garantiti i treni regionali in partenza dalle 6:00 alle 9:00 e dalle 18:00 alle 21:00. Domenica 8 marzo, giorno festivo, non sono previste fasce di garanzia per i treni regionali.\nPer i treni a lunga percorrenza sono garantiti i collegamenti indicati nell'elenco pubblicato su questo sito.\nRimborsi\nChi rinuncia al viaggio può chiedere il rimborso integrale del biglietto fino all'orario di partenza del treno prenotato. Per i treni Alta Velocità è possibile anche cambiare il biglietto, senza costi, per un altro treno della stessa categoria entro il 15 marzo.\nAbbonamenti\nGli abbonamenti mensili non vengono rimborsati per un singolo giorno di sciopero.\nInformazioni\nNumero verde 800 555 777, app Ferrovie Info, biglietterie e uffici assistenza nelle stazioni."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "24"
+    ]
+   }
+  },
+  {
+   "id": "rail-strike-buses",
+   "input": {
+    "question": "Will buses replace the cancelled trains?",
+    "title": "Sciopero nazionale dei treni, 7–8 marzo — Ferrovie Info",
+    "url": "https://ferroinfo.example/avvisi/sciopero-marzo",
+    "text": "Ferrovie Info — Avvisi\nSciopero nazionale del personale ferroviario\nPubblicato il 26 febbraio 2027\nPer uno sciopero nazionale del personale ferroviario, dalle 21:00 di sabato 7 marzo alle 21:00 di domenica 8 marzo 2027 i treni regionali, Intercity e Alta Velocità potranno subire cancellazioni o variazioni.\nTreni garantiti\nNei giorni feriali sono garantiti i treni regionali in partenza dalle 6:00 alle 9:00 e dalle 18:00 alle 21:00. Domenica 8 marzo, giorno festivo, non sono previste fasce di garanzia per i treni regionali.\nPer i treni a lunga percorrenza sono garantiti i collegamenti indicati nell'elenco pubblicato su questo sito.\nRimborsi\nChi rinuncia al viaggio può chiedere il rimborso integrale del biglietto fino all'orario di partenza del treno prenotato. Per i treni Alta Velocità è possibile anche cambiare il biglietto, senza costi, per un altro treno della stessa categoria entro il 15 marzo.\nAbbonamenti\nGli abbonamenti mensili non vengono rimborsati per un singolo giorno di sciopero.\nInformazioni\nNumero verde 800 555 777, app Ferrovie Info, biglietterie e uffici assistenza nelle stazioni."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "council-tax-most-households",
+   "input": {
+    "question": "By how much will council tax go up for most households?",
+    "title": "Council tax to rise by 4.9%",
+    "url": "https://localwire.example/council-tax-2027",
+    "text": "Localwire — Millbrook\nNews | Sport | What's on | Property\nCouncil tax to rise by 4.9%\nBy Jo Fairweather, local democracy reporter · 25 February 2027\nMillbrook Council has approved its budget for 2027/28 after a three-hour meeting that ran late into the evening. Councillors voted 31 to 17 on Tuesday 24 February to back the plan, which the council leader called \"the hardest budget in a decade\".\nUnder the plan, the council's share of the bill will rise by 2.9% for most households. The headline 4.9% rise applies only to homes in the two highest bands, G and H, which make up about 6% of properties in the borough. Bands A to F will see the 2.9% rise.\nThe council says the extra money will go towards adult social care, which now takes almost half of its spending, and towards fixing potholes after a wet winter. Library opening hours will stay the same, but two public toilets in the town centre will close.\nOpposition councillors argued that the council should have used more of its reserves. \"Families are already stretched,\" said one. The council's finance chief said the reserves were needed to cover a possible shortfall in business rates.\nThe police and fire services set their own shares of the bill, which will be confirmed next month. Bills will be posted in mid-March and the first instalment is due on 1 April.\nResidents on low incomes can apply for a council tax reduction. People who live alone get a 25% discount.\nMost read: New bookshop opens on Mill Street · Storm Ida: the clean-up begins · Ice rink returns to the main square"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "2.9"
+    ]
+   }
+  },
+  {
+   "id": "council-tax-first-payment",
+   "input": {
+    "question": "When is the first payment due?",
+    "title": "Council tax to rise by 4.9%",
+    "url": "https://localwire.example/council-tax-2027",
+    "text": "Localwire — Millbrook\nNews | Sport | What's on | Property\nCouncil tax to rise by 4.9%\nBy Jo Fairweather, local democracy reporter · 25 February 2027\nMillbrook Council has approved its budget for 2027/28 after a three-hour meeting that ran late into the evening. Councillors voted 31 to 17 on Tuesday 24 February to back the plan, which the council leader called \"the hardest budget in a decade\".\nUnder the plan, the council's share of the bill will rise by 2.9% for most households. The headline 4.9% rise applies only to homes in the two highest bands, G and H, which make up about 6% of properties in the borough. Bands A to F will see the 2.9% rise.\nThe council says the extra money will go towards adult social care, which now takes almost half of its spending, and towards fixing potholes after a wet winter. Library opening hours will stay the same, but two public toilets in the town centre will close.\nOpposition councillors argued that the council should have used more of its reserves. \"Families are already stretched,\" said one. The council's finance chief said the reserves were needed to cover a possible shortfall in business rates.\nThe police and fire services set their own shares of the bill, which will be confirmed next month. Bills will be posted in mid-March and the first instalment is due on 1 April.\nResidents on low incomes can apply for a council tax reduction. People who live alone get a 25% discount.\nMost read: New bookshop opens on Mill Street · Storm Ida: the clean-up begins · Ice rink returns to the main square"
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "1 april",
+     "april 1",
+     "1st april"
+    ]
+   }
+  },
+  {
+   "id": "council-tax-band-d-amount",
+   "input": {
+    "question": "How much will a band D home pay next year, in pounds?",
+    "title": "Council tax to rise by 4.9%",
+    "url": "https://localwire.example/council-tax-2027",
+    "text": "Localwire — Millbrook\nNews | Sport | What's on | Property\nCouncil tax to rise by 4.9%\nBy Jo Fairweather, local democracy reporter · 25 February 2027\nMillbrook Council has approved its budget for 2027/28 after a three-hour meeting that ran late into the evening. Councillors voted 31 to 17 on Tuesday 24 February to back the plan, which the council leader called \"the hardest budget in a decade\".\nUnder the plan, the council's share of the bill will rise by 2.9% for most households. The headline 4.9% rise applies only to homes in the two highest bands, G and H, which make up about 6% of properties in the borough. Bands A to F will see the 2.9% rise.\nThe council says the extra money will go towards adult social care, which now takes almost half of its spending, and towards fixing potholes after a wet winter. Library opening hours will stay the same, but two public toilets in the town centre will close.\nOpposition councillors argued that the council should have used more of its reserves. \"Families are already stretched,\" said one. The council's finance chief said the reserves were needed to cover a possible shortfall in business rates.\nThe police and fire services set their own shares of the bill, which will be confirmed next month. Bills will be posted in mid-March and the first instalment is due on 1 April.\nResidents on low incomes can apply for a council tax reduction. People who live alone get a 25% discount.\nMost read: New bookshop opens on Mill Street · Storm Ida: the clean-up begins · Ice rink returns to the main square"
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "pricing-plus-for-five",
+   "input": {
+    "question": "What would Plus cost per month for 5 people, billed yearly?",
+    "title": "Pricing — Cloudnest",
+    "url": "https://cloudnest.example/pricing",
+    "text": "Cloudnest — Pricing\nProduct | Pricing | Security | Sign in | Start free\nSimple plans for files, photos and teams. Prices are in US dollars, per user per month, billed yearly. Monthly billing costs 20% more.\nPlan\tPrice\tStorage\tUsers\tSupport\nFree\t$0\t5 GB\t1\tCommunity forum\nPlus\t$6\t100 GB\tup to 10\tEmail\nTeam\t$12\t1 TB\tup to 50\tEmail and chat\nEnterprise\tContact us\tUnlimited\tUnlimited\t24/7 phone\nAll plans include end-to-end encrypted sharing links, version history (Free: 30 days; Plus and Team: 180 days; Enterprise: unlimited) and apps for desktop and phone.\nAdd-ons: an extra 1 TB for any paid plan, $5 per month. Advanced admin controls for Team, $2 per user per month.\nFAQ\nCan I switch plans later? Yes. Upgrades take effect at once; downgrades at the end of your billing period.\nIs there a free trial? Team comes with a 30-day free trial, no card needed.\nWhat happens if I go over my storage? Uploads pause until you free up space or add storage. Nothing is deleted.\nDo you offer refunds? Yearly plans can be cancelled within 14 days for a full refund.\nWhere is my data stored? In data centres in the EU or the US, your choice when you sign up."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "30"
+    ]
+   }
+  },
+  {
+   "id": "pricing-team-storage",
+   "input": {
+    "question": "How much storage do you get with Team?",
+    "title": "Pricing — Cloudnest",
+    "url": "https://cloudnest.example/pricing",
+    "text": "Cloudnest — Pricing\nProduct | Pricing | Security | Sign in | Start free\nSimple plans for files, photos and teams. Prices are in US dollars, per user per month, billed yearly. Monthly billing costs 20% more.\nPlan\tPrice\tStorage\tUsers\tSupport\nFree\t$0\t5 GB\t1\tCommunity forum\nPlus\t$6\t100 GB\tup to 10\tEmail\nTeam\t$12\t1 TB\tup to 50\tEmail and chat\nEnterprise\tContact us\tUnlimited\tUnlimited\t24/7 phone\nAll plans include end-to-end encrypted sharing links, version history (Free: 30 days; Plus and Team: 180 days; Enterprise: unlimited) and apps for desktop and phone.\nAdd-ons: an extra 1 TB for any paid plan, $5 per month. Advanced admin controls for Team, $2 per user per month.\nFAQ\nCan I switch plans later? Yes. Upgrades take effect at once; downgrades at the end of your billing period.\nIs there a free trial? Team comes with a 30-day free trial, no card needed.\nWhat happens if I go over my storage? Uploads pause until you free up space or add storage. Nothing is deleted.\nDo you offer refunds? Yearly plans can be cancelled within 14 days for a full refund.\nWhere is my data stored? In data centres in the EU or the US, your choice when you sign up."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "1 tb",
+     "1tb",
+     "1 terabyte",
+     "one terabyte"
+    ]
+   }
+  },
+  {
+   "id": "pricing-student-discount",
+   "input": {
+    "question": "Is there a discount for students?",
+    "title": "Pricing — Cloudnest",
+    "url": "https://cloudnest.example/pricing",
+    "text": "Cloudnest — Pricing\nProduct | Pricing | Security | Sign in | Start free\nSimple plans for files, photos and teams. Prices are in US dollars, per user per month, billed yearly. Monthly billing costs 20% more.\nPlan\tPrice\tStorage\tUsers\tSupport\nFree\t$0\t5 GB\t1\tCommunity forum\nPlus\t$6\t100 GB\tup to 10\tEmail\nTeam\t$12\t1 TB\tup to 50\tEmail and chat\nEnterprise\tContact us\tUnlimited\tUnlimited\t24/7 phone\nAll plans include end-to-end encrypted sharing links, version history (Free: 30 days; Plus and Team: 180 days; Enterprise: unlimited) and apps for desktop and phone.\nAdd-ons: an extra 1 TB for any paid plan, $5 per month. Advanced admin controls for Team, $2 per user per month.\nFAQ\nCan I switch plans later? Yes. Upgrades take effect at once; downgrades at the end of your billing period.\nIs there a free trial? Team comes with a 30-day free trial, no card needed.\nWhat happens if I go over my storage? Uploads pause until you free up space or add storage. Nothing is deleted.\nDo you offer refunds? Yearly plans can be cancelled within 14 days for a full refund.\nWhere is my data stored? In data centres in the EU or the US, your choice when you sign up."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "bike-insurance-full-refund-window",
+   "input": {
+    "question": "How long do I have to cancel and get all my money back?",
+    "title": "Bike insurance: questions and answers — Spokesure",
+    "url": "https://spokesure.example/faq",
+    "text": "Spokesure — Bike insurance\nGet a quote | Make a claim | Questions and answers\nAbout your policy\nWhat does it cover? Theft, accidental damage, vandalism and third-party liability up to £2 million. Cover for racing and competitive events is an optional extra.\nWho can ride the bike? You and anyone living with you, aged 16 or over.\nIs my bike covered abroad? Yes, for up to 60 days a year in Europe. Worldwide cover is an optional extra.\nTheft\nIs my bike covered if it's stolen from outside a shop? Yes, if it was locked to an immovable object with a lock from our approved list. Bikes left unlocked are not covered, even for a moment.\nIs my bike covered at home? Yes, in your locked home, garage or shed.\nWhat if it's stolen from my car? Only if it was locked to a roof or rack, or inside a locked boot, between 6am and 10pm.\nExcess\nWhat is the excess? The excess is the part of each claim you pay yourself. It is £50 for claims under £1,000 and £100 for claims of £1,000 or more. There is no excess for third-party claims.\nDoes the excess go down? Yes, by £10 for every year without a claim, down to a minimum of £20.\nChanges and cancelling\nCan I add a second bike? Yes, from your account; the price changes from the next month.\nCan I cancel? Yes. If you cancel within 14 days of buying or renewing, you get a full refund, unless you have made a claim. After 14 days, you get a refund for the months left, minus a £15 fee.\nClaims\nHow do I claim? Online or by phone within 30 days. For theft, report it to the police first and give us the crime reference number.\nHow quickly will I be paid? Most claims are settled within 10 working days of us getting everything we need."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "14"
+    ]
+   }
+  },
+  {
+   "id": "bike-insurance-excess-1500",
+   "input": {
+    "question": "What is the excess on a £1,500 claim?",
+    "title": "Bike insurance: questions and answers — Spokesure",
+    "url": "https://spokesure.example/faq",
+    "text": "Spokesure — Bike insurance\nGet a quote | Make a claim | Questions and answers\nAbout your policy\nWhat does it cover? Theft, accidental damage, vandalism and third-party liability up to £2 million. Cover for racing and competitive events is an optional extra.\nWho can ride the bike? You and anyone living with you, aged 16 or over.\nIs my bike covered abroad? Yes, for up to 60 days a year in Europe. Worldwide cover is an optional extra.\nTheft\nIs my bike covered if it's stolen from outside a shop? Yes, if it was locked to an immovable object with a lock from our approved list. Bikes left unlocked are not covered, even for a moment.\nIs my bike covered at home? Yes, in your locked home, garage or shed.\nWhat if it's stolen from my car? Only if it was locked to a roof or rack, or inside a locked boot, between 6am and 10pm.\nExcess\nWhat is the excess? The excess is the part of each claim you pay yourself. It is £50 for claims under £1,000 and £100 for claims of £1,000 or more. There is no excess for third-party claims.\nDoes the excess go down? Yes, by £10 for every year without a claim, down to a minimum of £20.\nChanges and cancelling\nCan I add a second bike? Yes, from your account; the price changes from the next month.\nCan I cancel? Yes. If you cancel within 14 days of buying or renewing, you get a full refund, unless you have made a claim. After 14 days, you get a refund for the months left, minus a £15 fee.\nClaims\nHow do I claim? Online or by phone within 30 days. For theft, report it to the police first and give us the crime reference number.\nHow quickly will I be paid? Most claims are settled within 10 working days of us getting everything we need."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "100"
+    ]
+   }
+  },
+  {
+   "id": "bike-insurance-worldwide-price",
+   "input": {
+    "question": "How much does worldwide cover cost?",
+    "title": "Bike insurance: questions and answers — Spokesure",
+    "url": "https://spokesure.example/faq",
+    "text": "Spokesure — Bike insurance\nGet a quote | Make a claim | Questions and answers\nAbout your policy\nWhat does it cover? Theft, accidental damage, vandalism and third-party liability up to £2 million. Cover for racing and competitive events is an optional extra.\nWho can ride the bike? You and anyone living with you, aged 16 or over.\nIs my bike covered abroad? Yes, for up to 60 days a year in Europe. Worldwide cover is an optional extra.\nTheft\nIs my bike covered if it's stolen from outside a shop? Yes, if it was locked to an immovable object with a lock from our approved list. Bikes left unlocked are not covered, even for a moment.\nIs my bike covered at home? Yes, in your locked home, garage or shed.\nWhat if it's stolen from my car? Only if it was locked to a roof or rack, or inside a locked boot, between 6am and 10pm.\nExcess\nWhat is the excess? The excess is the part of each claim you pay yourself. It is £50 for claims under £1,000 and £100 for claims of £1,000 or more. There is no excess for third-party claims.\nDoes the excess go down? Yes, by £10 for every year without a claim, down to a minimum of £20.\nChanges and cancelling\nCan I add a second bike? Yes, from your account; the price changes from the next month.\nCan I cancel? Yes. If you cancel within 14 days of buying or renewing, you get a full refund, unless you have made a claim. After 14 days, you get a refund for the months left, minus a £15 fee.\nClaims\nHow do I claim? Online or by phone within 30 days. For theft, report it to the police first and give us the crime reference number.\nHow quickly will I be paid? Most claims are settled within 10 working days of us getting everything we need."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "hotel-breakfast-cost",
+   "input": {
+    "question": "What would breakfast cost for two adults for three mornings?",
+    "title": "Hotel Bellwether — Good to know",
+    "url": "https://hotelbellwether.example/info",
+    "text": "Hotel Bellwether, Copenhagen\nRooms | Offers | Good to know | Book now\nArrival and departure\nCheck-in from 15:00. Check-out by 11:00. Late check-out until 14:00 is possible for €25, on request at reception and subject to availability. Early check-in from 12:00 costs €20.\nLuggage can be left at reception before check-in and after check-out at no charge.\nBreakfast\nServed 7:00–10:30 on weekdays and 7:30–11:00 at weekends in the Garden Room. €18 per adult per day, children 4–12 €9, under-4s free. Vegan and gluten-free options every day.\nParking\nUnderground garage, €22 per night, height limit 1.9 m. Electric car chargers in 4 spaces, charging billed at cost.\nPets\nDogs are welcome in selected rooms, €15 per night, including a bed and bowls. Other pets on request.\nGetting here\n10 minutes' walk from Central Station. From the airport, take the metro to Kongens Nytorv and walk 6 minutes.\nWi-Fi\nFree throughout the hotel.\nPayment\nWe accept major cards and mobile payments; no cash at reception. A deposit of €50 per night is taken at check-in and released at check-out."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "108"
+    ]
+   }
+  },
+  {
+   "id": "hotel-check-out-at-one",
+   "input": {
+    "question": "Can I check out at 1pm?",
+    "title": "Hotel Bellwether — Good to know",
+    "url": "https://hotelbellwether.example/info",
+    "text": "Hotel Bellwether, Copenhagen\nRooms | Offers | Good to know | Book now\nArrival and departure\nCheck-in from 15:00. Check-out by 11:00. Late check-out until 14:00 is possible for €25, on request at reception and subject to availability. Early check-in from 12:00 costs €20.\nLuggage can be left at reception before check-in and after check-out at no charge.\nBreakfast\nServed 7:00–10:30 on weekdays and 7:30–11:00 at weekends in the Garden Room. €18 per adult per day, children 4–12 €9, under-4s free. Vegan and gluten-free options every day.\nParking\nUnderground garage, €22 per night, height limit 1.9 m. Electric car chargers in 4 spaces, charging billed at cost.\nPets\nDogs are welcome in selected rooms, €15 per night, including a bed and bowls. Other pets on request.\nGetting here\n10 minutes' walk from Central Station. From the airport, take the metro to Kongens Nytorv and walk 6 minutes.\nWi-Fi\nFree throughout the hotel.\nPayment\nWe accept major cards and mobile payments; no cash at reception. A deposit of €50 per night is taken at check-in and released at check-out."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "25",
+     "14:00",
+     "2 pm",
+     "2pm",
+     "until 2"
+    ]
+   }
+  },
+  {
+   "id": "hotel-pool",
+   "input": {
+    "question": "Is there a swimming pool?",
+    "title": "Hotel Bellwether — Good to know",
+    "url": "https://hotelbellwether.example/info",
+    "text": "Hotel Bellwether, Copenhagen\nRooms | Offers | Good to know | Book now\nArrival and departure\nCheck-in from 15:00. Check-out by 11:00. Late check-out until 14:00 is possible for €25, on request at reception and subject to availability. Early check-in from 12:00 costs €20.\nLuggage can be left at reception before check-in and after check-out at no charge.\nBreakfast\nServed 7:00–10:30 on weekdays and 7:30–11:00 at weekends in the Garden Room. €18 per adult per day, children 4–12 €9, under-4s free. Vegan and gluten-free options every day.\nParking\nUnderground garage, €22 per night, height limit 1.9 m. Electric car chargers in 4 spaces, charging billed at cost.\nPets\nDogs are welcome in selected rooms, €15 per night, including a bed and bowls. Other pets on request.\nGetting here\n10 minutes' walk from Central Station. From the airport, take the metro to Kongens Nytorv and walk 6 minutes.\nWi-Fi\nFree throughout the hotel.\nPayment\nWe accept major cards and mobile payments; no cash at reception. A deposit of €50 per night is taken at check-in and released at check-out."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "headphones-longest-battery",
+   "input": {
+    "question": "Which headphones have the longest battery life?",
+    "title": "The best noise-cancelling headphones of 2026 — Soundcheck",
+    "url": "https://soundcheck.example/best-anc-2026",
+    "text": "Soundcheck — Reviews > Headphones\nThe best noise-cancelling headphones of 2026\nWe tested 14 pairs over three months on trains, planes and in open-plan offices. Here are the five worth buying.\nBest overall: Hush 700 — $249\nThe Hush 700 blocks the most noise of anything we tried, especially the low rumble on planes, and its app has the best EQ around. Battery: 30 hours. Weight: 250 g.\nBest for battery: Hush 500 — $179\nStrictly, the Tempo X lasted longest in our tests, at 41 hours, but it takes three hours to charge and has no quick charge, so for most people we'd pick the Hush 500: 28 hours, and 10 minutes of charging gives 5 hours of listening.\nBest value: Orbit Air — $129\nIts noise cancelling is a step behind the Hush pair, but the sound is warm and the case is tiny. Battery: 22 hours.\nBest for calls: Tempo X — $219\nSix microphones keep your voice clear even on a windy street. Battery: 41 hours (no quick charge).\nAlso good: Lumen Studio — $299\nGorgeous build and a detailed sound, but heavy at 320 g. Battery: 24 hours.\nHow we test\nEvery pair is measured in our lab for noise reduction across frequencies, then used for at least two weeks by two of our reviewers. We buy most review units ourselves; where a brand lent us a pair, we say so.\nPrices were checked on 20 November 2026 and may have changed."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "tempo x"
+    ]
+   }
+  },
+  {
+   "id": "headphones-best-value-price",
+   "input": {
+    "question": "How much are the headphones picked as best value?",
+    "title": "The best noise-cancelling headphones of 2026 — Soundcheck",
+    "url": "https://soundcheck.example/best-anc-2026",
+    "text": "Soundcheck — Reviews > Headphones\nThe best noise-cancelling headphones of 2026\nWe tested 14 pairs over three months on trains, planes and in open-plan offices. Here are the five worth buying.\nBest overall: Hush 700 — $249\nThe Hush 700 blocks the most noise of anything we tried, especially the low rumble on planes, and its app has the best EQ around. Battery: 30 hours. Weight: 250 g.\nBest for battery: Hush 500 — $179\nStrictly, the Tempo X lasted longest in our tests, at 41 hours, but it takes three hours to charge and has no quick charge, so for most people we'd pick the Hush 500: 28 hours, and 10 minutes of charging gives 5 hours of listening.\nBest value: Orbit Air — $129\nIts noise cancelling is a step behind the Hush pair, but the sound is warm and the case is tiny. Battery: 22 hours.\nBest for calls: Tempo X — $219\nSix microphones keep your voice clear even on a windy street. Battery: 41 hours (no quick charge).\nAlso good: Lumen Studio — $299\nGorgeous build and a detailed sound, but heavy at 320 g. Battery: 24 hours.\nHow we test\nEvery pair is measured in our lab for noise reduction across frequencies, then used for at least two weeks by two of our reviewers. We buy most review units ourselves; where a brand lent us a pair, we say so.\nPrices were checked on 20 November 2026 and may have changed."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "129"
+    ]
+   }
+  },
+  {
+   "id": "headphones-waterproof",
+   "input": {
+    "question": "Which pair is waterproof?",
+    "title": "The best noise-cancelling headphones of 2026 — Soundcheck",
+    "url": "https://soundcheck.example/best-anc-2026",
+    "text": "Soundcheck — Reviews > Headphones\nThe best noise-cancelling headphones of 2026\nWe tested 14 pairs over three months on trains, planes and in open-plan offices. Here are the five worth buying.\nBest overall: Hush 700 — $249\nThe Hush 700 blocks the most noise of anything we tried, especially the low rumble on planes, and its app has the best EQ around. Battery: 30 hours. Weight: 250 g.\nBest for battery: Hush 500 — $179\nStrictly, the Tempo X lasted longest in our tests, at 41 hours, but it takes three hours to charge and has no quick charge, so for most people we'd pick the Hush 500: 28 hours, and 10 minutes of charging gives 5 hours of listening.\nBest value: Orbit Air — $129\nIts noise cancelling is a step behind the Hush pair, but the sound is warm and the case is tiny. Battery: 22 hours.\nBest for calls: Tempo X — $219\nSix microphones keep your voice clear even on a windy street. Battery: 41 hours (no quick charge).\nAlso good: Lumen Studio — $299\nGorgeous build and a detailed sound, but heavy at 320 g. Battery: 24 hours.\nHow we test\nEvery pair is measured in our lab for noise reduction across frequencies, then used for at least two weeks by two of our reviewers. We buy most review units ourselves; where a brand lent us a pair, we say so.\nPrices were checked on 20 November 2026 and may have changed."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "newsletter-back-after-holiday",
+   "input": {
+    "question": "When do the children go back after the Christmas holiday?",
+    "title": "Greenfield Primary — newsletter, 5 December",
+    "url": "https://greenfield-school.example/news/2026-12-05",
+    "text": "Greenfield Primary School — Newsletter, Friday 5 December 2026\nFrom the head\nWhat a busy few weeks! Thank you to everyone who came to the Christmas fair on Saturday; together you raised £1,412 for new playground equipment. A special thank-you to the parents who ran the tombola in the rain.\nDates for your diary\nWednesday 10 December: Year 2 nativity play, 2pm and 6pm, in the hall. Two tickets per family, from the office.\nFriday 12 December: Christmas jumper day (£1 donation to the Millbrook food bank).\nTuesday 16 December: Christmas lunch. Please order by Monday 8 December.\nFriday 19 December: last day of term. School finishes at 1:30pm. After-school club runs until 4pm as usual.\nMonday 5 January: INSET day, school closed to pupils.\nTuesday 6 January: children return to school.\nClubs\nSpring term clubs open for booking on 7 January. Football (Years 3–6) moves to Thursdays.\nLost property\nThe lost property box is overflowing: 23 jumpers, 9 coats and one trombone. Anything unclaimed by 19 December goes to the uniform swap.\nAttendance\nWhole-school attendance this term is 95.8%. Well done to Class 4, at 98.1%!\nReminders\nPlease name all uniform. The gate opens at 8:40am and the doors close at 8:50am."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "6 jan",
+     "january 6",
+     "6th jan",
+     "tuesday"
+    ]
+   }
+  },
+  {
+   "id": "newsletter-last-day-finish",
+   "input": {
+    "question": "What time does school finish on the last day of term?",
+    "title": "Greenfield Primary — newsletter, 5 December",
+    "url": "https://greenfield-school.example/news/2026-12-05",
+    "text": "Greenfield Primary School — Newsletter, Friday 5 December 2026\nFrom the head\nWhat a busy few weeks! Thank you to everyone who came to the Christmas fair on Saturday; together you raised £1,412 for new playground equipment. A special thank-you to the parents who ran the tombola in the rain.\nDates for your diary\nWednesday 10 December: Year 2 nativity play, 2pm and 6pm, in the hall. Two tickets per family, from the office.\nFriday 12 December: Christmas jumper day (£1 donation to the Millbrook food bank).\nTuesday 16 December: Christmas lunch. Please order by Monday 8 December.\nFriday 19 December: last day of term. School finishes at 1:30pm. After-school club runs until 4pm as usual.\nMonday 5 January: INSET day, school closed to pupils.\nTuesday 6 January: children return to school.\nClubs\nSpring term clubs open for booking on 7 January. Football (Years 3–6) moves to Thursdays.\nLost property\nThe lost property box is overflowing: 23 jumpers, 9 coats and one trombone. Anything unclaimed by 19 December goes to the uniform swap.\nAttendance\nWhole-school attendance this term is 95.8%. Well done to Class 4, at 98.1%!\nReminders\nPlease name all uniform. The gate opens at 8:40am and the doors close at 8:50am."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "1:30",
+     "13:30"
+    ]
+   }
+  },
+  {
+   "id": "newsletter-disco",
+   "input": {
+    "question": "When is the school disco?",
+    "title": "Greenfield Primary — newsletter, 5 December",
+    "url": "https://greenfield-school.example/news/2026-12-05",
+    "text": "Greenfield Primary School — Newsletter, Friday 5 December 2026\nFrom the head\nWhat a busy few weeks! Thank you to everyone who came to the Christmas fair on Saturday; together you raised £1,412 for new playground equipment. A special thank-you to the parents who ran the tombola in the rain.\nDates for your diary\nWednesday 10 December: Year 2 nativity play, 2pm and 6pm, in the hall. Two tickets per family, from the office.\nFriday 12 December: Christmas jumper day (£1 donation to the Millbrook food bank).\nTuesday 16 December: Christmas lunch. Please order by Monday 8 December.\nFriday 19 December: last day of term. School finishes at 1:30pm. After-school club runs until 4pm as usual.\nMonday 5 January: INSET day, school closed to pupils.\nTuesday 6 January: children return to school.\nClubs\nSpring term clubs open for booking on 7 January. Football (Years 3–6) moves to Thursdays.\nLost property\nThe lost property box is overflowing: 23 jumpers, 9 coats and one trombone. Anything unclaimed by 19 December goes to the uniform swap.\nAttendance\nWhole-school attendance this term is 95.8%. Well done to Class 4, at 98.1%!\nReminders\nPlease name all uniform. The gate opens at 8:40am and the doors close at 8:50am."
+   },
+   "expected": {
+    "found": false,
+    "answer_has": []
+   }
+  },
+  {
+   "id": "car-hire-young-driver-14-days",
+   "input": {
+    "question": "How much is the young driver fee for a 14-day rental?",
+    "title": "Rental terms — Roadly car hire",
+    "url": "https://roadly.example/terms",
+    "text": "Roadly car hire — Rental terms (summary)\nDrivers\nThe main driver must be 21 or over and have held a full licence for at least one year. Drivers aged 21–24 pay a young driver fee of €12 per day, capped at €120 per rental. Drivers over 75 need a letter from their doctor.\nAdditional drivers: €8 per day each, capped at €80 per rental.\nFuel\nCars come with a full tank and must be returned full. If not, we charge for the missing fuel plus a €25 refuelling fee.\nMileage\nUnlimited mileage on rentals of 3 days or more. Shorter rentals include 200 km per day; extra kilometres cost €0.25 each.\nCross-border travel\nAllowed to EU countries at no extra charge. Switzerland and Norway: allowed, with a cross-border fee of €45 per rental. Travel to other countries is not allowed.\nDeposit\nA deposit of €300 (€800 for premium cars) is blocked on a credit card at pick-up. Debit cards are not accepted for the deposit.\nInsurance\nCollision damage waiver is included, with an excess of €1,200. Reduce the excess to €0 for €19 per day.\nCancellation\nFree cancellation up to 48 hours before pick-up. Later cancellations cost one day's rental.\nLate return\nUp to 59 minutes late is free; after that, a full extra day is charged."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "120"
+    ]
+   }
+  },
+  {
+   "id": "car-hire-switzerland",
+   "input": {
+    "question": "Can I take the car into Switzerland, and does it cost extra?",
+    "title": "Rental terms — Roadly car hire",
+    "url": "https://roadly.example/terms",
+    "text": "Roadly car hire — Rental terms (summary)\nDrivers\nThe main driver must be 21 or over and have held a full licence for at least one year. Drivers aged 21–24 pay a young driver fee of €12 per day, capped at €120 per rental. Drivers over 75 need a letter from their doctor.\nAdditional drivers: €8 per day each, capped at €80 per rental.\nFuel\nCars come with a full tank and must be returned full. If not, we charge for the missing fuel plus a €25 refuelling fee.\nMileage\nUnlimited mileage on rentals of 3 days or more. Shorter rentals include 200 km per day; extra kilometres cost €0.25 each.\nCross-border travel\nAllowed to EU countries at no extra charge. Switzerland and Norway: allowed, with a cross-border fee of €45 per rental. Travel to other countries is not allowed.\nDeposit\nA deposit of €300 (€800 for premium cars) is blocked on a credit card at pick-up. Debit cards are not accepted for the deposit.\nInsurance\nCollision damage waiver is included, with an excess of €1,200. Reduce the excess to €0 for €19 per day.\nCancellation\nFree cancellation up to 48 hours before pick-up. Later cancellations cost one day's rental.\nLate return\nUp to 59 minutes late is free; after that, a full extra day is charged."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "45"
+    ]
+   }
+  },
+  {
+   "id": "car-hire-extra-km",
+   "input": {
+    "question": "On a 2-day rental, how much extra do I pay if I drive 50 km more than is included?",
+    "title": "Rental terms — Roadly car hire",
+    "url": "https://roadly.example/terms",
+    "text": "Roadly car hire — Rental terms (summary)\nDrivers\nThe main driver must be 21 or over and have held a full licence for at least one year. Drivers aged 21–24 pay a young driver fee of €12 per day, capped at €120 per rental. Drivers over 75 need a letter from their doctor.\nAdditional drivers: €8 per day each, capped at €80 per rental.\nFuel\nCars come with a full tank and must be returned full. If not, we charge for the missing fuel plus a €25 refuelling fee.\nMileage\nUnlimited mileage on rentals of 3 days or more. Shorter rentals include 200 km per day; extra kilometres cost €0.25 each.\nCross-border travel\nAllowed to EU countries at no extra charge. Switzerland and Norway: allowed, with a cross-border fee of €45 per rental. Travel to other countries is not allowed.\nDeposit\nA deposit of €300 (€800 for premium cars) is blocked on a credit card at pick-up. Debit cards are not accepted for the deposit.\nInsurance\nCollision damage waiver is included, with an excess of €1,200. Reduce the excess to €0 for €19 per day.\nCancellation\nFree cancellation up to 48 hours before pick-up. Later cancellations cost one day's rental.\nLate return\nUp to 59 minutes late is free; after that, a full extra day is charged."
+   },
+   "expected": {
+    "found": true,
+    "answer_has": [
+     "12.5"
+    ]
+   }
+  }
+ ]
+}
