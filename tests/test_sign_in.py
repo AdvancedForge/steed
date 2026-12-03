@@ -7,6 +7,8 @@ computer without asking any name server.
 """
 
 import json
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -75,6 +77,29 @@ class SignInSite(BaseHTTPRequestHandler):
                     ("Set-Cookie", "visit=1; Path=/"),
                     ("Location", f"{rp}/"),
                 ],
+            )
+        if route == ("rp.localhost", "/storage"):
+            # localStorage and IndexedDB kept by the site ("#write" keeps
+            # them), read back into window.kept.
+            return self.send(
+                "<title>storage</title><script>(async () => {"
+                "const write = location.hash === '#write';"
+                "if (write) localStorage.setItem('remember', 'yes');"
+                "const db = await new Promise((done, failed) => {"
+                "const open = indexedDB.open('signin', 1);"
+                "open.onupgradeneeded = () => open.result.createObjectStore('s');"
+                "open.onsuccess = () => done(open.result);"
+                "open.onerror = () => failed(open.error); });"
+                "if (write) await new Promise(done => {"
+                "const t = db.transaction('s', 'readwrite');"
+                "t.objectStore('s').put('yes', 'remember'); t.oncomplete = done; });"
+                "const kept = await new Promise(done => {"
+                "const r = db.transaction('s').objectStore('s').get('remember');"
+                "r.onsuccess = () => done(r.result || null); });"
+                "window.kept = {local: localStorage.getItem('remember'),"
+                " indexed: kept};"
+                "document.title = 'storage:done';"
+                "})();</script>"
             )
         if route == ("rp.localhost", "/popup"):
             return self.send(
@@ -159,6 +184,74 @@ class WindowTestCase(unittest.TestCase):
         tab = self.window._new_tab(url=url, return_tab=True)
         self.wait(lambda: tab.title() == title and not tab.page().isLoading())
         return tab
+
+
+class RestartTests(unittest.TestCase):
+    """Signed in, Steed quits and starts again: each start is a process of
+    its own (tests/signin_restart.py) on the same data folder."""
+
+    SCRIPT = Path(__file__).with_name("signin_restart.py")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.site = SignInServer()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.site.close()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+
+    def start(self, phase, profiles=("default",), restore="on"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(self.SCRIPT),
+                "--data",
+                self.directory.name,
+                "--phase",
+                phase,
+                "--site",
+                self.site.rp,
+                "--profiles",
+                ",".join(profiles),
+                "--restore",
+                restore,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=180,  # A busy machine starts the engine slowly.
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        line = next(
+            line for line in result.stdout.splitlines() if line.startswith("RESULT ")
+        )
+        return json.loads(line.removeprefix("RESULT "))
+
+    def test_each_profile_stays_signed_in_and_incognito_forgets(self):
+        profiles = ("default", "global")
+        written = self.start("write", profiles)
+        for profile in profiles:
+            self.assertEqual(written[profile]["page"], f"rp:{profile}-user:visit")
+        read = self.start("read", profiles)
+        kept = {"local": "yes", "indexed": "yes"}
+        for profile in profiles:
+            # The "remember me" cookie, and the visit's own cookie too: Steed
+            # restores your tabs, so (as Chrome's "Continue where you left
+            # off") it keeps their session cookies.
+            self.assertEqual(read[profile]["page"], f"rp:{profile}-user:visit")
+            self.assertEqual(read[profile]["storage"], kept)
+        self.assertEqual(
+            read["incognito"],
+            {"page": "rp:signed-out:-", "storage": {"local": None, "indexed": None}},
+        )
+
+    def test_without_restoring_tabs_the_visit_ends_but_remember_me_stays(self):
+        self.start("write", restore="off")
+        read = self.start("read", restore="off")
+        self.assertEqual(read["default"]["page"], "rp:default-user:-")
 
 
 class PopupSignInTests(WindowTestCase):
