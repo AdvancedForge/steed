@@ -14,9 +14,10 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
-from PyQt6.QtCore import QLockFile, QObject
-from qt_test_support import WAIT_SECONDS, application
+from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QObject
+from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import watch_check
 from browser.config import DATA_ENV
@@ -254,6 +255,105 @@ class HeldTests(unittest.TestCase):
         Path(self.folder.name, "watches.json").write_text(json.dumps(items))
         due = watch_check.due_watches(self.folder.name, now)
         self.assertEqual([w["id"] for w in due], ["due"])
+
+
+class OpenTests(unittest.TestCase):
+    """Steed opening after checks while it was closed: what they found is
+    shown once, and a watch's Then… is offered now."""
+
+    def setUp(self):
+        self.app = application()
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
+        home.start()
+        self.addCleanup(home.stop)
+        self.data = Path(self.directory.name) / ".custom_browser"
+        self.data.mkdir()
+        now = time.time()
+        found = "“$59” is now “$44”."
+
+        def fired(**values):
+            return watch(
+                "https://shop.example/kettle",
+                last_checked=now,
+                last_looked=now,
+                last_result=found,
+                history=[{"at": now, "found": found, "now": "", "closed": True}],
+                closed_fire={"at": now, "summary": found},
+                **values,
+            )
+
+        items = [fired(), fired(id="pot", title="Pot", then="compare prices")]
+        (self.data / "watches.json").write_text(json.dumps(items))
+        self.told = []
+
+        def notify(_notifications, summary, body="", *args, **kwargs):
+            self.told.append((summary, body))
+            return 0
+
+        told = patch("ui.notifications.Notifications.notify", notify)
+        told.start()
+        self.addCleanup(told.stop)
+        self.windows = []
+
+    def tearDown(self):
+        for window in self.windows:
+            window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    def wait(self, predicate, seconds=WAIT_SECONDS):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            self.app.processEvents()
+            if predicate():
+                return True
+            time.sleep(0.01)
+        return False
+
+    def test_what_was_found_while_closed_is_shown_once_when_steed_opens(self):
+        from browser.browser_window import BrowserWindow
+        from ui.management_pages import controller
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        service = window.profile_manager.registry.watches
+        fired = []
+        service.fired.connect(
+            lambda w, said: fired.append((w["title"], w.get("while_closed"), said))
+        )
+        self.assertTrue(self.wait(lambda: getattr(window, "_toasts", None)))
+        found = "“$59” is now “$44”."
+        self.assertEqual(fired, [("Kettle", True, found), ("Pot", True, found)])
+        # Told on the desktop while Steed was closed: only the Then… waits.
+        self.assertEqual(
+            self.told,
+            [
+                (
+                    "Pot",
+                    f"While Steed was closed: {found} Click to have your agent "
+                    "start on: compare prices",
+                )
+            ],
+        )
+        (note,) = window._toasts
+        self.assertEqual(note.title.text(), "While Steed was closed")
+        self.assertEqual(
+            note.body.text(),
+            "2 watches changed: Kettle, Pot. Click to see your watches.",
+        )
+        saved = json.loads((self.data / "watches.json").read_text())
+        self.assertFalse(any("closed_fire" in item for item in saved))
+        page = controller(window, "watches")
+        self.addCleanup(page.deleteLater)
+        self.assertTrue(page.items.item(0, 6).text().endswith("(Steed was closed)"))
+        # Said once: another window (or a restart) says nothing again.
+        again = BrowserWindow()
+        again.show()
+        self.windows.append(again)
+        self.assertFalse(self.wait(lambda: getattr(again, "_toasts", None), 4))
+        self.assertEqual(len(fired), 2)
 
 
 if __name__ == "__main__":

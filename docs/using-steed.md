@@ -2375,7 +2375,13 @@ your agent about a change uses your plan's usage or tokens each time it's
 checked, whether Steed is open or not; the question and the Watches page say
 so. With Pause all agents on when Steed closed, or agent features off, a
 check tells a change as it is and asks no agent; a paused watch is never
-checked. **Only while Steed is open** removes the timer (`systemctl --user
+checked. A watch's **Then…** waits for Steed, and so do automations that wait
+for a watch: the desktop notification says so ("Open Steed to have your
+agent start on: …"; clicking it opens nothing, as Steed isn't running). When
+Steed opens, a note in its window says what changed while it was closed
+(click it for your watches), each Then… is offered as a notification (or
+started, with *Start without asking me first*), those automations run, and
+the Watches page marks those looks "(Steed was closed)". **Only while Steed is open** removes the timer (`systemctl --user
 disable --now`, both files deleted); **From my own scheduler** adds nothing
 and shows the command to run from cron or a unit of your own (without
 systemd, that is the choice offered). When the checkout moves, Steed points

@@ -858,6 +858,8 @@ def last_used_window(registry):
     )
 
 
+# After Steed starts: what its watches found while it was closed is told.
+WHILE_CLOSED_MS = 3000
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
 # A status message that tells the person something is not replaced by a
@@ -3884,6 +3886,12 @@ class BrowserWindow(QMainWindow):
                     window.raise_()
                     window.activateWindow()
 
+            if watch.get("while_closed"):
+                # Found while Steed was closed, and told on the desktop then:
+                # what waits for you now is its Then….
+                if not watch.get("then"):
+                    return
+                summary = f"While Steed was closed: {summary}"
             if not watch.get("then"):
                 notifier.notify(watch["title"], summary, on_click=open_it)
             elif watch.get("then_mode") == "now":
@@ -3901,6 +3909,41 @@ class BrowserWindow(QMainWindow):
                 )
 
         registry.watches.fired.connect(fired)
+
+        def found_while_closed(tries=5):
+            """What the checks while Steed was closed found, once a window is
+            up: each watch's Then… and automations as if it fired now, and a
+            note of what changed (click: your watches)."""
+            window = window_for(None)
+            if window is None:
+                if tries:
+                    QTimer.singleShot(2000, lambda: found_while_closed(tries - 1))
+                return
+            fires = registry.watches.closed_fires()
+            if not fires:
+                return
+            getattr(registry, "automations", None)  # Its watch triggers hear too.
+            for watch, summary, _when in fires:
+                registry.watches.fired.emit({**watch, "while_closed": True}, summary)
+            from ui.notifications import settings, show_toast
+
+            if settings(registry.config)[0] == "off":
+                return
+            if len(fires) == 1:
+                watch, summary, _when = fires[0]
+                said = f"{watch['title']}: {summary}"
+            else:
+                titles = [watch["title"] for watch, *_ in fires]
+                more = f" and {len(titles) - 3} more" if len(titles) > 3 else ""
+                said = f"{len(titles)} watches changed: {', '.join(titles[:3])}{more}."
+            show_toast(
+                window,
+                "While Steed was closed",
+                f"{said} Click to see your watches.",
+                lambda: window._new_tab(url="steed:watches", return_tab=True),
+            )
+
+        QTimer.singleShot(WHILE_CLOSED_MS, found_while_closed)
 
         def signed_out(watch):
             def open_it():

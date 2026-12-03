@@ -265,7 +265,7 @@ class WatchesDialog(HtmlSettingsDialog):
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
                     self.status_of(watch),
-                    self.when(watch.get("last_looked") or 0),
+                    self.last_looked(watch),
                     found,
                 )
             ):
@@ -285,6 +285,14 @@ class WatchesDialog(HtmlSettingsDialog):
         self._pause_label()
         self._show_history()
 
+    def last_looked(self, watch):
+        """When it last looked, and whether Steed was closed then."""
+        when = self.when(watch.get("last_looked") or 0)
+        last = (watch.get("history") or [{}])[-1]
+        if last.get("closed") and last.get("at") == watch.get("last_looked"):
+            return f"{when} (Steed was closed)"
+        return when
+
     def _show_history(self):
         """The chosen watch's earlier looks, newest first: the last one is
         in the table already (Last looked, What it found), so it isn't said
@@ -301,6 +309,7 @@ class WatchesDialog(HtmlSettingsDialog):
             lines.extend(
                 f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
                 + (f" ({look['now']})" if look.get("now") else "")
+                + (", while Steed was closed" if look.get("closed") else "")
                 for look in looks
             )
         self.history.setText("\n".join(lines))
