@@ -40,6 +40,12 @@ Steed's design tokens (type, colour roles, shapes, depth, motion, density) and t
 
 [Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density), [Components](design-system.md#components), [Personality](design-system.md#personality), [Describe a look](design-system.md#describe-a-look).
 
+## [Translation](translation.md)
+
+Steed in another language: choosing it, how menus and pages are translated, adding a language or a string, and what is translated so far.
+
+[Choosing the language](translation.md#choosing-the-language), [How it works](translation.md#how-it-works), [Adding a string](translation.md#adding-a-string), [Adding a language](translation.md#adding-a-language), [What is covered](translation.md#what-is-covered).
+
 ## [Accessibility](accessibility.md)
 
 Using Steed from the keyboard alone, with Orca, with more contrast, less motion or larger text; how it is checked, and what is left.

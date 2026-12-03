@@ -136,7 +136,7 @@ window.steedUI = {render(next) {
       group.setAttribute('role', 'group'); group.setAttribute('aria-label', row.text);
       const name = document.createElement('span'); name.className = 'label'; name.textContent = row.text;
       group.append(icon(row.icon), name);
-      for (const [action, text, tip] of [['zoom-out', '−', 'Zoom out'], ['zoom-reset', row.zoom + '%', 'Reset zoom'], ['zoom-in', '+', 'Zoom in'], ['full-screen', '', 'Full screen']]) {
+      for (const [action, text, tip] of [['zoom-out', '−', steedT('Zoom out')], ['zoom-reset', row.zoom + '%', steedT('Reset zoom')], ['zoom-in', '+', steedT('Zoom in')], ['full-screen', '', steedT('Full screen')]]) {
         const button = document.createElement('button'); button.className = action; button.title = tip;
         button.setAttribute('aria-label', action === 'zoom-reset' ? `${tip} (now ${text})` : tip);
         if (text) button.textContent = text; else button.append(icon('expand'));

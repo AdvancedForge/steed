@@ -380,11 +380,14 @@ class SettingsProposals:
         window = self._window()
         commands = {}
         if window is not None:
-            # Yours under the names the menus show now, whatever the case saved.
-            mine = shortcuts.named(window, shortcuts.overrides(self.config))
+            # Yours by the commands' English labels (agents are told
+            # Steed in English, whatever language its menus show).
+            mine = shortcuts.named(
+                window, shortcuts.overrides(self.config), english=True
+            )
             commands = {
                 name: mine.get(name, "") or ", ".join(shortcuts._defaults(action))
-                for name, action in shortcuts.commands(window)
+                for name, action in shortcuts.commands(window, english=True)
             }
         return {
             # Each setting an agent may propose, as it is now; its type,
@@ -760,16 +763,9 @@ class SettingsProposals:
             skipped += self._apply_layout(document["layout"])
         window = self._window()
         if document["shortcuts"]:
-            # A command named in any case (labels went sentence case).
-            from ui.menu_layout import key as label_key
-
-            known = (
-                {label_key(name) for name, _ in shortcuts.commands(window)}
-                if window
-                else set()
-            )
+            # A command named by its label (in any case) or its id.
             for name, value in document["shortcuts"].items():
-                if label_key(name) in known:
+                if window is not None and shortcuts.find(window, name) is not None:
                     shortcuts.change(window, name, value)
                 else:
                     skipped.append(f"shortcut for {name!r}: no such command")

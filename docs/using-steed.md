@@ -366,10 +366,12 @@ both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
 (an F-key works alone): a letter alone is not recorded and the box says so;
 Enter saves the keys pressed and Escape cancels, neither becoming the
 shortcut. Changes apply to every
-window and are kept in `config.json` (`shortcuts`, by each command's name as
-the menu writes it; a shortcut saved under a name written in another case,
-such as the Title Case menus had before December 2026, keeps working and is
-saved again under the menu's name). With Shift held, a shortcut also runs
+window and are kept in `config.json` (`shortcuts`, by each command's id, such
+as `command_palette`, listed in `ui/commands.py`, so a shortcut stays with its
+command when the menus are reworded or shown in another language; something of
+yours in a menu, such as an extension's item, is kept by its name. A shortcut
+saved under a command's name, as Steed kept them before December 2026, in any
+case, keeps working and is saved again under its id). With Shift held, a shortcut also runs
 when its key arrives as the shifted character (`Ctrl+Shift+\` as
 Ctrl+Shift+| from a program sending keys, `Ctrl+Shift+1` as Ctrl+Shift+!),
 in the window and with a menu open. Tooltips that name a
@@ -2023,6 +2025,16 @@ shortcuts above. The percentage beside the address bar resets zoom when clicked.
 Each site keeps its zoom (in the profile's `site_settings.json`, so it lasts
 across restarts; incognito forgets it); a page with no zoom of its own opens at
 100%.
+
+### Language
+
+Settings → General → **Language**: the language of Steed's own menus and pages,
+your desktop's by default (the first of your desktop's languages Steed has, or
+English), or one you choose; it takes effect the next time Steed starts.
+Anything not yet translated shows in English. Websites' languages and the spell
+check dictionary are set on their own and never follow it. A language of your
+own, or your own words for some of Steed's, is a `.po` file in
+`~/.custom_browser/locale/` ([Translation](translation.md)).
 
 ### Spell check
 

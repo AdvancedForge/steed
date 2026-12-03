@@ -75,6 +75,8 @@ class TransferTests(unittest.TestCase):
         self.pages.add_bookmark(self.profile, "https://here.example/", "Here")
         style = dict(self.registry.page_style.get(self.profile), accent="#aa3300")
         self.registry.page_style.save(self.profile, style)
+        # Saved by label, as Steed kept shortcuts before commands had ids:
+        # read back by the command's id (ui/commands.py).
         self.config.set("shortcuts", {"Reload": "Ctrl+Alt+R"})
         layout = preferences_from_config(self.config)
         layout.set_density("compact")
@@ -101,10 +103,11 @@ class TransferTests(unittest.TestCase):
             "settings:keyword:mdn",
             "style:page_style",
             "bookmarks:https://here.example/",
-            "shortcuts:key:Reload",
+            "shortcuts:key:reload",
             "style:layout:density",
         ):
             self.assertIn(expected, listed)
+        self.assertIn("Shortcut for Reload:", listed["shortcuts:key:reload"]["label"])
         self.assertIn("→ https://home.example/", listed["settings:home_page"]["label"])
         # Only the bookmark and the home page are ticked.
         transfer.apply(
@@ -130,11 +133,11 @@ class TransferTests(unittest.TestCase):
                 "style:page_style",
                 "settings:keyword:mdn",
                 "settings:tab_previews",
-                "shortcuts:key:Reload",
+                "shortcuts:key:reload",
                 "style:layout:density",
             ],
         )
-        self.assertEqual(self.config.get("shortcuts"), {"Reload": "Ctrl+Alt+R"})
+        self.assertEqual(self.config.get("shortcuts"), {"reload": "Ctrl+Alt+R"})
         self.assertEqual(preferences_from_config(self.config).density, "compact")
         self.assertEqual(
             self.registry.page_style.get(self.profile)["accent"], "#aa3300"

@@ -69,6 +69,8 @@ window.steedUI = {render(next) {
   }
   webChats(next);
   renderProfiles(next.profiles);
+  // General → Language: Steed's languages and yours (before its value is set).
+  choicesOf($('language'), next.languages);
   if (switched || next.draft_version >= version) {
     for (const field of fields) {
       const value = next.preferences[field.dataset.pref];

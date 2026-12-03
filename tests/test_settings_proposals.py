@@ -112,7 +112,8 @@ class SettingsProposalTests(unittest.TestCase):
         )
         self.assertTrue(self.config.get("dark_pages"))
         self.assertEqual(self.config.get("visual_effects"), "minimal")
-        self.assertEqual(shortcuts.overrides(self.config)["Command palette…"], "Ctrl+K")
+        # Kept by the command's id (ui/commands.py).
+        self.assertEqual(shortcuts.overrides(self.config)["command_palette"], "Ctrl+K")
         self.assertEqual(
             search_keywords.search_url("mdn grid", self.config),
             "https://developer.mozilla.org/search?q=grid",
@@ -126,7 +127,7 @@ class SettingsProposalTests(unittest.TestCase):
     def test_a_shortcut_named_in_another_case_is_its_commands(self):
         # Labels went sentence case (round 16); an agent naming a command as
         # the menus used to ("Command Palette…") or in any case still means
-        # it: shown and saved under the name the menu shows.
+        # it: shown under the name the menu shows, saved under its id.
         task, client = self.task()
         palette = next(
             name
@@ -152,7 +153,7 @@ class SettingsProposalTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
         saved = shortcuts.overrides(self.config)
-        self.assertEqual(saved[palette], "Ctrl+K")
+        self.assertEqual(saved["command_palette"], "Ctrl+K")
         self.assertNotIn(palette.upper(), saved)
 
     def test_denied_changes_nothing_and_unsafe_proposals_are_refused(self):

@@ -34,6 +34,7 @@ from PyQt6.QtWidgets import (
 from browser import steed_history, webengine
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.cookie_manager import CookieManager
+from browser.i18n import fill, tr, trn
 from browser.layout_preferences import (
     LayoutConflict,
     LayoutPreferences,
@@ -438,9 +439,16 @@ def _load_redirect_afresh(page, url) -> bool:
     return True
 
 
+def yours(action):
+    """Mark a menu item as something of yours (a profile, an extension, a
+    skill's name): its label is never translated."""
+    action.setProperty("steed_user_text", True)
+    return action
+
+
 def placeholder(menu, text):
     """A greyed line saying a menu is empty: not a command (shortcuts and the
-    command palette leave it out)."""
+    command palette leave it out). text in the language Steed is shown in."""
     action = menu.addAction(text)
     action.setEnabled(False)
     action.setProperty("placeholder", True)
@@ -1702,7 +1710,7 @@ class BrowserWindow(QMainWindow):
         from services.website_chats import WEB_CHATS
 
         for label, url in WEB_CHATS.items():
-            action = web_chats_menu.addAction(label)
+            action = yours(web_chats_menu.addAction(label))  # Their own names.
             # In the chat sidebar, beside your agent chat, as promised.
             action.triggered.connect(
                 lambda checked=False, url=url: self._open_website_assistant(url)
@@ -1947,8 +1955,14 @@ class BrowserWindow(QMainWindow):
                 if action.menu() is not None:
                     register_actions(action.menu())
 
+        from ui import commands
         from ui.menu_layout import arrange
 
+        # Each command by its id from here on (its label is display text).
+        commands.name(self.zoom_reset_action, "reset_zoom")
+        commands.assign(self._layout_menus)
+        # Put in Workspaces as it fills.
+        commands.adopt(self.switch_workspace_action, "switch_workspace")
         arrange(self._layout_menus)
         from browser import shortcuts
 
@@ -1982,7 +1996,7 @@ class BrowserWindow(QMainWindow):
             "View cookies",
         }
         for action in self.actions():
-            if action.text().replace("...", "").replace("…", "").strip() in editors:
+            if commands.english(action).replace("…", "").strip() in editors:
                 action.setProperty("steed_editor", True)
 
     def setup_ui(self):
@@ -2103,18 +2117,20 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
+        from ui.commands import name as command_named
         from ui.menu_layout import EVERYDAY_LAST, everyday
 
         # Zoom − 100% + as one row of the ☰ menu (its buttons in Steed's
         # menu; a sub-menu of the three in a plain one).
-        self.zoom_row = QMenu("Zoom", self)
+        self.zoom_row = QMenu(tr("Zoom"), self)
+        command_named(self.zoom_row.menuAction(), "zoom")
         self.zoom_row.addActions(
             [self.zoom_out_action, self.zoom_reset_action, self.zoom_in_action]
         )
         self.zoom_row.menuAction().setProperty("steed_zoom", True)
         # Settings, History, Downloads and the like at the top; the rest in
         # the menus below them, and Quit last.
-        for group in everyday(self._layout_menus, {"Zoom": self.zoom_row.menuAction()}):
+        for group in everyday(self._layout_menus, {"zoom": self.zoom_row.menuAction()}):
             self.browser_menu.addActions(group)
             self.browser_menu.addSeparator()
         for menu in self._layout_menus.values():
@@ -3228,12 +3244,14 @@ class BrowserWindow(QMainWindow):
             skills._menu_hooked = True
             skills.changed.connect(self._skills_changed)
         for skill in skills.list():
-            action = menu.addAction("Skill: " + skill["name"])
+            action = menu.addAction(fill(tr("Skill: {name}"), name=skill["name"]))
+            # By its id: its name is yours to change.
+            action.setProperty("steed_command", "skill:" + skill["id"])
             action.triggered.connect(
                 lambda _=False, identity=skill["id"]: self.run_skill(identity)
             )
         menu.addSeparator()
-        menu.addAction("Manage skills…").triggered.connect(self.manage_skills)
+        menu.addAction(tr("Manage skills…")).triggered.connect(self.manage_skills)
 
     def _fill_automations_menu(self):
         menu = getattr(self, "automations_menu", None)
@@ -3249,7 +3267,10 @@ class BrowserWindow(QMainWindow):
         self._automation_shortcuts = []
         profile = self.profile_manager.current_profile_name
         for item in automations.list():
-            action = menu.addAction("Run automation: " + item["name"])
+            action = menu.addAction(
+                fill(tr("Run automation: {name}"), name=item["name"])
+            )
+            action.setProperty("steed_command", "automation:" + item["id"])
             action.triggered.connect(
                 lambda _=False, identity=item["id"]: automations.run(identity)
             )
@@ -3265,8 +3286,10 @@ class BrowserWindow(QMainWindow):
         if menu.actions():
             menu.addSeparator()
         else:
-            placeholder(menu, "No automations yet")
-        menu.addAction("Manage automations…").triggered.connect(self.manage_automations)
+            placeholder(menu, tr("No automations yet"))
+        menu.addAction(tr("Manage automations…")).triggered.connect(
+            self.manage_automations
+        )
 
     def _automations_changed(self):
         for window in QApplication.topLevelWidgets():
@@ -3381,17 +3404,19 @@ class BrowserWindow(QMainWindow):
             scripts.changed.connect(self._commands_changed)
         entries = scripts.commands() if scripts is not None else []
         for entry in entries:
-            action = menu.addAction(entry["name"])
+            action = yours(menu.addAction(entry["name"]))
+            action.setProperty("steed_command", "command:" + entry["id"])
             action.triggered.connect(
                 lambda _=False, identity=entry["id"]: self.run_command(identity)
             )
         if not entries:
             placeholder(
-                menu, "No commands yet: add a user script set to run when you choose it"
+                menu,
+                tr("No commands yet: add a user script set to run when you choose it"),
             )
         menu.addSeparator()
         menu.addAction(
-            "Manage commands…",
+            tr("Manage commands…"),
             lambda: self._new_tab(url="steed:userscripts", return_tab=True),
         )
         shortcuts.apply(self)
@@ -5385,7 +5410,7 @@ class BrowserWindow(QMainWindow):
         review, 2026-12-02); Manage Profiles… still has them."""
         private = self.profile_manager.current_profile_name == "search"
         self.incognito_action.setText(
-            "Leave incognito" if private else "Switch to incognito"
+            tr("Leave incognito") if private else tr("Switch to incognito")
         )
         self.rename_profile_action.setVisible(not private)
         self.delete_profile_action.setVisible(not private)
@@ -5459,15 +5484,21 @@ class BrowserWindow(QMainWindow):
         menu.clear()
         current = self.profile_manager.current_profile_name
         for name in self.profile_manager.list_profiles():
-            action = menu.addAction(
-                profile_title(name)
-                + (" (this window's profile)" if name == current else "")
+            action = yours(
+                menu.addAction(
+                    fill(
+                        tr("{profile} (this window's profile)"),
+                        profile=profile_title(name),
+                    )
+                    if name == current
+                    else profile_title(name)
+                )
             )
             action.triggered.connect(
                 lambda _=False, n=name: self._pop_out_profile_named(n)
             )
         menu.addSeparator()
-        menu.addAction("Incognito").triggered.connect(
+        menu.addAction(tr("Incognito")).triggered.connect(
             lambda: self._pop_out_profile_named("search")
         )
 
@@ -6072,7 +6103,7 @@ class BrowserWindow(QMainWindow):
         profiles = self.profile_manager.quick_switch_profiles()
         current = self.profile_manager.current_profile_name
         for i, name in enumerate(profiles[:9]):
-            action = QAction(profile_title(name), self)
+            action = yours(QAction(profile_title(name), self))
             action.setShortcut(QKeySequence(f"Ctrl+Shift+{i + 1}"))
             # The profile this window shows is checked; choosing it again
             # keeps it (and its tabs) as they are.
@@ -8394,12 +8425,12 @@ class BrowserWindow(QMainWindow):
         name = self.profile_manager.current_profile_name
         extensions = self.profile_manager.registry.extensions
         if not extensions.available(name):
-            placeholder(menu, "Incognito windows have no extensions")
+            placeholder(menu, tr("Incognito windows have no extensions"))
             return
         for entry in extensions.installed(name):
             if not entry["enabled"]:
                 continue
-            action = menu.addAction(entry["name"])
+            action = yours(menu.addAction(entry["name"]))
             details = extensions.details(entry)
             if details is not None:
                 action.setIcon(icon_from(details["icon"]))
@@ -8415,9 +8446,9 @@ class BrowserWindow(QMainWindow):
         clickable = extensions.clickable(name)
         if clickable:
             # Each one's button on the toolbar, or not (as Chrome's pins).
-            pins = menu.addMenu("Pin to toolbar")
+            pins = menu.addMenu(tr("Pin to toolbar"))
             for entry in clickable:
-                action = pins.addAction(entry["name"])
+                action = yours(pins.addAction(entry["name"]))
                 action.setCheckable(True)
                 action.setChecked(entry["pinned"])
                 action.toggled.connect(
@@ -8429,7 +8460,10 @@ class BrowserWindow(QMainWindow):
 
             empty = placeholder(
                 menu,
-                f"No extensions in {profile_title(name)}: each profile has its own",
+                fill(
+                    tr("No extensions in {profile}: each profile has its own"),
+                    profile=profile_title(name),
+                ),
             )
             if name == "global":
                 # Which profile Global is (it puzzled people: round 11).
@@ -8439,11 +8473,13 @@ class BrowserWindow(QMainWindow):
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()
-        menu.addAction("Manage extensions…").triggered.connect(self._open_extensions)
-        menu.addAction("Browse Chrome Web Store").triggered.connect(
+        menu.addAction(tr("Manage extensions…")).triggered.connect(
+            self._open_extensions
+        )
+        menu.addAction(tr("Browse Chrome Web Store")).triggered.connect(
             lambda: self._new_tab(url=STORE)
         )
-        menu.addAction("Add from Chrome Web Store link…").triggered.connect(
+        menu.addAction(tr("Add from Chrome Web Store link…")).triggered.connect(
             self._add_extension_link
         )
 
@@ -8457,7 +8493,7 @@ class BrowserWindow(QMainWindow):
 
         menu = QMenu(self)
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        menu.setTitle("Extensions")
+        menu.setTitle(tr("Extensions"))
         menu.setProperty("steed_plain", True)  # No "Open in Settings".
         self._fill_extensions_menu(menu)
         self.extensions_popup_menu = menu
@@ -9421,7 +9457,9 @@ class BrowserWindow(QMainWindow):
             percent = round(self._visible_page(tab).zoomFactor() * 100)
             offer = getattr(tab, "zoom_offer", None)
             self.address_bar.show_zoom(percent, round(offer * 100) if offer else 0)
-            self.zoom_reset_action.setText(f"Reset zoom ({percent}%)")
+            self.zoom_reset_action.setText(
+                fill(tr("Reset zoom ({percent}%)"), percent=percent)
+            )
 
     def _refresh_address_history(self):
         self.address_bar.set_history(self.history.entries())
@@ -12431,26 +12469,36 @@ class BrowserWindow(QMainWindow):
         """ "Horse - Wikipedia and 9 more · switched to Work"."""
         tabs = entry["tabs"]
         shown = next((s for s in tabs if s.active), tabs[0])
-        title = " ".join((shown.title or "New tab").split())
+        title = " ".join((shown.title or tr("New tab")).split())
         title = title if len(title) <= 40 else title[:39] + "…"
         if len(tabs) > 1:
-            title += f" and {len(tabs) - 1} more"
+            more = len(tabs) - 1
+            title = fill(
+                trn("{title} and {n} more", "{title} and {n} more", more),
+                title=title,
+                n=more,
+            )
         if entry["why"] == "away":
             window = self._window_with_id(entry["id"].removeprefix("away:"))
             why = (
-                "switched to "
-                + profile_title(window.profile_manager.current_profile_name)
+                fill(
+                    tr("switched to {profile}"),
+                    profile=profile_title(window.profile_manager.current_profile_name),
+                )
                 if window is not None
-                else "its window switched profile"
+                else tr("its window switched profile")
             )
         elif entry["why"] == "saved":
-            why = "from your last session"
+            why = tr("from your last session")
         else:
             from datetime import datetime
 
             when = datetime.fromtimestamp(entry["when"])
             today = when.date() == datetime.now().date()
-            why = "closed " + when.strftime("%H:%M" if today else "%b %d %H:%M")
+            why = fill(
+                tr("closed {time}"),
+                time=when.strftime("%H:%M" if today else "%b %d %H:%M"),
+            )
         return f"{title} · {why}"
 
     def _fill_closed_windows_menu(self):
@@ -12458,13 +12506,13 @@ class BrowserWindow(QMainWindow):
         menu.clear()
         entries = self.closed_windows()[:20]
         for entry in entries:
-            action = menu.addAction(self._closed_window_label(entry))
+            action = yours(menu.addAction(self._closed_window_label(entry)))
             action.setToolTip("\n".join(s.title or s.url for s in entry["tabs"][:15]))
             action.triggered.connect(
                 lambda _=False, key=entry["id"]: self.reopen_window_entry(key)
             )
         if not entries:
-            menu.addAction("No closed windows").setEnabled(False)
+            menu.addAction(tr("No closed windows")).setEnabled(False)
 
     def _open_session_history(self):
         from ui.session_history_dialog import SessionHistoryDialog
@@ -12585,25 +12633,25 @@ class BrowserWindow(QMainWindow):
         menu.clear()
         store = self._workspaces()
         if store is None:
-            placeholder(menu, "Not in incognito")
+            placeholder(menu, tr("Not in incognito"))
             return
         for name in store.names():
-            action = menu.addAction(name)
+            action = yours(menu.addAction(name))
             action.setCheckable(True)
             action.setChecked(name == self.workspace)
             action.triggered.connect(lambda _=False, n=name: self.switch_workspace(n))
         menu.addSeparator()
-        menu.addAction("New workspace…").triggered.connect(self.new_workspace)
+        menu.addAction(tr("New workspace…")).triggered.connect(self.new_workspace)
         menu.addAction(self.switch_workspace_action)
-        current = menu.addAction("Rename this workspace…")
+        current = menu.addAction(tr("Rename this workspace…"))
         current.setEnabled(self.workspace != "Main")
         current.triggered.connect(self.rename_workspace)
-        agents = menu.addMenu("Agents in this workspace")
+        agents = menu.addMenu(tr("Agents in this workspace"))
         rule = store.agents(self.workspace)
         for value, label in (
-            ("allowed", "As my settings say"),
-            ("ask", "Ask me about everything"),
-            ("never", "Not allowed"),
+            ("allowed", tr("As my settings say")),
+            ("ask", tr("Ask me about everything")),
+            ("never", tr("Not allowed")),
         ):
             choice = agents.addAction(label)
             choice.setCheckable(True)
@@ -12611,7 +12659,7 @@ class BrowserWindow(QMainWindow):
             choice.triggered.connect(
                 lambda _=False, v=value: self.set_workspace_agents(v)
             )
-        keep = menu.addAction("Keep this tab in every workspace")
+        keep = menu.addAction(tr("Keep this tab in every workspace"))
         keep.setCheckable(True)
         current_url = (
             self.tabs[self.current_tab_index].url().toString() if self.tabs else ""
@@ -12619,7 +12667,7 @@ class BrowserWindow(QMainWindow):
         keep.setChecked(current_url in store.everywhere)
         keep.setEnabled(current_url.startswith("http"))
         keep.triggered.connect(lambda: store.toggle_everywhere(current_url))
-        remove = menu.addAction("Delete this workspace…")
+        remove = menu.addAction(tr("Delete this workspace…"))
         remove.setEnabled(self.workspace != "Main")
         remove.triggered.connect(self.delete_workspace)
 
@@ -12775,17 +12823,24 @@ class BrowserWindow(QMainWindow):
         saved = self.tab_manager.saved_groups() if self.tab_manager else []
         if not saved:
             placeholder(
-                menu, "No saved groups (right-click a group → Save and close group)"
+                menu, tr("No saved groups (right-click a group → Save and close group)")
             )
             return
         for group in saved:
             count = len(group["tabs"])
-            entry = menu.addMenu(f"{group['name']} ({count} tab{'s' * (count != 1)})")
+            entry = menu.addMenu(
+                fill(
+                    trn("{name} ({n} tab)", "{name} ({n} tabs)", count),
+                    name=group["name"],
+                    n=count,
+                )
+            )
+            yours(entry.menuAction())
             entry.addAction(
-                "Open", lambda gid=group["group_id"]: self.open_saved_group(gid)
+                tr("Open"), lambda gid=group["group_id"]: self.open_saved_group(gid)
             )
             entry.addAction(
-                "Delete",
+                tr("Delete"),
                 lambda gid=group["group_id"]: self.tab_manager.delete_saved_group(gid),
             )
 

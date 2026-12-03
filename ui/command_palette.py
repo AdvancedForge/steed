@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.i18n import ENGLISH, fill, language, tr, trn
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 
@@ -33,27 +34,28 @@ MAX_PLACES = 1200
 RELEASE_MS = 60000
 # Words people look for a command by, beyond its name (VS Code's ">theme",
 # Chrome's task manager): matched like its menu path.
+# Keyed by command id (ui/commands.py).
 KEYWORDS = {
-    "Page style…": "theme dark light colours colors accent css fonts appearance look",
-    "Tabs on the side": "vertical tabs side bar sidebar layout",
-    "Layout settings…": "toolbar buttons menu order appearance customize",
-    "Compact mode": "hide toolbar zen focus distraction",
-    "Liquid glass": "transparent translucent theme appearance",
-    "Memory & performance…": "task manager ram processes sleep unload tabs saver",
-    "Settings…": "preferences options configuration",
-    "Every setting by name (steed:config)…": "about:config advanced preferences prefs",
-    "Keyboard shortcuts…": "keys hotkeys keybindings keymap",
-    "Reader view": "reading mode article",
-    "User scripts & styles…": "userchrome usercontent css greasemonkey",
-    "Ad blocking…": "adblock ublock trackers ads",
-    "Agent dashboards": "data panels",  # Their old name.
-    "Pin tab": "unpin",
-    "Mute tab": "unmute sound audio silence",
-    "Move tab to new window": "detach pop out tear off",
-    "Duplicate tab": "copy clone",
-    "Give tab control…": "agent use my tab hand over share delegate",
-    "Take back tab": "stop agent return tab",
-    "Tab map": "constellation overview all tabs zoom out expose clusters topics groups",
+    "page_style": "theme dark light colours colors accent css fonts appearance look",
+    "tabs_on_the_side": "vertical tabs side bar sidebar layout",
+    "layout_settings": "toolbar buttons menu order appearance customize",
+    "compact_mode": "hide toolbar zen focus distraction",
+    "liquid_glass": "transparent translucent theme appearance",
+    "memory_and_performance": "task manager ram processes sleep unload tabs saver",
+    "settings": "preferences options configuration",
+    "every_setting": "about:config advanced preferences prefs",
+    "keyboard_shortcuts": "keys hotkeys keybindings keymap",
+    "reader_view": "reading mode article",
+    "user_scripts_and_styles": "userchrome usercontent css greasemonkey",
+    "ad_blocking": "adblock ublock trackers ads",
+    "agent_dashboards": "data panels",  # Their old name.
+    "pin_tab": "unpin",
+    "mute_tab": "unmute sound audio silence",
+    "move_tab_to_new_window": "detach pop out tear off",
+    "duplicate_tab": "copy clone",
+    "give_tab_control": "agent use my tab hand over share delegate",
+    "take_back_tab": "stop agent return tab",
+    "tab_map": "constellation overview all tabs zoom out expose clusters topics groups",
 }
 # What narrows the search when typed first (and "@", which asks your agent).
 SCOPES = ">%#*@"
@@ -100,12 +102,14 @@ def plain(label):
     return label.replace("&&", "\0").replace("&", "").replace("\0", "&").strip()
 
 
-def keywords(text):
-    """The words a command is also found by (see KEYWORDS), whatever the
-    case its label is written in."""
-    from ui.menu_layout import find
+def keywords(command):
+    """The words a command is also found by (see KEYWORDS): command is an
+    action, a command id, or a label (in any case)."""
+    from ui.commands import by_label, id_of
 
-    return find(KEYWORDS, text, "")
+    if not isinstance(command, str):
+        return KEYWORDS.get(id_of(command), "")
+    return KEYWORDS.get(command) or KEYWORDS.get(by_label(command), "")
 
 
 SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"
@@ -340,22 +344,27 @@ class CommandPalette(QDialog):
                         "kind": "tab",
                         "title": tab.title() or owner._tab_url(tab),
                         "detail": owner._tab_url(tab)
-                        + (" · other window" if owner is not window else ""),
+                        + (" · " + tr("other window") if owner is not window else ""),
                         "current": owner is window
                         and tab is window.tabs[window.current_tab_index],
                     }
                 )
         open_urls = {row["detail"].split(" · ")[0] for row in rows}
+        from ui.commands import english
+
         for path, text, action in menu_commands(window._layout_menus):
             token = token_hex(8)
             self.items[token] = ("command", None, action)
+            words = keywords(action)
+            if language() != ENGLISH:  # Found by its English name too.
+                words = f"{words} {english(action)}".strip()
             rows.append(
                 {
                     "id": token,
                     "kind": "command",
                     "title": text,
                     "detail": path,
-                    "keywords": keywords(text),
+                    "keywords": words,
                     "shortcut": action.shortcut().toString(),
                 }
             )
@@ -372,8 +381,8 @@ class CommandPalette(QDialog):
             row = {
                 "id": token,
                 "kind": "setting",
-                "title": name,
-                "detail": f"Settings › {heading}",
+                "title": tr(name),
+                "detail": fill(tr("Settings › {heading}"), heading=tr(heading)),
                 "keywords": words,
             }
             # One that is on or off shows which, and changes in place
@@ -477,7 +486,10 @@ class CommandPalette(QDialog):
                     "id": token,
                     "kind": "group",
                     "title": group["name"],
-                    "detail": f"Saved group · {count} tab{'s' * (count != 1)}",
+                    "detail": fill(
+                        trn("Saved group · {n} tab", "Saved group · {n} tabs", count),
+                        n=count,
+                    ),
                 }
             )
         for kind, entries in (
@@ -662,15 +674,17 @@ class NativeCommandPalette(CommandPalette):
         self.surface = None
         self.query = QLineEdit(self)
         self.query.setPlaceholderText(
-            "Search everything: tabs, history, bookmarks, commands and settings"
-            "  (> only commands and settings, % only tabs, # only history,"
-            " * only bookmarks; @ asks your agent)"
+            tr(
+                "Search everything: tabs, history, bookmarks, commands and settings"
+                "  (> only commands and settings, % only tabs, # only history,"
+                " * only bookmarks; @ asks your agent)"
+            )
         )
-        self.query.setAccessibleName("Search tabs and commands")
+        self.query.setAccessibleName(tr("Search tabs and commands"))
         self.query.textChanged.connect(self._filter)
         self.query.returnPressed.connect(self._choose_current)
         self.results = QListWidget(self)
-        self.results.setAccessibleName("Matching tabs and commands")
+        self.results.setAccessibleName(tr("Matching tabs and commands"))
         self.results.itemActivated.connect(self._choose)
         self.query.installEventFilter(self)
         layout.addWidget(self.query)
@@ -736,8 +750,10 @@ class NativeCommandPalette(CommandPalette):
         self.results.clear()
         if self.asking is None:
             item = QListWidgetItem(
-                "Agents are off here (Settings → Agents, or an incognito window)."
-                " % searches your tabs."
+                tr(
+                    "Agents are off here (Settings → Agents, or an incognito window)."
+                    " % searches your tabs."
+                )
             )
             item.setFlags(Qt.ItemFlag.NoItemFlags)
             self.results.addItem(item)
@@ -745,14 +761,16 @@ class NativeCommandPalette(CommandPalette):
         agents = [tuple(agent) for agent in self.asking["agents"]]
         page = self.asking.get("page")
         for token, name, question in ask_rows(text.strip(), agents):
-            label = (
-                f"Ask {name}: “{question}”"
+            label = fill(
+                tr("Ask {name}: “{question}”")
                 if question
-                else f"Ask {name} about this page"
+                else tr("Ask {name} about this page")
                 if page
-                else f"Ask {name}"
+                else tr("Ask {name}"),
+                name=name,
+                question=question,
             )
-            item = QListWidgetItem("Ask · " + label)
+            item = QListWidgetItem(tr("Ask") + " · " + label)
             ask = f"@{token} {question}".rstrip() if token else text.strip()
             item.setData(Qt.ItemDataRole.UserRole, "ask:" + ask)
             self.results.addItem(item)
@@ -793,14 +811,15 @@ class NativeCommandPalette(CommandPalette):
             if row.get("shortcut"):
                 label += f"    {row['shortcut']}"
             badge = {
-                "tab": "Tab · ",
-                "history": "History · ",
-                "bookmark": "Bookmark · ",
-                "group": "Group · ",
-                "closed": "Closed tab · ",
-                "setting": "Setting · ",
+                "tab": tr("Tab"),
+                "history": tr("History"),
+                "bookmark": tr("Bookmark"),
+                "group": tr("Group"),
+                "closed": tr("Closed tab"),
+                "setting": tr("Setting"),
             }
-            item = QListWidgetItem(badge.get(row["kind"], "") + label)
+            kind = badge.get(row["kind"])
+            item = QListWidgetItem(f"{kind} · {label}" if kind else label)
             item.setToolTip(row["detail"])
             item.setData(Qt.ItemDataRole.UserRole, row["id"])
             self.results.addItem(item)

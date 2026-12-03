@@ -42,11 +42,11 @@ class TermTests(unittest.TestCase):
             self.assertIn(
                 f"<strong>{name}</strong><small>{terms.card(key)}</small>", settings
             )
-        self.assertEqual(TIPS["Your pages…"], terms.tip("pages"))
-        self.assertEqual(TIPS["Packs…"], terms.tip("packs"))
-        self.assertEqual(TIPS["Agent dashboards"], terms.tip("panels"))
-        self.assertIn("like a notepad", TIPS["App panel"])
-        self.assertEqual(TIPS["Watches…"], terms.tip("watches"))
+        self.assertEqual(TIPS["your_pages"], terms.tip("pages"))
+        self.assertEqual(TIPS["packs"], terms.tip("packs"))
+        self.assertEqual(TIPS["agent_dashboards"], terms.tip("panels"))
+        self.assertIn("like a notepad", TIPS["app_panel"])
+        self.assertEqual(TIPS["watches"], terms.tip("watches"))
         self.assertIn(terms.tip("watches"), [words for *_, words in AGENT_PLACES])
         self.assertIn("like Watch a price", dict(TOUR)["Hand it errands"])
         apps = (WEB / "apps.html").read_text(encoding="utf-8")

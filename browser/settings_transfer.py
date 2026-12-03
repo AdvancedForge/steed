@@ -279,6 +279,8 @@ def _read_style(raw):
 def _read_shortcuts(raw):
     from PyQt6.QtGui import QKeySequence
 
+    from browser import shortcuts
+
     if not isinstance(raw, dict) or not isinstance(raw.get("shortcuts", {}), dict):
         raise ValueError("Its shortcuts are not command names and keys.")
     found = {}
@@ -291,7 +293,9 @@ def _read_shortcuts(raw):
         portable = QKeySequence.SequenceFormat.PortableText
         if sequence and QKeySequence.fromString(sequence, portable).isEmpty():
             raise ValueError(f"The shortcut for {name} is not a key: {sequence}.")
-        found[name] = sequence
+        # By the command's id, as Steed keeps them (a file from before
+        # commands had ids names them by label).
+        found[shortcuts.saved_name(name)] = sequence
     return {
         "shortcuts": found,
         "layout": _read_layout(raw.get("layout"), MENU_LAYOUT),
@@ -560,7 +564,8 @@ def changes(registry, profile, found):
                         _change(
                             "shortcuts",
                             "key:" + name,
-                            f"Shortcut for {name}: {now or 'none'} → {keys or 'none'}",
+                            f"Shortcut for {shortcuts.shown_name(name)}:"
+                            f" {now or 'none'} → {keys or 'none'}",
                         )
                     )
         for part, value in groups[group]["layout"].items():

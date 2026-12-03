@@ -105,6 +105,51 @@ class HtmlSettingsTests(unittest.TestCase):
             f'document.querySelector(\'[data-profile="{token}"] button[data-action="{action}"]\').click(); true',
         )
 
+    def test_the_language_is_chosen_here_and_says_when_it_takes_effect(self):
+        # Steed's own language (browser/i18n.py): your desktop's by default,
+        # or one chosen; it is put in place as Steed starts, and saying so
+        # beats a page half in one language.
+        from browser import i18n
+
+        window, dialog = self.loaded()
+        options = self.value(
+            dialog,
+            "[...document.getElementById('language').options].map(o => [o.value, o.text])",
+        )
+        self.assertEqual(options[0][0], "system")
+        self.assertIn("Your desktop's language", options[0][1])
+        self.assertIn(["en", "English"], options)
+        self.assertIn(["fr-CA", "Français (Canada)"], options)
+        # The made-up languages for testing Steed are steed:config's.
+        self.assertNotIn(i18n.PSEUDO_RTL, [value for value, _ in options])
+        self.assertEqual(
+            self.value(dialog, "document.getElementById('language').value"), "system"
+        )
+        self.choose(dialog, "language", "fr-CA")
+        self.wait_for(lambda: window.config.get("language") == "fr-CA")
+        self.wait_for(lambda: "next time it starts" in dialog.state["notice"])
+        self.assertIn("Français (Canada)", dialog.state["notice"])
+        # One chosen in steed:config shows here as chosen.
+        dialog._draft["language"] = i18n.PSEUDO_LONG
+        self.assertIn(i18n.PSEUDO_LONG, [code for code, _ in dialog._languages()])
+        dialog._draft["language"] = "fr-CA"
+        # Shown in a right-to-left language, Steed's pages run right to left.
+        self.assertEqual(self.value(dialog, "document.documentElement.dir"), "ltr")
+        try:
+            i18n.use(i18n.PSEUDO_RTL)
+            dialog.surface.reload()
+            self.wait_for(lambda: dialog.surface.ready)
+            self.assertEqual(
+                self.value(
+                    dialog,
+                    "[document.documentElement.lang, document.documentElement.dir,"
+                    " typeof steedT, steedT.dir]",
+                ),
+                [i18n.PSEUDO_RTL, "rtl", "function", "rtl"],
+            )
+        finally:
+            i18n.use(i18n.ENGLISH)
+
     def test_a_setting_jumped_to_wears_the_focus_ring_with_a_glow(self):
         # The palette's jump lit "Dark appearance" with a square 1px outline
         # inside its rounded card (design review): the ring follows the
@@ -961,7 +1006,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # A shortcut set under the old name keeps working.
         window.config.set("shortcuts", {"Access & Permissions…": "Ctrl+Alt+K"})
         self.assertEqual(
-            shortcuts.overrides(window.config), {"Agent permissions…": "Ctrl+Alt+K"}
+            shortcuts.overrides(window.config), {"agent_permissions": "Ctrl+Alt+K"}
         )
         tab = window._new_tab(url="steed:access", return_tab=True)
         self.assertEqual(tab.title(), "Agent permissions")
