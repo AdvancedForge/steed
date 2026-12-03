@@ -9342,6 +9342,7 @@ class BrowserWindow(QMainWindow):
             from ui.web_auth import WebAuthPrompts
 
             self.web_auth = WebAuthPrompts(self)
+        self.passkey_bar.key_answered()  # Its own steps from here.
         self.web_auth.handle(request)
 
     def _on_tab_lifecycle(self, tab):

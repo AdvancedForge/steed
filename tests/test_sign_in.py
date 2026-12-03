@@ -333,6 +333,32 @@ class PasskeyTests(WindowTestCase):
         self.wait(lambda: self.evaluate(tab, "window.failed || ''"))
         self.assertEqual(self.evaluate(tab, "window.failed"), "AbortError")
 
+    def test_a_security_key_request_says_it_waits_and_keeps_the_time_limit(self):
+        # The engine showed nothing while it waited for a key, and waited on
+        # past the site's time limit (Qt 6.11).
+        self.window.config.set("steed_passkeys", False)
+        tab = self.open(self.site.rp + "/passkey", "rp-passkey")
+        bar = self.window.passkey_bar
+        self.evaluate(tab, self.CREATE)
+        self.wait(bar.isVisible, "Steed didn't say it waits for a security key")
+        self.assertIn("security key", bar.label.text())
+        self.assertIn("rp.localhost", bar.label.text())
+        self.wait(lambda: self.evaluate(tab, "window.failed || ''"))
+        self.assertEqual(self.evaluate(tab, "window.failed"), "NotAllowedError")
+        self.wait(lambda: not bar.isVisible())
+
+    def test_cancel_ends_the_wait_for_a_security_key(self):
+        self.window.config.set("steed_passkeys", False)
+        tab = self.open(self.site.rp + "/passkey", "rp-passkey")
+        bar = self.window.passkey_bar
+        self.evaluate(tab, self.CREATE.replace("timeout: 3000", "timeout: 60000"))
+        self.wait(bar.isVisible)
+        self.assertEqual(bar.later.text(), "Cancel")
+        bar.later.click()
+        self.assertFalse(bar.isVisible())
+        self.wait(lambda: self.evaluate(tab, "window.failed || ''"))
+        self.assertEqual(self.evaluate(tab, "window.failed"), "NotAllowedError")
+
 
 class PopupSignInTests(WindowTestCase):
     def test_sign_in_popup_answers_its_opener_and_closes_itself(self):
