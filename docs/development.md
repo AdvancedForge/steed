@@ -126,6 +126,18 @@ password vault opens as yours does).
 
 ## Verification record
 
+### YouTube video ads, by hand — December 2, 2026
+
+A manual check, not an automated one. A fresh offscreen Steed answered Welcome's
+"Block most", which downloaded EasyList, EasyPrivacy and uBlock Origin's lists,
+and opened a YouTube video: its `ytInitialPlayerResponse` had no
+`adPlacements`, `playerAds` or `adSlots`, no ad played, and
+`XMLHttpRequest` was the scriptlets' own. With youtube.com among the sites left
+alone the same video had one ad placement and showed an ad. A tab restored at
+startup got its scriptlets too. YouTube changes often, so this says what held that
+day; repeat it after list or scriptlet changes (Using Steed, Downloads and ad
+blocking).
+
 ### Startup exits and a live chat — November 16, 2026
 
 The intermittent native exit (139, during the first persistent

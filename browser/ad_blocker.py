@@ -22,6 +22,17 @@ SOURCES = (
 # alone: sites' own pop-ups and promotions, newsletter boxes, cookie notices
 # (it includes the EasyList Cookie List) and social buttons.
 ANNOYANCES = "https://easylist.to/easylist/fanboy-annoyance.txt"
+# Optional (config "adblock_ublock", on by default): uBlock Origin's own
+# lists, downloaded with EasyList and EasyPrivacy (they are meant to go with
+# them): its filters, for video ads such as YouTube's and sites that refuse ad
+# blockers, their quick fixes (the latest of those) and unbreak (exceptions
+# for what the other lists break). Steed trusts them with every scriptlet, as
+# uBlock Origin trusts its own lists.
+UBLOCK = (
+    "https://ublockorigin.github.io/uAssets/filters/filters.txt",
+    "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt",
+    "https://ublockorigin.github.io/uAssets/filters/unbreak.txt",
+)
 # Other lists of your own, by address (config "adblock_lists"): https only.
 MAX_OWN_LISTS = 5
 MAX_LIST_ADDRESS = 2000
@@ -64,10 +75,12 @@ STARTER = (
 # What blocking by address and hiding page parts can't do, said plainly.
 LIMITS = (
     "Steed blocks requests to the ad and tracker addresses on the lists, hides "
-    "the parts of pages they name, and runs the small page scripts some lists "
-    "add for sites that need more. EasyList and EasyPrivacy add none, so with "
-    "them ads a site plays from its own servers, such as YouTube's video ads, "
-    "still show. So can a site's own "
+    "the parts of pages they name, and runs the small page scripts uBlock "
+    "Origin's lists add for sites that need more, such as YouTube's video ads. "
+    "A site that changes faster than those lists can show its ads until they "
+    "catch up (they update by themselves, and Update now fetches them at once), "
+    "and without them ads a site plays from its own servers still show. So can "
+    "a site's own "
     "pop-ups and offers (a sale box over an article, say) and a space a site "
     "keeps empty for an ad: the annoyances list hides many of those pop-ups, "
     "and a rule of your own hides any one."
@@ -114,7 +127,7 @@ def own_lists(config):
     found = []
     for text in raw:
         address = list_address(text)
-        if address and address not in found and address not in (*SOURCES, ANNOYANCES):
+        if address and address not in found and address not in steeds_lists():
             found.append(address)
     return found[:MAX_OWN_LISTS]
 
@@ -123,20 +136,65 @@ def own_lists(config):
 PAGES_KEPT = 200
 
 
+def steeds_lists():
+    """The lists Steed offers itself (never one of yours too)."""
+    return (*SOURCES, ANNOYANCES, *UBLOCK)
+
+
+def trusted_list(address) -> bool:
+    """Whether a list may use every scriptlet (uBlock Origin's own)."""
+    return address in UBLOCK
+
+
 def extra_sources(config):
-    """The lists downloaded beside EasyList and EasyPrivacy: the annoyances
-    list when it is on, then yours."""
-    on = config is not None and config.get("adblock_annoyances", False) is True
-    return ([ANNOYANCES] if on else []) + own_lists(config)
+    """The lists downloaded beside EasyList and EasyPrivacy: uBlock Origin's
+    and the annoyances list when they are on, then yours."""
+    if config is None:
+        return []
+    ublock = config.get("adblock_ublock", True) is True
+    annoyances = config.get("adblock_annoyances", False) is True
+    return (
+        (list(UBLOCK) if ublock else [])
+        + ([ANNOYANCES] if annoyances else [])
+        + own_lists(config)
+    )
+
+
+# What uBlock Origin's lists ask about the blocker in "!#if" lines: Steed is
+# Chromium on a desktop and reads uBlock Origin's syntax; anything else
+# (Firefox, phones, uBlock Origin Lite, HTML filtering) it isn't or hasn't.
+LIST_ENVIRONMENT = {"env_chromium": True, "ext_ublock": True}
+
+
+def _holds(condition):
+    """An "!#if" condition: names, "!" for not, "&&" and "||"."""
+    return any(
+        all(
+            LIST_ENVIRONMENT.get(name.strip().lstrip("!").strip(), False)
+            != name.strip().startswith("!")
+            for name in part.split("&&")
+        )
+        for part in condition.split("||")
+    )
 
 
 def list_rules(payload):
-    """A list's rules: no comments, headers or blank lines."""
-    return [
-        line.strip()
-        for line in payload.splitlines()
-        if line.strip() and not line.startswith(("!", "["))
-    ]
+    """A list's rules: no comments, headers or blank lines, nor what its
+    "!#if … !#else … !#endif" lines leave for other blockers."""
+    rules, skipping = [], []
+    for line in payload.splitlines():
+        line = line.strip()
+        if line.startswith("!#"):
+            if line.startswith("!#if "):
+                skipping.append(not _holds(line[5:]))
+            elif line.startswith("!#else") and skipping:
+                skipping[-1] = not skipping[-1]
+            elif line.startswith("!#endif") and skipping:
+                skipping.pop()
+            continue
+        if line and not line.startswith(("!", "[")) and not any(skipping):
+            rules.append(line)
+    return rules
 
 
 def usable_list(payload):
@@ -461,12 +519,14 @@ class AdBlocker(QObject):
             and all(isinstance(rule, str) for rule in rules)
         }
 
-    def _extra_now(self, extras=None):
-        """The rules of the optional lists that are on."""
+    def _extra_now(self, extras=None, trusted=None):
+        """The rules of the optional lists that are on (only those Steed
+        trusts with every scriptlet, or only the others)."""
         extras = self.extra_rules if extras is None else extras
         return [
             rule
             for address in extra_sources(self.config)
+            if trusted is None or trusted_list(address) == trusted
             for rule in extras.get(address, ())
         ]
 
@@ -478,11 +538,16 @@ class AdBlocker(QObject):
         self.status = "Compiling filter lists..."
         self.changed.emit()
         extras = dict(self.extra_rules if extras is None else extras)
-        everything = list(rules) + self._extra_now(extras) + own_rules(self.config)
+        everything = (
+            list(rules)
+            + self._extra_now(extras, trusted=False)
+            + own_rules(self.config)
+        )
+        trusted = self._extra_now(extras, trusted=True)
 
         def compile_rules():
             try:
-                engine = FilterEngine(everything)
+                engine = FilterEngine(everything, trusted)
             except Exception as error:
                 try:
                     self.compilation_failed.emit(str(error))
@@ -747,7 +812,7 @@ class AdBlocker(QObject):
                     else ""
                 )
             )
-        for host, kept in failures if downloaded else ():
+        for host, kept in dict.fromkeys(failures) if downloaded else ():
             self.status += f" Couldn't download the list from {host}; " + (
                 "its last copy stays in use." if kept else "it isn't used yet."
             )

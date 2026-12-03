@@ -474,6 +474,7 @@ class FeatureTests(unittest.TestCase):
             ANNOYANCES,
             MAX_OWN_LISTS,
             SOURCES,
+            UBLOCK,
             extra_sources,
             list_address,
             own_lists,
@@ -484,6 +485,10 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(
             ANNOYANCES, "https://easylist.to/easylist/fanboy-annoyance.txt"
         )
+        # uBlock Origin's lists (video ads) come with the others unless
+        # turned off; the annoyances list only when turned on.
+        self.assertEqual(extra_sources(self.config), list(UBLOCK))
+        self.config.set("adblock_ublock", False)
         self.assertEqual(extra_sources(self.config), [])
         self.config.set("adblock_annoyances", True)
         self.assertEqual(extra_sources(self.config), [ANNOYANCES])
@@ -513,6 +518,7 @@ class FeatureTests(unittest.TestCase):
                 5,
                 ANNOYANCES,
                 SOURCES[0],
+                UBLOCK[0],
             ]
             + [f"https://lists.example/{n}.txt" for n in range(10)],
         )

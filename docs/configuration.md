@@ -386,6 +386,9 @@ this off for instant closing, at the cost of such sign-outs.
   the key is missing). A site allowed from the site menu keeps them:
   `"third_party_cookies": "allow"` in the profile's `site_settings.json`
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
+- `adblock_ublock`: Also block video ads, such as YouTube's: uBlock Origin's
+  own lists come with EasyList and EasyPrivacy, and run the page scripts they
+  ask for (on unless `false`)
 - `adblock_exceptions`: Sites left alone: nothing is blocked on their pages (or
   their subdomains'), what those pages load from other hosts included
 
