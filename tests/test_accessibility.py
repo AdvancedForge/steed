@@ -35,7 +35,7 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
 KNOWN = {}
 DARK = "document.documentElement.dataset.theme === 'dark'"
 # Qt controls known to have no name yet (by class).
-KNOWN_QT = {"AddressInput", "QToolButton (Steed page)"}
+KNOWN_QT = set()
 
 # Where the keyboard is, and whether it shows; each element focused once is
 # tagged so the same one twice in a row (a trap) is told from two alike.
