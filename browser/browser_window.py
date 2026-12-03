@@ -1094,6 +1094,11 @@ class BrowserWindow(QMainWindow):
         new_tab_action.setShortcut(QKeySequence("Ctrl+T"))
         new_tab_action.triggered.connect(self.new_tab_from_you)
         tabs_menu.addAction(new_tab_action)
+        # Tabs with their own sign-ins within this profile (browser/containers.py).
+        from ui import container_tabs
+
+        self.containers_menu = tabs_menu.addMenu("Containers")
+        container_tabs.fill_menu(self)
         self.saved_groups_menu = tabs_menu.addMenu("Saved groups")
         self.workspaces_menu = tabs_menu.addMenu("Workspaces")
         self.workspaces_menu.aboutToShow.connect(self._fill_workspaces_menu)
@@ -3320,6 +3325,9 @@ class BrowserWindow(QMainWindow):
 
     def _on_profile_changed(self, profile_name: str):
         self._fill_commands_menu()
+        from ui import container_tabs
+
+        container_tabs.fill_menu(self)  # This profile's containers.
         self.address_bar.show_extensions(profile_name != "search")
         self._refresh_extension_pins()
         self._refresh_extension_shortcuts()

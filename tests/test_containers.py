@@ -385,3 +385,98 @@ class ContainerMarkTests(WindowHarness):
         strip._publish()
         self.assertIn("in the Work container", strip.bar.tabToolTip(0))
         self.assertEqual(strip.bar.tabTextColor(0).name(), "#ff9f00")
+
+
+class ContainerManagementTests(WindowHarness):
+    """Make, rename, recolour and delete containers."""
+
+    def test_the_box_takes_firefoxs_colours_or_your_own(self):
+        from ui.containers_dialog import OWN, ContainerBox
+
+        box = ContainerBox(self.window, "Trip", "#00aa11")
+        self.addCleanup(box.deleteLater)
+        self.assertEqual(box.color.currentData(), OWN)
+        self.assertEqual(box.values(), ("Trip", "#00aa11"))
+        box.own.setText("not a colour")
+        self.assertEqual(box.values(), ("Trip", ""))
+        box.color.setCurrentIndex(box.color.findData("red"))
+        box.name.setText("  Two   words ")
+        self.assertEqual(box.values(), ("Two words", "red"))
+
+    def test_the_tabs_menu_and_palette_offer_them_but_not_in_incognito(self):
+        from ui.command_palette import menu_commands
+
+        names = [a.text() for a in self.window.containers_menu.actions()]
+        self.assertIn("New container…", names)
+        self.assertIn("Manage containers…", names)
+        listed = [text for _, text, _ in menu_commands(self.window._layout_menus)]
+        self.assertIn("Manage containers…", listed)
+        private = BrowserWindow(profile_name="search")
+        self.windows.append(private)
+        self.assertFalse(private.containers_menu.menuAction().isVisible())
+
+    def test_a_new_container_opens_a_tab_in_it(self):
+        from ui import container_tabs
+
+        with patch("ui.containers_dialog.ask", return_value=("Clients", "#336699")):
+            made = container_tabs.new_container(self.window)
+        self.assertEqual((made["name"], made["color"]), ("Clients", "#336699"))
+        tab = self.window.tabs[self.window.current_tab_index]
+        self.assertEqual(tab.container, made["id"])
+
+    def test_the_list_renames_recolours_and_forgets_sites(self):
+        from ui.containers_dialog import ContainersDialog
+
+        store = self.registry.containers
+        store.set_site_container("global", "mail.example", "work")
+        dialog = ContainersDialog(self.window)
+        self.addCleanup(dialog.deleteLater)
+        rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
+        self.assertIn("Work (Orange; always opens mail.example)", rows)
+        dialog.list.setCurrentRow(1)
+        with patch("ui.containers_dialog.ask", return_value=("Office", "#010203")):
+            dialog.perform("edit")
+        self.assertEqual(
+            store.get("global", "work"),
+            {"id": "work", "name": "Office", "color": "#010203"},
+        )
+        dialog.perform("sites")
+        self.assertIsNone(store.site_container("global", "mail.example"))
+        self.assertIn("Office (#010203)", dialog.list.item(1).text())
+
+    def test_deleting_one_closes_its_tabs_and_moves_its_data_aside(self):
+        from ui import container_tabs
+
+        store = self.registry.containers
+        work = self.open("/set?who=work", "work")
+        self.titled(work, "set work")
+        self.open("/echo")
+        folder = self.registry.containers.folder("global") / "containers" / "work"
+        self.wait(lambda: folder.exists())
+        results = []
+        container_tabs.delete(self.window, "work", results.append)
+        self.wait(lambda: results, "not deleted")
+        self.assertEqual(results, [True])
+        self.assertNotIn(work, self.window.tabs)
+        self.assertIsNone(store.get("global", "work"))
+        self.assertNotIn(("global", "work"), store.engines)
+        self.assertFalse(folder.exists())
+        trash = Path(self.directory.name) / ".custom_browser" / "deleted_profiles"
+        self.assertTrue(
+            any(p.name.startswith("global-container-work-") for p in trash.iterdir())
+        )
+
+    def test_deleting_the_containers_only_tab_keeps_the_window(self):
+        from ui import container_tabs
+
+        window = self.window
+        work = self.open("/echo", "work")
+        for tab in [t for t in window.tabs if t is not work]:
+            window._close_tab(window.tabs.index(tab), remember=False)
+        self.assertEqual(window.tabs, [work])
+        results = []
+        container_tabs.delete(window, "work", results.append)
+        self.wait(lambda: results)
+        self.assertEqual(results, [True])
+        self.assertFalse(window._closing)
+        self.assertEqual([t.container for t in window.tabs], [""])
