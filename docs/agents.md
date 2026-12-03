@@ -349,10 +349,20 @@ offer no tools.
 (a chat's title, from its first message, as the chat list shows it), the agent
 and when they started ("How long do horses live? · Claude Code · 1 Dec 23:24"),
 with their state in plain words (Open, Done, Stopped when Steed closed…) and
-what access they have. A chat holding both a grant for your tabs and one for a
-private window has a row for each ("Allowed · your tabs", "Allowed · private
-window"), each with its own details and **Revoke Access**; a request waiting
-for you comes first.
+what access they have. A chat holding several grants has a row for each, in
+plain words with its time left ("May read wikipedia.org in a private window ·
+9 min left", "May use your tabs on rei.com · 9 min left", "Asks to fill in
+forms on rei.com…"), each with its own details and **Revoke Access**; a
+request waiting for you comes first. Revoking the last of a task's grants
+here still cancels the task.
+
+Each chat also has one compact view of its access, **What it may do…**, in
+the chat's ⋯ menu and on the banner over a tab an agent uses: each grant in
+one line ("Codex may read wikipedia.org in a private window"), its time left,
+the pages it keeps open and the memory their processes use (measured, "about
+27 MB"; your own tabs aren't counted), and **Revoke** on each. Revoking there
+ends that grant and its pages only, and the chat goes on even with none left
+(it can ask again). The sidebar's status lists the same lines.
 Below, **Permissions**, **Activity** and **Steps** are always there; the other
 sections (Notes and drafts, Files, App connections, Suggested layouts, Panels,
 Page suggestions, Programs, Downloads, Receipts, Saved approvals, Follow-up)

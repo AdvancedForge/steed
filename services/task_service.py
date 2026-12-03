@@ -2451,7 +2451,10 @@ class TaskService(QObject):
         self.changed.emit()
         return result
 
-    def revoke_grant(self, task_id, grant_id):
+    def revoke_grant(self, task_id, grant_id, *, keep_task=False):
+        """End one of a chat's grants and its pages; its others stay. The
+        last one revoked in Approvals cancels the task, as it always did;
+        keep_task (a chat's own What it may do…) leaves the chat going."""
         require_owner_thread(self)
         self._usable()
         record = self.store.grant(task_id, grant_id)
@@ -2459,9 +2462,9 @@ class TaskService(QObject):
         if record.status != "approved" or live is None:
             raise ValueError("Choose this task's active grant")
         live[1].end("revoked")
-        # Only this grant: a chat's other one (its private window, or the
-        # tabs you handed it) stays; with none left the task is cancelled.
-        self._end_authority(task_id, "revoked", grant_id)
+        # Only this grant: the chat's others stay; with none left the task
+        # is cancelled, unless the chat goes on (keep_task).
+        self._end_authority(task_id, "revoked", grant_id, keep_task=keep_task)
         return self.store.grant(task_id, grant_id)
 
     def disconnect_connector(self, connector):
@@ -3764,7 +3767,7 @@ class TaskService(QObject):
             {"session_id": session_id, "reason": reason},
         )
 
-    def _end_authority(self, task_id, reason, grant_id=None):
+    def _end_authority(self, task_id, reason, grant_id=None, *, keep_task=False):
         """End one of a chat's grants (grant_id), or all of them, and the
         pages that work under it; its other grant goes on."""
         ended = (
@@ -3788,7 +3791,7 @@ class TaskService(QObject):
         try:
             for ended_id, _ in ended:
                 self.store.resolve_grant(task_id, ended_id, status, reason=reason)
-            if status == "revoked" and task_id not in self._grants:
+            if status == "revoked" and task_id not in self._grants and not keep_task:
                 self._finish_task(task_id, "cancelled")
             else:
                 # Expiry and spent budgets end only this grant (and revoking

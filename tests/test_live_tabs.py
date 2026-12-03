@@ -1115,14 +1115,18 @@ class LiveTabsTests(unittest.TestCase):
         dialog = TaskDialog(self.service)
         try:
             rows = {
-                dialog.table.item(row, 2).text(): row
+                dialog.table.item(row, 2).text().split(" · ")[0]: row
                 for row in range(dialog.table.rowCount())
                 if dialog._rows[row][0].task_id == task
             }
             self.assertEqual(
-                set(rows), {"Allowed · your tabs", "Allowed · private window"}
+                set(rows),
+                {
+                    "May use your tabs on 127.0.0.1",
+                    "May read 127.0.0.1 in a private window",
+                },
             )
-            dialog.table.selectRow(rows["Allowed · private window"])
+            dialog.table.selectRow(rows["May read 127.0.0.1 in a private window"])
             self.assertEqual(dialog.selection()[1].grant_id, private_id)
             self.assertIn("Profile: private", dialog.details.toPlainText())
             dialog.perform("revoke")
@@ -1135,7 +1139,11 @@ class LiveTabsTests(unittest.TestCase):
                 if dialog._rows[row][0].task_id == task
             ]
             self.assertEqual(dialog._rows[row][1].grant_id, grant.grant_id)
-            self.assertEqual(dialog.table.item(row, 2).text(), "Allowed")
+            self.assertTrue(
+                dialog.table.item(row, 2)
+                .text()
+                .startswith("May use your tabs on 127.0.0.1 · ")
+            )
         finally:
             dialog.close()
             dialog.deleteLater()

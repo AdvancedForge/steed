@@ -2084,6 +2084,14 @@ class BrowserWindow(QMainWindow):
         self.take_back_button.setToolTip(TAKE_BACK_TIP)
         self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
+        # What the chat may do besides this tab, each grant with Revoke
+        # (ui/chat_access).
+        self.access_button = QPushButton("What it may do")
+        self.access_button.setToolTip(
+            "Everything this chat's agent may do now, with Revoke on each"
+        )
+        self.access_button.clicked.connect(self._show_tab_agent_access)
+        live_layout.addWidget(self.access_button)
         live_layout.addWidget(self.take_back_button)
         self.live_bar.hide()
         self._live_tasks = None
@@ -6748,6 +6756,32 @@ class BrowserWindow(QMainWindow):
         if self._live_tasks is not None:
             self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab, reason)
 
+    def _show_tab_agent_access(self):
+        """The banner's What it may do: the access of the chat using the tab
+        in front, in its compact view (ui/chat_access)."""
+        service = self._live_tasks
+        tab = self.tabs[self.current_tab_index] if self.tabs else None
+        session = (
+            service.backend.live_session(tab)
+            if service is not None and tab is not None
+            else None
+        )
+        if session is None:
+            return None
+        task_id = service.backend.inspect(session).task_id
+        sidebar = self.agent_sidebar
+        if sidebar is not None:
+            return sidebar.show_access(task_id)
+        from ui.chat_access import ChatAccessDialog
+
+        providers = self.profile_manager.registry._agent_providers
+        names = getattr(providers, "agent_names", None) or {}
+        dialog = ChatAccessDialog(
+            service, task_id, names.get(task_id) or "The agent", self
+        )
+        dialog.show()
+        return dialog
+
     def _take_back_current_tab(self):
         if self.tabs:
             tab = self.tabs[self.current_tab_index]
@@ -7144,6 +7178,9 @@ class BrowserWindow(QMainWindow):
         layout = bar.layout()
         margins = layout.contentsMargins()
         button = self.take_back_button.sizeHint().width()
+        access = getattr(self, "access_button", None)
+        if access is not None:
+            button += access.sizeHint().width() + layout.spacing()
         words = self.live_label.fontMetrics().horizontalAdvance(self.live_label.text())
         width = min(
             room,

@@ -2,7 +2,6 @@
 
 import json
 import sqlite3
-from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
 from uuid import uuid4
@@ -78,12 +77,19 @@ ACCESS_STATES = {
 ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
 
 
-def grant_place(grant):
-    """Where a grant lets an agent work, in words: "your tabs" (your own
-    signed-in profile) or "private window"."""
-    if grant.scope.get("profile", "private") == "private":
-        return "private window"
-    return "your tabs"
+def access_words(grant):
+    """A grant in Approvals' Access column, in plain words: "May read
+    wikipedia.org in a private window · 10 min left", "Asks to fill in forms
+    on rei.com…", or how it ended ("Taken back")."""
+    from services.chat_grants import grant_words, time_left
+
+    if grant.status not in ("requested", "approved"):
+        return ACCESS_STATES.get(grant.status, grant.status)
+    words = grant_words(grant.scope, grant.kind, "It").split(" may ", 1)[1]
+    if grant.status == "requested":
+        return "Asks to " + words
+    left = time_left(grant.expires_at)
+    return "May " + words + (f" · {left}" if left else "")
 
 
 def task_name(task, opener=None):
@@ -505,9 +511,8 @@ class TaskDialog(HtmlSettingsDialog):
             if not self.service._closed and not self.service.failure:
                 for task in self.service.store.list_tasks():
                     grants = self.service.store.grants(task.task_id)
-                    # A chat may hold a grant for your tabs and one for a
-                    # private window side by side: a row each, each with
-                    # its own Revoke.
+                    # A chat holds several grants at once: a row each, in
+                    # plain words, each with its own Revoke.
                     live = [g for g in grants if g.status in ("requested", "approved")]
                     if live:
                         # What waits for you first.
@@ -518,15 +523,8 @@ class TaskDialog(HtmlSettingsDialog):
                 openers = self.service.messages.openers()
             self.table.setRowCount(len(self._rows))
             selected_row = -1
-            rows_of = Counter(task.task_id for task, _ in self._rows)
             for row, (task, grant) in enumerate(self._rows):
-                access = (
-                    ACCESS_STATES.get(grant.status, grant.status)
-                    if grant
-                    else "None asked"
-                )
-                if grant and rows_of[task.task_id] > 1:
-                    access += " · " + grant_place(grant)
+                access = access_words(grant) if grant else "None asked"
                 for column, text in enumerate(
                     (
                         task_name(task, openers.get(task.task_id)),

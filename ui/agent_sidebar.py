@@ -4,6 +4,7 @@ import re
 import sqlite3
 import time
 
+from PyQt6 import sip
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
@@ -379,6 +380,33 @@ class AgentSidebar(QDockWidget):
             self.providers.changed.connect(self.refresh)
             self.providers.requested.connect(self._request_added)
         self.refresh()
+
+    def _agent_name(self, task_id):
+        names = getattr(self.providers, "agent_names", None) or {}
+        return names.get(task_id) or "The agent"
+
+    def show_access(self, task_id=None):
+        """What this chat's agent may do now, each grant in plain words with
+        its time left, pages and memory, and Revoke (ui/chat_access); the
+        chat goes on whatever is revoked."""
+        from ui.chat_access import ChatAccessDialog
+
+        task_id = task_id or self._task_id
+        if task_id is None:
+            return None
+        shown = getattr(self, "_access_dialog", None)
+        if shown is not None and not sip.isdeleted(shown):
+            if shown.task_id == task_id:
+                shown.raise_()
+                shown.activateWindow()
+                return shown
+            shown.close()
+        dialog = ChatAccessDialog(
+            self.service, task_id, self._agent_name(task_id), self.browser_window
+        )
+        self._access_dialog = dialog
+        dialog.show()
+        return dialog
 
     def watch_page(self, session_id):
         """A chat line's Show the page: the agent's page in a private window,
@@ -1012,6 +1040,8 @@ class AgentSidebar(QDockWidget):
             "files": lambda: self.open_details("Files"),
             "receipts": lambda: self.open_details("Receipts"),
             "delegate": self.delegate_tabs,
+            # Its ⋯ → What it may do…: each grant, with Revoke.
+            "access": self.show_access,
             "cancel": self.cancel_task,
             "clear": self.clear_messages,
             "dismiss_failure": self.dismiss_failure,
@@ -1453,20 +1483,23 @@ class AgentSidebar(QDockWidget):
             self._cursor = page["cursor"]
             if not page["has_more"]:
                 break
-        grants = self.service.store.grants(task_id)
-        # Its tabs' grant and its private window's, when it holds both.
-        live = [g for g in grants if g.status in ("requested", "approved")]
-        shown = live or grants[-1:]
+        # Each of its grants, in plain words (ui/chat_access): "Codex may
+        # read wikipedia.org in a private window · 10 min left".
+        from ui.chat_access import access_entries
+
+        try:
+            access = access_entries(self.service, task_id, self._agent_name(task_id))
+        except (*_ERRORS, KeyError):
+            access = []
         # Paused agents neither reply nor act; messages wait until you resume.
         paused = active and getattr(self.service, "agents_paused", False)
         reach = "Paused" if paused else "Connected"
         status = f"{reach if active else 'Read-only history · ' + task.status}\n" + (
-            "; ".join(
-                f"{g.scope.get('profile', 'isolated task profile')} · "
-                f"Permission: {g.status}"
-                for g in shown
+            "\n".join(
+                entry["words"] + (" · " + entry["details"] if entry["details"] else "")
+                for entry in access
             )
-            or "No profile access · Permission: not requested"
+            or "No access asked for yet"
         )
         if self.providers is not None and self.providers.status(task_id):
             line = self.providers.status(task_id)

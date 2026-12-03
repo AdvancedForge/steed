@@ -152,6 +152,68 @@ class ChatGrantsTests(unittest.TestCase):
         self.service.revoke_grant(task, first.grant_id)
         self.grant(task, "https://site6.example")
 
+    def test_one_view_says_a_chats_grants_in_plain_words_with_revoke_on_each(self):
+        from ui.chat_access import ChatAccessDialog
+        from ui.task_dialog import TaskDialog
+
+        window, view = self.window()
+        task, tabs, tab = self.share(window)
+        private = self.grant(task, self.origin)
+        page = self.page(task, self.origin)
+        # Approvals: a row for each, in plain words, with its time left.
+        dialog = TaskDialog(self.service)
+        try:
+            said = sorted(
+                dialog.table.item(row, 2).text()
+                for row in range(dialog.table.rowCount())
+                if dialog._rows[row][0].task_id == task
+            )
+        finally:
+            dialog.close()
+            dialog.deleteLater()
+        self.assertEqual(len(said), 2)
+        self.assertRegex(
+            said[0], r"^May read 127\.0\.0\.1 in a private window · \d+ min left$"
+        )
+        self.assertRegex(said[1], r"^May use your tabs on 127\.0\.0\.1 · \d+ min left$")
+        # The chat's own view, from the banner over its tab.
+        window._switch_tab(window.tabs.index(view))
+        access = window._show_tab_agent_access()
+        self.assertIsInstance(access, ChatAccessDialog)
+        try:
+            lines = [
+                label.text() for label in access.list.findChildren(type(access.status))
+            ]
+            self.assertIn("The agent may read 127.0.0.1 in a private window", lines)
+            self.assertIn("The agent may use your tabs on 127.0.0.1", lines)
+            details = " ".join(lines)
+            self.assertIn("1 page open", details)
+            self.assertIn("1 tab", details)
+            # Revoke one: its page goes; the tab and the chat stay.
+            access.revoke_buttons[private.grant_id].click()
+            self.assertNotIn(page, self.service._sessions)
+            self.assertEqual(self.service.backend.live_session(view), tab)
+            self.assertEqual(set(access.revoke_buttons), {tabs.grant_id})
+            # Even the last: the chat goes on, able to ask again.
+            access.revoke_buttons[tabs.grant_id].click()
+            self.assertIsNone(self.service.backend.live_session(view))
+            self.assertEqual(self.service.store.get(task).status, "running")
+        finally:
+            access.close()
+        # And from the chat's ⋯ in the sidebar, where its status says the same.
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        sidebar._task_id = task
+        self.grant(task, self.other())
+        sidebar.refresh()
+        self.assertIn(
+            "The agent may read localhost in a private window",
+            sidebar.state["status"],
+        )
+        sidebar._on_command({"action": "access", "context": sidebar._context})
+        self.assertEqual(sidebar._access_dialog.task_id, task)
+        sidebar._access_dialog.close()
+
     def test_revoking_or_expiry_ends_only_that_grants_pages(self):
         task = self.task()
         first = self.grant(task, self.origin)
