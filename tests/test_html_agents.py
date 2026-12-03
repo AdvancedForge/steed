@@ -117,6 +117,34 @@ class HtmlAgentTests(unittest.TestCase):
             ["Drawn (couldn't be read)", True, NO_TEXT],
         )
 
+    def test_a_margin_note_dropped_here_is_kept_in_the_chat(self):
+        # Design reviews, 2026-12-02: drag the note beside the words into the
+        # sidebar to keep it. Only its pass comes with the drag.
+        _, sidebar = self.loaded()
+        kept = []
+        notes = SimpleNamespace(
+            kept_by_pass=lambda value: kept.append(value) or True, close=lambda: None
+        )
+        sidebar.browser_window.__dict__["_margin_notes"] = notes
+        script = """(type => { const data = new DataTransfer();
+          data.setData(type, 'ab'.repeat(12));
+          const over = new DragEvent('dragover', {dataTransfer: data, bubbles: true, cancelable: true});
+          document.body.dispatchEvent(over);
+          const lit = document.body.classList.contains('note-over');
+          document.body.dispatchEvent(new DragEvent('drop', {dataTransfer: data, bubbles: true, cancelable: true}));
+          return [over.defaultPrevented, lit, document.body.classList.contains('note-over')];
+        })"""
+        self.assertEqual(
+            self.value(sidebar, script + "('application/x-steed-note')"),
+            [True, True, False],
+        )
+        self.wait_for(lambda: kept == ["ab" * 12])
+        # Anything else dragged here is not a note.
+        self.assertEqual(
+            self.value(sidebar, script + "('text/plain')"), [False, False, False]
+        )
+        self.assertEqual(kept, ["ab" * 12])
+
     def test_tokens_sit_in_the_message_box_and_quotes_read_as_quotes(self):
         # Round 14 (design): the quote and attached-page chips stacked above
         # the message box and took 70 px; a quote sent showed as "> evidence";

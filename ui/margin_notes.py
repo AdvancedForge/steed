@@ -205,6 +205,7 @@ MOUNT = r"""
     text: () => body.innerText, state: () => note.className, side: () => note.style.getPropertyValue('--origin'),
     at: () => ({left: parseFloat(note.style.left), top: parseFloat(note.style.top), width: note.offsetWidth}),
     press: name => ({close, keep})[name].click(),
+    drag: () => { const data = new DataTransfer(); note.dispatchEvent(new DragEvent('dragstart', {dataTransfer: data, bubbles: true})); return [...data.types].map(type => [type, data.getData(type)]); },
     fill: q => {
       note.classList.remove('thinking');
       if (q.answer) { render(q.answer); note.classList.add('answered'); }
@@ -461,6 +462,19 @@ class MarginNotes(QObject):
             self.window.ask_agent(tab, selection=note.words, question=note.question)
             return True
         return self.window.keep_note_in_chat(tab, note)
+
+    def kept_by_pass(self, value):
+        """A note dropped on the sidebar (its pass): kept as Keep in chat
+        keeps it. True once kept."""
+        note = next(
+            (
+                n
+                for n in self.notes.values()
+                if isinstance(value, str) and secrets.compare_digest(n.pass_, value)
+            ),
+            None,
+        )
+        return self.keep(note.id) if note is not None else False
 
     # ----- Going -----------------------------------------------------------
 

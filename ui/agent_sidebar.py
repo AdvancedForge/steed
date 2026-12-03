@@ -947,6 +947,8 @@ class AgentSidebar(QDockWidget):
             "send_all": {"value", "title"},
             "save_note": {"value"},
             "highlight": {"value", "address"},
+            # A margin note dropped on the sidebar (its pass).
+            "keep_note": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -1058,6 +1060,8 @@ class AgentSidebar(QDockWidget):
             self.save_note(command["value"])
         elif action == "highlight" and isinstance(command["value"], str):
             self.highlight_on_page(command["value"], command["address"])
+        elif action == "keep_note" and isinstance(command["value"], str):
+            self.keep_dropped_note(command["value"])
         elif (
             action == "send_all"
             and isinstance(command["value"], str)
@@ -2901,6 +2905,18 @@ class AgentSidebar(QDockWidget):
         if quote is None:
             return text
         return quote[0].rstrip() + ("\n\n" + text.strip() if text.strip() else "")
+
+    def keep_dropped_note(self, value):
+        """A margin note dragged here from the page: kept as its Keep in chat
+        keeps it. The drag carries only the note's pass, never its answer.
+        True once kept."""
+        notes = getattr(self.browser_window, "__dict__", {}).get("_margin_notes")
+        return bool(
+            notes is not None
+            and isinstance(value, str)
+            and len(value) <= 64
+            and notes.kept_by_pass(value)
+        )
 
     def keep_exchange(self, task_id, asked, answer, agent):
         """A margin note kept in this chat (ui/margin_notes.py, Keep in

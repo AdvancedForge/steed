@@ -1252,7 +1252,9 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   another, such as a model of your own) with only the words, the paragraph
   they are in and the page's title and address; it answers with text and
   gets no browser access. A click opens a long answer out; **Keep in chat**
-  puts your question and its answer in a chat about the page in the sidebar,
+  (or dragging the note into the open sidebar, whose drag carries only a pass
+  Steed checks, never the answer) puts your question and its answer in a
+  chat about the page in the sidebar,
   where they go with your next message (an answer not in yet: the question
   waits in the message box as before); × or another page (not another part
   of the same one) closes it and stops the question. The note lives in

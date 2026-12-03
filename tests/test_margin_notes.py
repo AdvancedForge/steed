@@ -245,6 +245,25 @@ class MarginNoteTests(unittest.TestCase):
         self.assertTrue(self.sidebar.drafts[-1].startswith("Explain this"))
         self.assertTrue(FakeAgent.made[1].stopped)
 
+    def test_dragged_to_the_sidebar_it_is_kept_and_carries_no_answer(self):
+        self.select_word()
+        self.explain()
+        self.wait(lambda: len(FakeAgent.made) == 1)
+        FakeAgent.made[0].answered.emit("How plants make sugar from light.")
+        self.wait(lambda: "make sugar" in self.note("text()"))
+        (note,) = self.window.margin_notes.notes.values()
+        # The drag holds the note's pass and nothing else: not its answer.
+        self.assertEqual(
+            self.note("drag()"), [["application/x-steed-note", note.pass_]]
+        )
+        # Dropped on the sidebar with a wrong pass: nothing; with its own,
+        # kept as Keep in chat keeps it.
+        self.assertFalse(self.window.margin_notes.kept_by_pass("0" * 24))
+        self.assertEqual(self.sidebar.kept, [])
+        self.assertTrue(self.window.margin_notes.kept_by_pass(note.pass_))
+        self.assertEqual(self.sidebar.kept[0][2], "How plants make sugar from light.")
+        self.assertEqual(self.window.margin_notes.notes, {})
+
     def test_another_page_closes_the_note_and_stops_its_question(self):
         self.select_word()
         self.explain()
