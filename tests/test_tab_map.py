@@ -259,6 +259,13 @@ class TabMapTests(unittest.TestCase):
             }
         )
         self.assertIsNone(self.pages[1].group_id)
+        # Dropped on the pinned tabs, a tab in a group stays in it (it took
+        # the tab out of its group, as Other tabs does).
+        window._set_tab_group_existing(window.tabs.index(self.pages[2]), "Trip")
+        tab_map.publish()
+        self.drop(tab_map, "pinned", tabs=[self.pages[2].tab_id])
+        self.assertEqual(self.group_of(self.pages[2]), "Trip")
+        self.assertFalse(self.pages[2].pinned)
 
     def test_the_keyboard_picks_a_card_up_and_drops_it_on_new_group(self):
         tab_map = self.opened()

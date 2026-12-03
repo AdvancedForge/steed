@@ -375,8 +375,8 @@ class TabMap(QWidget):
             (c for c in self.clusters if ids and ids[0] in c["tabs"]), None
         )
         place = None if target == "new" else self._cluster(target)
-        if target != "new" and place is None:
-            return None
+        if target != "new" and (place is None or place["kind"] == "pinned"):
+            return None  # Nowhere, or on pinned tabs (pinning is the tab menu's).
         if place is not None and origin is place:
             return None  # Dropped where it was.
         if place is not None and place["kind"] in ("topic", "site", "suggested"):
@@ -385,7 +385,7 @@ class TabMap(QWidget):
         if not tabs:
             return None
         groups = window.tab_manager.groups
-        if place is not None and place["kind"] in ("loose", "pinned"):
+        if place is not None and place["kind"] == "loose":
             for tab in tabs:
                 if tab.group_id is not None:
                     window._clear_tab_group(window.tabs.index(tab))
