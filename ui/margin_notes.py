@@ -475,11 +475,19 @@ class MarginNotes(QObject):
         tab = note.tab() if note is not None else None
         if tab is None or sip.isdeleted(tab) or tab not in self.window.tabs:
             return False
-        self._drop(note)
         if not note.answer:
+            self._drop(note)
             self.window.ask_agent(tab, selection=note.words, question=note.question)
             return True
-        return self.window.keep_note_in_chat(tab, note)
+        if not self.window.keep_note_in_chat(tab, note):
+            # No chat to keep it in (no agent can start one): the note stays.
+            self.window.status_bar.showMessage(
+                "No chat could open to keep the note: set up an agent in the sidebar.",
+                6000,
+            )
+            return False
+        self._drop(note)
+        return True
 
     def kept_by_pass(self, value):
         """A note dropped on the sidebar (its pass): kept as Keep in chat

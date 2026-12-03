@@ -248,14 +248,28 @@ class MarginNoteTests(unittest.TestCase):
             (answer, agent), ("How plants make sugar from light.", "Claude Code")
         )
         self.assertEqual(self.window.margin_notes.notes, {})
-        # Not answered yet: it goes to the sidebar as a question to send.
+        # No chat could open: the note stays, and the status bar says why.
         self.select_word()
         self.explain()
         self.wait(lambda: len(FakeAgent.made) == 2)
+        FakeAgent.made[1].answered.emit("Sugar from light.")
+        self.wait(lambda: "Sugar" in self.note("text()"))
+        with patch.object(self.window, "agent_message", return_value=None):
+            self.note("press('keep')")
+            self.wait(
+                lambda: "No chat could open" in self.window.status_bar.currentMessage()
+            )
+        self.assertEqual(len(self.window.margin_notes.notes), 1)
+        self.note("press('close')")
+        self.wait(lambda: not self.window.margin_notes.notes)
+        # Not answered yet: it goes to the sidebar as a question to send.
+        self.select_word()
+        self.explain()
+        self.wait(lambda: len(FakeAgent.made) == 3)
         self.note("press('keep')")
         self.wait(lambda: bool(self.sidebar.drafts))
         self.assertTrue(self.sidebar.drafts[-1].startswith("Explain this"))
-        self.assertTrue(FakeAgent.made[1].stopped)
+        self.assertTrue(FakeAgent.made[2].stopped)
 
     def test_dragged_to_the_sidebar_it_is_kept_and_carries_no_answer(self):
         self.select_word()
