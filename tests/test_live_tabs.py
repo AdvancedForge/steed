@@ -1362,6 +1362,24 @@ class LiveTabsTests(unittest.TestCase):
         (entry,) = self.command("browser.tabs", task_id=task)["tabs"]
         self.assertNotIn("summary", entry)
 
+    def test_steeds_first_look_never_takes_the_place_of_the_agents_own(self):
+        # A look of Steed's after the agent's would make the agent's targets
+        # stale (it tried again while the agent's look had replaced its own).
+        import time
+
+        from services.live_tabs import FIRST_LOOK_RETRY_MS, FIRST_LOOK_TRIES
+
+        window, view = self.window()
+        task, _, session = self.share(window)
+        snapshot = self.inspect(task, session)
+        until = time.monotonic() + FIRST_LOOK_RETRY_MS * FIRST_LOOK_TRIES / 1000 + 0.5
+        self.wait_for(lambda: time.monotonic() > until)
+        self.assertEqual(
+            self.service.backend.latest_snapshot(session), snapshot.snapshot_id
+        )
+        target = next(t for t in snapshot.frames[0].targets if t.label == "Run action")
+        self.assertEqual(self.act(task, session, snapshot, target).status, "dispatched")
+
     def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
         # Round 8 (everyday): the banner vanished without a word.
         from services.conversation_health import latest_failure

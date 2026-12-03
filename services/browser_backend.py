@@ -1001,6 +1001,12 @@ class QtBrowserBackend(QObject):
         network.ready.add_done_callback(ready)
         return result
 
+    def looking(self, session_id):
+        """Whether a session's page has a look (page.inspect) now, or one
+        under way."""
+        state = self.inspector._states.get(session_id)
+        return state is not None and (state.snapshot is not None or bool(state.pending))
+
     def latest_page(self, session_id):
         """A session's latest page.inspect snapshot (a PageSnapshot), or None
         once the page has changed since."""

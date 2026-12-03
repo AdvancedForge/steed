@@ -9,6 +9,7 @@ from PyQt6.QtCore import QTimer
 from browser import webengine
 from services.chat_grants import TABS
 from services.command_broker import require_owner_thread
+from services.page_inspector import PageInspectionError
 from services.task_policy import (
     MAX_SHARED_TABS,
     TaskPermissionError,
@@ -31,6 +32,7 @@ SUMMARIZED_TABS = 3
 # Steed's first look at a tab just handed over, tried again while it loads.
 FIRST_LOOK_TRIES = 4
 FIRST_LOOK_RETRY_MS = 500
+RETRY_LOOK = frozenset({"page_not_ready", "session_busy", "inspection_unavailable"})
 
 
 def is_website(tab):
@@ -380,6 +382,11 @@ class LiveTabs:
         service = self.service
         if service._closed or service.failure or session_id not in service._sessions:
             return
+        # Never over the agent's own look: one it took (or is taking) is the
+        # page it acts on, and a newer look would make its targets stale.
+        looking_now = getattr(service.backend, "looking", None)
+        if looking_now is None or looking_now(session_id):
+            return
 
         def again():
             if tries > 1:
@@ -390,12 +397,15 @@ class LiveTabs:
 
         try:
             looking = service.backend.inspect_page(session_id)
-        except Exception:
+        except (PageInspectionError, TaskPermissionError, KeyError, RuntimeError):
             again()
             return
 
         def looked(future):
-            if future.exception() is not None:
+            error = future.exception()
+            # Tried again only while the page loads, never once a look of
+            # the agent's has taken its place.
+            if error is not None and getattr(error, "code", "") in RETRY_LOOK:
                 again()
 
         looking.add_done_callback(looked)
