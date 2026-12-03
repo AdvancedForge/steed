@@ -81,6 +81,7 @@ NAMES = {
     "agent": "The agents panel",
     "settings": "Settings",
     "tab strip": "The tab strip",
+    "tab map": "The tab map",
     "command palette": "The command palette",
     "browser menu": "This menu",
     "memory": "Memory",

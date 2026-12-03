@@ -135,6 +135,8 @@ class TabMapTests(unittest.TestCase):
         self.assertEqual(tab_map.geometry(), window.rect())  # Over the whole window.
         self.assertIsNotNone(tab_map.backdrop)  # The window, frosted, behind.
         self.assertTrue(tab_map.surface.transparent)
+        # Should its page fail, it says what failed in plain words.
+        self.assertEqual(tab_map.surface.name, "The tab map")
         # Clustered: the trip and the headphones, as topics; the rest.
         found = self.names(tab_map)
         self.assertIn(["topic", "Lisbon", 3], found)
