@@ -174,6 +174,40 @@ class AgentPagesTests(unittest.TestCase):
         self.assertIs(window.tabs[window.current_tab_index], tab)
         self.assertIs(self.service._watchers[session], tab.agent_page)
 
+    def test_the_agents_request_for_your_help_comes_to_its_tab(self):
+        from unittest.mock import patch
+
+        from qt_test_support import CALLBACK_ERRORS
+
+        errors = len(CALLBACK_ERRORS)
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        tab = agent_pages.show(window, task, session, background=True)
+        with patch("ui.desktop_notify.DesktopNotifier"):
+            receipt = self.command(
+                "browser.ask_person",
+                task_id=task,
+                session_id=session,
+                request_id="h1",
+                reason="code",
+                message="Type the code from your phone",
+            )
+        self.assertEqual(receipt["state"], "waiting_for_person")
+        panel = tab.agent_page
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertTrue(panel.owns_control())
+        self.assertIn("Type the code from your phone", panel.label.text())
+        self.assertFalse(panel.view.input_shield.enabled)
+        self.assertEqual(len(CALLBACK_ERRORS), errors)
+        panel.give_back()
+        self.assertEqual(
+            self.command("browser.ask_person_status", task_id=task, request_id="h1")[
+                "state"
+            ],
+            "done",
+        )
+
     def test_its_tab_goes_with_its_page_and_a_chat_shows_a_few(self):
         window, _ = self.window()
         task = self.task()

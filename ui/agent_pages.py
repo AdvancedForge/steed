@@ -106,7 +106,7 @@ class AgentPagePanel(QWidget):
 
     def __init__(self, window, service, task_id, session_id, name):
         super().__init__()
-        self.window, self.service = window, service
+        self.browser_window, self.service = window, service
         self.task_id, self.session_id, self.name = task_id, session_id, name
         # Inside a sentence: "Give back to Codex", "Give back to the agent".
         self.who = "the agent" if name == "The agent" else name
@@ -223,7 +223,7 @@ class AgentPagePanel(QWidget):
         mine = self.service._watchers.get(self.session_id) is self
         self.take_button.setVisible(not owned and mine and self.live())
         self.give_button.setVisible(owned)
-        sheet = self.window.live_bar.styleSheet()
+        sheet = self.browser_window.live_bar.styleSheet()
         if self.pill.styleSheet() != sheet:
             self.pill.setStyleSheet(sheet)
         self._place_pill()
@@ -261,7 +261,7 @@ class AgentPagePanel(QWidget):
     def reveal(self):
         """Its tab, in front (the agent's session.watch, or its request for
         your help)."""
-        window = self.window
+        window = self.browser_window
         if self.tab is None or window._closing or self.tab not in window.tabs:
             return
         window._switch_tab(window.tabs.index(self.tab))
@@ -278,7 +278,7 @@ class AgentPagePanel(QWidget):
         QTimer.singleShot(0, self.close_tab)
 
     def close_tab(self):
-        window, tab = self.window, self.tab
+        window, tab = self.browser_window, self.tab
         if tab is None or sip.isdeleted(window) or window._closing:
             return
         if tab not in window.tabs:
@@ -307,7 +307,7 @@ class AgentPagePanel(QWidget):
 
 def update_tab(panel):
     """The tab's title, icon, loading and address follow the agent's page."""
-    window, tab = panel.window, panel.tab
+    window, tab = panel.browser_window, panel.tab
     if tab is None or window._closing or tab not in window.tabs:
         return
     index = window.tabs.index(tab)
@@ -332,7 +332,11 @@ def show(window, task_id, session_id, *, background=False):
     the tab, or None when it can't be shown (ValueError: not a private page
     of this chat)."""
     panel = shown(session_id)
-    if panel is not None and panel.tab is not None and panel.tab in panel.window.tabs:
+    if (
+        panel is not None
+        and panel.tab is not None
+        and panel.tab in panel.browser_window.tabs
+    ):
         if not background:
             panel.reveal()
         return panel.tab
