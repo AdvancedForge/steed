@@ -19,7 +19,8 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt
+from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
@@ -122,7 +123,8 @@ class SignInSite(BaseHTTPRequestHandler):
                 "addEventListener('message', e => {"
                 f"if (e.origin === '{idp}') window.frame = JSON.stringify(e.data);"
                 "});</script>"
-                f"<iframe src='{idp}/frame'></iframe>"
+                f"<iframe src='{idp}/frame?{address.query}' style='position: fixed;"
+                " left: 0; top: 0; width: 300px; height: 150px; border: 0'></iframe>"
             )
         if route == ("idp.localhost", "/login"):
             # Signed in at the provider itself (its own tab, first party).
@@ -137,14 +139,22 @@ class SignInSite(BaseHTTPRequestHandler):
                 ],
             )
         if route == ("idp.localhost", "/frame"):
+            # Reports at once, or ("?click") asks when you press its button.
             return self.send(
-                "<title>idp-frame</title><script>(async () => {"
+                "<title>idp-frame</title>"
+                "<button style='position: fixed; inset: 0'>Sign in</button>"
+                "<script>(async () => {"
                 "const seen = {has: await document.hasStorageAccess()};"
+                "const report = async () => {"
                 "try { await document.requestStorageAccess(); seen.asked = 'granted'; }"
                 " catch (e) { seen.asked = e.name; }"
                 "const answer = await fetch('/whoami', {credentials: 'include'});"
                 "seen.user = await answer.text();"
-                "parent.postMessage(seen, '*');"
+                "parent.postMessage(seen, '*'); };"
+                "if (location.search.includes('click') && !seen.has) {"
+                "document.querySelector('button').onclick = report;"
+                "parent.postMessage({ready: true}, '*');"
+                "} else report();"
                 "})();</script>"
             )
         if route == ("idp.localhost", "/whoami"):
@@ -400,11 +410,68 @@ class ProviderFrameTests(WindowTestCase):
     """The account provider's frame inside the site's page, with Block
     third-party cookies on (a new install's choice)."""
 
-    def frame_report(self):
-        self.open(self.site.idp + "/login", "idp-signed-in")
-        tab = self.open(self.site.rp + "/embed", "rp-embed")
-        self.wait(lambda: self.evaluate(tab, "window.frame || ''"))
+    def frame_report(self, tab=None):
+        if tab is None:
+            self.open(self.site.idp + "/login", "idp-signed-in")
+            tab = self.open(self.site.rp + "/embed", "rp-embed")
+        self.wait(lambda: '"user"' in self.evaluate(tab, "window.frame || ''"))
         return json.loads(self.evaluate(tab, "window.frame"))
+
+    def test_a_frame_asking_after_a_click_offers_to_allow_them(self):
+        # As Chrome asks "Allow idp to use cookies on rp?": Steed offers the
+        # site menu's Allow third-party cookies, and the page loads again.
+        self.open(self.site.idp + "/login", "idp-signed-in")
+        tab = self.open(self.site.rp + "/embed?click", "rp-embed")
+        self.wait(lambda: "ready" in self.evaluate(tab, "window.frame || ''"))
+        self.click_frame(tab)
+        self.assertEqual(
+            self.frame_report(tab),
+            {"has": False, "asked": "NotAllowedError", "user": "nobody"},
+        )
+        self.wait(lambda: self.offers(), "Steed offered nothing")
+        offer = self.offers()[0]
+        self.assertIn("idp.localhost", offer.title.text())
+        self.assertIn("rp.localhost", offer.body.text())
+        self.evaluate(tab, "window.frame = '', true")
+        offer.on_click()
+        self.assertEqual(
+            self.window._site_settings().get("rp.localhost")["third_party_cookies"],
+            "allow",
+        )
+        self.assertEqual(
+            self.frame_report(tab), {"has": True, "asked": "granted", "user": "alice"}
+        )
+
+    def test_no_offer_without_a_click(self):
+        # A frame asking on its own (an ad, say) gets no for an answer, and
+        # Steed doesn't bother you with it.
+        self.frame_report()
+        self.app.processEvents()
+        self.assertEqual(self.offers(), [])
+
+    def click_frame(self, tab):
+        """Click the frame's button (a few times: the first can come before
+        the frame takes clicks)."""
+        for _ in range(10):
+            QTest.mouseClick(
+                tab.focusProxy() or tab,
+                Qt.MouseButton.LeftButton,
+                Qt.KeyboardModifier.NoModifier,
+                QPoint(60, 60),
+            )
+            end = time.monotonic() + 1
+            while time.monotonic() < end:
+                self.app.processEvents()
+                if '"user"' in self.evaluate(tab, "window.frame || ''"):
+                    return
+                time.sleep(0.05)
+
+    def offers(self):
+        return [
+            toast
+            for toast in getattr(self.window, "_toasts", [])
+            if toast.about == "storage-access"
+        ]
 
     def test_blocked_the_frame_has_no_cookies_and_no_access(self):
         self.assertEqual(

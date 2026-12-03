@@ -231,6 +231,11 @@ class BrowserPage(webengine.Page):
         if window is not None and message.startswith(PASSKEY_PREFIX):
             window.profile_manager.registry.passkeys.request(tab, message)
             return
+        from browser.privacy import STORAGE_PREFIX
+
+        if window is not None and message.startswith(STORAGE_PREFIX):
+            QTimer.singleShot(0, lambda: window._storage_access_asked(tab, message))
+            return
         from services.web_speech import PREFIX as SPEECH_PREFIX
 
         if window is not None and message.startswith(SPEECH_PREFIX):
@@ -9319,6 +9324,42 @@ class BrowserWindow(QMainWindow):
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.codec_warning = box
         box.show()
+
+    def _storage_access_asked(self, tab, message):
+        """A frame from another site asked for its cookies (the Storage
+        Access API) after a click in it, and Block third-party cookies kept
+        them from it: offer the site menu's Allow third-party cookies for the
+        page's site, as Chrome asks "Allow ... to use cookies on ...?".
+        Clicking the note allows them and loads the page again."""
+        from browser.privacy import storage_access_asked
+        from ui.notifications import dismiss_toasts, show_toast
+
+        site = storage_access_asked(message)
+        if self._closing or site is None or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        host = site_key(tab.url())
+        if host is None or site == host:
+            return
+        # Only a site with a frame in the page, whatever the message says.
+        frames = webengine.frames(tab.page())[1:]
+        if not any(frame.url().host().lower() == site for frame in frames):
+            return
+        if (
+            not self.config.get("block_third_party_cookies", False)
+            or self._site_settings().get(host)["third_party_cookies"] == "allow"
+        ):
+            return
+        dismiss_toasts(self, "storage-access")
+        show_toast(
+            self,
+            f"{site} asks to use its cookies here",
+            f"It may need them to sign you in on {host}. Click to allow "
+            f"third-party cookies on {host}; the site menu turns them off again.",
+            on_click=lambda: self._set_site_setting(
+                tab, host, "third_party_cookies", "allow"
+            ),
+            about="storage-access",
+        )
 
     def _page_closed_itself(self, tab):
         """window.close() from a page the engine lets close: one a script
