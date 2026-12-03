@@ -103,6 +103,39 @@ It saves `/tmp/steed-google-document-receipts.png` and
 `/tmp/steed-google-document-review.png`. It does not contact Google or
 establish real account, consent, certificate or desktop-keyring acceptance.
 
+### GPU check (manual, on your own desktop)
+
+Every automated check runs with the GPU off. To see what Steed does with your
+graphics card, run this on your own desktop (not over SSH, not offscreen):
+
+```bash
+.venv/bin/python -m browser.gpu_check
+```
+
+It starts Steed twice, each time in a new temporary data folder (never
+`~/.custom_browser`), muted and without your desktop's keyring: first as Steed
+starts normally (the GPU on, as Qt WebEngine decides), then with
+`--disable-gpu`. Each run shows a window for about half a minute; then the two
+are printed side by side:
+
+- what the engine accelerates: chrome://gpu's Graphics Feature Status, the GPU
+  and GL renderer it found and how many problems it lists;
+- video: decoding H.264, VP9 and AV1 at 1080p (smooth or not, hardware or
+  software, as the page's `mediaCapabilities` says) and how many of
+  `tests/fixtures/codec_test.html`'s codec checks pass;
+- WebGPU (whether a page gets an adapter, and which) and WebGL's renderer;
+- the glass blur's frame time: Steed's glass (a 24 px backdrop blur) moving over
+  a busy page for 3 seconds, its median and slowest 5% of frames;
+- memory per tab: Steed and its engine processes with six local tabs open, less
+  one window alone, per tab; and the GPU process's own.
+
+`--only on` or `--only off` runs one of them; `--tabs N` sets the tabs for
+memory; `--flags "…"` adds Chromium flags of your own to the GPU-on run (for
+example `--enable-unsafe-webgpu --ignore-gpu-blocklist`, as WebGPU may need on
+Linux); `--json FILE` also saves the results. Nothing goes over the network: its
+pages are local files. Record what it prints as a manual desktop check, apart from
+automated results. `tests/test_gpu_check.py` runs the GPU-off half offscreen.
+
 ## Your own Steed: a copy you or your agent change
 
 Steed's code is open, and changing it is welcome: clone it (or fork it on
