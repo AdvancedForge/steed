@@ -7,6 +7,40 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Round 14's leftovers and better agents on websites — December 2, 2026.**
+- *Page tools*: an agent can ask a page for the words it needs and get only
+  the passages that mention them, read a page as text by section, and use
+  short element IDs; any action can look at the page it leads to in the same
+  call, a form can be filled, ticked and sent in one call where you let it,
+  and a first look starts with what the page has (sections, links, fields,
+  forms). On the reviewers' own tasks: a link followed and answered in 3
+  calls and ~48k tokens instead of 4 and ~65k; one fact in a long page in
+  ~30k instead of ~44k.
+- *Grants*: a chat holds several narrow grants side by side, each no wider
+  than what was asked (your tabs, your profile, a private window per set of
+  sites), listed in plain words in one view per chat ("May read wikipedia.org
+  in a private window · 9 min left · Revoke") and revoked one at a time; the
+  "give back your tab" popup is gone; an agent's private (and signed-in)
+  pages can be shown as tabs you watch, read-only until you take over; a
+  handed tab comes with Steed's own first look; the task database is backed
+  up before it upgrades.
+- *On this computer*: quick jobs can use a model running on this computer
+  (Ollama, LM Studio, llama.cpp, vLLM) or your own endpoint, with small
+  structured prompts and your sidebar agent when an answer doesn't fit (or
+  nothing else, if you choose); an evaluation harness with made-up tasks
+  compares any model on the quick jobs (python -m browser.quick_eval); Keep
+  one chat ready (off by default) saves the wait to connect.
+- *Magic*: Explain, Define and Translate answer in a note beside the words,
+  kept in the chat with a click or a drag; on Style, "Describe a look"
+  restyles Steed control by control, with one Undo, touching only the look.
+- *Tab Map*: all tabs as cards clustered by topic (no agent needed), groups
+  made by dragging or one click, Suggest groups from your quick-jobs agent,
+  from the palette, Ctrl+Shift+\ or zooming out on the tab strip.
+- *Polish*: lists and toasts solid enough to read over anything, the
+  bookmark popover's title and padding, light New Tab keeping its photo
+  (light only behind the words), and Back/Forward into a website from one of
+  Steed's pages finishing its load.
+
 **Two design reviews and the thirteenth reviews — December 2, 2026.** An
 expert design critic (two passes, no rating: "enchanting by default, like
 2050, moulding to the person") found Steed "a capable power tool in a nicer

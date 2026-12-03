@@ -120,13 +120,10 @@ daily-use workflow; they do not automatically block the agent milestones.
   Opening an agent's private pages as tabs you can watch (an agent holding
   your tab and reading other sites at once needs more than one grant per
   chat).
-- **Left from round 14 (December 2, 2026):** sentence case for menu labels
-  (labels are keys for saved shortcuts and menu order: one sweep with a
-  migration); a warm spare agent chat as a setting; page.inspect text-only
-  mode and a find option for read_tab; Back/Forward from a released Steed
-  page into a website (Qt 6.11) still misses its load-finished; margin-note
-  answers, a tab constellation and "style by talking" from the design
-  review; the glass list's transparency over text.
+- **Left from round 14 (December 2, 2026):** done in round 15 except
+  sentence case for menu labels (a sweep after round 15). Open: the quick-job
+  task set is a seed of 33 (grow it before comparing models); Ctrl+Shift+\
+  for the Tab Map needs checking on a real keyboard.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.
