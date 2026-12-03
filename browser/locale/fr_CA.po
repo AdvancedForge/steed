@@ -353,6 +353,14 @@ msgid "Bitwarden…"
 msgstr "Bitwarden…"
 
 #: ui/commands.py
+msgid "Export settings…"
+msgstr "Exporter les paramètres…"
+
+#: ui/commands.py
+msgid "Import settings…"
+msgstr "Importer des paramètres…"
+
+#: ui/commands.py
 msgid "Help"
 msgstr "Aide"
 
@@ -525,6 +533,14 @@ msgid "Previous tab"
 msgstr "Onglet précédent"
 
 #: ui/commands.py
+msgid "Save session…"
+msgstr "Enregistrer la session…"
+
+#: ui/commands.py
+msgid "Sessions…"
+msgstr "Sessions…"
+
+#: ui/commands.py
 msgid "Save all tabs as group…"
 msgstr "Enregistrer tous les onglets comme groupe…"
 
@@ -693,6 +709,18 @@ msgid "Web search"
 msgstr "Recherche Web"
 
 #: ui/commands.py
+msgid "Next part of the window"
+msgstr "Partie suivante de la fenêtre"
+
+#: ui/commands.py
+msgid "Previous part of the window"
+msgstr "Partie précédente de la fenêtre"
+
+#: ui/commands.py
+msgid "This site's settings…"
+msgstr "Paramètres de ce site…"
+
+#: ui/commands.py
 msgid "Search tabs…"
 msgstr "Rechercher dans les onglets…"
 
@@ -823,6 +851,10 @@ msgstr "Gérer les signets…"
 #: ui/commands.py
 msgid "Browsing history…"
 msgstr "Historique de navigation…"
+
+#: ui/commands.py
+msgid "Tabs from other devices"
+msgstr "Onglets des autres appareils"
 
 #: ui/commands.py
 msgid "Search what you've read…"
@@ -1470,8 +1502,8 @@ msgid "No notifications"
 msgstr "Aucune notification"
 
 #: services/welcome_questions.py
-msgid "EasyList and EasyPrivacy"
-msgstr "EasyList et EasyPrivacy"
+msgid "EasyList, EasyPrivacy and uBlock Origin's"
+msgstr "EasyList, EasyPrivacy et celles d'uBlock Origin"
 
 #: services/welcome_questions.py
 msgid "Steed's short list, on now"
@@ -1526,8 +1558,8 @@ msgid "No notifications. Steed's own bars still show what needs you."
 msgstr "Aucune notification. Les barres de Steed montrent quand même ce qui a besoin de vous."
 
 #: services/welcome_questions.py
-msgid "Steed downloads EasyList and EasyPrivacy now, and they update by themselves every few days. Video ads a site plays from its own servers, as YouTube does, still show."
-msgstr "Steed télécharge EasyList et EasyPrivacy maintenant, et elles se mettent à jour d'elles-mêmes tous les quelques jours. Les publicités vidéo qu'un site diffuse de ses propres serveurs, comme YouTube, s'affichent encore."
+msgid "Steed downloads EasyList, EasyPrivacy and uBlock Origin's lists now, and they update by themselves every few days. They block YouTube's video ads too, while they keep up with YouTube."
+msgstr "Steed télécharge maintenant EasyList, EasyPrivacy et les listes d'uBlock Origin, et elles se mettent à jour d'elles-mêmes tous les quelques jours. Elles bloquent aussi les publicités vidéo de YouTube, tant qu'elles suivent les changements de YouTube."
 
 #: services/welcome_questions.py
 msgid "Steed's short starter list blocks the big ad and tracker networks (on from the start). Tools → Ad blocking downloads fuller lists or takes rules of your own."

@@ -117,7 +117,7 @@ class BridgeTests(unittest.TestCase):
         fixtures.TaskServiceTests.setUp(self)
         self.gateway = AgentGateway(self.service, self.directory.name)
         self.registry = SimpleNamespace(
-            agent_gateway=self.gateway, set_agent_access=lambda _: None
+            agent_gateway=self.gateway, set_agent_access=lambda *_, **__: None
         )
         self.bridge = AgentBridge(self.registry)
         self.addCleanup(self.bridge.stop)

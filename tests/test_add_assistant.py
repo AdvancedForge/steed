@@ -42,7 +42,7 @@ class PickerTests(unittest.TestCase):
 
     def providers(self, config):
         registry = SimpleNamespace(
-            tasks=self.service, config=config, set_agent_access=lambda _: None
+            tasks=self.service, config=config, set_agent_access=lambda *_, **__: None
         )
         manager = AgentProviders(registry)
         self.addCleanup(manager.close)

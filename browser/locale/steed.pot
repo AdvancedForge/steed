@@ -364,6 +364,14 @@ msgid "Bitwarden…"
 msgstr ""
 
 #: ui/commands.py
+msgid "Export settings…"
+msgstr ""
+
+#: ui/commands.py
+msgid "Import settings…"
+msgstr ""
+
+#: ui/commands.py
 msgid "Help"
 msgstr ""
 
@@ -536,6 +544,14 @@ msgid "Previous tab"
 msgstr ""
 
 #: ui/commands.py
+msgid "Save session…"
+msgstr ""
+
+#: ui/commands.py
+msgid "Sessions…"
+msgstr ""
+
+#: ui/commands.py
 msgid "Save all tabs as group…"
 msgstr ""
 
@@ -704,6 +720,18 @@ msgid "Web search"
 msgstr ""
 
 #: ui/commands.py
+msgid "Next part of the window"
+msgstr ""
+
+#: ui/commands.py
+msgid "Previous part of the window"
+msgstr ""
+
+#: ui/commands.py
+msgid "This site's settings…"
+msgstr ""
+
+#: ui/commands.py
 msgid "Search tabs…"
 msgstr ""
 
@@ -833,6 +861,10 @@ msgstr ""
 
 #: ui/commands.py
 msgid "Browsing history…"
+msgstr ""
+
+#: ui/commands.py
+msgid "Tabs from other devices"
 msgstr ""
 
 #: ui/commands.py
@@ -1487,7 +1519,7 @@ msgid "No notifications"
 msgstr ""
 
 #: services/welcome_questions.py
-msgid "EasyList and EasyPrivacy"
+msgid "EasyList, EasyPrivacy and uBlock Origin's"
 msgstr ""
 
 #: services/welcome_questions.py
@@ -1543,7 +1575,7 @@ msgid "No notifications. Steed's own bars still show what needs you."
 msgstr ""
 
 #: services/welcome_questions.py
-msgid "Steed downloads EasyList and EasyPrivacy now, and they update by themselves every few days. Video ads a site plays from its own servers, as YouTube does, still show."
+msgid "Steed downloads EasyList, EasyPrivacy and uBlock Origin's lists now, and they update by themselves every few days. They block YouTube's video ads too, while they keep up with YouTube."
 msgstr ""
 
 #: services/welcome_questions.py

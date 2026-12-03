@@ -9,7 +9,7 @@ import json
 import time
 from urllib.parse import urlsplit
 
-from PyQt6.QtCore import QMimeData, QObject, QTimer, pyqtSignal
+from PyQt6.QtCore import QMimeData, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 
 from browser import webengine
@@ -428,9 +428,16 @@ frames = webengine.frames
 
 
 class PasswordService(QObject):
-    """One vault per regular profile; incognito has none."""
+    """One vault per regular profile; incognito has none.
+
+    The keyring's key is asked for on a background thread: with the desktop's
+    keyring locked, pages go on loading while its unlock prompt waits, and
+    saving or filling a login waits for the answer (when_key).
+    """
 
     changed = pyqtSignal(str)
+    # The keyring answered; sent from the thread that asked.
+    _key_answered = pyqtSignal()
 
     def __init__(self, config, parent=None, keys=None):
         super().__init__(parent)
@@ -438,6 +445,8 @@ class PasswordService(QObject):
         self.keys = keys or KeyStore()
         self.vaults = {}
         self.used = {}
+        self._key_waiters = []
+        self._key_answered.connect(self._key_in, Qt.ConnectionType.QueuedConnection)
         self.idle = QTimer(self)
         self.idle.setInterval(60 * 1000)
         self.idle.timeout.connect(self._lock_idle)
@@ -465,12 +474,64 @@ class PasswordService(QObject):
         if vault is None:
             vault = self.vaults[profile] = PasswordVault(path, self.keys)
         self.used[profile] = time.monotonic()
-        if unlock and not vault.unlocked and not vault.needs_master_password():
-            try:
-                vault.unlock()
-            except VaultError:
+        if unlock and not vault.unlocked:
+            if vault.uses_keyring() and not self._key_ready():
+                self.when_key()  # Opens once the keyring answers.
                 return vault
+            if not vault.needs_master_password():
+                try:
+                    vault.unlock()
+                except VaultError:
+                    return vault
         return vault
+
+    # -- the keyring's key
+
+    def _key_ready(self):
+        # Key stores that cannot wait (no fetch) answer at once.
+        return getattr(self.keys, "ready", True)
+
+    def key_pending(self):
+        """True while the keyring is being asked (it may wait to be unlocked)."""
+        return bool(getattr(self.keys, "fetching", False))
+
+    def keyring_locked(self, vault):
+        """The vault needs the keyring's key and the keyring has not given it."""
+        if vault is None or vault.unlocked or not vault.uses_keyring():
+            return False
+        # Without a key a new vault takes a master password instead.
+        return not self._key_ready() or not vault.needs_master_password()
+
+    def when_key(self, callback=None, *, retry=False):
+        """Ask the keyring off the Qt thread; callback() runs on the Qt thread
+        once it answered (at once when it already has). retry asks again
+        after an ask that found it locked."""
+        if retry and hasattr(self.keys, "retry"):
+            self.keys.retry()
+        if self._key_ready():
+            if callback is not None:
+                callback()
+            return
+        if callback is not None:
+            self._key_waiters.append(callback)
+        self.keys.fetch(self._answered)
+
+    def _answered(self, key):
+        try:
+            self._key_answered.emit()
+        except RuntimeError:
+            pass  # Steed closed while the keyring was asked.
+
+    def _key_in(self):
+        if not self._key_ready():
+            return  # Asked again meanwhile; that ask answers too.
+        for profile in list(self.vaults):
+            vault = self.vault(profile)
+            if vault is not None and vault.unlocked:
+                self.changed.emit(profile)
+        waiters, self._key_waiters = self._key_waiters, []
+        for callback in waiters:
+            callback()
 
     def install(self, profile):
         """Watch for submitted logins in every page and frame of a profile."""

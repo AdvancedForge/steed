@@ -7,4 +7,9 @@ if [ ! -x "$steed_dir/.venv/bin/python" ]; then
     printf '%s\n' 'Steed needs its virtual environment. Follow docs/install.md.' >&2
     exit 1
 fi
+if [ "${1-}" = "--check-watches" ]; then
+    # Check watches that are due while Steed is closed (docs/using-steed.md).
+    shift
+    exec "$steed_dir/.venv/bin/python" -m browser.watch_check "$@"
+fi
 exec "$steed_dir/.venv/bin/python" "$steed_dir/main.py" "$@"

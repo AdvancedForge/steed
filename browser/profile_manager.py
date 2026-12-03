@@ -203,6 +203,7 @@ class ProfileRegistry(QObject):
         privacy.install_fingerprint_guard(
             profile, bool(self.config.get("resist_fingerprinting", False))
         )
+        privacy.install_storage_access(profile)
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
         webengine.block_third_party_cookies(
             profile, self._third_party_blocked(), self._third_party_allowed("search")
@@ -443,22 +444,39 @@ class ProfileRegistry(QObject):
             "source": source,
         }
 
-    def set_agent_access(self, enabled):
-        """Opt in for this browser run; each connection still needs user grants."""
-        require_owner_thread(self)
-        if enabled == (self.agent_gateway is not None):
-            return
-        if enabled:
-            from services.agent_gateway import AgentGateway
+    @property
+    def outside_agent_access(self):
+        """Outside agents (MCP clients, a pairing link) may connect."""
+        return self.agent_gateway is not None and self.agent_gateway.outside
 
-            self.agent_gateway = AgentGateway(self.tasks, self.config.config_dir, self)
-        else:
-            if self._agent_providers is not None:
-                self._agent_providers.close()
-            gateway, self.agent_gateway = self.agent_gateway, None
-            gateway.close()
-            gateway.deleteLater()
-        self.agent_access_changed.emit(bool(enabled))
+    def set_agent_access(self, enabled, *, outside=True):
+        """Opt in for this browser run; each connection still needs user grants.
+        Steed's own chats ask with outside=False: they connect with their own
+        credentials, and the shared token stays unpublished until you let
+        outside agents connect."""
+        require_owner_thread(self)
+        if enabled:
+            if self.agent_gateway is None:
+                from services.agent_gateway import AgentGateway
+
+                self.agent_gateway = AgentGateway(
+                    self.tasks, self.config.config_dir, self, outside=outside
+                )
+            elif outside and not self.agent_gateway.outside:
+                self.agent_gateway.allow_outside()
+            else:
+                return
+            if outside:
+                self.agent_access_changed.emit(True)
+            return
+        if self.agent_gateway is None:
+            return
+        if self._agent_providers is not None:
+            self._agent_providers.close()
+        gateway, self.agent_gateway = self.agent_gateway, None
+        gateway.close()
+        gateway.deleteLater()
+        self.agent_access_changed.emit(False)
 
     def validate_task_profile(self, selector):
         name = task_profile_name(selector)
@@ -628,6 +646,7 @@ class ProfileRegistry(QObject):
         privacy.install_fingerprint_guard(
             profile, bool(self.config.get("resist_fingerprinting", False))
         )
+        privacy.install_storage_access(profile)
         from browser import cookie_banners
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
@@ -931,6 +950,14 @@ def last_used_owner(registry):
         ),
         None,
     )
+
+
+def registry_open(config) -> bool:
+    """Whether a window on this data folder is open already (they share one
+    registry, made by the first and gone with the last)."""
+    app = QApplication.instance()
+    registries = getattr(app, "_browser_profile_registries", {})
+    return str(config.config_dir.resolve()) in registries
 
 
 class ProfileManager(QObject):

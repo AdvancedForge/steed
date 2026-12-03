@@ -521,7 +521,9 @@ class AgentProviders(QObject):
         if len(self.chats) >= CHAT_LIMIT:
             # A chat nothing was sent in yet makes room for this one.
             self.close_unused(self.spare(starter), starter)
-        self.registry.set_agent_access(True)
+        # Chats connect with credentials of their own: outside agents stay
+        # off unless you turned them on.
+        self.registry.set_agent_access(True, outside=False)
         if continues is not None:
             objective = self.service.store.get(continues).objective
         elif session:
@@ -546,14 +548,11 @@ class AgentProviders(QObject):
         try:
             token = gateway.bind_task(task.task_id)
             binding = Path(directory.name) / "task-binding.json"
+            # The chat's own credential, never the shared token: the agent's
+            # own shell can read this file.
             save_json(
                 binding,
-                {
-                    "version": 1,
-                    "socket": gateway.socket_path,
-                    "token": gateway.token,
-                    "task_binding": token,
-                },
+                {"version": 2, "socket": gateway.socket_path, "chat": token},
             )
             driver = factory(self)
             driver.model = model
@@ -1805,6 +1804,7 @@ class AgentProviders(QObject):
         if chat is None:
             return
         chat["gateway"].revoke_binding(chat["binding"])
+        chat["gateway"].end_chat(task_id)
         chat["driver"].stop()
         chat["driver"].deleteLater()
         chat["directory"].cleanup()

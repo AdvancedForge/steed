@@ -1032,6 +1032,34 @@ class StartPages(QObject):
         state["bookmarks"] = kept[:MAX_BOOKMARKS]
         self._commit(profile, state)
 
+    def set_bookmarks(self, profile, bookmarks):
+        """The whole list in this order, ids kept: extensions' changes
+        (browser/extension_data). Refuses what Steed would not keep."""
+        state = self.state(profile)
+        kept, ids, urls = [], set(), set()
+        for item in bookmarks:
+            identity = item.get("id") if isinstance(item, dict) else None
+            if (
+                not isinstance(identity, str)
+                or not re.fullmatch(r"[a-f0-9]{32}", identity)
+                or identity in ids
+            ):
+                raise ValueError("Invalid bookmark id")
+            url = web_url(item.get("url"))
+            if url in urls:
+                raise ValueError("That address is already bookmarked")
+            title = bookmark_name(" ".join(str(item.get("title") or url).split())[:200])
+            folder = bookmark_name(item.get("folder") or "", optional=True)
+            kept.append({"id": identity, "url": url, "title": title, "folder": folder})
+            ids.add(identity)
+            urls.add(url)
+        if len(kept) > MAX_BOOKMARKS:
+            raise ValueError(
+                f"Remove a bookmark before adding more (limit {MAX_BOOKMARKS:,})"
+            )
+        state["bookmarks"] = kept
+        self._commit(profile, state)
+
     def import_bookmarks(self, profile, content):
         entries, skipped = parse_bookmarks(content, web_url)
         result = self.import_entries(profile, entries)
@@ -1148,12 +1176,13 @@ class StartPages(QObject):
                 / "start_page.html"
             ).read_text(encoding="utf-8")
         )
-        from ui.lumen import level
+        from ui.lumen import contrast, level
 
         return (
             template.substitute(
                 theme=theme,
                 effects=level(self.registry.config),
+                contrast=contrast(self.registry.config),
                 title=escape(tr("Welcome to Steed")),
                 css=css,
                 body=body,
@@ -1222,7 +1251,7 @@ class StartPages(QObject):
         private = profile == "search"
         glass = styles.get(profile)["glass"]
         classic = sections is not None
-        from ui.lumen import level
+        from ui.lumen import contrast, level
 
         css = (
             SIMPLE_CSS
@@ -1266,6 +1295,7 @@ class StartPages(QObject):
                 sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
                 effects=level(self.registry.config),
+                contrast=contrast(self.registry.config),
                 css=css,
                 live=live,
                 scrim=" ".join(
@@ -3007,7 +3037,8 @@ html[data-effects=full] .cards > :nth-child(3) { animation-delay: .12s; }
 """
 
 SIMPLE_PAGE = (
-    '<!doctype html><html lang="en" data-theme="$theme" data-effects="$effects">'
+    '<!doctype html><html lang="en" data-theme="$theme" data-effects="$effects"'
+    ' data-contrast="$contrast">'
     '<head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';'

@@ -252,6 +252,8 @@ SHIM = r"""
   const nativeCreate = credentials.create.bind(credentials);
   const nativeGet = credentials.get.bind(credentials);
   const pending = new Map();
+  // Requests handed to the engine: ask -> ends one ("Cancel" in Steed).
+  const waiting = new Map();
   let asks = 0;
   const view = (source) =>
     source instanceof ArrayBuffer ? new Uint8Array(source)
@@ -269,6 +271,11 @@ SHIM = r"""
     value instanceof ArrayBuffer || ArrayBuffer.isView(value) ? encode(value) : value;
   Object.defineProperty(window, "__steedPasskey", {
     value: (ask, reply) => {
+      if (reply && reply.cancel) {
+        const end = waiting.get(ask);
+        if (end) end();
+        return;
+      }
       const asking = pending.get(ask);
       pending.delete(ask);
       if (asking) asking(reply);
@@ -330,6 +337,38 @@ SHIM = r"""
       }),
     });
   };
+  const say = (id, kind) =>
+    post("\u0001steedpasskey " + JSON.stringify({ token: TOKEN, ask: id, kind }));
+  // The engine reaches USB security keys only, and shows nothing while it
+  // waits for one, past the site's time limit too (Qt 6.11). Steed says it
+  // waits (a bar with Cancel), and ends the wait at the site's limit as
+  // Chrome does (NotAllowedError, as for Cancel).
+  const toEngine = (id, options, native) => {
+    const stop = new AbortController();
+    const signal = options.signal;
+    const relay = () => stop.abort(signal.reason);
+    if (signal) signal.addEventListener("abort", relay);
+    let ended = null;
+    const end = () => {
+      ended = new DOMException(
+        "The operation either timed out or was not allowed.", "NotAllowedError");
+      stop.abort(ended);
+    };
+    const limit = Number(options.publicKey.timeout);
+    const timer = setTimeout(end, limit > 0 ? Math.min(limit, 600000) : 300000);
+    waiting.set(id, end);
+    say(id, "key");
+    const done = () => {
+      clearTimeout(timer);
+      waiting.delete(id);
+      if (signal) signal.removeEventListener("abort", relay);
+      say(id, "key-done");
+    };
+    return native({ ...options, signal: stop.signal }).then(
+      (value) => { done(); return value; },
+      (error) => { done(); throw ended || error; },
+    );
+  };
   const ask = (kind, options, fallback) =>
     new Promise((resolve, reject) => {
       const id = ++asks;
@@ -339,7 +378,11 @@ SHIM = r"""
         return;
       }
       pending.set(id, (reply) => {
-        if (reply.fallback) fallback().then(resolve, reject);
+        if (reply.fallback) {
+          // A quiet request ("conditional") waits without a bar.
+          const asked = kind === "conditional" ? fallback(options) : toEngine(id, options, fallback);
+          asked.then(resolve, reject);
+        }
         else if (reply.error) reject(new DOMException(reply.message || "Not allowed.", reply.error));
         else resolve(made(reply, kind === "create"));
       });
@@ -354,17 +397,32 @@ SHIM = r"""
     });
   credentials.create = function create(options) {
     if (!options || !options.publicKey) return nativeCreate(options);
-    return ask("create", options, () => nativeCreate(options));
+    return ask("create", options, nativeCreate);
   };
   credentials.get = function get(options) {
     if (!options || !options.publicKey) return nativeGet(options);
     // "conditional": offered quietly (a bar), answered when you choose.
     const kind = options.mediation === "conditional" ? "conditional" : "get";
-    return ask(kind, options, () => nativeGet(options));
+    return ask(kind, options, nativeGet);
   };
   if (typeof PublicKeyCredential === "function") {
     PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(true);
     PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(true);
+    // What Steed offers. The engine's own answer never comes (Qt 6.11), and
+    // asking it leaves the page's later requests failing at once
+    // (NotSupportedError), so a security key was never asked for.
+    const capabilities = {
+      conditionalCreate: false,
+      conditionalGet: true,
+      hybridTransport: false,
+      passkeyPlatformAuthenticator: true,
+      relatedOrigins: false,
+      signalAllAcceptedCredentials: false,
+      signalCurrentUserDetails: false,
+      signalUnknownCredential: false,
+      userVerifyingPlatformAuthenticator: true,
+    };
+    PublicKeyCredential.getClientCapabilities = () => Promise.resolve({ ...capabilities });
   }
 })();
 """
@@ -463,6 +521,19 @@ class Passkeys(QObject):
             self._answer(tab, url, ask, {"error": name, "message": text})
 
         if message.get("kind") == "abort":
+            window.passkey_bar.withdraw(tab, ask)
+            return
+        if message.get("kind") == "key":
+            # Handed to the engine, which waits for a security key and says
+            # nothing until one is plugged in.
+            window.passkey_bar.wait_for_key(
+                tab,
+                ask,
+                url.host() or "this site",
+                lambda: self._answer(tab, url, ask, {"cancel": True}),
+            )
+            return
+        if message.get("kind") == "key-done":
             window.passkey_bar.withdraw(tab, ask)
             return
         found = page_origin(url.toString())

@@ -72,7 +72,7 @@ CAPTIONS = {
         "off": N_("No notifications"),
     },
     "ads": {
-        "lists": N_("EasyList and EasyPrivacy"),
+        "lists": N_("EasyList, EasyPrivacy and uBlock Origin's"),
         "starter": N_("Steed's short list, on now"),
         "off": N_("Ads and trackers load"),
     },
@@ -192,9 +192,9 @@ EFFECTS = {
             None,
             None,
             N_(
-                "Steed downloads EasyList and EasyPrivacy now, and they update by "
-                "themselves every few days. Video ads a site plays from its own "
-                "servers, as YouTube does, still show."
+                "Steed downloads EasyList, EasyPrivacy and uBlock Origin's lists "
+                "now, and they update by themselves every few days. They block "
+                "YouTube's video ads too, while they keep up with YouTube."
             ),
         ),
         "starter": (

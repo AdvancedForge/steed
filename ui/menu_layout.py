@@ -85,6 +85,7 @@ GROUPS = {
         ("bookmark_this_page", "manage_bookmarks"),
         (
             "browsing_history",
+            "tabs_from_other_devices",
             "search_what_you_read",
             "find_a_page_i_saw",
             "clear_browsing_history",
@@ -138,7 +139,10 @@ SUBMENUS = {
         # Bringing your things in, and keeping computers in step.
         (
             "import_and_sync",
-            (("import_from_another_browser", "sync", "bitwarden"),),
+            (
+                ("import_from_another_browser", "sync", "bitwarden"),
+                ("export_settings", "import_settings"),
+            ),
         ),
         ("help", (("welcome", "crash_log"),)),
     ),
@@ -148,7 +152,8 @@ SUBMENUS = {
             (
                 ("duplicate_tab", "pin_tab", "mute_tab", "move_tab_to_new_window"),
                 ("next_tab", "previous_tab"),
-                ("save_all_tabs_as_group", "session_history"),
+                ("save_session", "sessions", "session_history"),
+                ("save_all_tabs_as_group",),
                 ("send_to_phone", "history_topics"),
             ),
         ),
@@ -159,6 +164,7 @@ SUBMENUS = {
             "keyboard_navigation",
             (
                 ("find_next", "find_previous", "go_to_address_bar", "web_search"),
+                ("next_part_of_window", "previous_part_of_window", "site_settings"),
                 ("search_tabs", "search_history"),
                 ("link_hints", "link_hints_new_tab"),
             ),

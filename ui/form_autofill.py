@@ -70,8 +70,8 @@ class FormAutofill(QObject):
     def profile(self):
         return self.assistant.profile
 
-    def _vault(self, *, ask=False):
-        return self.assistant._vault(ask=ask)
+    def _vault(self, *, ask=False, then=None):
+        return self.assistant._vault(ask=ask, then=then)
 
     # ------------------------------------------------------------- saving
 
@@ -311,10 +311,12 @@ class FormAutofill(QObject):
             items = offer[3]
             self.fill(offer[1], offer[2], items[min(index, len(items) - 1)])
             return
+        vault = self._vault(ask=True, then=lambda vault: self._save(offer, vault))
+        if vault is not None:
+            self._save(offer, vault)
+
+    def _save(self, offer, vault):
         _, _, kind, record, existing = offer
-        vault = self._vault(ask=True)
-        if vault is None:
-            return
         try:
             saved = vault.save_autofill(
                 kind,

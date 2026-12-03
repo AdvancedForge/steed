@@ -16,6 +16,7 @@ from browser import webengine
 from services.command_broker import require_owner_thread
 from services.engine_capabilities import qt_engine_capabilities
 from services.form_submission import SubmissionTicket, journal_origin
+from services.host_addresses import HostAddresses
 from services.navigation_service import NavigationService
 from services.page_actions import (
     FileUploadResult,
@@ -34,8 +35,67 @@ from services.page_inspector import (
 from services.permission_service import PermissionService
 from services.task_downloads import TaskDownload
 from services.task_network import TaskNetwork
-from services.task_policy import LiveGrant, TaskPermissionError
+from services.task_policy import (
+    LiveGrant,
+    TaskPermissionError,
+    address_checked,
+    address_reason,
+)
 from services.task_uploads import UploadCopy
+
+
+class AddressCheck:
+    """One task page's check of where its names resolve (DNS rebinding);
+    usable from the engine's request callbacks."""
+
+    def __init__(self, addresses, grant, names=()):
+        self.addresses = addresses
+        self.grant = grant
+        self.names = tuple(names)
+
+    @classmethod
+    def for_config(cls, addresses, grant, config):
+        config = config if config is not None else {}
+        if config.get("agent_address_check", "refuse") == "off":
+            return None
+        names = config.get("agent_local_names", [])
+        if not isinstance(names, (list, tuple)):
+            names = []
+        return cls(addresses, grant, [n for n in names if isinstance(n, str)])
+
+    def host(self, url):
+        """The name to check for a URL (QUrl or text), or "" for none."""
+        url = url if isinstance(url, QUrl) else QUrl(url)
+        if url.scheme() not in ("http", "https"):
+            return ""
+        host = url.host(QUrl.ComponentFormattingOption.FullyEncoded)
+        return host if address_checked(host, self.names) else ""
+
+    def prefetch(self, urls):
+        """Look the names up in the background, ahead of their first use."""
+        for url in urls:
+            host = self.host(url)
+            if host:
+                self.addresses.lookup(host)
+
+    def waiting(self, url):
+        """A Future of the lookup to wait for before going to url, or None."""
+        host = self.host(url)
+        if not host or self.addresses.fresh(host) is not None:
+            return None
+        return self.addresses.lookup(host)
+
+    def reason(self, url):
+        """'' when the page may reach url now. A name without a fresh answer
+        is refused meanwhile ("address_unchecked") and looked up."""
+        host = self.host(url)
+        if not host:
+            return ""
+        answer = self.addresses.fresh(host)
+        if answer is None:
+            self.addresses.lookup(host)
+            return "address_unchecked"
+        return address_reason(host, answer, self.grant.scope)
 
 
 @dataclass(frozen=True)
@@ -120,6 +180,9 @@ SETTLE_MS = 750
 class TaskPage(webengine.Page):
     """Suppress dialogs, uploads, and unsupported main-document schemes."""
 
+    # A name's lookup finished (from the thread that looked it up).
+    _looked_up = pyqtSignal(object, object)
+
     def __init__(self, profile, parent, grant, blocked, *, live=False):
         super().__init__(profile, parent)
         self.grant = grant
@@ -128,6 +191,27 @@ class TaskPage(webengine.Page):
         self.is_task_page = True
         self.network_ready = True
         self.submission = SubmissionTicket(grant)
+        self.address_check = None
+        self._address_wait = None
+        self._looked_up.connect(self._go_on, Qt.ConnectionType.QueuedConnection)
+
+    def _wait_for_address(self, url, lookup):
+        """Go to url once Steed has checked where its name resolves: a link
+        followed after a while without one is held, not refused."""
+        self._address_wait = url
+
+        def done(_):
+            try:
+                self._looked_up.emit(url, lookup)
+            except RuntimeError:
+                pass  # The page closed meanwhile.
+
+        lookup.add_done_callback(done)
+
+    def _go_on(self, url, lookup):
+        if self._address_wait is url:
+            self._address_wait = None
+            self.setUrl(url)
 
     def navigation_allowed(self, url, kind, is_main_frame):
         if not self.network_ready and url.toString() != "about:blank":
@@ -146,6 +230,15 @@ class TaskPage(webengine.Page):
             reason = self.submission.navigation(url.toString(), is_main_frame)
         elif not reason and not self.live and kind == "redirect":
             reason = self.submission.redirect(is_main_frame)
+        if not reason and self.address_check is not None:
+            if is_main_frame and kind not in ("form", "redirect"):
+                lookup = self.address_check.waiting(url)
+                if lookup is not None:
+                    self._wait_for_address(QUrl(url), lookup)
+                    return False
+            if is_main_frame:
+                self._address_wait = None  # Another page goes first.
+            reason = self.address_check.reason(url)
         if reason:
             self.report_blocked(reason)
         return not reason
@@ -216,7 +309,16 @@ def redirect_guard(grant):
 class TaskRequestInterceptor(webengine.RequestFilter):
     """Scope redirects/resources without Qt/store lookups in network callbacks."""
 
-    def __init__(self, grant, blocked, parent, fallback=None, *, submission=None):
+    def __init__(
+        self,
+        grant,
+        blocked,
+        parent,
+        fallback=None,
+        *,
+        submission=None,
+        address_check=None,
+    ):
         super().__init__(parent)
         self.grant = grant
         self.report_blocked = blocked
@@ -224,6 +326,7 @@ class TaskRequestInterceptor(webengine.RequestFilter):
         self._lock = threading.Lock()
         self.fallback = fallback
         self.submission = submission
+        self.address_check = address_check
 
     # Workers and sockets would run or talk past the task's checks.
     FORBIDDEN = frozenset(("worker", "shared_worker", "service_worker", "websocket"))
@@ -236,6 +339,8 @@ class TaskRequestInterceptor(webengine.RequestFilter):
             reason = self.submission.request(url, method, request.main_frame)
         else:
             reason = self.grant.request(url, method)
+        if not reason and self.address_check is not None:
+            reason = self.address_check.reason(request.url)
         if reason:
             request.block()
             # Bound journal traffic from a page repeatedly making denied requests.
@@ -277,6 +382,8 @@ class QtSession:
 class QtBrowserBackend(QObject):
     changed = pyqtSignal(object)
     blocked = pyqtSignal(str, str)
+    # Runs a call on the Qt thread (sent from a lookup's thread).
+    _soon = pyqtSignal(object)
 
     def __init__(self, parent=None, *, profile_provider=None, browser_config=None):
         super().__init__(parent)
@@ -291,6 +398,9 @@ class QtBrowserBackend(QObject):
         self.browser_config = browser_config
         self.navigation_timeout_ms = 15000
         self.input_timeout_ms = 10000
+        # Where names resolve, shared by every task page (DNS rebinding).
+        self.addresses = HostAddresses()
+        self._soon.connect(lambda call: call(), Qt.ConnectionType.QueuedConnection)
 
     def _session(self, session_id):
         require_owner_thread(self)
@@ -357,6 +467,14 @@ class QtBrowserBackend(QObject):
 
         page = TaskPage(profile, self, grant, report, live=mode == "live")
         page.browser_config = self.browser_config
+        address_check = None
+        if mode == "restricted":
+            address_check = AddressCheck.for_config(
+                self.addresses, grant, self.browser_config
+            )
+            page.address_check = address_check
+            if address_check is not None:
+                address_check.prefetch(grant.scope.origins)
         if owns_profile and mode == "live":
             from browser import cookie_banners
 
@@ -366,7 +484,11 @@ class QtBrowserBackend(QObject):
             )
         if owns_profile and mode == "restricted":
             interceptor = TaskRequestInterceptor(
-                grant, report, profile, submission=page.submission
+                grant,
+                report,
+                profile,
+                submission=page.submission,
+                address_check=address_check,
             )
             webengine.set_request_filter(profile, interceptor)
             profile.task_interceptor = interceptor
@@ -375,7 +497,11 @@ class QtBrowserBackend(QObject):
             )
         if not owns_profile and mode == "restricted":
             interceptor = TaskRequestInterceptor(
-                grant, report, page, submission=page.submission
+                grant,
+                report,
+                page,
+                submission=page.submission,
+                address_check=address_check,
             )
             webengine.set_request_filter(page, interceptor)
             page.task_interceptor = interceptor
@@ -614,6 +740,49 @@ class QtBrowserBackend(QObject):
         session = self._session(session_id)
         session.grant.check("navigate", url=url)
         qurl = navigation_url(url)
+        check = getattr(session.page, "address_check", None)
+        lookup = check.waiting(qurl) if check is not None else None
+        if check is not None:
+            check.prefetch(session.grant.scope.origins)
+        if lookup is None:
+            return self._navigate_checked(session_id, url, qurl)
+        # Where the name resolves is checked before the page goes there.
+        result = Future()
+
+        def checked():
+            if result.done():
+                return
+            try:
+                self._session(session_id).grant.check("navigate", url=url)
+                outcome = self._navigate_checked(session_id, url, qurl)
+            except Exception as error:
+                result.set_exception(error)
+                return
+            if not isinstance(outcome, Future):
+                result.set_result(outcome)
+                return
+
+            def copied(done):
+                if result.done():
+                    return
+                if done.exception() is not None:
+                    result.set_exception(done.exception())
+                else:
+                    result.set_result(done.result())
+
+            outcome.add_done_callback(copied)
+
+        def looked_up(_):
+            try:
+                self._soon.emit(checked)
+            except RuntimeError:
+                pass  # Steed closed meanwhile.
+
+        lookup.add_done_callback(looked_up)
+        return result
+
+    def _navigate_checked(self, session_id, url, qurl):
+        session = self._session(session_id)
         if session.network is not None:
             result = Future()
             if session.pending_navigation is not None:

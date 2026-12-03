@@ -58,6 +58,7 @@ and words, changing the same saved value) or a link to its home:
 | Density (Compact, Comfortable, Airy) | Settings → View | Style → Tabs & toolbar; Style → Personality sets it |
 | Bookmarks bar | Settings → View | View → Bookmarks bar |
 | Animations and effects | Settings → View | Style → Light and page links to it |
+| Contrast (Follow the desktop, More, Standard) | Settings → View | steed:config (`contrast`); see [Accessibility](accessibility.md) |
 | Browser colours (From the background, Neutral greys) | Style → Colours | Settings → View; New Tab's panel |
 | Accent colour | Style → Colours | Settings → View; Style → Each browser colour (advanced) |
 | Liquid glass | Style → Browser bars | New Tab's panel; Welcome |
@@ -341,8 +342,9 @@ describe, so a new setting gets its row.
   configure these through `steed:style` rather than editing identity keys manually
 - `profile_order`: The order of Profile → Quick switch (Ctrl+Shift+1, 2…): the
   order profiles were made in, so a new profile takes the next key
-- `restore_tabs_on_startup`: Restore tabs when opening a profile
-- `window_width`: Default window width
+- `restore_tabs_on_startup`: Restore tabs when opening a profile, and at a start
+  reopen every profile's windows as they were (with their tabs, size and place)
+- `window_width`: Default window width (a restored window keeps its own)
 - `window_height`: Default window height
 - `user_agent_override`: Replacement user agent; empty restores the engine default.
   The default is the engine's own Chrome user agent without the `QtWebEngine/…`
@@ -350,6 +352,12 @@ describe, so a new setting gets its row.
   sends. Agents' own task pages send the same as your tabs. Settings warns when
   an override claims a different Chrome version: sites that compare the two
   (such as Discord and Google) may keep signing you out.
+- `agent_address_check`: `refuse` (the default) or `off`. With `refuse`, an
+  agent's page refuses a public site name that resolves to this computer or your
+  network, unless the agent's grant lists that address itself (DNS rebinding);
+  `off` goes by site names only.
+- `agent_local_names`: Site names agents' pages may reach on your network, such
+  as `intranet.example.com`, or `.corp.example` for every name under it.
 - `language`: The language Steed's menus and pages are shown in: `"system"`
   (the default) follows your desktop's languages, the first Steed has (else
   English); or a language code such as `"fr-CA"`, or `"en-XA"` / `"ar-XB"`,
@@ -393,13 +401,18 @@ this off for instant closing, at the cost of such sign-outs.
   the key is missing). A site allowed from the site menu keeps them:
   `"third_party_cookies": "allow"` in the profile's `site_settings.json`
 - `adblock_enabled`: Enable network blocking and cosmetic filtering
+- `adblock_ublock`: Also block video ads, such as YouTube's: uBlock Origin's
+  own lists come with EasyList and EasyPrivacy, and run the page scripts they
+  ask for (on unless `false`)
 - `adblock_exceptions`: Sites left alone: nothing is blocked on their pages (or
   their subdomains'), what those pages load from other hosts included
 
 The same directory also holds browser-managed state, which is not configuration:
-`downloads.json`, `filter_lists.json`, `global_cookie_deletions.json`, `site_permissions.json`, `retired_profiles.json`, the
+`downloads.json`, `filter_lists.json`, `global_cookie_deletions.json`, `site_permissions.json`, `retired_profiles.json`,
+`open_profiles.json` (the profiles with a window open, reopened at the next start), the
 `profiles/` and `global_profile/` storage directories, `deleted_profiles/` for
-archived profiles, and per-profile `tabs.json`, `groups.json`, `history.json`,
+archived profiles, and per-profile `tabs.json` (each open window's tabs and its
+size and place), `groups.json`, `history.json`,
 `password_manager.json`, and
 `cookie_inheritance.json`. The inheritance journal stores hashes, never cookie
 values. Internal task services create `tasks.sqlite` on first use to store task

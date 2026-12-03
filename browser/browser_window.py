@@ -40,7 +40,7 @@ from browser.layout_preferences import (
     LayoutPreferences,
     preferences_from_config,
 )
-from browser.profile_manager import ProfileManager
+from browser.profile_manager import ProfileManager, registry_open
 from browser.shortcuts import with_keys
 from browser.site_settings import site_key
 from browser.tab_manager import GROUP_COLORS, TabManager, TabState
@@ -82,6 +82,14 @@ from ui.tab_strip import TabStrip
 logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
 SESSION_SNAPSHOT_MS = 10 * 60 * 1000
+# When the desktop's look may have changed (its high contrast): a theme
+# change (QEvent::ThemeChange, 210, which PyQt6 doesn't name), a new
+# palette, or coming back to the window.
+DESKTOP_LOOK_EVENTS = (
+    QEvent.Type(210),
+    QEvent.Type.ApplicationPaletteChange,
+    QEvent.Type.WindowActivate,
+)
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
 # Tabs along the top narrower than this on average (pixels): their titles
 # are cut to a word, and a tip offers tabs down the side, once.
@@ -231,6 +239,11 @@ class BrowserPage(webengine.Page):
             return
         if window is not None and message.startswith(PASSKEY_PREFIX):
             window.profile_manager.registry.passkeys.request(tab, message)
+            return
+        from browser.privacy import STORAGE_PREFIX
+
+        if window is not None and message.startswith(STORAGE_PREFIX):
+            QTimer.singleShot(0, lambda: window._storage_access_asked(tab, message))
             return
         from services.web_speech import PREFIX as SPEECH_PREFIX
 
@@ -866,6 +879,8 @@ def last_used_window(registry):
     )
 
 
+# After Steed starts: what its watches found while it was closed is told.
+WHILE_CLOSED_MS = 3000
 # How long "↓ Done" shows after a download, and the downloads icon after it.
 DOWNLOAD_DONE_MS = 5000
 # A status message that tells the person something is not replaced by a
@@ -908,6 +923,25 @@ class BrowserWindow(QMainWindow):
         # Closing as part of quitting keeps this window in the saved session.
         self._keep_session = False
         self.config = Config()
+        # Placed where it was last time (_apply_frame): shown there.
+        self._framed = False
+        # The first window of a start brings back the windows of every profile
+        # that had one open when Steed last closed (or crashed, or was
+        # stopped), as Chrome does; it shows one of them itself.
+        self._reopen_profiles = []
+        if (
+            profile_name is None
+            and restore_states is None
+            and not app_url
+            and self.config.get("restore_tabs_on_startup", True)
+            and not registry_open(self.config)
+        ):
+            self._reopen_profiles = self._last_open_profiles()
+            if (
+                self._reopen_profiles
+                and self.config.default_profile not in self._reopen_profiles
+            ):
+                profile_name = self._reopen_profiles[0]
         self.profile_manager = ProfileManager(self.config, profile_name, self)
         self.config = self.profile_manager.config
         self.download_manager = self.profile_manager.registry.downloads
@@ -1006,14 +1040,26 @@ class BrowserWindow(QMainWindow):
         # Initialize profile and managers
         self._initialize_profile(self.profile_manager.current_profile_name)
         # Restore or create initial tab
-        if app_url:
-            self._new_tab(url=app_url)
-        elif restore_states is not None:
-            self._restore_states(restore_states)
-        elif self.config.get("restore_tabs_on_startup", True):
-            self._restore_tabs(reopen_windows=True)
-        else:
-            self._new_tab(url=self._startup_page())
+        registry = self.profile_manager.registry
+        if self._reopen_profiles:
+            # Recorded once they are all open (see _record_open_profiles).
+            registry.reopening = True
+        try:
+            if app_url:
+                self._new_tab(url=app_url)
+            elif restore_states is not None:
+                self._restore_states(restore_states)
+            elif self.config.get("restore_tabs_on_startup", True):
+                self._restore_tabs(reopen_windows=True)
+            else:
+                self._new_tab(url=self._startup_page())
+            for profile in self._reopen_profiles:
+                if profile != self.profile_manager.current_profile_name:
+                    self._open_window(profile)
+        finally:
+            if self._reopen_profiles:
+                registry.reopening = False
+        self._record_open_profiles()
         # Ctrl+Shift+T can bring back a window closed before (no tab yet).
         self._closed_tabs_changed()
         QTimer.singleShot(0, lambda: not self._closing and self._watch_alerts())
@@ -1100,6 +1146,13 @@ class BrowserWindow(QMainWindow):
         history_action = QAction("Session history…", self)
         history_action.triggered.connect(self._open_session_history)
         tabs_menu.addAction(history_action)
+        # Named sessions (browser/named_sessions.py): saved and opened by you.
+        save_session = QAction("Save session…", self)
+        save_session.triggered.connect(lambda: self.open_sessions(save=True))
+        tabs_menu.addAction(save_session)
+        sessions_action = QAction("Sessions…", self)
+        sessions_action.triggered.connect(lambda: self.open_sessions())
+        tabs_menu.addAction(sessions_action)
         self._session_timer = QTimer(self)
         self._session_timer.setInterval(SESSION_SNAPSHOT_MS)
         self._session_timer.timeout.connect(lambda: self._record_session("snapshot"))
@@ -1175,6 +1228,21 @@ class BrowserWindow(QMainWindow):
         focus_address_action.setShortcut(QKeySequence("Ctrl+L"))
         focus_address_action.triggered.connect(lambda: self.address_bar.focus_address())
         view_menu.addAction(focus_address_action)
+        # F6 moves the keyboard to the window's next part (the address bar,
+        # the page, the agent sidebar, the tabs), as in Chrome and Firefox:
+        # the only way to the tabs and the sidebar without a mouse.
+        self.next_pane_action = QAction("Next part of the window", self)
+        self.next_pane_action.setShortcut(QKeySequence("F6"))
+        self.next_pane_action.triggered.connect(lambda: self._cycle_pane(1))
+        view_menu.addAction(self.next_pane_action)
+        self.previous_pane_action = QAction("Previous part of the window", self)
+        self.previous_pane_action.setShortcut(QKeySequence("Shift+F6"))
+        self.previous_pane_action.triggered.connect(lambda: self._cycle_pane(-1))
+        view_menu.addAction(self.previous_pane_action)
+        # The site button's menu (this site's permissions), from the keyboard.
+        self.site_menu_action = QAction("This site's settings…", self)
+        self.site_menu_action.triggered.connect(self._show_site_menu)
+        view_menu.addAction(self.site_menu_action)
         # Ctrl+K and Ctrl+E search from the address bar, as in Chrome and
         # Firefox: an empty box whose text goes to your search engine.
         web_search_action = QAction("Web search", self)
@@ -1191,6 +1259,9 @@ class BrowserWindow(QMainWindow):
         history_action = cookies_menu.addAction("Browsing history…")
         history_action.setShortcut(QKeySequence("Ctrl+H"))
         history_action.triggered.connect(lambda: self._open_management("history"))
+        # Your other computers' open tabs, through sync (ui/synced_tabs.py).
+        self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
+        self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
         clear_history_action = QAction("Clear browsing history…", self)
         clear_history_action.triggered.connect(self._clear_browsing_history)
         cookies_menu.addAction(clear_history_action)
@@ -1239,6 +1310,12 @@ class BrowserWindow(QMainWindow):
         sync_action = QAction("Sync…", self)
         sync_action.triggered.connect(self._open_sync)
         general_menu.addAction(sync_action)
+        export_settings = QAction("Export settings…", self)
+        export_settings.triggered.connect(self.export_settings)
+        general_menu.addAction(export_settings)
+        import_settings = QAction("Import settings…", self)
+        import_settings.triggered.connect(lambda: self.import_settings())
+        general_menu.addAction(import_settings)
         keywords_action = QAction("Search keywords…", self)
         keywords_action.triggered.connect(self._open_search_keywords)
         general_menu.addAction(keywords_action)
@@ -1544,7 +1621,7 @@ class BrowserWindow(QMainWindow):
         self.agent_access_action = QAction("Enable local agent access", self)
         self.agent_access_action.setCheckable(True)
         registry = self.profile_manager.registry
-        self.agent_access_action.setChecked(registry.agent_gateway is not None)
+        self.agent_access_action.setChecked(registry.outside_agent_access)
         registry.agent_access_changed.connect(self.agent_access_action.setChecked)
         self.agent_access_action.triggered.connect(self._set_agent_access)
         agents_menu.addAction(self.agent_access_action)
@@ -2007,6 +2084,11 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
+        # The desktop's high-contrast setting as last seen: turned while
+        # Steed runs, it arrives as a theme change (see event()).
+        from ui.lumen import desktop_contrast
+
+        self._desktop_contrast = desktop_contrast()
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(self._show_downloads_menu)
@@ -2217,7 +2299,49 @@ class BrowserWindow(QMainWindow):
         self._style_bookmarks_bar()
         self._apply_dark_mode()
 
+    def _page_base_color(self):
+        """The colour under Steed's own pages (root.css's --bg, or the page
+        background you chose in Style), in this window's theme."""
+        from PyQt6.QtGui import QColor
+
+        from services.page_style import palette
+
+        styles = self.profile_manager.registry.page_style
+        profile = self.profile_manager.current_profile_name
+        dark = styles.dark(profile)
+        try:
+            # As the pages wear them now: the New Tab photo's, then yours.
+            colors = {
+                **styles.base_palette(profile, dark),
+                **styles.own_colors(profile),
+            }
+        except (OSError, ValueError, KeyError):
+            colors = palette(dark)
+        color = QColor(colors.get("bg", ""))
+        return color if color.isValid() else QColor("white")
+
+    def _paint_page_base(self, tab, url):
+        """What a tab shows before its page draws, and under a page that
+        draws no background: Steed's colour for New Tab and Steed's pages,
+        the engine's white for websites (which expect it, as in Chrome)."""
+        from PyQt6.QtGui import QColor
+
+        page = tab.page()
+        if page is None or sip.isdeleted(page):
+            return
+        steed = (
+            url.isEmpty()
+            or url.scheme() == "steed"
+            or getattr(tab, "workspace_name", None)
+            or getattr(tab, "agent_panel", False)
+        )
+        color = self._page_base_color() if steed else QColor("white")
+        if page.backgroundColor() != color:
+            page.setBackgroundColor(color)
+
     def _apply_dark_mode(self):
+        for tab in getattr(self, "tabs", ()):
+            self._paint_page_base(tab, tab.url())
         styles = self.profile_manager.registry.page_style
         # The palette's fields and your own CSS's :root colours: the frame,
         # tabs and toolbar follow them as Steed's pages do (an accent alone
@@ -3840,16 +3964,22 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from services.background_watches import mode
                     from services.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
                     from ui.notifications import show_toast
 
                     every = INTERVAL_LABELS.get(watch["every"], "").lower()
                     asked = watch["instruction"]
+                    when = (
+                        "while it's open"
+                        if mode(self.config) == "off"
+                        else "even while it's closed"
+                    )
                     show_toast(
                         self,
                         f"Watching {watch['title'][:80]}",
-                        f"Steed looks {every} while it's open and tells you "
+                        f"Steed looks {every} {when} and tells you "
                         + (f"“{asked[:80]}”." if asked else "about any change.")
                         + " Click to see your watches.",
                         lambda: self._new_tab(url="steed:watches", return_tab=True),
@@ -3903,6 +4033,12 @@ class BrowserWindow(QMainWindow):
                     window.raise_()
                     window.activateWindow()
 
+            if watch.get("while_closed"):
+                # Found while Steed was closed, and told on the desktop then:
+                # what waits for you now is its Then….
+                if not watch.get("then"):
+                    return
+                summary = f"While Steed was closed: {summary}"
             if not watch.get("then"):
                 notifier.notify(watch["title"], summary, on_click=open_it)
             elif watch.get("then_mode") == "now":
@@ -3921,6 +4057,41 @@ class BrowserWindow(QMainWindow):
 
         registry.watches.fired.connect(fired)
 
+        def found_while_closed(tries=5):
+            """What the checks while Steed was closed found, once a window is
+            up: each watch's Then… and automations as if it fired now, and a
+            note of what changed (click: your watches)."""
+            window = window_for(None)
+            if window is None:
+                if tries:
+                    QTimer.singleShot(2000, lambda: found_while_closed(tries - 1))
+                return
+            fires = registry.watches.closed_fires()
+            if not fires:
+                return
+            getattr(registry, "automations", None)  # Its watch triggers hear too.
+            for watch, summary, _when in fires:
+                registry.watches.fired.emit({**watch, "while_closed": True}, summary)
+            from ui.notifications import settings, show_toast
+
+            if settings(registry.config)[0] == "off":
+                return
+            if len(fires) == 1:
+                watch, summary, _when = fires[0]
+                said = f"{watch['title']}: {summary}"
+            else:
+                titles = [watch["title"] for watch, *_ in fires]
+                more = f" and {len(titles) - 3} more" if len(titles) > 3 else ""
+                said = f"{len(titles)} watches changed: {', '.join(titles[:3])}{more}."
+            show_toast(
+                window,
+                "While Steed was closed",
+                f"{said} Click to see your watches.",
+                lambda: window._new_tab(url="steed:watches", return_tab=True),
+            )
+
+        QTimer.singleShot(WHILE_CLOSED_MS, found_while_closed)
+
         def signed_out(watch):
             def open_it():
                 window = window_for(watch)
@@ -3938,6 +4109,28 @@ class BrowserWindow(QMainWindow):
             )
 
         registry.watches.signed_out.connect(signed_out)
+
+        def added(_watch):
+            # The first watch: keep checking while Steed is closed? Asked
+            # once, after the watch is saved (its form or an agent's).
+            from ui import keep_checking
+
+            if keep_checking.should_ask(registry.config):
+                window = window_for(None)
+                if window is not None:
+                    registry.config.set("watch_background_asked", True)
+                    QTimer.singleShot(
+                        0, lambda: keep_checking.ask(window, registry.config)
+                    )
+
+        registry.watches.added.connect(added)
+        # As Steed starts: the timer (when on) still runs this checkout.
+        from services import background_watches
+
+        try:
+            background_watches.refresh(registry.config)
+        except (OSError, ValueError) as error:
+            logger.warning("Could not update the watch timer: %s", error)
 
         def routine_ran(routine, text):
             window = window_for(routine)
@@ -5183,6 +5376,7 @@ class BrowserWindow(QMainWindow):
         shown = self._restore_tabs()
         self._closed_tabs_changed()
         self._profile_menu_showing()
+        self._record_open_profiles()
         if shown == "beside":
             self._say_open_beside(profile_name)
         if kept:
@@ -5833,11 +6027,13 @@ class BrowserWindow(QMainWindow):
         tab.printFinished.connect(finished)
         tab.print(printer)
 
-    def _open_window(self, profile, states=None, app_url=None):
-        """Open a window this one owns; states restores specific tabs."""
+    def _open_window(self, profile, states=None, app_url=None, frame=None):
+        """Open a window this one owns; states restores specific tabs, and
+        frame (a saved window's) puts it where it was."""
         win = BrowserWindow(
             profile_name=profile, restore_states=states, app_url=app_url
         )
+        win._apply_frame(frame)
         win._opener = self
         if profile == "search":
             # Incognito from here: its bookmarks bar shows this profile's, and
@@ -5853,7 +6049,9 @@ class BrowserWindow(QMainWindow):
         # The size of the window it came from, as in other browsers: opened at
         # another size and then fitted (by a window manager that maximizes or
         # tiles), its first page showed a moment at the old width.
-        if self.isMaximized() or self.isFullScreen():
+        if win._framed:
+            win.show()  # A restored window: where it was, maximized if it was.
+        elif self.isMaximized() or self.isFullScreen():
             win.showMaximized()
         else:
             win.resize(self.size())
@@ -6020,6 +6218,9 @@ class BrowserWindow(QMainWindow):
 
         profile = self.profile_manager.current_profile
         tab = BrowserTab(profile, self.tab_container, self)
+        # Before its first page draws: Steed's colour under New Tab and
+        # Steed's pages (a new window flashed white first in a dark theme).
+        self._paint_page_base(tab, QUrl("steed:" + workspace) if workspace else qurl)
         tab.agent_source = source_tab if workspace else None
         self.tab_layout.addWidget(tab)
         self._connect_tab(tab)
@@ -6276,6 +6477,12 @@ class BrowserWindow(QMainWindow):
         ) or (self._window_to_reopen() is not None)
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+        # Extensions asking for recently closed tabs hear of it (onChanged).
+        extensions = getattr(self.profile_manager.registry, "extensions", None)
+        if extensions is not None:
+            extensions.bridges.data.sessions_changed(
+                self.profile_manager.current_profile_name
+            )
 
     def _profile_windows_changed(self, profile):
         """A window of profile closed or switched away: its other windows'
@@ -6793,6 +7000,67 @@ class BrowserWindow(QMainWindow):
         return (
             tab.workspace_controller.surface.page if tab.workspace_name else tab.page()
         )
+
+    def _panes(self):
+        """The parts of the window F6 moves between, in order, each as
+        (what holds it, what gives it the keyboard): the address bar, the
+        page, the agent sidebar (when open beside it) and the tabs."""
+        panes = [(self.address_bar, self.address_bar.focus_address)]
+        if self.tabs and not self._closing:
+            tab = self.tabs[self.current_tab_index]
+            controller = tab.workspace_controller if tab.workspace_name else None
+            if controller is not None and getattr(controller, "surface", None):
+                panes.append((tab, controller.surface.focus_content))
+            else:
+                panes.append((tab, tab.setFocus))
+        sidebar = self.agent_sidebar
+        if sidebar is not None and sidebar.isVisible() and not self._agent_in_tab():
+            panes.append((sidebar, sidebar.focus_composer))
+        strip = self.tab_bar
+        if strip.isVisible():
+            surface = getattr(strip, "surface", None)
+            panes.append(
+                (strip, lambda: surface.focus_content(field=True))
+                if surface is not None
+                else (strip, strip.setFocus)
+            )
+        return panes
+
+    def _desktop_contrast_changed(self):
+        """The desktop's high contrast, turned: Steed's pages follow it
+        (unless Settings → View → Contrast says More or Standard)."""
+        from ui.lumen import desktop_contrast
+
+        if sip.isdeleted(self) or self._closing:
+            return
+        now = desktop_contrast()
+        if now == self._desktop_contrast:
+            return
+        self._desktop_contrast = now
+        if self.config.get("contrast", "auto") == "auto":
+            self.apply_dark_mode()
+            self._start_page_changed(self.profile_manager.current_profile_name)
+
+    def _agent_in_tab(self):
+        return self.agent_tab is not None and self.agent_tab in self.tabs
+
+    def _cycle_pane(self, step=1):
+        """F6: the keyboard to the window's next part (Shift+F6: the one
+        before), from wherever it is now."""
+        panes = self._panes()
+        focused = QApplication.focusWidget()
+        here = next(
+            (
+                index
+                for index, (holder, _) in enumerate(panes)
+                if focused is not None
+                and (focused is holder or holder.isAncestorOf(focused))
+            ),
+            None,
+        )
+        if here is None:
+            here = -1 if step > 0 else 0
+        panes[(here + step) % len(panes)][1]()
 
     def _bind_live_tasks(self, service):
         if self._live_tasks is service:
@@ -7412,6 +7680,11 @@ class BrowserWindow(QMainWindow):
             self.find_bar.open_find()
 
     def event(self, event):
+        if event.type() in DESKTOP_LOOK_EVENTS and hasattr(self, "_desktop_contrast"):
+            # Settings → View → Contrast: Follow the desktop (its high
+            # contrast turned on or off while Steed runs; looked at again
+            # when you come back to the window too).
+            QTimer.singleShot(0, self._desktop_contrast_changed)
         if event.type() == QEvent.Type.WindowActivate and hasattr(
             self, "profile_manager"
         ):
@@ -7427,7 +7700,26 @@ class BrowserWindow(QMainWindow):
             # A website's bubble stays with its window: under the address bar,
             # and out of sight while you use another window.
             self.permission_bubbles.update()
+        if event.type() in (
+            QEvent.Type.Move,
+            QEvent.Type.Resize,
+            QEvent.Type.WindowStateChange,
+        ):
+            self._frame_changed()
         return super().event(event)
+
+    def _frame_changed(self):
+        """Moved, resized or maximized: saved with its tabs (a moment later,
+        once), so it comes back there even after a crash."""
+        if (
+            getattr(self, "_tab_save_pending", None) is not False
+            or self.tab_manager is None
+            or self._closing
+        ):
+            return
+        frame = self._current_frame()
+        if frame is not None and frame != self.tab_manager.frame():
+            self._schedule_tab_save()
 
     def _set_agent_access(self, enabled):
         try:
@@ -8498,6 +8790,44 @@ class BrowserWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
+    def _fill_synced_tabs_menu(self):
+        from ui.synced_tabs import fill_menu
+
+        return fill_menu(self, self.synced_tabs_menu)
+
+    def export_settings(self):
+        """Tools → Import and sync → Export settings…"""
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self, "Export settings", "Switch to a regular profile to export it."
+            )
+            return None
+        return self._present_dialog(ExportSettingsDialog(self), modal=False)
+
+    def import_settings(self, path=None):
+        """Tools → Import and sync → Import settings…: a file's changes to tick."""
+        from ui.settings_transfer_dialog import FILTER, open_file
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self,
+                "Import settings",
+                "Switch to a regular profile to import into it.",
+            )
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, "Import settings", "", FILTER)
+            if not path:
+                return None
+        review = open_file(self, path)
+        if isinstance(review, str):
+            QMessageBox.warning(self, "Import settings", review)
+            return None
+        self._present_dialog(review, modal=False)
+        return review
+
     def _open_sync(self):
         from ui.sync_dialog import SyncDialog
 
@@ -9358,6 +9688,55 @@ class BrowserWindow(QMainWindow):
         self.codec_warning = box
         box.show()
 
+    def _storage_access_asked(self, tab, message):
+        """A frame from another site asked for its cookies (the Storage
+        Access API) after a click in it, and Block third-party cookies kept
+        them from it: offer the site menu's Allow third-party cookies for the
+        page's site, as Chrome asks "Allow ... to use cookies on ...?".
+        Clicking the note allows them and loads the page again."""
+        from browser.privacy import storage_access_asked
+        from ui.notifications import dismiss_toasts, show_toast
+
+        site = storage_access_asked(message)
+        if self._closing or site is None or sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        host = site_key(tab.url())
+        if host is None or site == host:
+            return
+        # Only a site with a frame in the page, whatever the message says.
+        frames = webengine.frames(tab.page())[1:]
+        if not any(frame.url().host().lower() == site for frame in frames):
+            return
+        if (
+            not self.config.get("block_third_party_cookies", False)
+            or self._site_settings().get(host)["third_party_cookies"] == "allow"
+        ):
+            return
+        dismiss_toasts(self, "storage-access")
+        show_toast(
+            self,
+            f"{site} asks to use its cookies here",
+            f"It may need them to sign you in on {host}. Click to allow "
+            f"third-party cookies on {host}; the site menu turns them off again.",
+            on_click=lambda: self._set_site_setting(
+                tab, host, "third_party_cookies", "allow"
+            ),
+            about="storage-access",
+        )
+
+    def _page_closed_itself(self, tab):
+        """window.close() from a page the engine lets close: one a script
+        opened, such as a "Sign in with…" pop-up that has answered the page
+        that opened it. Its tab closes, as in Chrome (the tab beside it, the
+        one that opened it, is in front again). It isn't kept in Recently
+        closed: you didn't close it. A moment later, out of the engine's
+        call."""
+        QTimer.singleShot(0, lambda: self._close_closed_page(tab))
+
+    def _close_closed_page(self, tab):
+        if not self._closing and not sip.isdeleted(tab) and tab in self.tabs:
+            self._close_tab(self.tabs.index(tab), remember=False)
+
     def _security_key(self, request):
         """A site asks to use a security key (WebAuthn)."""
         if self._closing:
@@ -9367,6 +9746,7 @@ class BrowserWindow(QMainWindow):
             from ui.web_auth import WebAuthPrompts
 
             self.web_auth = WebAuthPrompts(self)
+        self.passkey_bar.key_answered()  # Its own steps from here.
         self.web_auth.handle(request)
 
     def _on_tab_lifecycle(self, tab):
@@ -9390,6 +9770,7 @@ class BrowserWindow(QMainWindow):
     def _on_tab_url_changed(self, tab: BrowserTab, url: QUrl):
         if self._closing:
             return
+        self._paint_page_base(tab, url)
         if tab in self.tabs and tab.workspace_name and steed_history.empty(url):
             # Its empty page has come, after the Steed page over it (Back to
             # where it was shown): it goes once loaded.
@@ -10272,7 +10653,113 @@ class BrowserWindow(QMainWindow):
                 )
             )
 
+        self.tab_manager.set_frame(self._current_frame())
         self.tab_manager.save_tabs(states)
+
+    def _current_frame(self):
+        """Where this window is and its size, to come back there after a
+        restart (its size before maximizing, and that it was maximized);
+        None while hidden, minimized or full screen (the last one stays)."""
+        if not self.isVisible() or self.isMinimized() or self.isFullScreen():
+            return None
+        maximized = self.isMaximized()
+        rect = self.normalGeometry() if maximized else self.geometry()
+        if rect.width() < 100 or rect.height() < 100:
+            rect = self.geometry()
+        return {
+            "x": rect.x(),
+            "y": rect.y(),
+            "width": rect.width(),
+            "height": rect.height(),
+            "maximized": maximized,
+        }
+
+    def _apply_frame(self, frame):
+        """Put a window about to be shown where a saved one was, at its size
+        and maximized if it was, as far as the screens there now and the
+        platform allow (Wayland lets the compositor choose where)."""
+        if not frame or self.isVisible():
+            return
+        from PyQt6.QtGui import QGuiApplication
+
+        rect = QRect(frame["x"], frame["y"], frame["width"], frame["height"])
+
+        def shown(screen):
+            part = screen.availableGeometry().intersected(rect)
+            return part.width() * part.height()
+
+        screens = QGuiApplication.screens()
+        screen = max(screens, key=shown, default=None)
+        if screen is None:
+            return
+        if not shown(screen):
+            # Its screen is gone: its size, where the window manager puts it.
+            screen = QGuiApplication.primaryScreen() or screen
+            self.resize(rect.size().boundedTo(screen.availableGeometry().size()))
+        else:
+            available = screen.availableGeometry()
+            self.setGeometry(
+                QRect(rect.topLeft(), rect.size().boundedTo(available.size()))
+            )
+        if frame.get("maximized"):
+            self.setWindowState(self.windowState() | Qt.WindowState.WindowMaximized)
+        self._framed = True
+
+    def _last_open_profiles(self):
+        """The profiles that had a window open when Steed last ran, that are
+        still there (not renamed or deleted since)."""
+        from browser.tab_manager import last_open_profiles
+        from browser.utils import get_profile_path, sanitize_profile_name
+        from services.profile_storage import ProfileStorage
+
+        try:
+            storage = ProfileStorage(self.config)
+            names = last_open_profiles(self.config.config_dir)
+        except (OSError, ValueError):
+            return []
+        return [
+            name
+            for name in names
+            if name == "global"
+            or (
+                sanitize_profile_name(name) == name
+                and storage.active(
+                    name, get_profile_path(self.config.profiles_dir, name)
+                )
+            )
+        ]
+
+    def _record_open_profiles(self, closing=False):
+        """Keep which profiles have a window open (never incognito, nor site
+        apps), as it changes: the next start reopens their windows, after
+        quitting and after a crash or the system stopping Steed alike. A window
+        closing (closing) leaves it, unless it is the last one."""
+        registry = self.profile_manager.registry
+        if getattr(registry, "reopening", False):
+            return  # The first window records them once all are open.
+        names = []
+        for window in QApplication.topLevelWidgets():
+            if (
+                not isinstance(window, BrowserWindow)
+                or sip.isdeleted(window)
+                or window.app_url
+                or getattr(window, "_closing", True)
+                or (closing and window is self)
+            ):
+                continue
+            manager = getattr(window, "profile_manager", None)
+            if manager is None or manager.registry is not registry:
+                continue
+            if manager.current_profile_name not in (None, "search"):
+                names.append(manager.current_profile_name)
+        if closing and not names:
+            return  # The last window: what it showed comes back.
+        from browser.tab_manager import record_open_profiles
+
+        try:
+            record_open_profiles(self.config.config_dir, names)
+        except OSError:
+            logger.exception("Could not record the open profiles")
 
     @staticmethod
     def _saved_icon(tab):
@@ -10347,10 +10834,13 @@ class BrowserWindow(QMainWindow):
         windows = self.tab_manager.claim_saved()
         self._restore_states(windows[0] if windows else None)
         if reopen_windows:
+            # A new window (not one switching profile): where it was.
+            self._apply_frame(self.tab_manager.frame())
             profile = self.profile_manager.current_profile_name
             for index, states in enumerate(windows[1:], 1):
+                frame = self.tab_manager.frame(f"saved:{index}")
                 self.tab_manager.drop_saved(index)
-                self._open_window(profile, states)
+                self._open_window(profile, states, frame=frame)
 
     def _restore_states(self, saved):
         from browser import memory_modes
@@ -10967,6 +11457,11 @@ class BrowserWindow(QMainWindow):
                 "Incognito window" if name == "search" else name,
                 lambda name=name: self.send_tab_to_profile(tab, name),
             )
+        sessions = not self.tab_manager.private
+        more.addAction(
+            "Save window as session…", lambda: self._save_window_as_session()
+        ).setEnabled(sessions)
+        more.addAction("Sessions…", lambda: self.open_sessions()).setEnabled(sessions)
         beside = more.addAction(
             "Show beside current tab", lambda: self.show_beside(tab)
         )
@@ -11087,6 +11582,7 @@ class BrowserWindow(QMainWindow):
     PAGE_SIGNALS = (
         "loadingChanged",
         "webAuthUxRequested",
+        "windowCloseRequested",
         "lifecycleStateChanged",
         "recentlyAudibleChanged",
         "audioMutedChanged",
@@ -11113,6 +11609,7 @@ class BrowserWindow(QMainWindow):
         tab.page().recentlyAudibleChanged.connect(lambda _: self._on_tab_audio(tab))
         tab.page().lifecycleStateChanged.connect(lambda _: self._on_tab_lifecycle(tab))
         tab.page().webAuthUxRequested.connect(self._security_key)
+        tab.page().windowCloseRequested.connect(lambda: self._page_closed_itself(tab))
         tab.page().renderProcessTerminated.connect(
             lambda status, code: self._tab_crashed(tab, status, code)
         )
@@ -11942,9 +12439,16 @@ class BrowserWindow(QMainWindow):
         if entry_id.startswith("closed:"):
             opened = self.restore_session_entry(entry_id.removeprefix("closed:"))
         else:
+            # The last session's windows come back where they were (a window
+            # switched away is still open there itself).
+            frame = (
+                self.tab_manager.frame(entry_id)
+                if self.tab_manager and entry_id.startswith("saved:")
+                else None
+            )
             states = self.tab_manager.take_kept(entry_id) if self.tab_manager else None
             profile = self.profile_manager.current_profile_name
-            opened = [self._open_window(profile, states)] if states else []
+            opened = [self._open_window(profile, states, frame=frame)] if states else []
         self._closed_tabs_changed()
         return opened
 
@@ -12019,6 +12523,25 @@ class BrowserWindow(QMainWindow):
             )
             return None
         dialog = SessionHistoryDialog(self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        return self._present_dialog(dialog, modal=False)
+
+    def _save_window_as_session(self, name=None):
+        from ui.named_sessions_dialog import save_window
+
+        return save_window(self, name)
+
+    def open_sessions(self, save=False):
+        """Tabs → More tab tools → Sessions…: this profile's named sessions;
+        save opens it ready to name a new one (Save session…)."""
+        from ui.named_sessions_dialog import NamedSessionsDialog
+
+        if self.tab_manager is None or self.tab_manager.private:
+            QMessageBox.information(
+                self, "Sessions", "Incognito windows keep no sessions."
+            )
+            return None
+        dialog = NamedSessionsDialog(self, save=save)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
@@ -12593,6 +13116,14 @@ class BrowserWindow(QMainWindow):
             self.history.changed.disconnect(self._refresh_address_history)
 
         self._save_current_tabs()
+        # Quitting, or the desktop session ending (logging out closes each
+        # window in turn): every window stays in the session to restore.
+        app = QApplication.instance()
+        if app is not None and app.isSavingSession():
+            self._keep_session = True
+        if not self._keep_session:
+            # The profiles still open: a window closed now does not come back.
+            self._record_open_profiles(closing=True)
         # Before leaving the session: a window closed while others stay open
         # can be reopened; quitting records the whole session once more.
         others_open = self.tab_manager is not None and self.tab_manager.others_open()

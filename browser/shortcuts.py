@@ -98,6 +98,22 @@ def overrides(config):
     return found
 
 
+def saved_name(name):
+    """The key a shortcut named name is kept under: its command's id for a
+    command's label (English or as shown, any case, or an older name), else
+    name itself (something of yours). For shortcuts read from elsewhere (a
+    settings file) with no window to look in."""
+    return command_ids.by_label(name) or RENAMED_KEYS.get(key(name)) or name
+
+
+def shown_name(name):
+    """What people read for a saved key: its command's label in the language
+    Steed is shown in, or the key itself."""
+    from browser.i18n import tr
+
+    return tr(command_ids.COMMANDS[name]) if name in command_ids.COMMANDS else name
+
+
 def find(window, name):
     """(saved key, name shown, action) for a command named by its id, the
     key it is saved under, its label as shown or in English (any case), or

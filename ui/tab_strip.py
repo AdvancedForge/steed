@@ -31,6 +31,26 @@ GROUP_COLORS = ("#4f7cff", "#9b5de5", "#1b998b", "#f08a24", "#e0457b", "#5c6f84"
 # Strip thickness for one row of horizontal tabs, by tab size and density.
 ROW_HEIGHTS = {"compact": 30, "standard": 36, "wide": 42}
 MAX_TITLE = 300
+# Tabs moved between the top and the side: the longest the stand-in covers
+# the page while it draws them in their new place.
+COVER_MS = 3000
+
+
+def shows_anything(widget, below=0):
+    """Whether a widget (or an image of one) shows more than one colour
+    below a height: a page view that has not drawn yet (or not since it was
+    moved) shows its background alone, or the row it showed before it moved."""
+    image = widget.grab().toImage() if isinstance(widget, QWidget) else widget
+    height = image.height() - below
+    if image.isNull() or image.width() < 2 or height < 2:
+        return False
+    width = image.width()
+    first = image.pixel(0, below)
+    return any(
+        image.pixel(x * (width - 1) // 15, below + y * (height - 1) // 31) != first
+        for x in range(16)
+        for y in range(32)
+    )
 
 
 def ordered_colors(names, palette=GROUP_COLORS):
@@ -200,12 +220,15 @@ class StandIn(QWidget):
     """The tabs drawn plainly while the strip's page loads (a new window
     takes a second or two), so the strip is never an empty band."""
 
-    def __init__(self, strip):
-        super().__init__(strip.surface.fallback)
+    def __init__(self, strip, parent=None):
+        """parent: where it draws, over all of it (the placeholder the page
+        loads under, unless given)."""
+        parent = parent or strip.surface.fallback
+        super().__init__(parent)
         self.strip = strip
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        strip.surface.fallback.installEventFilter(self)
-        self.setGeometry(strip.surface.fallback.rect())
+        parent.installEventFilter(self)
+        self.setGeometry(parent.rect())
 
     def eventFilter(self, watched, event):
         from PyQt6.QtCore import QEvent
@@ -339,6 +362,15 @@ class TabStrip(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(0)
         self._timer.timeout.connect(self._publish)
+        self._cover_timer = QTimer(self)
+        self._cover_timer.setSingleShot(True)
+        self._cover_timer.setInterval(COVER_MS)
+        self._cover_timer.timeout.connect(self._uncover)
+        self._drawn_timer = QTimer(self)
+        self._drawn_timer.setInterval(30)
+        self._drawn_timer.timeout.connect(self._uncover_when_drawn)
+        # Drawn over the page while it lays tabs out in a new place (_cover).
+        self.cover = None
         self._resize()
 
     # ---------- Window-facing API (matches the former QTabBar wrapper) ----------
@@ -480,10 +512,51 @@ class TabStrip(QWidget):
         self.refresh()
 
     def apply_appearance(self, appearance: dict) -> None:
+        turned = self.vertical != (appearance.get("position") in ("left", "right"))
         self.appearance = dict(appearance)
         self.content_height = 0
+        if turned:
+            self._cover()
         self._resize()
         self.refresh()
+
+    def _cover(self):
+        """Tabs moved between the top and the side: a stand-in draws them in
+        their new place over the page until it has drawn them there (the new
+        sidebar showed empty for a moment), at most COVER_MS. The page goes
+        on drawing under it (it is not opaque to Qt), so it shows at once."""
+        surface = self.surface
+        if surface.disposed or not surface.ready or surface.transparent:
+            return
+        if self.cover is None:
+            # Over the page view and its placeholder both (the page's own
+            # stack raises the view when it draws).
+            self.cover = StandIn(self, self)
+        self.cover.setGeometry(self.rect())
+        self.cover.show()
+        self.cover.raise_()
+        self._cover_timer.start()
+
+    def _uncover(self):
+        self._cover_timer.stop()
+        self._drawn_timer.stop()
+        if self.cover is not None:
+            self.cover.hide()
+
+    def _uncover_when_drawn(self):
+        """The page has laid the tabs out in their new place: the stand-in
+        goes once the view shows them (its frame comes a moment later)."""
+        if self.cover is None or not self.cover.isVisible():
+            return
+        if self.surface.disposed:
+            self._uncover()
+            return
+        # At the side, more than the one row the strip showed along the top.
+        below = self._row_height() + 16 if self.vertical else 0
+        if shows_anything(self.surface.view, below):
+            self._uncover()
+        elif not self._drawn_timer.isActive():
+            self._drawn_timer.start()
 
     def set_chrome(
         self,
@@ -547,6 +620,8 @@ class TabStrip(QWidget):
 
     def dispose(self) -> None:
         self._timer.stop()
+        self._cover_timer.stop()
+        self._drawn_timer.stop()
         self._watch_pointer(False)
         self.surface.dispose()
 
@@ -745,6 +820,10 @@ class TabStrip(QWidget):
             self.hover_ended.emit()
         elif action == "hold":
             self._watch_pointer(True)
+        elif action == "laid_out" and command.get("vertical") == self.vertical:
+            # Laid out at the side (or along the top) now: the stand-in goes
+            # once that shows.
+            self._uncover_when_drawn()
         elif action == "drag_start" and index >= 0 and self._token(command):
             self.drag_started.emit(command["token"], index)
         elif action == "receive" and self._token(command):
