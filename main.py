@@ -126,7 +126,14 @@ def main() -> int:
     error_hook.install(config.config_dir)
     app._profile_lock = QLockFile(str(config.config_dir / "browser.lock"))
     urls = launch_urls(sys.argv[1:])
-    if not app._profile_lock.tryLock(0):
+    locked = app._profile_lock.tryLock(0)
+    if not locked:
+        # A check of your watches while Steed was closed: it stops for you.
+        from browser import watch_check
+
+        if watch_check.stop_running(app._profile_lock):
+            locked = app._profile_lock.tryLock(watch_check.STOP_WAIT_MS)
+    if not locked:
         if request_existing(config.config_dir, urls):
             return 0
         QMessageBox.warning(

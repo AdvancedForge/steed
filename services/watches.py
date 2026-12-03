@@ -21,7 +21,6 @@ from uuid import uuid4
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
-from browser import webengine
 from browser.utils import load_json, save_json
 from services.agent_once import AgentOnce, agent_command
 
@@ -36,6 +35,8 @@ INTERVAL_LABELS = {
     "daily": "Every day",
 }
 MAX_WATCHES = 50
+# Whether Pause all agents was on when Steed last closed (a record).
+AGENTS_HELD = "agents_paused_at_close"
 MAX_TEXT = 8000
 # Said where you make a watch and on the Watches page: whose sign-ins, and
 # when it looks.
@@ -189,6 +190,22 @@ def now_shown(watch):
     return "The part you chose" if watch.get("selector") else "The whole page"
 
 
+def is_due(watch, now=None):
+    """Whether a watch is on and its time to look has come (its schedule
+    since the last look). Read by Steed and by the check that runs while
+    Steed is closed (browser.watch_check), from watches.json alone."""
+    if not isinstance(watch, dict) or watch.get("paused"):
+        return False
+    if watch.get("profile") == "search":
+        return False  # Incognito pages are never watched.
+    try:
+        last = float(watch.get("last_checked") or 0)
+    except (TypeError, ValueError):
+        last = 0.0
+    now = now or time.time()
+    return now - last >= INTERVALS.get(watch.get("every"), 3600)
+
+
 def change_summary(before, after):
     """A short "what changed" line for a notification."""
     old, new = before.split(), after.split()
@@ -207,16 +224,20 @@ def change_summary(before, after):
 
 
 class WatchService(QObject):
-    """Watches for every window of this registry; one check at a time."""
+    """Watches for every window of this registry; one check at a time.
+    background: the check that runs while Steed is closed
+    (browser.watch_check), which looks when it is told to and marks what it
+    found, so Steed can show it when it opens."""
 
     changed = pyqtSignal()
     fired = pyqtSignal(dict, str)  # the watch, what to say
     signed_out = pyqtSignal(dict)  # the watch, which now meets a sign-in page
     looked = pyqtSignal(dict, str)  # the watch, what this look found
 
-    def __init__(self, registry):
+    def __init__(self, registry, *, background=False):
         super().__init__(registry)
         self.registry = registry
+        self.background = background
         self.path = registry.config.config_dir / "watches.json"
         raw = load_json(self.path, [])
         self.watches = (
@@ -232,10 +253,11 @@ class WatchService(QObject):
         self.timer = QTimer(self)
         self.timer.setInterval(TICK_MS)
         self.timer.timeout.connect(self.tick)
-        self.timer.start()
         self.load_timer = QTimer(self, singleShot=True, interval=LOAD_TIMEOUT_MS)
         self.load_timer.timeout.connect(lambda: self._read_failed("timeout"))
-        QTimer.singleShot(5000, self.tick)
+        if not background:
+            self.timer.start()
+            QTimer.singleShot(5000, self.tick)
 
     # ----- The list -----
 
@@ -340,13 +362,7 @@ class WatchService(QObject):
 
     def due(self, now=None):
         now = now or time.time()
-        waiting = [
-            w
-            for w in self.watches
-            if w["id"] in self.wanted
-            or not w["paused"]
-            and now - w["last_checked"] >= INTERVALS.get(w["every"], 3600)
-        ]
+        waiting = [w for w in self.watches if w["id"] in self.wanted or is_due(w, now)]
         return min(
             waiting,
             key=lambda w: (w["id"] not in self.wanted, w["last_checked"]),
@@ -365,6 +381,8 @@ class WatchService(QObject):
             watch["paused"] = True  # Its profile is gone.
             self._done(watch, "Paused: its profile was removed", read=False)
             return
+        from browser import webengine
+
         self.current = watch
         watch["last_checked"] = time.time()
         self.page = webengine.background_page(profile, self)
@@ -385,6 +403,8 @@ class WatchService(QObject):
     def _read(self):
         if self.current is None or self.page is None:
             return
+        from browser import webengine
+
         webengine.run_script(
             self.page,
             EXTRACT % json.dumps(self.current["selector"]),
@@ -423,7 +443,10 @@ class WatchService(QObject):
             self._done(watch, "No change" if before else "Noted how the page looks")
             return
         watch["last_change"] = time.time()
-        self._save()
+        # Kept once the look ends (_done): a look cut short (Steed closing
+        # or starting, the agent stopped) leaves the text before, so the next
+        # look sees the change again.
+        self.changed.emit()
         tasks = getattr(self.registry, "_tasks", None)
         if (
             watch["instruction"]
@@ -492,6 +515,7 @@ class WatchService(QObject):
                 "found": found,
                 "now": watch.get("now", "") if read else "",
                 **({"usage": used} if used else {}),
+                **({"closed": True} if self.background else {}),
             }
         )
         del history[:-HISTORY]
@@ -503,6 +527,9 @@ class WatchService(QObject):
 
     def _fire(self, watch, summary, used=None):
         watch["last_summary"] = summary
+        if self.background:
+            # Its Then… and automations wait for Steed (closed_fires).
+            watch["closed_fire"] = {"at": time.time(), "summary": summary}
         self._save()
         self.fired.emit(dict(watch), summary)
         self._done(watch, summary, used=used)
@@ -555,8 +582,28 @@ class WatchService(QObject):
         judge.answered.connect(finished)
         judge.failed.connect(lambda _why: finished(""))
 
+    def closed_fires(self):
+        """What fired while Steed was closed, once: [(watch, summary, when)],
+        oldest first, each watch's latest."""
+        found = []
+        for watch in self.watches:
+            fire = watch.pop("closed_fire", None)
+            if isinstance(fire, dict) and isinstance(fire.get("summary"), str):
+                found.append((dict(watch), fire["summary"], fire.get("at") or 0))
+        if found:
+            self._save()
+        return sorted(found, key=lambda item: item[2])
+
     def close(self):
         """Steed is closing: before its profiles go."""
+        if not self.background:
+            # Pause all agents holds while Steed is closed too: a check then
+            # tells a change as it is, asking no agent (browser.watch_check).
+            tasks = getattr(self.registry, "_tasks", None)
+            held = bool(getattr(tasks, "agents_paused", False))
+            config = self.registry.config
+            if bool(config.get(AGENTS_HELD, False)) != held:
+                config.set(AGENTS_HELD, held)
         self.closed = True
         self.timer.stop()
         self._end_page()
