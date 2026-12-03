@@ -139,13 +139,20 @@ class TranslationGuardTests(unittest.TestCase):
             "ui/commands.py; other words in tr() (docs/translation.md).",
         )
 
-    def test_every_word_of_the_palette_is_marked(self):
-        page = i18n.translate_html((WEB / "palette.html").read_text(encoding="utf-8"))
-        self.assertEqual(unmarked(texts(page)), [], "palette.html: data-i18n")
-        # Its script: what it shows goes through steedT().
-        script = (WEB / "palette.js").read_text(encoding="utf-8")
+    def page_and_script(self, name):
+        """A Steed page's own words (data-i18n) and its script's (steedT())."""
+        page = i18n.translate_html((WEB / f"{name}.html").read_text(encoding="utf-8"))
+        self.assertEqual(unmarked(texts(page)), [], f"{name}.html: data-i18n")
+        script = (WEB / f"{name}.js").read_text(encoding="utf-8")
         script = re.sub(r"//[^\n]*", "", script)
         script = i18n.SCRIPT_TEXT.sub("", script)
+        # Class names and selectors are not shown.
+        script = re.sub(
+            r"(className\s*=\s*|classList\.\w+\(|querySelector(?:All)?\(|closest\()"
+            r"('[^']*'|\"[^\"]*\")",
+            "",
+            script,
+        )
         prose = [
             literal
             for literal in re.findall(r"'([^'\\\n]*)'|\"([^\"\\\n]*)\"", script)
@@ -153,7 +160,10 @@ class TranslationGuardTests(unittest.TestCase):
             if re.search(r"[A-Za-z]{2,}[ :,.?!…][A-Za-z“]", literal)
             and not re.search(r"[#\[\]()=>{}]|^\.|\.[a-z]+$", literal)
         ]
-        self.assertEqual(prose, [], "palette.js: shown text not in steedT()")
+        self.assertEqual(prose, [], f"{name}.js: shown text not in steedT()")
+
+    def test_every_word_of_the_palette_is_marked(self):
+        self.page_and_script("palette")
         # The plain (Qt) palette's words, in Python.
         self.assertEqual(
             self.unwrapped(ROOT / "ui" / "command_palette.py"),
@@ -227,6 +237,11 @@ class TranslationGuardTests(unittest.TestCase):
             ):
                 return True
         return False
+
+    def test_steeds_menus_own_words_are_marked(self):
+        # Steed's HTML menus: their title, Back and "Open in Settings", and
+        # the zoom row's tips (the items are the Qt menus', above).
+        self.page_and_script("menu")
 
     def test_the_menus_lists_are_marked_where_they_are_filled(self):
         # Filled after the menus are labelled (commands.assign()), so their

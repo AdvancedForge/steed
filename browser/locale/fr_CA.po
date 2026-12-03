@@ -560,15 +560,15 @@ msgstr "Rechercher dans la page…"
 msgid "Command palette…"
 msgstr "Palette de commandes…"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Zoom in"
 msgstr "Zoom avant"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Zoom out"
 msgstr "Zoom arrière"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Reset zoom"
 msgstr "Réinitialiser le zoom"
 
@@ -592,7 +592,7 @@ msgstr "Ajouter à la liste de lecture"
 msgid "Reading list…"
 msgstr "Liste de lecture…"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Full screen"
 msgstr "Plein écran"
 
@@ -955,6 +955,10 @@ msgstr "Activer l'accès local des agents"
 #: ui/commands.py
 msgid "Routines…"
 msgstr "Routines…"
+
+#: ui/html_menu.py ui/web/menu.html
+msgid "Browser menu"
+msgstr "Menu du navigateur"
 
 #: ui/menu_layout.py
 msgid "Open or close the chat with your assistant beside the page"
@@ -1532,6 +1536,18 @@ msgstr "La courte liste de départ de Steed bloque les grands réseaux de public
 #: services/welcome_questions.py
 msgid "No ad blocking. Tools → Ad blocking turns it on again."
 msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
+
+#: ui/web/menu.html
+msgid "Steed menu"
+msgstr "Menu de Steed"
+
+#: ui/web/menu.html
+msgid "Open in Settings"
+msgstr "Ouvrir dans les paramètres"
+
+#: ui/web/menu.html
+msgid "Previous menu"
+msgstr "Menu précédent"
 
 #: ui/web/palette.html
 msgid "Steed palette"

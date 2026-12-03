@@ -571,15 +571,15 @@ msgstr ""
 msgid "Command palette…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Zoom in"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Zoom out"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Reset zoom"
 msgstr ""
 
@@ -603,7 +603,7 @@ msgstr ""
 msgid "Reading list…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/menu.js
 msgid "Full screen"
 msgstr ""
 
@@ -965,6 +965,10 @@ msgstr ""
 
 #: ui/commands.py
 msgid "Routines…"
+msgstr ""
+
+#: ui/html_menu.py ui/web/menu.html
+msgid "Browser menu"
 msgstr ""
 
 #: ui/menu_layout.py
@@ -1548,6 +1552,18 @@ msgstr ""
 
 #: services/welcome_questions.py
 msgid "No ad blocking. Tools → Ad blocking turns it on again."
+msgstr ""
+
+#: ui/web/menu.html
+msgid "Steed menu"
+msgstr ""
+
+#: ui/web/menu.html
+msgid "Open in Settings"
+msgstr ""
+
+#: ui/web/menu.html
+msgid "Previous menu"
 msgstr ""
 
 #: ui/web/palette.html

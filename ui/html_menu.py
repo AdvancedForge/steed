@@ -7,6 +7,7 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer
 from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
+from browser.i18n import tr
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import icon, label
@@ -416,7 +417,7 @@ class HtmlMenu(QDialog):
         self.surface.publish(
             {
                 "context": self.context,
-                "title": menu.title() or "Browser menu",
+                "title": menu.title() or tr("Browser menu"),
                 "back": len(self.stack) > 1,
                 "context_menu": self.context_menu,
                 # A menu that says what it is (the key's Passwords menu).
