@@ -116,8 +116,22 @@ leave a dated marker, so the newest change to each item wins and deletions
 reach every computer. On a computer's first sync, items another computer
 already has count as older, so an old copy never undoes newer changes. Deletion
 markers are kept for 90 days; a computer away longer than that can bring a
-deleted item back. Two computers changing the same item between syncs keep the
-later change.
+deleted item back.
+
+**Nothing goes silently.** A deletion never beats a change it didn't see, as in
+Chrome's and Firefox's sync: a bookmark (or any item) changed on one computer
+while another deleted it is kept, and an item this computer has when it first
+syncs is kept even if another computer deleted it earlier (it returns there
+too). Two computers changing the same item between syncs keep the later
+change. Each of these is a **conflict**, and Sync… lists it under the status in
+a line ("“Trip” was deleted on laptop but changed here: kept."; for passwords
+only "A login…", never the site). Items another computer deleted, which go
+here too, are listed as well ("“Recipes” was deleted on laptop, so it went
+here too"), and a removed bookmark has **Put back**, which brings it back on
+every computer. The list keeps the last 50 until you **Clear list**; with the
+time of the last sync and the computers it reached ("Last synced today 14:30
+with laptop"), it is kept in `sync_state.json` beside `config.json`, so it
+is still there after a restart.
 
 **Passwords** sync once you set a **sync passphrase** (the same on every
 computer; the first sets it and later ones are checked against it). Each

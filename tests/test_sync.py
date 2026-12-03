@@ -102,12 +102,73 @@ class MergeTests(unittest.TestCase):
         a.sync(100)
         a.items.found.pop("gone")
         a.sync(150)
-        # A computer joining later with old copies of both items.
+        # A computer joining later with old copies of both items: the newer
+        # change wins, and an item it has that another deleted is kept and
+        # said (as Chrome's and Firefox's first sync keep your bookmarks).
         c = Computer(self.folder, "c" * 32, x="old", gone="kept elsewhere", z="mine")
-        c.sync(500)
-        self.assertEqual(c.items.found, {"x": "new", "z": "mine"})
+        result = c.sync(500)
+        self.assertEqual(
+            c.items.found, {"x": "new", "gone": "kept elsewhere", "z": "mine"}
+        )
+        (conflict,) = result["conflicts"]
+        self.assertIn("deleted on", conflict["text"])
         a.sync(501)
-        self.assertEqual(a.items.found, {"x": "new", "z": "mine"})
+        self.assertEqual(
+            a.items.found, {"x": "new", "gone": "kept elsewhere", "z": "mine"}
+        )
+
+    def test_a_deletion_never_silently_beats_a_change_it_did_not_see(self):
+        a = Computer(self.folder, "a" * 32, x={"title": "Trip"}, y={"title": "Y"})
+        b = Computer(self.folder, "b" * 32)
+        a.sync(100)
+        b.sync(101)
+        # a renames x while b deletes it, neither having seen the other.
+        a.items.found["x"] = {"title": "Trip 2027"}
+        b.items.found.pop("x")
+        a.sync(200)
+        result = b.sync(250)
+        self.assertEqual(b.items.found["x"], {"title": "Trip 2027"})
+        (conflict,) = result["conflicts"]
+        self.assertIn("“Trip 2027” was deleted here but changed on a", conflict["text"])
+        self.assertEqual(result["removed"], [])
+        a.sync(260)
+        self.assertEqual(a.items.found["x"], {"title": "Trip 2027"})
+        # The other way: b deleted it first, a changed it later.
+        b.items.found.pop("y")
+        b.sync(300)
+        a.items.found["y"] = {"title": "Y changed"}
+        result = a.sync(350)
+        self.assertEqual(a.items.found["y"], {"title": "Y changed"})
+        text = result["conflicts"][0]["text"]
+        self.assertIn("“Y changed” was deleted on b", text)
+        self.assertIn("but changed here: kept", text)
+        b.sync(360)
+        self.assertEqual(b.items.found["y"], {"title": "Y changed"})
+        # A deletion after seeing the item: it goes, and is said.
+        b.items.found.pop("y")
+        b.sync(400)
+        result = a.sync(450)
+        self.assertNotIn("y", a.items.found)
+        self.assertEqual(result["conflicts"], [])
+        (gone,) = result["removed"]
+        self.assertEqual((gone["item"], gone["by"]), ("Y changed", "b" * 32))
+
+    def test_two_changes_to_one_item_are_a_conflict_kept_by_time(self):
+        a = Computer(self.folder, "a" * 32, x={"title": "One"})
+        b = Computer(self.folder, "b" * 32)
+        a.sync(100)
+        b.sync(101)
+        a.items.found["x"] = {"title": "From a"}
+        a.sync(200)
+        # a changing it again, unseen by b, is no conflict for a.
+        a.items.found["x"] = {"title": "From a again"}
+        self.assertEqual(a.sync(210)["conflicts"], [])
+        b.items.found["x"] = {"title": "From b"}
+        result = b.sync(250)
+        self.assertEqual(b.items.found["x"], {"title": "From b"})
+        (conflict,) = result["conflicts"]
+        self.assertIn("changed here and on a", conflict["text"])
+        self.assertIn("kept this computer's", conflict["text"])
 
     def test_unchanged_sync_does_not_rewrite_and_old_markers_go(self):
         a = Computer(self.folder, "a" * 32, x="one")
@@ -545,6 +606,53 @@ class WindowTests(unittest.TestCase):
         self.assertNotIn("tabs", own)
         self.assertIsNone(self.service.other_tabs(name))
         menu.deleteLater()
+
+    def test_sync_says_when_and_what_it_settled_and_puts_bookmarks_back(self):
+        from ui.sync_dialog import SyncDialog
+
+        name = self.window.profile_manager.current_profile_name
+        pages = self.registry.start_pages
+        pages.add_bookmark(name, "https://keep.example/", "Keep me", folder="Work")
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            self.assertEqual(dialog.events.count(), 1)  # Nothing yet.
+            dialog.set_folder(str(self.folder))
+            self.assertIn("Last synced today", self.service.last_synced())
+            # The laptop, having synced it, deletes the bookmark.
+            laptop = Memory()
+            sources = {"profiles": {name: {"bookmarks": laptop.collection}}}
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 5
+            )
+            laptop.found.clear()
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 10
+            )
+            dialog.sync_now()
+            self.assertEqual(pages.state(name)["bookmarks"], [])
+            self.assertIn("to look at below", dialog.status.text())
+            text = dialog.events.item(0).text()
+            self.assertIn("“Keep me” was deleted on laptop", text)
+            dialog.events.setCurrentRow(0)
+            self.assertTrue(dialog.put_back_button.isEnabled())
+            dialog.put_back()
+            (back,) = pages.state(name)["bookmarks"]
+            self.assertEqual(
+                (back["url"], back["folder"]), ("https://keep.example/", "Work")
+            )
+            # Put back here, it reaches the laptop again.
+            self.service.run()
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 15
+            )
+            self.assertIn("https://keep.example/", laptop.found)
+            # Kept after a restart, until cleared.
+            state = json.loads(self.service.state_path.read_text())
+            self.assertTrue(state["last"])
+            dialog.clear_events()
+            self.assertEqual(self.service.state()["events"], [])
+        finally:
+            dialog.deleteLater()
 
 
 if __name__ == "__main__":

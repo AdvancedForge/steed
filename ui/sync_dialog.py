@@ -1,11 +1,14 @@
 """Tools → Import and Sync → Sync…: a folder shared between computers, and the passphrase."""
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QVBoxLayout,
 )
@@ -81,7 +84,24 @@ class SyncDialog(HtmlSettingsDialog):
         layout.addLayout(row)
         self.status = QLabel()
         self.status.setWordWrap(True)
-        layout.addWidget(self.status, 1)
+        layout.addWidget(self.status)
+        # What sync settled or removed, so nothing goes silently.
+        self.events = QListWidget()
+        self.events.setAccessibleName("What sync changed that you may want to know")
+        self.events.currentRowChanged.connect(lambda _: self._event_chosen())
+        layout.addWidget(self.events, 1)
+        row = QHBoxLayout()
+        self.put_back_button = QPushButton("Put back")
+        self.put_back_button.setToolTip("Bring this bookmark back on every computer")
+        self.put_back_button.setAutoDefault(False)
+        self.put_back_button.clicked.connect(self.put_back)
+        self.clear_button = QPushButton("Clear list")
+        self.clear_button.setAutoDefault(False)
+        self.clear_button.clicked.connect(self.clear_events)
+        row.addWidget(self.put_back_button)
+        row.addWidget(self.clear_button)
+        row.addStretch(1)
+        layout.addLayout(row)
         row = QHBoxLayout()
         self.now = QPushButton("Sync now")
         self.now.setAutoDefault(False)
@@ -107,6 +127,44 @@ class SyncDialog(HtmlSettingsDialog):
         self.start_passwords.setEnabled(folder is not None)
         self.stop_passwords.setVisible(on)
         self.status.setText(self.service.status)
+        self.show_events()
+
+    def show_events(self):
+        from datetime import datetime
+
+        self.state = self.service.state()
+        self.events.clear()
+        for event in self.state["events"]:
+            when = datetime.fromtimestamp(event["time"]).strftime("%b %d %H:%M")
+            item = QListWidgetItem(f"{when} · {event['text']}")
+            item.setToolTip(event["bookmark"]["url"] if event["bookmark"] else "")
+            self.events.addItem(item)
+        if not self.state["events"]:
+            self.events.addItem("No conflicts, and nothing removed by sync.")
+            self.events.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
+        self.clear_button.setEnabled(bool(self.state["events"]))
+        self._event_chosen()
+
+    def _event_chosen(self):
+        row = self.events.currentRow()
+        events = getattr(self, "state", {"events": []})["events"]
+        self.put_back_button.setEnabled(
+            0 <= row < len(events) and events[row]["bookmark"] is not None
+        )
+
+    def put_back(self):
+        try:
+            found = self.service.put_back(self.events.currentRow())
+        except ValueError as error:
+            self.status.setText(str(error))
+            return None
+        self.show_events()
+        self.status.setText(f"Put back “{found['title']}”.")
+        return found
+
+    def clear_events(self):
+        self.service.clear_events()
+        self.show_events()
 
     def kinds_changed(self, *_):
         self.service.set_kinds([k for k, box in self.kinds.items() if box.isChecked()])

@@ -12,14 +12,17 @@ time it last changed; deleting one leaves a dated marker. Merging keeps each
 item's newest record, so changes and deletions on any computer reach the
 others. On a computer's first sync its items count as oldest, so they never
 overwrite newer changes made elsewhere. Markers older than 90 days are dropped.
+A deletion never beats a change it didn't see (keep_changes), and each such
+conflict, and each item removed here because another computer deleted it, is
+listed in Sync… (sync_state.json), a removed bookmark with Put back.
 
 Profiles sync by name, between profiles that exist on both computers; incognito
 never syncs. Open tabs are not merged: each computer writes the pages it has
-open, and the others list them under Tabs from other devices. Passwords, passkeys, addresses and cards sync only with a sync
-passphrase: each profile's are sealed with a key stretched from it (Argon2id,
-then XSalsa20-Poly1305), so
-the folder holds no readable password, and a computer syncs them only while
-that profile's vault is unlocked.
+open, and the others list them under Tabs from other devices. Passwords,
+passkeys, addresses and cards sync only with a sync passphrase: each
+profile's are sealed with a key stretched from it (Argon2id, then
+XSalsa20-Poly1305), so the folder holds no readable password, and a computer
+syncs them only while that profile's vault is unlocked.
 """
 
 import base64
@@ -135,6 +138,113 @@ def items(records, clean):
             if data is not None:
                 found[key] = data
     return found
+
+
+SEALED = ("passwords", "passkeys", "addresses", "cards")
+
+
+def keep_changes(local, records, seen, theirs, merged, now, first):
+    """A deletion never silently beats a change it didn't see (as Chrome's and
+    Firefox's sync keep a changed bookmark another computer deleted):
+
+    - an item here that another computer deleted is kept when it changed here
+      since the last sync, or when this computer syncs it for the first time
+      ("deleted there");
+    - an item deleted here that another computer changed since is kept, as
+      that computer has it ("deleted here").
+
+    merged is changed in place. Returns the conflicts: {key, kept (its data),
+    other (device), how}, how "both" when two computers changed one item
+    (the later change is kept, kept None when it is the other's)."""
+    found = []
+    for key in set(records) | set(merged):
+        ours, best, before = records.get(key), merged.get(key), seen.get(key)
+        # What other computers changed since this one last synced (a
+        # computer that hasn't synced since shows older records: not changes).
+        unseen = [
+            (dev, record)
+            for dev, recs in theirs
+            for record in [_dict(recs).get(key)]
+            if _valid(record)
+            and record != before
+            and (not _valid(before) or record["m"] > before["m"])
+        ]
+        changed_here = _valid(ours) and ours != before and ours["m"] == now
+        other = next((dev for dev, r in unseen if r["d"] is None), None)
+        if key in local and (best is None or best["d"] is None):
+            # Changed here after this computer saw the deletion (put back, or
+            # added again): that is newer, whatever the other clock says.
+            seen_it = best is not None and best == before
+            if first or (changed_here and (other is not None or seen_it)):
+                stamp = max(now, best["m"] + 0.001 if best else now)
+                merged[key] = {"m": stamp, "d": local[key]}
+                if first or other is not None:
+                    found.append(
+                        {
+                            "key": key,
+                            "kept": local[key],
+                            "other": other,
+                            "how": "deleted there",
+                        }
+                    )
+        elif key in local and changed_here and best == ours and other is not None:
+            # Changed here after another computer deleted it: the change is
+            # newer and stays; said all the same.
+            found.append(
+                {"key": key, "kept": local[key], "other": other, "how": "deleted there"}
+            )
+        elif changed_here and ours["d"] is None and _valid(before) and before["d"]:
+            live = [(dev, r) for dev, r in unseen if r["d"] is not None]
+            if live:
+                dev, record = max(live, key=lambda pair: pair[1]["m"])
+                merged[key] = {"m": now, "d": record["d"]}
+                found.append(
+                    {
+                        "key": key,
+                        "kept": record["d"],
+                        "other": dev,
+                        "how": "deleted here",
+                    }
+                )
+        elif changed_here and ours["d"] is not None and best is not None:
+            rivals = [
+                (dev, r)
+                for dev, r in unseen
+                if r["d"] is not None and r["d"] != ours["d"]
+            ]
+            if rivals:
+                dev, _ = max(rivals, key=lambda pair: pair[1]["m"])
+                found.append(
+                    {
+                        "key": key,
+                        "kept": best["d"],
+                        "other": dev,
+                        "how": "both",
+                        "here": best == ours,
+                    }
+                )
+    return found
+
+
+def conflict_text(found, item, other, first=False):
+    """A conflict in a line, as Sync… shows it."""
+    if found["how"] == "deleted there":
+        if first:
+            return f"{item} had been deleted on {other}; kept here, as this computer had it."
+        return f"{item} was deleted on {other} but changed here: kept."
+    if found["how"] == "deleted here":
+        return f"{item} was deleted here but changed on {other}: kept {other}'s."
+    whose = "this computer's" if found.get("here") else f"{other}'s"
+    return f"{item} was changed here and on {other}: kept {whose}, the later change."
+
+
+def describe_item(key, data):
+    """An item as people know it: a bookmark's title, a group's name…"""
+    if isinstance(data, dict):
+        for field in ("title", "name", "username"):
+            if isinstance(data.get(field), str) and data[field]:
+                return data[field][:80]
+    return str(key)[:80]
 
 
 # ------------------------------------------------------- what each item looks like
@@ -610,16 +720,49 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
         for data in [read_device(path)]
         if data is not None and data["device"] != device
     ]
-    changed = []
+    changed, conflicts, removed = [], [], []
+    names = {d["device"]: str(d.get("name") or "another computer")[:60] for d in others}
 
-    def one(label, collection, mine, theirs):
+    def one(label, collection, mine, theirs, where=(None, "")):
         # Never synced here before: local items count as oldest.
         local = collection.read()
         first = not isinstance(mine, dict)
         known = {key for _, records in theirs for key in _dict(records)}
         records = own_records(_dict(mine), local, now, first=first, known=known)
         merged = merge([(device, records), *theirs], now)
+        profile, kind = where
+        sealed = kind in SEALED
+        for found in keep_changes(
+            local, records, _dict(mine), theirs, merged, now, first
+        ):
+            other = names.get(found["other"], "another computer")
+            item = (
+                "An item"
+                if sealed
+                else f"“{describe_item(found['key'], found['kept'])}”"
+            )
+            conflicts.append(
+                {
+                    "profile": profile,
+                    "kind": kind,
+                    "text": conflict_text(found, item, other, first),
+                }
+            )
         result = items(merged, collection.clean)
+        for key in [] if sealed else sorted(local.keys() - result.keys()):
+            by = next(
+                (d for d, recs in theirs if _dict(recs).get(key) == merged.get(key)),
+                None,
+            )
+            removed.append(
+                {
+                    "profile": profile,
+                    "kind": kind,
+                    "item": describe_item(key, local[key]),
+                    "data": local[key] if kind == "bookmarks" else None,
+                    "by": names.get(by, "another computer"),
+                }
+            )
         if result != local:
             collection.write(result)
             changed.append(label)
@@ -634,7 +777,7 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
             for d in others
             if isinstance(d.get("global"), dict)
         ]
-        out["global"][kind] = one(kind, collection, mine, theirs)
+        out["global"][kind] = one(kind, collection, mine, theirs, (None, kind))
     out["profiles"] = {}
     old_profiles = _dict(previous.get("profiles"))
     for profile, collections in sources.get("profiles", {}).items():
@@ -646,7 +789,11 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
         for kind, collection in collections.items():
             theirs = [(dev, _dict(s.get(kind))) for dev, s in theirs_all]
             section[kind] = one(
-                f"{profile}: {kind}", collection, mine_all.get(kind), theirs
+                f"{profile}: {kind}",
+                collection,
+                mine_all.get(kind),
+                theirs,
+                (profile, kind),
             )
         vault = sources.get("vaults", {}).get(profile)
         for kind, collection in (
@@ -667,7 +814,9 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
                     opened = unseal(key, s[kind])
                     if opened is not None:
                         theirs.append((dev, opened))
-            merged = one(f"{profile}: {kind}", collection(vault), mine, theirs)
+            merged = one(
+                f"{profile}: {kind}", collection(vault), mine, theirs, (profile, kind)
+            )
             # Sealing again would differ (a new nonce); keep it while unchanged.
             section[kind] = sealed if merged == mine else seal(key, merged)
     if "tabs" in sources:
@@ -676,7 +825,12 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
         out["tabs"] = {p: w for p, w in tabs.items() if w}
     if {**out, "written": None} != {**previous, "written": None}:
         save_json(own_path, out)
-    return {"changed": changed, "devices": [d.get("name", "") for d in others]}
+    return {
+        "changed": changed,
+        "devices": [d.get("name", "") for d in others],
+        "conflicts": conflicts,
+        "removed": removed,
+    }
 
 
 def _dict(value):
@@ -684,6 +838,35 @@ def _dict(value):
 
 
 # ---------------------------------------------------------------- the service
+
+
+STATE_FILE = "sync_state.json"
+MAX_EVENTS = 50
+# What Sync… calls each kind in what it says sync did.
+LABELS = {
+    **KINDS,
+    "passwords": "Passwords",
+    "passkeys": "Passkeys",
+    "addresses": "Addresses",
+    "cards": "Cards",
+}
+
+
+def _event(item):
+    if not (
+        isinstance(item, dict)
+        and isinstance(item.get("text"), str)
+        and isinstance(item.get("time"), (int, float))
+    ):
+        return None
+    bookmark = _bookmark(item.get("bookmark")) if item.get("bookmark") else None
+    profile = item.get("profile")
+    return {
+        "time": float(item["time"]),
+        "text": item["text"][:300],
+        "profile": profile if isinstance(profile, str) else None,
+        "bookmark": bookmark,
+    }
 
 
 class SyncService(QObject):
@@ -732,6 +915,7 @@ class SyncService(QObject):
             self.settle.stop()
             self.status = "Not set up."
         else:
+            self.status = self.last_synced() or "Not synced yet."
             self.timer.start()
             self.settle.start()
 
@@ -799,6 +983,92 @@ class SyncService(QObject):
             return None
         return other_tabs(folder, self.device(), profile)
 
+    # ----- What sync did, kept for Sync… (in <config>/sync_state.json)
+
+    @property
+    def state_path(self):
+        return self.config.config_dir / STATE_FILE
+
+    def state(self):
+        """{last (time or 0), devices, events: [{time, text, profile,
+        bookmark}]} as last saved; events newest first."""
+        raw = load_json(self.state_path, {})
+        raw = raw if isinstance(raw, dict) else {}
+        last = raw.get("last")
+        devices = raw.get("devices")
+        events = raw.get("events")
+        return {
+            "last": float(last) if isinstance(last, (int, float)) else 0.0,
+            "devices": [str(d)[:60] for d in devices][:20]
+            if isinstance(devices, list)
+            else [],
+            "events": [
+                e for e in map(_event, events if isinstance(events, list) else []) if e
+            ][:MAX_EVENTS],
+        }
+
+    def _keep(self, result, when):
+        state = self.state()
+        events = []
+        for found in result["conflicts"]:
+            label = LABELS.get(found["kind"], found["kind"])
+            events.append(
+                {"time": when, "text": f"{label}: {found['text']}", "profile": None}
+            )
+        for found in result["removed"]:
+            label = LABELS.get(found["kind"], found["kind"])
+            events.append(
+                {
+                    "time": when,
+                    "text": f"{label}: “{found['item']}” was deleted on "
+                    f"{found['by']}, so it went here too.",
+                    "profile": found["profile"],
+                    "bookmark": found["data"] if found["kind"] == "bookmarks" else None,
+                }
+            )
+        state.update(
+            last=when,
+            devices=[n for n in result["devices"] if n],
+            events=(events + state["events"])[:MAX_EVENTS],
+        )
+        save_json(self.state_path, state)
+        return events
+
+    def put_back(self, index):
+        """Bring back a bookmark sync removed here; it reaches the others too."""
+        state = self.state()
+        if not 0 <= index < len(state["events"]):
+            raise ValueError("That is no longer in the list.")
+        event = state["events"][index]
+        if not event["bookmark"] or not event["profile"]:
+            raise ValueError("Only a removed bookmark can be put back.")
+        found = event["bookmark"]
+        self.registry.start_pages.add_bookmark(
+            event["profile"], found["url"], found["title"], folder=found["folder"]
+        )
+        del state["events"][index]
+        save_json(self.state_path, state)
+        self.soon()
+        return found
+
+    def clear_events(self):
+        state = self.state()
+        state["events"] = []
+        save_json(self.state_path, state)
+
+    def last_synced(self):
+        """ "Last synced today 14:30 with laptop." or ""."""
+        state = self.state()
+        if not state["last"]:
+            return ""
+        from datetime import datetime
+
+        when = datetime.fromtimestamp(state["last"])
+        today = when.date() == datetime.now().date()
+        stamp = when.strftime("today %H:%M" if today else "%b %d %H:%M")
+        others = ", ".join(state["devices"]) or "no other computer yet"
+        return f"Last synced {stamp} with {others}."
+
     def run(self):
         """Sync now; returns the status shown in Tools → Import and Sync → Sync…."""
         folder = self.folder
@@ -819,6 +1089,13 @@ class SyncService(QObject):
             self.status = f"Synced at {stamp}. Other computers: {others}."
             if result["changed"]:
                 self.status += " Updated " + ", ".join(result["changed"]) + "."
+            try:
+                events = self._keep(result, self.last)
+            except OSError:
+                events = []
+            if events:
+                count = len(events)
+                self.status += f" {count} thing{'s' * (count != 1)} to look at below."
         finally:
             self._running = False
         self.synced.emit(self.status)
