@@ -2546,6 +2546,9 @@ Extension pages (popups, options and background pages) don't get this yet.
 - Windows share application-owned engine profiles; a second browser process cannot open the same storage directory
 - Search profile acts as incognito mode (no persistence)
 - Easy profile switching without losing current session
+- Within one profile, [containers](containers.md) keep their own cookies and
+  site data (two accounts on one site side by side) while sharing the
+  profile's bookmarks, history, settings and passwords
 
 ### Creating and Switching Profiles
 
