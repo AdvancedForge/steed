@@ -799,7 +799,7 @@ TOOLS = (
     ),
     tool(
         "grant.request",
-        "Request reviewed access. Exact repeats return the same grant. A changed scope requests replacement; old sessions close only once the replacement is approved. While you hold tabs the person handed you, other access (a private window for other sites) always asks them, and approving it gives their tabs back. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
+        "Request reviewed access, as narrow as needed: a chat holds up to 6 grants (plus handed tabs). One already allowing it is returned; the same profile and origins widen it, other sites add one. Poll grant.list. Minimal browser scope: origins=[https://example.com], profile=private, actions=[navigate,inspect,read,attach,live]. Hostname network access is inferred and reviewed.",
         {"scope": SCOPE},
         ("scope",),
     ),
@@ -854,8 +854,13 @@ TOOLS = (
     ),
     tool(
         "session.open",
-        "Open a task page after approval using the exact granted profile. profile=private creates isolated off-the-record storage. mode=live runs normal JavaScript/background traffic with live/read approval. Omitted mode uses live when the grant includes live, otherwise restricted. Explicit mode=restricted disables website scripts. Show it with session.watch before screenshots.",
-        {"profile": string(140), "mode": {**string(), "enum": ["restricted", "live"]}},
+        "Open a task page under an approved grant's exact profile (grant_id picks the grant, else the latest; url goes there at once). profile=private is isolated, off the record. mode=live runs normal JavaScript and background traffic (with live/read; the default when granted); mode=restricted disables site scripts. Show it with session.watch before screenshots.",
+        {
+            "profile": string(140),
+            "mode": {**string(), "enum": ["restricted", "live"]},
+            "grant_id": string(64),
+            "url": string(8192),
+        },
     ),
     tool(
         "session.navigate",

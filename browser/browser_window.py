@@ -568,6 +568,9 @@ class BrowserTab(webengine.View):
     def title(self) -> str:
         # Steed's own pages (Passwords, Settings…) are drawn over an empty
         # view: their name, not "about:blank".
+        agent_page = getattr(self, "agent_page", None)
+        if agent_page is not None and not sip.isdeleted(agent_page):
+            return agent_page.page_title()  # An agent's page (ui/agent_pages).
         if getattr(self, "workspace_name", None):
             from ui.management_pages import page_title
 
@@ -2101,6 +2104,14 @@ class BrowserWindow(QMainWindow):
         self.take_back_button.setToolTip(TAKE_BACK_TIP)
         self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
+        # What the chat may do besides this tab, each grant with Revoke
+        # (ui/chat_access).
+        self.access_button = QPushButton("What it may do")
+        self.access_button.setToolTip(
+            "Everything this chat's agent may do now, with Revoke on each"
+        )
+        self.access_button.clicked.connect(self._show_tab_agent_access)
+        live_layout.addWidget(self.access_button)
         live_layout.addWidget(self.take_back_button)
         self.live_bar.hide()
         self._live_tasks = None
@@ -4580,10 +4591,14 @@ class BrowserWindow(QMainWindow):
                     self,
                     providers=self.profile_manager.registry.agent_providers,
                 )
-            except (OSError, ValueError, RuntimeError, sqlite3.Error):
+            except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+                from services.task_store import plain_failure
+
                 self.agent_sidebar_action.setChecked(False)
                 QMessageBox.warning(
-                    self, "Agents", "The agent sidebar could not be opened."
+                    self,
+                    "Agents",
+                    plain_failure(error, "The agent sidebar could not be opened."),
                 )
                 return
             self.agent_sidebar.setTitleBarWidget(QWidget(self.agent_sidebar))
@@ -6175,6 +6190,8 @@ class BrowserWindow(QMainWindow):
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
+        # An agent's page (ui/agent_pages) is its own, not one of your tabs.
+        remember = remember and getattr(tab, "agent_page", None) is None
         if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
             pages = (
@@ -6475,6 +6492,10 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         if getattr(cur, "agent_panel", False):
             self.address_bar.set_url("steed:agents")
+        elif getattr(cur, "agent_page", None) is not None:
+            from ui import agent_pages
+
+            agent_pages.update_tab(cur.agent_page)
         elif cur.workspace_name:
             self.address_bar.set_url("steed:" + cur.workspace_name)
         else:
@@ -6787,7 +6808,9 @@ class BrowserWindow(QMainWindow):
             who = "An agent is using this tab" + (
                 f" for “{objective[:80]}”" if objective else ""
             )
-        live = service._grants.get(task_id)
+        from services.chat_grants import TABS
+
+        live = service._grants.slot(task_id, TABS)
         if live is not None and "submit" not in live[1].scope.actions:
             from ui.tab_control import YOU_PRESS
 
@@ -6798,6 +6821,32 @@ class BrowserWindow(QMainWindow):
     def _take_back_tab(self, tab, reason="taken_back"):
         if self._live_tasks is not None:
             self._live_tasks.live_tabs.release_id(tab.agent_tab_id, tab, reason)
+
+    def _show_tab_agent_access(self):
+        """The banner's What it may do: the access of the chat using the tab
+        in front, in its compact view (ui/chat_access)."""
+        service = self._live_tasks
+        tab = self.tabs[self.current_tab_index] if self.tabs else None
+        session = (
+            service.backend.live_session(tab)
+            if service is not None and tab is not None
+            else None
+        )
+        if session is None:
+            return None
+        task_id = service.backend.inspect(session).task_id
+        sidebar = self.agent_sidebar
+        if sidebar is not None:
+            return sidebar.show_access(task_id)
+        from ui.chat_access import ChatAccessDialog
+
+        providers = self.profile_manager.registry._agent_providers
+        names = getattr(providers, "agent_names", None) or {}
+        dialog = ChatAccessDialog(
+            service, task_id, names.get(task_id) or "The agent", self
+        )
+        dialog.show()
+        return dialog
 
     def _take_back_current_tab(self):
         if self.tabs:
@@ -6845,6 +6894,12 @@ class BrowserWindow(QMainWindow):
         if not self.tabs:
             return
         tab = self.tabs[self.current_tab_index]
+        if getattr(tab, "agent_page", None) is not None and not url_text.startswith(
+            "@"
+        ):
+            # An agent's page is its own (ui/agent_pages): where you go
+            # opens in a tab of yours.
+            tab = self._new_tab(url="about:blank", return_tab=True)
         # Typed and gone: the keyboard moves to the page once it commits.
         tab.focus_on_commit = not url_text.startswith("@")
         self._navigate_tab_to_url(tab, url_text)
@@ -7208,6 +7263,9 @@ class BrowserWindow(QMainWindow):
         layout = bar.layout()
         margins = layout.contentsMargins()
         button = self.take_back_button.sizeHint().width()
+        access = getattr(self, "access_button", None)
+        if access is not None:
+            button += access.sizeHint().width() + layout.spacing()
         words = self.live_label.fontMetrics().horizontalAdvance(self.live_label.text())
         width = min(
             room,
@@ -7321,10 +7379,14 @@ class BrowserWindow(QMainWindow):
     def _set_agent_access(self, enabled):
         try:
             self.profile_manager.registry.set_agent_access(enabled)
-        except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
+            from services.task_store import plain_failure
+
             self.agent_access_action.setChecked(False)
             QMessageBox.warning(
-                self, "Agent Access", "Local agent access could not be started."
+                self,
+                "Agent Access",
+                plain_failure(error, "Local agent access could not be started."),
             )
             return
         self.status_bar.showMessage(
@@ -9363,7 +9425,11 @@ class BrowserWindow(QMainWindow):
             page_changed()
 
     def _on_tab_title_changed(self, tab: BrowserTab, title: str):
-        if getattr(tab, "agent_panel", False) or tab.workspace_name:
+        if (
+            getattr(tab, "agent_panel", False)
+            or tab.workspace_name
+            or getattr(tab, "agent_page", None) is not None
+        ):
             return
         if tab in self.tabs and not tab.is_loading and tab.load_succeeded:
             # A page shown (a single-page site's new one) naming itself.
@@ -10114,6 +10180,8 @@ class BrowserWindow(QMainWindow):
         if self._normalize_groups():
             self.tab_manager.save_groups()
         for index, tab in enumerate(self.tabs):
+            if getattr(tab, "agent_page", None) is not None:
+                continue  # An agent's page (ui/agent_pages): never restored.
             group = tab.group
             url = tab.url().toString() or tab.page().requestedUrl().toString()
             if getattr(tab, "agent_panel", False):
@@ -11103,6 +11171,8 @@ class BrowserWindow(QMainWindow):
             != self.profile_manager.current_profile_name
         ):
             return None
+        if getattr(tab, "agent_page", None) is not None:
+            return None  # An agent's page stays where its chat showed it.
         state = self._tab_state(tab)
         if self._live_movable(tab):
             # Move the page itself, keeping its history, scroll and form state.

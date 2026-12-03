@@ -4,6 +4,7 @@ import re
 import sqlite3
 import time
 
+from PyQt6 import sip
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
@@ -25,6 +26,7 @@ from services.conversation_health import (
     delivery_label,
     latest_failure,
 )
+from services.page_inspector import PageInspectionError
 from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
@@ -370,10 +372,80 @@ class AgentSidebar(QDockWidget):
         self.surface.reloading.connect(self._reload_context)
         self.setWidget(self.surface)
         self.service.changed.connect(self.refresh)
+        opened = getattr(self.service, "page_opened", None)
+        if opened is not None:
+            # Show the agent's pages as tabs as it works (ui/agent_pages).
+            opened.connect(self._agent_page_opened, Qt.ConnectionType.QueuedConnection)
         if self.providers is not None:
             self.providers.changed.connect(self.refresh)
             self.providers.requested.connect(self._request_added)
         self.refresh()
+
+    def _agent_name(self, task_id):
+        names = getattr(self.providers, "agent_names", None) or {}
+        return names.get(task_id) or "The agent"
+
+    def show_access(self, task_id=None):
+        """What this chat's agent may do now, each grant in plain words with
+        its time left, pages and memory, and Revoke (ui/chat_access); the
+        chat goes on whatever is revoked."""
+        from ui.chat_access import ChatAccessDialog
+
+        task_id = task_id or self._task_id
+        if task_id is None:
+            return None
+        shown = getattr(self, "_access_dialog", None)
+        if shown is not None and not sip.isdeleted(shown):
+            if shown.task_id == task_id:
+                shown.raise_()
+                shown.activateWindow()
+                return shown
+            shown.close()
+        dialog = ChatAccessDialog(
+            self.service, task_id, self._agent_name(task_id), self.browser_window
+        )
+        self._access_dialog = dialog
+        dialog.show()
+        return dialog
+
+    def watch_page(self, session_id):
+        """A chat line's Show the page: the agent's page in a private window,
+        as a tab here (ui/agent_pages), or its tab in front."""
+        from ui import agent_pages
+
+        task_id = self._task_id
+        if (
+            task_id is None
+            or self.service._sessions.get(session_id) != task_id
+            or agent_pages.show_choice(self._config()) == "off"
+        ):
+            return
+        try:
+            agent_pages.show(self.browser_window, task_id, session_id)
+        except (ValueError, RuntimeError, KeyError, PageInspectionError) as error:
+            self._error = "Its page can't show as a tab just now: " + str(
+                getattr(error, "message", "") or "it is busy, try again."
+            )
+            self._publish()
+
+    def _agent_page_opened(self, task_id, session_id):
+        """Its agent opened a private window: with "Show them as tabs as it
+        works" it joins its group here, behind the tab you are on."""
+        from ui import agent_pages
+
+        if (
+            self._detached
+            or self._private
+            or task_id != self._task_id
+            or self.service._sessions.get(session_id) != task_id
+            or agent_pages.show_choice(self._config()) != "tabs"
+            or getattr(self.browser_window, "_closing", True)
+        ):
+            return
+        try:
+            agent_pages.show(self.browser_window, task_id, session_id, background=True)
+        except (ValueError, RuntimeError, KeyError, PageInspectionError):
+            pass  # It stays out of sight; the chat's line still offers it.
 
     @property
     def state(self):
@@ -949,6 +1021,8 @@ class AgentSidebar(QDockWidget):
             "highlight": {"value", "address"},
             # A margin note dropped on the sidebar (its pass).
             "keep_note": {"value"},
+            # A line about a page read out of sight: show it as a tab.
+            "watch_page": {"value"},
         }
         operations = {
             "new_chat": self.start_chat,
@@ -968,6 +1042,8 @@ class AgentSidebar(QDockWidget):
             "files": lambda: self.open_details("Files"),
             "receipts": lambda: self.open_details("Receipts"),
             "delegate": self.delegate_tabs,
+            # Its ⋯ → What it may do…: each grant, with Revoke.
+            "access": self.show_access,
             "cancel": self.cancel_task,
             "clear": self.clear_messages,
             "dismiss_failure": self.dismiss_failure,
@@ -1058,6 +1134,8 @@ class AgentSidebar(QDockWidget):
             self.open_link(command["value"])
         elif action == "save_note" and isinstance(command["value"], str):
             self.save_note(command["value"])
+        elif action == "watch_page" and isinstance(command["value"], str):
+            self.watch_page(command["value"])
         elif action == "highlight" and isinstance(command["value"], str):
             self.highlight_on_page(command["value"], command["address"])
         elif action == "keep_note" and isinstance(command["value"], str):
@@ -1417,19 +1495,23 @@ class AgentSidebar(QDockWidget):
             self._cursor = page["cursor"]
             if not page["has_more"]:
                 break
-        grants = self.service.store.grants(task_id)
-        permission = grants[-1] if grants else None
-        profile = (
-            permission.scope.get("profile", "isolated task profile")
-            if permission
-            else "No profile access"
-        )
+        # Each of its grants, in plain words (ui/chat_access): "Codex may
+        # read wikipedia.org in a private window · 10 min left".
+        from ui.chat_access import access_entries
+
+        try:
+            access = access_entries(self.service, task_id, self._agent_name(task_id))
+        except (*_ERRORS, KeyError):
+            access = []
         # Paused agents neither reply nor act; messages wait until you resume.
         paused = active and getattr(self.service, "agents_paused", False)
         reach = "Paused" if paused else "Connected"
-        status = (
-            f"{reach if active else 'Read-only history · ' + task.status}\n"
-            f"{profile} · Permission: {permission.status if permission else 'not requested'}"
+        status = f"{reach if active else 'Read-only history · ' + task.status}\n" + (
+            "\n".join(
+                entry["words"] + (" · " + entry["details"] if entry["details"] else "")
+                for entry in access
+            )
+            or "No access asked for yet"
         )
         if self.providers is not None and self.providers.status(task_id):
             line = self.providers.status(task_id)
@@ -1911,7 +1993,8 @@ class AgentSidebar(QDockWidget):
         events = self.service.store.recent_events(
             task_id, limit=400, kinds=(*SITE_KINDS, "page.inspected")
         )
-        # [first sequence, last sequence, [hosts], {windows}, {hosts read}]
+        # [first sequence, last sequence, [hosts], {windows}, {hosts read},
+        # the last page it was on]
         groups = []
         for event, site, window in with_sites(events):
             if window not in ("private", "own") or event.kind not in (
@@ -1925,10 +2008,12 @@ class AgentSidebar(QDockWidget):
                 continue
             last = groups[-1] if groups else None
             if last is None or any(last[1] < s < event.sequence for s in said):
-                last = [event.sequence, event.sequence, [], set(), set()]
+                last = [event.sequence, event.sequence, [], set(), set(), None]
                 groups.append(last)
             last[1] = event.sequence
             last[3].add(window)
+            if isinstance(event.payload.get("session_id"), str):
+                last[5] = event.payload["session_id"]
             if host and host not in last[2]:
                 last[2].append(host)
             if host and event.kind == "page.inspected":
@@ -1938,8 +2023,11 @@ class AgentSidebar(QDockWidget):
         # said so only afterwards): "is reading … in a private window…"
         # while its reply is under way, "read …" once it has.
         working = self._reply_under_way(task_id)
+        from ui import agent_pages
+
+        offered = agent_pages.show_choice(self._config()) != "off"
         notes = []
-        for index, (first, _, hosts, windows, read) in enumerate(groups):
+        for index, (first, _, hosts, windows, read, session) in enumerate(groups):
             under_way = working and index == len(groups) - 1
             unread = [host for host in hosts if host not in read]
             if under_way and unread:
@@ -1972,19 +2060,28 @@ class AgentSidebar(QDockWidget):
                 text = f"{name} opened {sites} in {where}."
             else:
                 continue  # A window it opened and left blank: nothing to say.
-            notes.append(
-                {
-                    "id": f"unseen-{first}",
-                    "role": "note",
-                    "text": text,
-                    "state": "complete",
-                    "delivery": "",
-                    "sequence": first,
-                    # Round 11 (ai): nothing showed which pages, or let you
-                    # check: the line leads to Approvals → Steps.
-                    "steps": True,
-                }
-            )
+            note = {
+                "id": f"unseen-{first}",
+                "role": "note",
+                "text": text,
+                "state": "complete",
+                "delivery": "",
+                "sequence": first,
+                # Round 11 (ai): nothing showed which pages, or let you
+                # check: the line leads to Approvals → Steps.
+                "steps": True,
+            }
+            if (
+                offered
+                and windows <= {"private", "own"}
+                and session is not None
+                and self.service._sessions.get(session) == task_id
+            ):
+                # Round 15: its page, still open, as a tab you watch
+                # (ui/agent_pages); "watching": it is one already.
+                note["watch"] = session
+                note["watching"] = agent_pages.shown(session) is not None
+            notes.append(note)
         return notes
 
     def _continued(self, task_id, limit=10):

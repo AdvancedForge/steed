@@ -788,7 +788,10 @@ class AgentSidebarTests(unittest.TestCase):
         )
         self.service.approve_grant(task, grant.grant_id)
         first_window._switch_to_profile("default")
-        self.assertIn("existing:work", first.state["status"])
+        self.assertIn(
+            "The agent may save notes and drafts in your work profile",
+            first.state["status"],
+        )
         self.assertIn("0 pending", first.state["summary"])
         first.set_draft("Shared conversation")
         first.send_message()

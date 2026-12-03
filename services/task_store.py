@@ -68,10 +68,49 @@ class TaskGrant:
     status: str
     created_at: str
     expires_at: str
+    # "private", "profile" or "tabs" (services/chat_grants): a chat holds
+    # several grants at once, each of one kind.
+    kind: str = "private"
+    # The grant this request widens (same kind, same sites), or "".
+    widens: str = ""
+
+
+def scope_kind(scope):
+    """The kind of grant a scope from before schema 22 was: a private
+    window's, your tabs' (live in your profile) or your profile's."""
+    if not isinstance(scope, dict) or scope.get("profile", "private") == "private":
+        return "private"
+    return "tabs" if "live" in (scope.get("actions") or ()) else "profile"
 
 
 def timestamp() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+# The task database's schema, as this Steed writes it. Migrations only go
+# forward: an older database is copied aside first (a backup beside it,
+# tasks.sqlite.schema21.bak), and a newer one, written by a later Steed, is
+# left alone with a plain reason.
+SCHEMA_VERSION = 22
+
+
+class TaskDatabaseError(RuntimeError):
+    """A task database Steed can't use, in plain words for the person (the
+    agent sidebar and Enable Local Agent Access show the message as is)."""
+
+    plain = True
+
+
+def plain_failure(error, fallback):
+    """What to tell the person about error: its own words when it has plain
+    ones (TaskDatabaseError), else fallback."""
+    return str(error) if getattr(error, "plain", False) else fallback
+
+
+def backup_path(path, version):
+    """Where the copy of a task database made before migrating it from
+    version goes: beside it, named for that version."""
+    return path.with_name(f"{path.name}.schema{version}.bak")
 
 
 class TaskStore:
@@ -89,9 +128,33 @@ class TaskStore:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in range(22):
+        if version > SCHEMA_VERSION:
             self._db.close()
-            raise RuntimeError("Unsupported task database version")
+            raise TaskDatabaseError(
+                "Your agent history was saved by a newer Steed (task database "
+                f"version {version}; this Steed reads up to {SCHEMA_VERSION}). "
+                "Agents stay off so nothing in it changes: update Steed to use "
+                "them again."
+            )
+        if version < 0:
+            self._db.close()
+            raise TaskDatabaseError(
+                "Steed can't read your agent history (an unknown task database "
+                "version), so agents stay off and nothing in it changes."
+            )
+        tables = self._db.execute(
+            "SELECT count(*) FROM sqlite_master WHERE type = 'table'"
+        ).fetchone()[0]
+        if tables and version < SCHEMA_VERSION:
+            try:
+                self._back_up(path, version)
+            except (OSError, sqlite3.Error) as error:
+                self._db.close()
+                raise TaskDatabaseError(
+                    "Steed couldn't save a copy of your agent history before "
+                    "updating it, so it left it as it was and agents stay off. "
+                    "Free some disk space and start Steed again."
+                ) from error
         with self._db:
             # Legacy approvals cannot authorize any dependency environment.
             columns = {
@@ -107,6 +170,31 @@ class TaskStore:
                         "ALTER TABLE worker_runs ADD COLUMN environment_sha256 TEXT NOT NULL DEFAULT ''"
                     )
                     self._db.execute("DROP TABLE IF EXISTS worker_package_approvals")
+            # Schema 22: a chat holds several grants at once, each of a kind
+            # (round 15), instead of one approved grant in all; a request
+            # may widen a grant of the same kind for the same sites.
+            columns = {row[1] for row in self._db.execute("PRAGMA table_info(grants)")}
+            if columns and "kind" not in columns:
+                self._db.execute(
+                    "ALTER TABLE grants ADD COLUMN kind TEXT NOT NULL DEFAULT 'private' "
+                    "CHECK(kind IN ('private', 'profile', 'tabs'))"
+                )
+                for grant_id, scope in self._db.execute(
+                    "SELECT grant_id, scope FROM grants"
+                ).fetchall():
+                    try:
+                        kind = scope_kind(json.loads(scope))
+                    except ValueError:
+                        kind = "private"
+                    if kind != "private":
+                        self._db.execute(
+                            "UPDATE grants SET kind = ? WHERE grant_id = ?",
+                            (kind, grant_id),
+                        )
+            if columns and "widens" not in columns:
+                self._db.execute(
+                    "ALTER TABLE grants ADD COLUMN widens TEXT NOT NULL DEFAULT ''"
+                )
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -141,13 +229,18 @@ class TaskStore:
                         'requested', 'approved', 'denied', 'revoked', 'expired',
                         'exhausted', 'ended')),
                     created_at TEXT NOT NULL,
-                    expires_at TEXT NOT NULL DEFAULT ''
+                    expires_at TEXT NOT NULL DEFAULT '',
+                    kind TEXT NOT NULL DEFAULT 'private'
+                        CHECK(kind IN ('private', 'profile', 'tabs')),
+                    widens TEXT NOT NULL DEFAULT ''
                 );
                 DROP INDEX IF EXISTS grants_one_live_per_task;
+                DROP INDEX IF EXISTS grants_one_approved_per_task;
+                DROP INDEX IF EXISTS grants_one_approved_per_slot;
                 CREATE UNIQUE INDEX IF NOT EXISTS grants_one_requested_per_task
                     ON grants(task_id) WHERE status = 'requested';
-                CREATE UNIQUE INDEX IF NOT EXISTS grants_one_approved_per_task
-                    ON grants(task_id) WHERE status = 'approved';
+                CREATE INDEX IF NOT EXISTS grants_by_task
+                    ON grants(task_id, status);
                 CREATE TABLE IF NOT EXISTS artifacts (
                     artifact_id TEXT PRIMARY KEY,
                     task_id TEXT NOT NULL REFERENCES tasks(task_id),
@@ -161,7 +254,7 @@ class TaskStore:
                 );
                 CREATE INDEX IF NOT EXISTS artifacts_by_task
                     ON artifacts(task_id, created_at, artifact_id);
-                PRAGMA user_version = 21;
+                PRAGMA user_version = 22;
             """
                 + CONNECTOR_SCHEMA
                 + PLAN_SCHEMA
@@ -184,6 +277,23 @@ class TaskStore:
         for task in self.list_tasks():
             if task.status in ACTIVE_STATUSES:
                 self.transition(task.task_id, "interrupted", reason="restart")
+
+    def _back_up(self, path, version):
+        """A copy of the database as it is, before it migrates forward from
+        version; an earlier copy from that version is kept as it was (the
+        first one is the one from before any change)."""
+        target = backup_path(path, version)
+        if target.exists():
+            return
+        staging = target.with_name(target.name + ".part")
+        with staging.open("wb"):
+            staging.chmod(0o600)
+        copy = sqlite3.connect(staging)
+        try:
+            self._db.backup(copy)
+        finally:
+            copy.close()
+        staging.replace(target)
 
     def _check(self):
         if threading.get_ident() != self._owner:
@@ -219,25 +329,40 @@ class TaskStore:
             self._append(task_id, "task.created", {})
         return self.get(task_id)
 
-    def request_grant(self, task_id, scope) -> TaskGrant:
+    def request_grant(self, task_id, scope, *, kind=None, widens="") -> TaskGrant:
+        """A pending grant of a kind (services/chat_grants; by default from
+        its profile), or one widening the approved grant widens (same kind,
+        same sites)."""
         if self.get(task_id).status not in ACTIVE_STATUSES:
             raise ValueError("Task is no longer active")
         if any(grant.status == "requested" for grant in self.grants(task_id)):
             raise ValueError("This task already has a pending or approved grant")
+        kind = kind or scope_kind(scope)
+        if kind not in ("private", "profile", "tabs"):
+            raise ValueError("Unknown kind of grant")
+        if widens:
+            target = self.grant(task_id, widens)
+            if target.status != "approved" or target.kind != kind:
+                raise ValueError("Only an approved grant of the same kind widens")
         grant_id = uuid4().hex
         with self._db:
             self._db.execute(
-                "INSERT INTO grants(grant_id, task_id, scope, status, created_at) "
-                "VALUES (?, ?, ?, 'requested', ?)",
+                "INSERT INTO grants(grant_id, task_id, scope, status, created_at, "
+                "kind, widens) VALUES (?, ?, ?, 'requested', ?, ?, ?)",
                 (
                     grant_id,
                     task_id,
                     json.dumps(scope, sort_keys=True, allow_nan=False),
                     timestamp(),
+                    kind,
+                    widens,
                 ),
             )
             self._append(
-                task_id, "grant.requested", {"grant_id": grant_id, "scope": scope}
+                task_id,
+                "grant.requested",
+                {"grant_id": grant_id, "scope": scope, "kind": kind}
+                | ({"widens": widens} if widens else {}),
             )
         return self.grant(task_id, grant_id)
 
@@ -251,6 +376,7 @@ class TaskStore:
             raise KeyError("Grant does not belong to this task")
         values = dict(row)
         values["scope"] = json.loads(values["scope"])
+        values.pop("slot", None)  # An earlier build of schema 22's, unused.
         return TaskGrant(**values)
 
     def grants(self, task_id=None) -> list[TaskGrant]:
@@ -348,9 +474,12 @@ class TaskStore:
                 r.rule_id == rule_id for r in self.approval_rules()
             ):
                 raise ValueError("Saved approval is no longer available")
-            for previous in self.grants(task_id):
+            # A chat's other grants stay as they are; a request that widens
+            # one takes its place (its pages go on under the wider scope).
+            if grant.widens:
+                previous = self.grant(task_id, grant.widens)
                 if previous.status == "approved":
-                    self._resolve_grant(previous, "ended", reason="replaced")
+                    self._resolve_grant(previous, "ended", reason="widened")
             self._resolve_grant(
                 grant,
                 "approved",

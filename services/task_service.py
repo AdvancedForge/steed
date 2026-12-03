@@ -19,6 +19,16 @@ from PyQt6.QtCore import QCoreApplication, QObject, Qt, QThread, QTimer, pyqtSig
 from services.agent_errors import AgentRequestError
 from services.app_plans import AppPlans
 from services.browser_backend import BrowserBackend, QtBrowserBackend, navigation_url
+from services.chat_grants import (
+    MAX_CHAT_GRANTS,
+    TABS,
+    ChatGrants,
+    covers,
+    grant_slot,
+    narrowness,
+    site_key,
+    widened,
+)
 from services.command_broker import CommandBroker, require_owner_thread
 from services.connector_access import ConnectorAccess
 from services.connector_policy import destination_name
@@ -98,6 +108,9 @@ class TaskService(QObject):
     # An agent's call through its connection was answered (task id, command,
     # refusal code; "" when it was done): a chat's runaway guard counts them.
     call_answered = pyqtSignal(str, str, str)
+    # A chat's agent opened a page of its own (task id, session id), in a
+    # private window or your profile: ui/agent_pages may show it as a tab.
+    page_opened = pyqtSignal(str, str)
 
     def __init__(
         self,
@@ -144,7 +157,11 @@ class TaskService(QObject):
         )
         self._clock = clock
         self._sessions = {}
-        self._grants = {}
+        # Each chat's live grants: its tabs' and its private window's, side
+        # by side (services/chat_grants).
+        self._grants = ChatGrants()
+        # (task, action) -> the grant it last used, when several would do.
+        self._chosen = {}
         self._controls = {}
         self._watchers = {}
         from services.live_tabs import LiveTabs
@@ -448,7 +465,10 @@ class TaskService(QObject):
                 "app.cancel": self._app_cancel,
                 "app.reconcile": self._app_reconcile,
                 "app.reconcile_history": self._app_reconcile_history,
-                "grant.request": self._request_grant,
+                # Only a scope: what kind of grant it is, Steed says.
+                "grant.request": lambda task_id, scope: self._request_grant(
+                    task_id, scope
+                ),
                 "grant.list": self.store.grants,
                 "client.denied": self._client_denied,
                 "browser.tabs": self.live_tabs.list,
@@ -1142,7 +1162,7 @@ class TaskService(QObject):
             return self._authorize(task_id, "app", **arguments)
         self._usable()
         self._active(task_id)
-        live = self._grants.get(task_id)
+        live = self._grant_for(task_id, "app")
         if live is None:
             self._deny(task_id, "approval_required")
         try:
@@ -1973,9 +1993,12 @@ class TaskService(QObject):
         self.auto_approve_requests = enabled
         self.changed.emit()
 
-    def _request_grant(self, task_id, scope):
+    def _request_grant(self, task_id, scope, *, kind=None):
+        """kind: "tabs" from Give tab control (live_tabs); else Steed says,
+        from the scope's profile (services/chat_grants)."""
         self._active(task_id)
         scope = TaskScope.parse(scope)
+        kind = kind or grant_slot(scope.profile)
         if not scope.origins and browses(scope.actions):
             # Refused before any popup: browsing access without a website
             # (round 12, ai: Codex asked with no site, the popup said "Sites:
@@ -2049,29 +2072,74 @@ class TaskService(QObject):
                 "actions",
             )
         current = self.store.grants(task_id)
+        held = {grant_id for grant_id, _ in self._grants.all(task_id)}
         for existing in current:
-            if (
-                existing.status in ("requested", "approved")
-                and TaskScope.parse(existing.scope) == scope
+            if existing.kind != kind or existing.status not in (
+                "requested",
+                "approved",
+            ):
+                continue
+            known = TaskScope.parse(existing.scope)
+            # The same request again, or one a grant already allows: that
+            # grant, asked of nobody.
+            if known == scope or (
+                existing.status == "approved"
+                and existing.grant_id in held
+                and covers(known, scope)
             ):
                 return existing
-        held = self.live_tabs.controlled(task_id)
-        live = self._grants.get(task_id)
-        # A task has one access at a time: approving this would give back the
-        # tabs the person handed it. So it always asks, in one popup that
-        # says so (round 8: a private window, approved without a popup, ended
-        # the person's tab without a word; round 10: refused instead, the
-        # agent asked them to "take back the shared tab" in its own words).
-        gives_back = bool(
-            held and live is not None and live[1].scope.profile != scope.profile
-        )
         for existing in current:
             if existing.status == "requested":
                 raise AgentRequestError(
                     "grant_request_pending",
                     "A different permission request is pending. Poll grant.list for its decision before requesting another scope.",
                 )
-        result = self.store.request_grant(task_id, scope.payload())
+        # The same kind for the same sites widens that grant (its pages go
+        # on); anything else is a grant of its own, as narrow as asked.
+        target = next(
+            (
+                record
+                for record in reversed(current)
+                if record.status == "approved"
+                and record.kind == kind
+                and record.grant_id in held
+                and site_key(TaskScope.parse(record.scope)) == site_key(scope)
+            ),
+            None,
+        )
+        if target is None and kind != TABS:
+            if (
+                len(
+                    [
+                        e
+                        for e in current
+                        if e.status == "approved"
+                        and e.kind != TABS
+                        and e.grant_id in held
+                    ]
+                )
+                >= MAX_CHAT_GRANTS
+            ):
+                self.store.record_event(
+                    task_id, "permission.denied", {"reason": "grant_limit"}
+                )
+                self.changed.emit()
+                raise AgentRequestError(
+                    "grant_limit",
+                    f"This chat already holds {MAX_CHAT_GRANTS} grants, the most "
+                    "Steed keeps for one chat (each keeps its own pages open, "
+                    "which use memory). Use one it has: grant.list names them, "
+                    "and session.open takes a grant_id. Or ask the person to "
+                    "revoke one they no longer need in Approvals. Nothing was "
+                    "asked.",
+                )
+        asked = widened(TaskScope.parse(target.scope), scope) if target else scope
+        result = self.store.request_grant(
+            task_id,
+            asked.payload(),
+            kind=kind,
+            widens=target.grant_id if target else "",
+        )
         try:
             # Sharing archived data and approving current access are separate decisions.
             # Even a remembered permission must not silently authorize a follow-up.
@@ -2083,18 +2151,17 @@ class TaskService(QObject):
                 if any(r.mode == "profile" for r in rules)
                 else ""
             )
-            rule = next((r for r in rules if r.covers(scope, profile_key)), None)
+            # A saved approval or app access answers for all it would allow.
+            rule = next((r for r in rules if r.covers(asked, profile_key)), None)
             if recovery["status"] == "approved" or verdict == "ask":
                 # Recovered work, cloud agents, Always ask and a site set to
                 # Ask every time always ask afresh.
                 automatic = None
-            elif gives_back and how != "yolo":
-                automatic = None  # Their tabs would come back: they decide.
             elif verdict == "approve" or decision == "approve":
                 automatic = {}
             elif rule is not None:
                 automatic = {"_rule": rule}
-            elif recovery["status"] != "approved" and self.account_access.covers(scope):
+            elif recovery["status"] != "approved" and self.account_access.covers(asked):
                 automatic = {"_account_access": True}
             else:
                 automatic = None
@@ -2263,11 +2330,16 @@ class TaskService(QObject):
             raise ValueError("Profile approvals require an existing named profile")
         if _rule is not None and not _rule.covers(scope, profile_key):
             raise ValueError("Saved approval does not cover this request")
-        grant = LiveGrant(scope, clock=self._clock)
         expires = (
             datetime.now(timezone.utc) + timedelta(seconds=scope.duration_seconds)
         ).isoformat()
         existing = scope.profile != "private"
+        # A request that widens a grant (same kind, same sites): that grant
+        # goes on, wider, and its pages with it.
+        target = self._grants.find(task_id, record.widens) if record.widens else None
+        if target is not None and target[1].reason():
+            target = None
+        grant = target[1] if target else LiveGrant(scope, clock=self._clock)
         if existing:
             if self.profiles is None:
                 raise ValueError("Existing profiles require the application registry")
@@ -2282,26 +2354,33 @@ class TaskService(QObject):
                 rule=_rule,
                 account_access=_account_access,
             )
-            previous = self._grants.get(task_id)
-            if previous is not None:
-                previous[1].end("replaced")
-                self._discard_sessions(task_id, "replaced")
-                if existing:
-                    self.profiles.reserve_task_profile(task_id, scope.profile)
-            self._grants[task_id] = (grant_id, grant)
+            if target is not None:
+                grant.widen(scope)
+                self._grants.rekey(task_id, target[0], grant_id)
+            else:
+                # Beside the chat's other grants, which stay as they are.
+                self._grants.add(task_id, grant_id, grant, record.kind)
         except Exception:
-            grant.end("approval_failed")
-            if task_id in self._grants:
+            if target is None:
+                grant.end("approval_failed")
+            if self._grants.find(task_id, grant_id) is not None or target:
                 self._fatal(
                     "Task profile access could not be initialized; "
                     "task commands are disabled."
                 )
-            elif existing:
+            elif existing and not self._signed_in(task_id):
                 self.profiles.release_task_profiles(task_id)
             raise
         self.live_tabs.activate(task_id)
         self.changed.emit()
         return record
+
+    def _signed_in(self, task_id):
+        """Whether the chat still holds a grant in your signed-in profile
+        (its tabs' or its own pages'), which keeps the profile reserved."""
+        return any(
+            grant.scope.profile != "private" for _, grant in self._grants.all(task_id)
+        )
 
     def set_connector_access(self, connector, group, enabled):
         """Trusted settings switch; unavailable to agents and connector code."""
@@ -2321,11 +2400,11 @@ class TaskService(QObject):
                 for rule in self.store.approval_rules():
                     if affected(rule.scope["connector_permissions"]):
                         self.forget_approval_rule(rule.rule_id)
-                for task_id, (grant_id, live) in list(self._grants.items()):
+                for task_id, grant_id, live in self._grants.every():
                     if any(
                         p.connector == connector and (p.tool, p.effect) in pairs
                         for p in live.scope.connector_permissions
-                    ):
+                    ) and self._grants.find(task_id, grant_id):
                         self.revoke_grant(task_id, grant_id)
             else:
                 for task in self.store.list_tasks():
@@ -2353,11 +2432,11 @@ class TaskService(QObject):
         try:
             links = self.store.remove_approval_rule(rule_id)
             for task_id, grant_id in links:
-                live = self._grants.get(task_id)
-                if live and live[0] == grant_id:
+                live = self._grants.find(task_id, grant_id)
+                if live:
                     live[1].end("revoked")
             for task_id, grant_id in links:
-                if task_id in self._grants:
+                if self._grants.find(task_id, grant_id):
                     self.revoke_grant(task_id, grant_id)
         except (OSError, sqlite3.Error):
             self._fatal()
@@ -2374,15 +2453,20 @@ class TaskService(QObject):
         self.changed.emit()
         return result
 
-    def revoke_grant(self, task_id, grant_id):
+    def revoke_grant(self, task_id, grant_id, *, keep_task=False):
+        """End one of a chat's grants and its pages; its others stay. The
+        last one revoked in Approvals cancels the task, as it always did;
+        keep_task (a chat's own What it may do…) leaves the chat going."""
         require_owner_thread(self)
         self._usable()
         record = self.store.grant(task_id, grant_id)
-        live = self._grants.get(task_id)
-        if record.status != "approved" or live is None or live[0] != grant_id:
+        live = self._grants.find(task_id, grant_id)
+        if record.status != "approved" or live is None:
             raise ValueError("Choose this task's active grant")
         live[1].end("revoked")
-        self._end_authority(task_id, "revoked")
+        # Only this grant: the chat's others stay; with none left the task
+        # is cancelled, unless the chat goes on (keep_task).
+        self._end_authority(task_id, "revoked", grant_id, keep_task=keep_task)
         return self.store.grant(task_id, grant_id)
 
     def disconnect_connector(self, connector):
@@ -2407,8 +2491,10 @@ class TaskService(QObject):
                     for p in record.scope.get("connector_permissions", [])
                 ):
                     self.deny_grant(task.task_id, record.grant_id)
-        for task_id, (grant_id, live) in list(self._grants.items()):
-            if any(p.connector == connector for p in live.scope.connector_permissions):
+        for task_id, grant_id, live in self._grants.every():
+            if any(
+                p.connector == connector for p in live.scope.connector_permissions
+            ) and self._grants.find(task_id, grant_id):
                 self.revoke_grant(task_id, grant_id)
         self.connectors.unregister(connector)
         self.changed.emit()
@@ -2433,13 +2519,28 @@ class TaskService(QObject):
         if self._closed or self.failure:
             raise RuntimeError("Task services are unavailable")
 
-    def _authorize(self, task_id, action, **arguments):
+    def _authorize(
+        self, task_id, action, *, session_id=None, slot=None, grant_id=None, **arguments
+    ):
+        """Check and count an action under the chat's grant for it: the one
+        a page (session_id) works under, a named one (grant_id), the latest of
+        a kind (slot: the tabs you handed over), else the narrowest grant that
+        allows it (services/chat_grants)."""
         self._usable()
         self._active(task_id)
-        live = self._grants.get(task_id)
+        if session_id is not None:
+            live = self.session_grant(task_id, session_id)
+        elif grant_id is not None:
+            live = self._grants.find(task_id, grant_id)
+        elif slot is not None:
+            # With none of that kind, the chat's main grant answers (its
+            # check says what is out of its scope), as with one grant.
+            live = self._grants.slot(task_id, slot) or self._grants.get(task_id)
+        else:
+            live = self._grant_for(task_id, action, **arguments)
         if live is None:
             self._deny(task_id, "approval_required")
-        _, grant = live
+        grant_id, grant = live
         try:
             grant.check(action, **arguments)
             grant.consume_operation()
@@ -2448,15 +2549,128 @@ class TaskService(QObject):
                 task_id, "permission.denied", {"reason": error.code}
             )
             if grant.reason():
-                self._end_authority(task_id, grant.reason())
+                self._end_authority(task_id, grant.reason(), grant_id)
             raise
         return grant
 
-    def _open_session(self, task_id, profile="private", mode=None):
+    def _grant_for(self, task_id, action, **arguments):
+        """The narrowest of the chat's grants that allows an action naming no
+        page (its files, apps, code), or its main one, whose check then says
+        why not. Which one, when several would do, goes in its steps.
+        (grant_id, LiveGrant) or None."""
+        fits = []
+        for entry in self._grants.all(task_id):
+            try:
+                entry[1].check(action, **arguments)
+            except TaskPermissionError:
+                continue
+            fits.append(entry)
+        if not fits:
+            return self._grants.get(task_id)
+        chosen = min(fits, key=lambda entry: narrowness(entry[1].scope))
+        if len(fits) > 1:
+            self._note_choice(task_id, action, chosen)
+        return chosen
+
+    def _note_choice(self, task_id, action, chosen):
+        """Journal which grant an action used, once for each change, when
+        more than one would have done (Approvals → Steps says which)."""
+        key = (task_id, action)
+        if self._chosen.get(key) == chosen[0]:
+            return
+        self._chosen[key] = chosen[0]
+        from services.chat_grants import grant_words
+
+        self.store.record_event(
+            task_id,
+            "grant.chosen",
+            {
+                "grant_id": chosen[0],
+                "action": action,
+                "access": grant_words(
+                    chosen[1].scope, self._grants.kind(chosen[0]), "it"
+                ).removeprefix("it may "),
+            },
+        )
+
+    def _page_grant(self, task_id, profile, grant_id=None, url=None):
+        """The grant a new page opens under: the one named; else, for a page
+        opened at url, the narrowest that may go there; else the chat's
+        latest of its own for that profile (the one it last asked for; the
+        tabs you handed over only when it has no other). None if none."""
+        held = [
+            entry
+            for entry in self._grants.all(task_id)
+            if entry[1].scope.profile == profile and not entry[1].reason()
+        ]
+        if grant_id is not None:
+            return next((entry for entry in held if entry[0] == grant_id), None)
+        own = [entry for entry in held if self._grants.kind(entry[0]) != TABS]
+        held = own or held
+        if url is not None:
+            going = []
+            for entry in held:
+                try:
+                    entry[1].check("navigate", url=url)
+                except TaskPermissionError:
+                    continue
+                going.append(entry)
+            if going:
+                return min(going, key=lambda entry: narrowness(entry[1].scope))
+        return held[-1] if held else None
+
+    def session_grant(self, task_id, session_id):
+        """The chat's grant a page works under: the one it was opened or
+        handed over with. (grant_id, LiveGrant), or None once that grant has
+        ended."""
+        lookup = getattr(self.backend, "session_grant", None)
+        if lookup is None:
+            return self._grants.get(task_id)
+        try:
+            grant = lookup(session_id)
+        except (KeyError, RuntimeError):
+            return None
+        return next((e for e in self._grants.all(task_id) if e[1] is grant), None)
+
+    def _session_count(self, task_id, grant):
+        """How many of the chat's pages work under this grant (each grant has
+        its own session limit)."""
+        lookup = getattr(self.backend, "session_grant", None)
+        count = 0
+        for session_id, owner in self._sessions.items():
+            if owner != task_id:
+                continue
+            try:
+                count += lookup is None or lookup(session_id) is grant
+            except (KeyError, RuntimeError):
+                continue
+        return count
+
+    def _open_session(
+        self, task_id, profile="private", mode=None, grant_id=None, url=None
+    ):
+        """A new page under one of the chat's grants: grant_id (grant.list
+        names them), else the narrowest that may go to url, else its latest
+        for that profile (_page_grant). url: it goes there at once, and the
+        answer is session.navigate's (one call instead of two)."""
         if not isinstance(profile, str):
             self._deny(task_id, "profile_out_of_scope")
+        if grant_id is not None and not isinstance(grant_id, str):
+            raise AgentRequestError(
+                "invalid_grant_id", "Use a grant_id from grant.list.", "grant_id"
+            )
+        if url is not None:
+            navigation_url(url)
+        chosen = self._page_grant(task_id, profile, grant_id, url)
+        if grant_id is not None and chosen is None:
+            raise AgentRequestError(
+                "grant_not_found",
+                "This chat holds no live grant with that grant_id for this "
+                "profile. grant.list names its grants and what each allows.",
+                "grant_id",
+            )
         if mode is None:
-            live = self._grants.get(task_id)
+            live = chosen or self._grants.get(task_id)
             mode = "live" if live and "live" in live[1].scope.actions else "restricted"
         if mode not in ("restricted", "live"):
             raise AgentRequestError(
@@ -2464,16 +2678,29 @@ class TaskService(QObject):
                 "Use mode=restricted for static retrieval or mode=live for normal websites.",
                 "mode",
             )
-        grant = self._authorize(task_id, "open", profile=profile)
+        grant = self._authorize(
+            task_id, "open", grant_id=chosen[0] if chosen else None, profile=profile
+        )
+        if url is not None:
+            # Refused before any page opens when it may not go there.
+            try:
+                grant.check("navigate", url=url)
+            except TaskPermissionError as error:
+                self._deny(task_id, error.code)
         if mode == "live":
             grant.check("live", profile=profile)
             grant.check("read")
-        if (
-            sum(owner == task_id for owner in self._sessions.values())
-            >= grant.scope.max_sessions
-        ):
+        if self._session_count(task_id, grant) >= grant.scope.max_sessions:
             self._deny(task_id, "session_budget_exceeded")
-        self.store.record_event(task_id, "session.open_requested", {"profile": profile})
+        from services.chat_grants import sites_words
+
+        under = {
+            "grant_id": chosen[0] if chosen else "",
+            "under": sites_words(grant.scope.origins),
+        }
+        self.store.record_event(
+            task_id, "session.open_requested", {"profile": profile, **under}
+        )
         snapshot = (
             self.backend.open_session(task_id, grant=grant, profile=profile, mode=mode)
             if mode == "live"
@@ -2481,20 +2708,56 @@ class TaskService(QObject):
         )
         try:
             self.store.transition(task_id, "running")
-            self.store.record_event(task_id, "session.opened", asdict(snapshot))
+            # Which grant it opened under: Approvals → Steps says so.
+            self.store.record_event(
+                task_id, "session.opened", {**asdict(snapshot), **under}
+            )
         except Exception:
             self.backend.close_session(snapshot.session_id)
             raise
         self._sessions[snapshot.session_id] = task_id
         self.changed.emit()
+        # A page of its own (private, or in your profile): ui/agent_pages may
+        # show it as a tab you watch.
+        self.page_opened.emit(task_id, snapshot.session_id)
+        if url is not None:
+            return self._navigate(task_id, snapshot.session_id, url)
         return snapshot
+
+    def watch_view(self, task_id, session_id):
+        """Trusted UI, never an agent command: a view of one of a chat's own
+        pages, in a private window or in your signed-in profile, for you to
+        watch as a tab (ui/agent_pages), read-only until you take over.
+        Showing it gives the agent nothing: the page stays where it is (a
+        private window, with none of your sign-ins, or your own profile).
+        Tabs you handed over are already yours to see."""
+        require_owner_thread(self)
+        self._usable()
+        self._owned(task_id, session_id, allow_user=True)
+        live = self.session_grant(task_id, session_id)
+        if (
+            live is None
+            or self._grants.kind(live[0]) == TABS
+            or self.backend.live_view(session_id) is not None
+        ):
+            raise ValueError("Only an agent's own pages show as tabs")
+        return self.backend.attach_view(session_id, trusted=True)
+
+    def page_profile(self, task_id, session_id):
+        """The profile a chat's page is in: "private", or its signed-in
+        profile's name ("work"), or "" when it isn't the chat's."""
+        live = self.session_grant(task_id, session_id)
+        if live is None:
+            return ""
+        profile = live[1].scope.profile
+        return profile if profile == "private" else profile.removeprefix("existing:")
 
     def _session_changed(self, snapshot):
         if self._closed or self.failure or snapshot.session_id not in self._sessions:
             return
         try:
             if getattr(snapshot, "mode", "restricted") == "live":
-                grant = self._grants.get(snapshot.task_id)
+                grant = self.session_grant(snapshot.task_id, snapshot.session_id)
                 try:
                     if grant is None:
                         raise TaskPermissionError("approval_required")
@@ -2545,7 +2808,7 @@ class TaskService(QObject):
     def _navigate(self, task_id, session_id, url):
         self._owned(task_id, session_id)
         navigation_url(url)
-        self._authorize(task_id, "navigate", url=url)
+        self._authorize(task_id, "navigate", session_id=session_id, url=url)
         self.store.record_event(
             task_id,
             "session.navigation_requested",
@@ -2555,7 +2818,7 @@ class TaskService(QObject):
 
     def _inspect(self, task_id, session_id):
         self._owned(task_id, session_id, allow_user=True)
-        grant = self._authorize(task_id, "inspect")
+        grant = self._authorize(task_id, "inspect", session_id=session_id)
         snapshot = self.backend.inspect(session_id)
         grant.check("inspect", url=snapshot.url or "about:blank")
         return snapshot
@@ -2564,7 +2827,7 @@ class TaskService(QObject):
         """wide: read further down a long page (more text and controls), for
         an agent looking for something on it or reading on."""
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "read")
+        grant = self._authorize(task_id, "read", session_id=session_id)
         self.store.record_event(
             task_id, "page.inspect_requested", {"session_id": session_id}
         )
@@ -2587,7 +2850,7 @@ class TaskService(QObject):
 
     def _capture_page(self, task_id, session_id):
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "visual")
+        grant = self._authorize(task_id, "visual", session_id=session_id)
         grant.check("read")
         self.store.record_event(
             task_id, "page.capture_requested", {"session_id": session_id}
@@ -2639,7 +2902,7 @@ class TaskService(QObject):
 
     def _inspect_target(self, task_id, session_id, snapshot_id, target_id):
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "read")
+        grant = self._authorize(task_id, "read", session_id=session_id)
         source = self.backend.inspect_target(session_id, snapshot_id, target_id)
         return self._read_result(
             task_id,
@@ -2726,7 +2989,7 @@ class TaskService(QObject):
 
     def _navigate_target(self, task_id, session_id, snapshot_id, target_id):
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "read")
+        grant = self._authorize(task_id, "read", session_id=session_id)
         try:
             grant.check("navigate")
         except TaskPermissionError as error:
@@ -2818,7 +3081,7 @@ class TaskService(QObject):
     def _page_tools(self, task_id, session_id):
         """The tools the page offers (WebMCP), for a page the task may read."""
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "read")
+        grant = self._authorize(task_id, "read", session_id=session_id)
         url = self.backend.inspect(session_id).url
         grant.check("read", url=url)
         listed = self.backend.page_tools(session_id)
@@ -2876,7 +3139,7 @@ class TaskService(QObject):
                         "page.tools.",
                     )
                 need = "read" if tool["read_only"] else "submit"
-                grant = self._authorize(task_id, need)
+                grant = self._authorize(task_id, need, session_id=session_id)
                 grant.check("read", url=url)
                 grant.check(need, url=url)
                 self.store.record_event(
@@ -2926,7 +3189,7 @@ class TaskService(QObject):
 
     def _action_authority(self, task_id, session_id, action):
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, action)
+        grant = self._authorize(task_id, action, session_id=session_id)
         try:
             grant.check("read")
         except TaskPermissionError as error:
@@ -3148,7 +3411,7 @@ class TaskService(QObject):
     def _wait(self, task_id, session_id, condition="ready", text=None, timeout_ms=5000):
         wait_arguments(condition, text, timeout_ms)
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "read")
+        grant = self._authorize(task_id, "read", session_id=session_id)
         self.store.record_event(
             task_id,
             "page.wait_requested",
@@ -3170,12 +3433,14 @@ class TaskService(QObject):
 
     def _attach(self, task_id, session_id):
         self._owned(task_id, session_id, allow_user=True)
-        self._authorize(task_id, "attach")
+        self._authorize(task_id, "attach", session_id=session_id)
         return self.backend.attach_view(session_id)
 
     def _download(self, task_id, session_id, snapshot_id, target_id, destination):
         self._owned(task_id, session_id)
-        grant = self._authorize(task_id, "download", destination=destination)
+        grant = self._authorize(
+            task_id, "download", session_id=session_id, destination=destination
+        )
         grant.check("read")
         grant.check("navigate")
         checked = self.backend.inspect_target(session_id, snapshot_id, target_id)
@@ -3264,13 +3529,17 @@ class TaskService(QObject):
 
     def _download_status(self, task_id, session_id, download_id):
         self._owned(task_id, session_id, allow_user=True)
-        self._authorize(task_id, "download")
+        self._authorize(task_id, "download", session_id=session_id)
         return self.backend.inspect_download(session_id, download_id)
 
     def _upload(self, task_id, session_id, snapshot_id, target_id, source):
         self._owned(task_id, session_id)
         grant = self._authorize(
-            task_id, "upload", source=source, url=self.backend.inspect(session_id).url
+            task_id,
+            "upload",
+            session_id=session_id,
+            source=source,
+            url=self.backend.inspect(session_id).url,
         )
         grant.check("read")
         action_id = uuid4().hex
@@ -3297,6 +3566,18 @@ class TaskService(QObject):
         return self.backend.cancel_download(session_id, download_id)
 
     def _watch(self, task_id, session_id):
+        shown = self._watchers.get(session_id)
+        if getattr(shown, "reveal", None) is not None:
+            # Its page is a tab you watch (ui/agent_pages): that tab, in front.
+            self._owned(task_id, session_id, allow_user=True)
+            self._authorize(task_id, "attach", session_id=session_id)
+            shown.reveal()
+            self._control_event(task_id, "session.watched", session_id)
+            return {
+                "session_id": session_id,
+                "watching": True,
+                "control_owner": self.backend.inspect(session_id).control_owner,
+            }
         view = self._attach(task_id, session_id)
         if getattr(view, "browser_window", None) is not None:
             window = view.browser_window
@@ -3349,7 +3630,7 @@ class TaskService(QObject):
         ):
             raise TaskPermissionError("control_not_owned")
         self.backend.check_control_change(session_id)
-        grant = self._authorize(task_id, "attach")
+        grant = self._authorize(task_id, "attach", session_id=session_id)
         grant.check("read")
         self._control_event(task_id, "session.control_taken", session_id)
         self.backend.change_control(session_id, "user")
@@ -3444,9 +3725,8 @@ class TaskService(QObject):
             except (sqlite3.Error, OSError):
                 self._fatal(defer_broker_close=True)
                 raise
-        live = self._grants.pop(task_id, None)
-        if live:
-            live[1].end(status)
+        for _, grant in self._grants.pop_all(task_id):
+            grant.end(status)
         self.workers.cancel_task(task_id)
         self.recipes.cancel_task(task_id)
         self.layouts.cancel_task(task_id)
@@ -3477,12 +3757,21 @@ class TaskService(QObject):
         self.changed.emit()
         return result
 
-    def _discard_sessions(self, task_id=None, reason=""):
-        """End a task's sessions (all tasks' when None). reason: why, for the
-        tabs the person handed over, so the chat says so ("expired"…)."""
-        self.live_tabs.discard(task_id)
+    def _discard_sessions(self, task_id=None, reason="", ended=None):
+        """End a task's sessions (all tasks' when None), or only those under
+        one of its grants (ended: (grant_id, LiveGrant)), leaving its other
+        grant's pages open. reason: why, for the tabs the person handed over,
+        so the chat says so ("expired"…)."""
+        lookup = getattr(self.backend, "session_grant", None)
+        self.live_tabs.discard(task_id, ended[0] if ended else None)
         for session_id, owner in list(self._sessions.items()):
             if task_id is None or owner == task_id:
+                if ended is not None and lookup is not None:
+                    try:
+                        if lookup(session_id) is not ended[1]:
+                            continue
+                    except (KeyError, RuntimeError):
+                        pass
                 if reason and task_id is not None:
                     self._note_tab_returned(task_id, session_id, reason)
                 self._sessions.pop(session_id)
@@ -3491,7 +3780,13 @@ class TaskService(QObject):
                 if watcher is not None:
                     watcher.session_ended()
                 self.backend.close_session(session_id)
-        if self.profiles is not None:
+        # Only grants for your signed-in profile hold it: it goes with the
+        # last of them (a private one ending leaves your tabs in use).
+        if self.profiles is not None and (
+            ended is None
+            or task_id is None
+            or (ended[1].scope.profile != "private" and not self._signed_in(task_id))
+        ):
             self.profiles.release_task_profiles(task_id)
 
     def _note_tab_returned(self, task_id, session_id, reason):
@@ -3512,12 +3807,19 @@ class TaskService(QObject):
             {"session_id": session_id, "reason": reason},
         )
 
-    def _end_authority(self, task_id, reason):
-        live = self._grants.pop(task_id, None)
-        if not live:
+    def _end_authority(self, task_id, reason, grant_id=None, *, keep_task=False):
+        """End one of a chat's grants (grant_id), or all of them, and the
+        pages that work under it; its other grant goes on."""
+        ended = (
+            [self._grants.remove(task_id, grant_id)]
+            if grant_id is not None
+            else self._grants.pop_all(task_id)
+        )
+        ended = [entry for entry in ended if entry]
+        if not ended:
             return
-        grant_id, grant = live
-        grant.end(reason)
+        for _, grant in ended:
+            grant.end(reason)
         status = (
             "expired"
             if reason in ("expired", "disconnected")
@@ -3525,30 +3827,39 @@ class TaskService(QObject):
             if reason == "revoked"
             else "exhausted"
         )
+        actions = {action for _, grant in ended for action in grant.scope.actions}
         try:
-            self.store.resolve_grant(task_id, grant_id, status, reason=reason)
-            if status == "revoked":
+            for ended_id, _ in ended:
+                self.store.resolve_grant(task_id, ended_id, status, reason=reason)
+            if status == "revoked" and task_id not in self._grants and not keep_task:
                 self._finish_task(task_id, "cancelled")
             else:
-                # Expiry and spent budgets end only this grant; the task (and a
-                # bound conversation) may request fresh access.
-                self.workers.cancel_task(task_id, reason="grant_" + status)
-                self._cancel_app_jobs(task_id)
+                # Expiry and spent budgets end only this grant (and revoking
+                # one of two, its other grant goes on); the task (and a bound
+                # conversation) may request fresh access. Its code and app
+                # calls stop with the grant that allowed them.
+                if "worker" in actions or task_id not in self._grants:
+                    self.workers.cancel_task(task_id, reason="grant_" + status)
+                if "app" in actions or task_id not in self._grants:
+                    self._cancel_app_jobs(task_id)
         except Exception:
             self._fatal()
             raise
         finally:
-            self._discard_sessions(task_id, reason)
+            if len(ended) == 1 and task_id in self._grants:
+                self._discard_sessions(task_id, reason, ended[0])
+            else:
+                self._discard_sessions(task_id, reason)
         self.changed.emit()
 
     def _expire_grants(self):
         if self._closed or self.failure:
             return
         try:
-            for task_id, (_, grant) in list(self._grants.items()):
+            for task_id, grant_id, grant in self._grants.every():
                 reason = grant.reason()
-                if reason:
-                    self._end_authority(task_id, reason)
+                if reason and self._grants.find(task_id, grant_id):
+                    self._end_authority(task_id, reason, grant_id)
         except Exception:
             self._fatal()
 
@@ -3558,7 +3869,7 @@ class TaskService(QObject):
         self.failure = (
             message or "Task journal is unavailable; task commands are disabled."
         )
-        for _, grant in self._grants.values():
+        for _, _, grant in self._grants.every():
             grant.end("journal_failure")
         for job in self._connector_jobs.values():
             job.cancelled.set()
@@ -3585,7 +3896,7 @@ class TaskService(QObject):
         self._closed = True
         self.data_panels.account_reads.close()
         self.changed.emit()  # Clear native linked copies even when every task ended.
-        for _, grant in self._grants.values():
+        for _, _, grant in self._grants.every():
             grant.end("shutdown")
         try:
             for task in self.store.list_tasks():

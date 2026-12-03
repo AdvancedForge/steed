@@ -401,6 +401,25 @@ class LiveGrant:
             if not self._ended:
                 self._ended = reason
 
+    def widen(self, scope):
+        """Approved again with more for the same sites (services/chat_grants):
+        its pages go on under the wider scope, with fresh time and budgets.
+        The sites, profile and network reach stay as they were (the page's
+        own guards read them when it opened)."""
+        with self._lock:
+            if self._ended:
+                raise ValueError("An ended grant can't be widened")
+            if (scope.profile, scope.origins, scope.allow_private_network) != (
+                self.scope.profile,
+                self.scope.origins,
+                self.scope.allow_private_network,
+            ):
+                raise ValueError("Only a grant for the same sites widens")
+            self.scope = scope
+            self.deadline = self._clock() + scope.duration_seconds
+            self.operations = 0
+            self.requests = 0
+
     def reason(self):
         with self._lock:
             return self._reason()

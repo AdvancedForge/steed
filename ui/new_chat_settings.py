@@ -163,7 +163,25 @@ def state(config, providers):
         },
         "rest": rest_state(config),
         "keep_ready": keep_ready_state(config, providers),
+        # The agent's pages in private windows, as tabs you watch.
+        "agent_pages": agent_pages_state(config),
+        "agent_pages_most": agent_pages_most_state(config),
     }
+
+
+def agent_pages_state(config):
+    from ui import agent_pages
+
+    return {
+        "value": agent_pages.show_choice(config),
+        "choices": [list(choice) for choice in agent_pages.SHOW_CHOICES],
+    }
+
+
+def agent_pages_most_state(config):
+    from ui import agent_pages
+
+    return agent_pages.most_state(config)
 
 
 def own_claude_tools(config, parent):
@@ -202,9 +220,9 @@ def own_claude_tools(config, parent):
 
 def choose(config, providers, key, value, parent=None):
     """Set one of them (key: agent, model, claude_tools, codex_extras,
-    page_offer, rest_minutes or keep_ready: "on" or "off"); Other model…
-    and Your own list… ask, over parent. ValueError for anything not
-    offered."""
+    page_offer, agent_pages, agent_pages_most, rest_minutes or keep_ready: "on"
+    or "off"); Other model… and Your own list… ask, over parent. ValueError for
+    anything not offered."""
     if not isinstance(value, str):
         raise ValueError("Choose one of the offered answers.")
     if key == "agent":
@@ -253,6 +271,19 @@ def choose(config, providers, key, value, parent=None):
         if value not in dict(PAGE_OFFERS):
             raise ValueError("Choose how the page you're on is offered.")
         config.set(PAGE_OFFER, value)
+    elif key == "agent_pages":
+        from ui import agent_pages
+
+        if value not in dict(agent_pages.SHOW_CHOICES):
+            raise ValueError("Choose how the agent's pages come to you.")
+        config.set("agent_pages", value)
+    elif key == "agent_pages_most":
+        from ui import agent_pages
+
+        offered = {c for c, _ in agent_pages.most_state(config)["choices"]}
+        if value not in offered:
+            raise ValueError("Choose how many of its pages show at once.")
+        config.set("agent_pages_most", int(value))
     elif key == "rest_minutes":
         from services.agent_providers import REST_CHOICES, REST_MINUTES
 

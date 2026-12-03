@@ -77,6 +77,21 @@ ACCESS_STATES = {
 ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
 
 
+def access_words(grant):
+    """A grant in Approvals' Access column, in plain words: "May read
+    wikipedia.org in a private window · 10 min left", "Asks to fill in forms
+    on rei.com…", or how it ended ("Taken back")."""
+    from services.chat_grants import grant_words, time_left
+
+    if grant.status not in ("requested", "approved"):
+        return ACCESS_STATES.get(grant.status, grant.status)
+    words = grant_words(grant.scope, grant.kind, "It").split(" may ", 1)[1]
+    if grant.status == "requested":
+        return "Asks to " + words
+    left = time_left(grant.expires_at)
+    return "May " + words + (f" · {left}" if left else "")
+
+
 def task_name(task, opener=None):
     """A chat or task as a person tells them apart: what it was about (the
     chat list's title, from its first message), the agent, and when it
@@ -488,6 +503,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.refresh_saved_rules()
         selected = self.selection()
         selected_id = selected[0].task_id if selected else None
+        selected_grant = selected[1].grant_id if selected and selected[1] else None
         self.table.blockSignals(True)
         try:
             self._rows = []
@@ -495,22 +511,33 @@ class TaskDialog(HtmlSettingsDialog):
             if not self.service._closed and not self.service.failure:
                 for task in self.service.store.list_tasks():
                     grants = self.service.store.grants(task.task_id)
-                    self._rows.append((task, grants[-1] if grants else None))
+                    # A chat holds several grants at once: a row each, in
+                    # plain words, each with its own Revoke.
+                    live = [g for g in grants if g.status in ("requested", "approved")]
+                    if live:
+                        # What waits for you first.
+                        live.sort(key=lambda g: g.status != "requested")
+                        self._rows.extend((task, grant) for grant in live)
+                    else:
+                        self._rows.append((task, grants[-1] if grants else None))
                 openers = self.service.messages.openers()
             self.table.setRowCount(len(self._rows))
             selected_row = -1
             for row, (task, grant) in enumerate(self._rows):
+                access = access_words(grant) if grant else "None asked"
                 for column, text in enumerate(
                     (
                         task_name(task, openers.get(task.task_id)),
                         task_state(self.service, task),
-                        ACCESS_STATES.get(grant.status, grant.status)
-                        if grant
-                        else "None asked",
+                        access,
                     )
                 ):
                     self.table.setItem(row, column, QTableWidgetItem(text))
-                if task.task_id == selected_id:
+                if task.task_id == selected_id and (
+                    selected_row < 0
+                    or grant is not None
+                    and grant.grant_id == selected_grant
+                ):
                     selected_row = row
             if selected_row >= 0:
                 self.table.selectRow(selected_row)

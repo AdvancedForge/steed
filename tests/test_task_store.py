@@ -160,14 +160,13 @@ class TaskStoreTests(unittest.TestCase):
         self.assertEqual(self.store.grants(), [])
         with sqlite3.connect(self.path) as connection:
             self.assertEqual(
-                connection.execute("PRAGMA user_version").fetchone()[0], 21
+                connection.execute("PRAGMA user_version").fetchone()[0], 22
             )
 
     def test_schema_20_migrates_separate_pending_grants_and_atomic_replacement(self):
         self.store.close()
         with sqlite3.connect(self.path) as connection:
             connection.execute("DROP INDEX grants_one_requested_per_task")
-            connection.execute("DROP INDEX grants_one_approved_per_task")
             connection.execute(
                 "CREATE UNIQUE INDEX grants_one_live_per_task ON grants(task_id) WHERE status IN ('requested','approved')"
             )
@@ -177,7 +176,7 @@ class TaskStoreTests(unittest.TestCase):
         old = self.store.request_grant(task.task_id, {"actions": ["read"]})
         self.store.approve_with_rule(task.task_id, old.grant_id, "fixture")
         replacement = self.store.request_grant(
-            task.task_id, {"actions": ["read", "visual"]}
+            task.task_id, {"actions": ["read", "visual"]}, widens=old.grant_id
         )
         before = self.store.events(task.task_id)
         append = self.store._append
@@ -204,6 +203,165 @@ class TaskStoreTests(unittest.TestCase):
         self.assertEqual(
             self.store.grant(task.task_id, replacement.grant_id).status, "approved"
         )
+
+    def test_a_chat_holds_several_grants_each_of_its_kind(self):
+        # Round 12/13: one approved grant a chat, so an agent holding your tab
+        # had to give it back to read another site in a private window.
+        task = self.store.create("Tabs, signed-in pages and private windows").task_id
+
+        def approved(scope, **how):
+            record = self.store.request_grant(task, scope, **how)
+            return self.store.approve_with_rule(task, record.grant_id, "fixture")
+
+        tabs = approved(
+            {"profile": "existing:work", "origins": ["https://a.example"]},
+            kind="tabs",
+        )
+        signed_in = approved(
+            {"profile": "existing:work", "origins": ["https://mail.example"]}
+        )
+        wiki = approved({"profile": "private", "origins": ["https://b.example"]})
+        news = approved({"profile": "private", "origins": ["https://c.example"]})
+        self.assertEqual(
+            [(g.kind, g.status) for g in self.store.grants(task)],
+            [
+                ("tabs", "approved"),
+                ("profile", "approved"),
+                ("private", "approved"),
+                ("private", "approved"),
+            ],
+        )
+        # Widening one ends only that one.
+        wider = approved(
+            {"profile": "private", "origins": ["https://b.example"], "actions": []},
+            widens=wiki.grant_id,
+        )
+        statuses = {g.grant_id: g.status for g in self.store.grants(task)}
+        self.assertEqual(statuses[wiki.grant_id], "ended")
+        self.assertEqual(
+            {statuses[g.grant_id] for g in (tabs, signed_in, news, wider)},
+            {"approved"},
+        )
+        (ended,) = [e for e in self.store.events(task) if e.kind == "grant.ended"]
+        self.assertEqual(
+            ended.payload, {"grant_id": wiki.grant_id, "reason": "widened"}
+        )
+        # Only an approved grant of the same kind can be widened.
+        with self.assertRaises(ValueError):
+            self.store.request_grant(
+                task,
+                {"profile": "private", "origins": ["https://a.example"]},
+                widens=tabs.grant_id,
+            )
+
+    def test_schema_21_grants_get_their_kind(self):
+        task = self.store.create("Schema 21 grants").task_id
+        tabs = self.store.request_grant(
+            task,
+            {
+                "profile": "existing:work",
+                "origins": ["https://a.example"],
+                "actions": ["live", "read"],
+            },
+        )
+        self.store.approve_with_rule(task, tabs.grant_id, "fixture")
+        pending = self.store.request_grant(
+            task, {"profile": "existing:work", "origins": ["https://b.example"]}
+        )
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("DROP INDEX grants_by_task")
+            connection.execute("ALTER TABLE grants DROP COLUMN kind")
+            connection.execute("ALTER TABLE grants DROP COLUMN widens")
+            connection.execute(
+                "CREATE UNIQUE INDEX grants_one_approved_per_task ON grants(task_id) "
+                "WHERE status = 'approved'"
+            )
+            connection.execute("PRAGMA user_version=21")
+        self.store = TaskStore(self.path)
+        self.assertEqual(
+            [(g.grant_id, g.kind, g.widens) for g in self.store.grants(task)],
+            [(tabs.grant_id, "tabs", ""), (pending.grant_id, "profile", "")],
+        )
+        indexes = {
+            row[1] for row in self.store._db.execute("PRAGMA index_list(grants)")
+        }
+        self.assertNotIn("grants_one_approved_per_task", indexes)
+        self.assertEqual(
+            self.store._db.execute("PRAGMA user_version").fetchone()[0], 22
+        )
+
+    def test_an_older_database_is_backed_up_before_it_migrates(self):
+        from services.task_store import SCHEMA_VERSION, backup_path
+
+        task = self.store.create("Kept through an update").task_id
+        events = self.store.events(task)
+        self.store.close()
+        # A new database has nothing to keep: no copy.
+        self.assertFalse(backup_path(self.path, 0).exists())
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=21")
+        self.store = TaskStore(self.path)
+        copy = backup_path(self.path, 21)
+        self.assertTrue(copy.exists())
+        self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+        with sqlite3.connect(copy) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 21
+            )
+            self.assertEqual(
+                connection.execute(
+                    "SELECT count(*) FROM events WHERE task_id = ?", (task,)
+                ).fetchone()[0],
+                len(events),
+            )
+        self.assertEqual(
+            self.store._db.execute("PRAGMA user_version").fetchone()[0],
+            SCHEMA_VERSION,
+        )
+        # A second start migrates nothing and keeps the first copy.
+        before = copy.stat().st_mtime_ns
+        self.store.close()
+        self.store = TaskStore(self.path)
+        self.assertEqual(copy.stat().st_mtime_ns, before)
+
+    def test_without_a_copy_nothing_is_migrated(self):
+        from services.task_store import TaskDatabaseError
+
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=21")
+        with patch.object(TaskStore, "_back_up", side_effect=OSError("disk full")):
+            with self.assertRaises(TaskDatabaseError) as refused:
+                TaskStore(self.path)
+        self.assertIn("left it as it was", str(refused.exception))
+        with sqlite3.connect(self.path) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 21
+            )
+        self.store = TaskStore(self.path)
+
+    def test_a_newer_database_is_refused_in_plain_words_and_left_alone(self):
+        from services.task_store import TaskDatabaseError, plain_failure
+
+        self.store.create("Written by a later Steed")
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("PRAGMA user_version=40")
+        with self.assertRaises(TaskDatabaseError) as refused:
+            TaskStore(self.path)
+        said = plain_failure(refused.exception, "fallback")
+        self.assertIn("saved by a newer Steed", said)
+        self.assertIn("update Steed", said)
+        self.assertEqual(
+            plain_failure(RuntimeError("internal"), "fallback"), "fallback"
+        )
+        with sqlite3.connect(self.path) as connection:
+            self.assertEqual(
+                connection.execute("PRAGMA user_version").fetchone()[0], 40
+            )
+            connection.execute("PRAGMA user_version=22")
+        self.store = TaskStore(self.path)
 
     def test_partially_added_worker_columns_can_finish_migration(self):
         task = self.store.create("Interrupted dependency-environment migration")

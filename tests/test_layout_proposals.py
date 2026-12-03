@@ -377,7 +377,7 @@ class LayoutProposalTests(unittest.TestCase):
         restarted = TaskService(path, profiles=self.registry)
         try:
             self.assertEqual(
-                restarted.store._db.execute("PRAGMA user_version").fetchone()[0], 21
+                restarted.store._db.execute("PRAGMA user_version").fetchone()[0], 22
             )
             self.assertTrue(
                 all(

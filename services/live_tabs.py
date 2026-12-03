@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from PyQt6 import sip
 
 from browser import webengine
+from services.chat_grants import TABS
 from services.command_broker import require_owner_thread
 from services.task_policy import (
     MAX_SHARED_TABS,
@@ -134,7 +135,9 @@ class LiveTabs:
         previous = service.store.grants(task_id)
         if any(record.status == "requested" for record in previous):
             raise ValueError("Resolve this task's pending permission request first")
-        live = service._grants.get(task_id)
+        # Only the grant for the tabs you handed over before: a private
+        # window the chat holds stays beside them, as it was.
+        live = service._grants.slot(task_id, TABS)
         values = live[1].scope.payload() if live else {}
         if values.get("profile") == profile:
             origins.update(values["origins"])
@@ -159,10 +162,10 @@ class LiveTabs:
         service.connectors.check_scope(scope)
         if live:
             live[1].end("replaced")
-            service._discard_sessions(task_id)
-            service._grants.pop(task_id, None)
+            service._discard_sessions(task_id, ended=live)
+            service._grants.remove(task_id, live[0])
             service.store.resolve_grant(task_id, live[0], "ended", reason="replaced")
-        record = service._request_grant(task_id, scope.payload())
+        record = service._request_grant(task_id, scope.payload(), kind=TABS)
         for view in views:
             view.browser_window._bind_live_tasks(service)
         for view in views:
@@ -183,7 +186,7 @@ class LiveTabs:
 
     def granted(self, task_id):
         """The grant ID under which this task already controls tabs, or None."""
-        live = self.service._grants.get(task_id)
+        live = self.service._grants.slot(task_id, TABS)
         if live is None:
             return None
         return live[0]
@@ -229,7 +232,7 @@ class LiveTabs:
         ]
         if len(held) > 10:
             listed.append(f"- and {len(held) - 10} more (browser.tabs lists them)")
-        live = self.service._grants.get(task_id)
+        live = self.service._grants.slot(task_id, TABS)
         presses = live is not None and "submit" in live[1].scope.actions
         return (
             "[Steed: the person handed you control of "
@@ -239,9 +242,9 @@ class LiveTabs:
             + "\nWork in "
             + ("it" if len(held) == 1 else "them")
             + ": browser.tabs gives each one's session (session.adopt if it has "
-            "none); you can follow links on the same sites. No grant request or "
-            "private window is needed (Steed refuses a private-window request while "
-            "you hold them: it would end the handover). "
+            "none); you can follow links on the same sites. No grant request is "
+            "needed for them. Other access (a private window, or other sites in "
+            "their profile) is a grant of its own beside them: you keep the tabs. "
             + (
                 "You may press buttons and send forms."
                 if presses
@@ -257,14 +260,17 @@ class LiveTabs:
         taken back, is not)."""
         if not any(view is held for held in self.controlled(task_id)):
             return False
+        live = self.service._grants.slot(task_id, TABS)
         try:
-            self.service._grants[task_id][1].check("read", url=view.url().toString())
+            if live is None:
+                return False
+            live[1].check("read", url=view.url().toString())
         except (TaskPermissionError, KeyError, ValueError):
             return False
         return True
 
     def activate(self, task_id):
-        live = self.service._grants.get(task_id)
+        live = self.service._grants.slot(task_id, TABS)
         if live is None:
             return
         for tab_id, (owner, grant_id, _) in list(self.offers.items()):
@@ -279,7 +285,7 @@ class LiveTabs:
         offer = self.offers.get(tab_id)
         if offer is None or offer[0] != task_id:
             raise TaskPermissionError("live_tab_not_shared")
-        live = self.service._grants.get(task_id)
+        live = self.service._grants.slot(task_id, TABS)
         if live is None or live[0] != offer[1]:
             raise TaskPermissionError("approval_required")
         view = offer[2]()
@@ -291,7 +297,7 @@ class LiveTabs:
         return view, profile
 
     def list(self, task_id):
-        grant = self.service._authorize(task_id, "live")
+        grant = self.service._authorize(task_id, "live", slot=TABS)
         grant.check("read")
         tabs = []
         for key, offer in self.offers.items():
@@ -327,11 +333,8 @@ class LiveTabs:
         if existing is not None:
             service._owned(task_id, existing)
             return service.backend.inspect(existing)
-        grant = service._authorize(task_id, "live", profile=profile)
-        if (
-            sum(owner == task_id for owner in service._sessions.values())
-            >= grant.scope.max_sessions
-        ):
+        grant = service._authorize(task_id, "live", slot=TABS, profile=profile)
+        if service._session_count(task_id, grant) >= grant.scope.max_sessions:
             raise TaskPermissionError("session_budget_exceeded")
         snapshot = service.backend.adopt_session(
             task_id, view, grant=grant, profile=profile

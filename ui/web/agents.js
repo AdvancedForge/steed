@@ -542,6 +542,17 @@ function messageNode(log, previous, message, agentName) {
     node.firstChild.hidden = true;
     const line = node.querySelector(".message-body");
     line.textContent = message.text;
+    if (message.watch) {
+      // Its page, still open in a private window: a tab you watch, in its
+      // group, read-only until you take over (round 15).
+      const link = document.createElement("button");
+      link.type = "button"; link.className = "link-button note-link";
+      link.dataset.action = "watch_page"; link.dataset.session = message.watch;
+      link.textContent = message.watching ? "Go to its tab" : "Show the page";
+      link.title = message.watching ? "The tab showing its page"
+        : "Watch its page in a tab, live as it works; take over with a click";
+      line.append(" ", link);
+    }
     if (message.steps) {
       // Pages read where you don't see them (a private window): which ones,
       // in order, are in Approvals → Steps.
@@ -1465,6 +1476,8 @@ document.addEventListener("click", event => {
   if (button.dataset.action === "send") {
     if (stopping()) command("stop_reply");
     else send();
+  } else if (button.dataset.action === "watch_page") {
+    command("watch_page", {value: button.dataset.session || ""});
   } else if (button.dataset.action === "send_all") {
     command("send_all", {value: button.dataset.address || "", title: button.dataset.title || ""});
   } else {

@@ -100,24 +100,6 @@ def plain_ask(objective, scope):
     return (asked, f"It opens {sites} {where}, and can {can}, for {minutes}.")
 
 
-def given_back(service, task_id, scope):
-    """The tab (or tabs) a task holds that allowing scope would give back
-    to you, in words ("your tab “best hiking boots”: it comes back to
-    you"), or "" for none."""
-    live = getattr(service, "_grants", {}).get(task_id)
-    tabs = getattr(service, "live_tabs", None)
-    if live is None or tabs is None or live[1].scope.profile == scope["profile"]:
-        return ""
-    held = tabs.controlled(task_id)
-    if not held:
-        return ""
-    if len(held) == 1:
-        title = " ".join((held[0].title() or "").split())[:60]
-        tab = f"your tab “{title}”" if title else "your tab"
-        return tab + ": it comes back to you"
-    return f"your {len(held)} tabs: they come back to you"
-
-
 def app_description(service, permission):
     try:
         definition = service.connectors.get(permission["connector"], permission["tool"])
@@ -165,11 +147,10 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         else:
             asked = f"Let {requester(task.objective)} have this access?"
             why = f"It asks for the access below, for {duration}."
-        handed = given_back(service, task.task_id, scope)
-        if handed:
-            # It holds tabs you handed it, and has one access at a time.
-            who = requester(task.objective)
-            why += f" {who[:1].upper()}{who[1:]} stops using {handed}."
+        if getattr(grant, "widens", ""):
+            # The same sites as access it has: this adds to that grant; its
+            # other grants (your tabs, other sites) stay as they are.
+            why += " It adds to what it already may do there."
         self.setWindowTitle(asked)
         question = WrappedLabel(why)
         question.setTextFormat(Qt.TextFormat.PlainText)

@@ -134,7 +134,7 @@ class TaskWatchDialog(HtmlSettingsDialog):
         values.addWidget(self.choice)
         controls.addLayout(values)
         self.sources = QComboBox()
-        live = service._grants.get(task_id)
+        live = service.session_grant(task_id, session_id)
         if live:
             for source in live[1].scope.upload_sources:
                 self.sources.addItem(source, source)
@@ -306,7 +306,7 @@ class TaskWatchDialog(HtmlSettingsDialog):
     def update_actions(self):
         target = self.targets.currentData()
         available = self.owns_control() and not self._busy and self.snapshot is not None
-        live = self.service._grants.get(self.task_id)
+        live = self.service.session_grant(self.task_id, self.session_id)
         allowed = set(live[1].scope.actions) if live else set()
         for operation, button in self.action_buttons.items():
             needed = (
