@@ -6721,7 +6721,9 @@ class BrowserWindow(QMainWindow):
             who = "An agent is using this tab" + (
                 f" for “{objective[:80]}”" if objective else ""
             )
-        live = service._grants.get(task_id)
+        from services.chat_grants import TABS
+
+        live = service._grants.slot(task_id, TABS)
         if live is not None and "submit" not in live[1].scope.actions:
             from ui.tab_control import YOU_PRESS
 

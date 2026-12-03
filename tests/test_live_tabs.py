@@ -962,13 +962,42 @@ class LiveTabsTests(unittest.TestCase):
             call("browser.read_tab", request_id="r2", url=self.origin + "/elsewhere")
         self.assertEqual(refused.exception.code, "page_not_shared")
 
-    def test_a_private_window_request_beside_your_tab_asks_you_once(self):
-        # Round 8 (everyday): with the Guardian handed over, the agent asked
-        # for theguardian.com in a private window; approved without a popup,
-        # it replaced the tab's access and the banner vanished without a word.
-        # Round 10 (ai): refused instead, Codex asked the person to "take
-        # back the shared tab so I can request access". Now one popup asks,
-        # saying the tab comes back; Read public sites alone doesn't answer.
+    def private_window(self, task, path="/private"):
+        """A private window of the agent's own beside the tab it holds, on a
+        local page (approved by hand: a private-network site asks).
+        (grant_id, session_id)."""
+        self.page_fixtures[path] = (
+            b"<html><title>Private fixture</title><body>Read me</body></html>"
+        )
+        record = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": ["navigate", "inspect", "read", "attach", "live"],
+            },
+        )
+        if record.status == "requested":
+            self.service.approve_grant(task, record.grant_id)
+        session = self.command(
+            "session.open", task_id=task, profile="private"
+        ).session_id
+        self.command(
+            "session.navigate", task_id=task, session_id=session, url=self.origin + path
+        )
+        self.wait_for(lambda: self.service.backend.inspect(session).load_success)
+        return record.grant_id, session
+
+    def title(self, task, session):
+        return self.command("session.inspect", task_id=task, session_id=session).title
+
+    def test_a_private_window_beside_your_tab_keeps_the_tab(self):
+        # Round 8 (everyday): with the Guardian handed over, a private window
+        # for theguardian.com ended the tab's access without a word. Rounds
+        # 10-13: one popup asked instead, saying "The agent stops using your
+        # tab". A chat now holds both, each with its own scope and limits.
         from PyQt6.QtWidgets import QLabel
 
         from browser import access_levels
@@ -978,11 +1007,58 @@ class LiveTabsTests(unittest.TestCase):
             access_levels.agent_mode(self.service.profiles.config), "public"
         )
         window, view = self.window()
-        task, grant, session = self.share(window)
+        task, grant, tab = self.share(window)
         scope = {
             "origins": ["https://www.theguardian.com"],
             "profile": "private",
             "actions": ["navigate", "inspect", "read", "attach", "live"],
+        }
+        asked = self.command("grant.request", task_id=task, scope=scope)
+        # Read public sites reads it without a popup; the tab stays the agent's.
+        self.assertEqual(asked.status, "approved")
+        self.assertEqual(self.service.backend.live_session(view), tab)
+        self.assertEqual(self.service.live_tabs.granted(task), grant.grant_id)
+        self.assertTrue(window.live_bar.isVisible())
+        self.assertEqual(
+            {g.grant_id: g.status for g in self.service.store.grants(task)},
+            {grant.grant_id: "approved", asked.grant_id: "approved"},
+        )
+        # Where it does ask (Always ask), nothing says the tab comes back.
+        dialog = TaskApprovalDialog(self.service, self.service.store.get(task), asked)
+        try:
+            said = " ".join(label.text() for label in dialog.findChildren(QLabel))
+            self.assertNotIn("stops using", said)
+        finally:
+            dialog.deleteLater()
+        # Both work, each under its own grant and its own limits.
+        _, private = self.private_window(task)
+        tabs = self.service._grants.slot(task, "tabs")[1]
+        own = self.service._grants.slot(task, "private")[1]
+        counted = own.operations
+        self.assertEqual(self.title(task, tab), "Live fixture")
+        self.assertEqual(own.operations, counted)
+        self.assertEqual(self.title(task, private), "Private fixture")
+        self.assertEqual(own.operations, counted + 1)
+        self.assertGreater(tabs.operations, 0)
+        self.assertEqual(self.service.backend.live_session(view), tab)
+        # The agent is told it keeps the tabs with a private window beside.
+        self.assertIn(
+            "you keep the tabs", self.service.live_tabs.handover_note(task, set())
+        )
+
+    def test_other_signed_in_access_beside_your_tab_says_the_tab_comes_back(self):
+        # Access in your own profile takes the place of the tabs you handed
+        # over: that one still asks, saying so.
+        from PyQt6.QtWidgets import QLabel
+
+        from ui.task_approval import TaskApprovalDialog
+
+        window, view = self.window()
+        task, grant, _ = self.share(window)
+        scope = {
+            "origins": ["https://example.org"],
+            "profile": "existing:work",
+            "actions": ["navigate", "inspect", "read", "attach"],
         }
         asked = self.command("grant.request", task_id=task, scope=scope)
         self.assertEqual(asked.status, "requested")
@@ -996,28 +1072,125 @@ class LiveTabsTests(unittest.TestCase):
             )
         finally:
             dialog.deleteLater()
-        # Until you answer, and if you refuse, the tab stays the agent's.
-        self.assertEqual(self.service.backend.live_session(view), session)
-        self.service.deny_grant(task, asked.grant_id)
-        self.assertEqual(self.service.backend.live_session(view), session)
-        self.assertEqual(self.service.live_tabs.granted(task), grant.grant_id)
-        self.assertTrue(window.live_bar.isVisible())
-        # Allowed, the tab comes back to you and the chat says why.
-        again = self.command("grant.request", task_id=task, scope=scope)
-        self.assertEqual(again.status, "requested")
-        self.service.approve_grant(task, again.grant_id)
+        self.service.approve_grant(task, asked.grant_id)
         self.assertIsNone(self.service.backend.live_session(view))
         (returned,) = self.service.store.recent_events(
             task, limit=1, kinds=("session.live_returned",)
         )
         self.assertEqual(returned.payload["reason"], "replaced")
-        # With no tab in hand, Read public sites lets it read without asking.
-        other = self.command(
-            "grant.request",
-            task_id=task,
-            scope={**scope, "origins": ["https://example.org"]},
+        self.assertEqual(self.service.store.grant(task, grant.grant_id).status, "ended")
+
+    def test_each_of_a_chats_grants_is_revoked_on_its_own(self):
+        window, view = self.window()
+        task, grant, tab = self.share(window)
+        private_id, private = self.private_window(task)
+        # Revoking its private window closes that page; the tab stays the
+        # agent's and the chat goes on.
+        self.service.revoke_grant(task, private_id)
+        self.assertNotIn(private, self.service._sessions)
+        self.assertEqual(self.service.backend.live_session(view), tab)
+        self.assertEqual(self.title(task, tab), "Live fixture")
+        self.assertEqual(self.service.store.get(task).status, "running")
+        # Revoking the tab's gives the tab back; the private window goes on.
+        private_id, private = self.private_window(task, "/private-again")
+        self.service.revoke_grant(task, grant.grant_id)
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertFalse(window.live_bar.isVisible())
+        self.assertEqual(self.title(task, private), "Private fixture")
+        self.assertEqual(self.service.store.get(task).status, "running")
+        self.assertEqual(
+            self.service.store.grant(task, grant.grant_id).status, "revoked"
         )
-        self.assertEqual(other.status, "approved")
+        # With nothing left, revoking cancels the task, as it always did.
+        self.service.revoke_grant(task, private_id)
+        self.assertEqual(self.service.store.get(task).status, "cancelled")
+
+    def test_take_back_expiry_and_pause_all_leave_the_private_window(self):
+        window, view = self.window()
+        task, _, _ = self.share(window)
+        private_id, private = self.private_window(task)
+        # Take back tab ends the tab's part only.
+        window._take_back_tab(view)
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertEqual(self.title(task, private), "Private fixture")
+        # The tab's time running out ends its grant alone.
+        _, grant, _ = self.share(window, task)
+        self.service._grants.slot(task, "tabs")[1].deadline = 0
+        self.service._expire_grants()
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertEqual(
+            self.service.store.grant(task, grant.grant_id).status, "expired"
+        )
+        self.assertEqual(self.service.store.grant(task, private_id).status, "approved")
+        self.assertEqual(self.title(task, private), "Private fixture")
+        # Pause All gives every tab back; the private window waits, and
+        # works again once agents carry on.
+        self.share(window, task)
+        self.service.set_agents_paused(True)
+        self.assertIsNone(self.service.backend.live_session(view))
+        self.assertIn(private, self.service._sessions)
+        self.service.set_agents_paused(False)
+        self.assertEqual(self.title(task, private), "Private fixture")
+
+    def test_reading_sites_beside_your_tab_piles_up_no_refusals(self):
+        # Rounds 12-13: holding your tab, an agent's private-window request
+        # waited for a popup; asking for the next site meanwhile was refused
+        # (grant_request_pending), and three refusals of one call in a reply
+        # stop it (the runaway guard). Beside the tab, each is answered.
+        import json
+
+        from PyQt6.QtNetwork import QLocalSocket
+
+        from services.agent_gateway import AgentGateway
+        from services.agent_providers import PASSING_REFUSALS
+
+        window, _ = self.window()
+        task, _, _ = self.share(window)
+        gateway = AgentGateway(self.service, self.directory.name)
+        socket = QLocalSocket()
+        try:
+            socket.connectToServer(gateway.socket_path)
+            self.wait_for(
+                lambda: socket.state() == QLocalSocket.LocalSocketState.ConnectedState
+            )
+            binding = gateway.bind_task(task)
+            socket.write(
+                json.dumps({"token": gateway.token, "task_binding": binding}).encode()
+                + b"\n"
+            )
+            self.wait_for(socket.canReadLine)
+            self.assertEqual(json.loads(bytes(socket.readLine())), {"connected": True})
+            answered = []
+            self.service.call_answered.connect(lambda *call: answered.append(call))
+            sites = ("rei.com", "gearjunkie.com", "outdoorgearlab.com", "rei.ca")
+            for number, site in enumerate(sites, 1):
+                socket.write(
+                    json.dumps(
+                        {
+                            "id": number,
+                            "tool": "steed_grant_request",
+                            "arguments": {
+                                "scope": {
+                                    "origins": ["https://" + site],
+                                    "profile": "private",
+                                    "actions": ["navigate", "inspect", "read", "live"],
+                                }
+                            },
+                        }
+                    ).encode()
+                    + b"\n"
+                )
+                self.wait_for(socket.canReadLine)
+                reply = json.loads(bytes(socket.readLine()))
+                self.assertEqual(reply["result"]["status"], "approved", site)
+            self.wait_for(lambda: len(answered) == len(sites))
+            self.assertEqual(
+                [code for _, _, code in answered if code not in PASSING_REFUSALS],
+                ["", "", "", ""],
+            )
+        finally:
+            socket.abort()
+            gateway.close()
 
     def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
         # Round 8 (everyday): the banner vanished without a word.

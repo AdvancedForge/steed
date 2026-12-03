@@ -304,6 +304,11 @@ class QtBrowserBackend(QObject):
         require_owner_thread(self)
         return qt_engine_capabilities()
 
+    def session_grant(self, session_id):
+        """The grant a session was opened or handed over with: a chat may
+        hold one for your tabs and one for a private window side by side."""
+        return self._session(session_id).grant
+
     def open_session(self, task_id, *, grant, profile="private", mode="restricted"):
         require_owner_thread(self)
         if self._closed:

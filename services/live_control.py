@@ -67,7 +67,9 @@ def already_yours(service, task_id, views):
 
 def presses_buttons(service, task_id):
     """Whether this task's tabs let it press buttons and send forms."""
-    live = service._grants.get(task_id)
+    from services.chat_grants import TABS
+
+    live = service._grants.slot(task_id, TABS)
     return live is not None and "submit" in live[1].scope.actions
 
 

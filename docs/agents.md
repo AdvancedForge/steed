@@ -376,10 +376,16 @@ Grant errors report stable codes, maintained explanations and a field when known
 such as `invalid_scope` / `origins` or `invalid_app_scope` /
 `connector_permissions`. They never echo arbitrary exceptions, submitted secrets
 or storage paths. Exact repeated requests return the existing pending/approved
-grant. A different scope can request replacement while the old grant remains
-usable; approval atomically ends the old grant and closes its task sessions.
-Reopen/adopt pages after replacement. A different pending request must finish
-before another can be queued. The task database migrates to schema 21.
+grant. A chat holds up to two approved grants side by side, each with its own
+scope, limits, expiry and revocation: one for the person's own signed-in
+profile (the tabs they hand over and that profile's pages) and one for
+everything else (private windows, the chat's files, apps and code). A
+different scope of the same kind can request replacement while the old grant
+remains usable; approval atomically ends the old grant of that kind and closes
+its task sessions, and the other grant and its pages carry on. Reopen/adopt
+pages after replacement. A different pending request must finish before
+another can be queued. The task database migrates to schema 22 (each grant
+records which of the two it is; earlier grants are sorted by their profile).
 
 For an isolated, interactive website, a minimal screenshot-control request is:
 
@@ -452,13 +458,17 @@ message from the sidebar starts with a line saying so ("[Steed: the person
 handed you control of this tab…]", with each tab's title and address and
 whether it may press buttons), and with another when they are taken back, so
 it works in those tabs instead of opening a private window. While it holds
-them, a request for access in another profile (a private window for other
-sites) always asks the person, even where Read public sites would not, in one
-popup that says the tab comes back to them ("Codex stops using your tab
-“best hiking boots”: it comes back to you"); refused, the tabs stay the
-agent's; allowed, they come back and the chat says why (only YOLO answers it
-without asking). Steed keeps one access per chat, so a private read beside
-held tabs means giving them back;
+them it can still read other sites in a private window of its own: a chat
+holds the tab grant and a private-window grant side by side (round 12/13 had
+one per chat, so a private read beside held tabs meant giving them back, in a
+popup saying "Codex stops using your tab"). The private window asks or not as
+anywhere else (Read public sites reads public sites without asking), and
+**Take back tab**, the tab's expiry or revoking the tab's grant end only the
+tab's part. Only other access in the person's own profile takes the tabs'
+place: that always asks, even where the mode would not, in one popup that
+says the tab comes back to them ("Codex stops using your tab “best hiking
+boots”: it comes back to you"); refused, the tabs stay the agent's; allowed,
+they come back and the chat says why (only YOLO answers it without asking).
 `steed_browser_context` reports them as `controlled_tabs`, and a control request for them is approved at
 once with the existing grant, without a second popup. A popup already open when
 they were handed over still applies its own **Buttons and forms** choice. A chat
@@ -573,7 +583,9 @@ process. Local access is off when the browser starts.
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
 6. Revoke/cancel through **Agents → Approvals**, or disable local agent
-   access to cancel connected tasks. Closing the adapter cancels its unfinished
+   access to cancel connected tasks. Revoking one of a chat's two grants (its
+   tabs', or its private window's) ends that one and its pages; revoking the
+   last cancels the task. Closing the adapter cancels its unfinished
    task. Use `steed_task_finish` after completing a workflow.
    The same connection can then start another task; it receives a new identity
    and must request fresh permissions. An active task cannot be replaced.
@@ -1449,8 +1461,9 @@ preserves that task page.
    in front of you last in this window), and with no website open it says
    "Open a website first". Anything that goes wrong is said in plain words.
 3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
-   Existing task authority is replaced by a fresh scope; prior task pages
-   close. Resolve any pending permission request first. Giving a tab the task
+   The chat's earlier access to your tabs is replaced by a fresh scope (its
+   pages close); a private window it holds stays open beside them. Resolve any
+   pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 
 With **You press buttons and send forms yourself** (the same words in the

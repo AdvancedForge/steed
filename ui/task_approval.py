@@ -103,10 +103,11 @@ def plain_ask(objective, scope):
 def given_back(service, task_id, scope):
     """The tab (or tabs) a task holds that allowing scope would give back
     to you, in words ("your tab “best hiking boots”: it comes back to
-    you"), or "" for none."""
-    live = getattr(service, "_grants", {}).get(task_id)
+    you"), or "" for none. A private window sits beside the tabs you handed
+    over (a chat holds both), so only other access in your signed-in
+    profile takes their place."""
     tabs = getattr(service, "live_tabs", None)
-    if live is None or tabs is None or live[1].scope.profile == scope["profile"]:
+    if tabs is None or scope["profile"] == "private":
         return ""
     held = tabs.controlled(task_id)
     if not held:
@@ -167,7 +168,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             why = f"It asks for the access below, for {duration}."
         handed = given_back(service, task.task_id, scope)
         if handed:
-            # It holds tabs you handed it, and has one access at a time.
+            # It holds tabs you handed it; this access takes their place.
             who = requester(task.objective)
             why += f" {who[:1].upper()}{who[1:]} stops using {handed}."
         self.setWindowTitle(asked)

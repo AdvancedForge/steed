@@ -68,6 +68,15 @@ class TaskGrant:
     status: str
     created_at: str
     expires_at: str
+    # "tabs" (the person's signed-in profile) or "private" (the rest): a chat
+    # holds one approved grant in each (services/chat_grants).
+    slot: str = "private"
+
+
+def scope_slot(scope):
+    """The slot a requested scope fills (services/chat_grants.grant_slot)."""
+    profile = scope.get("profile", "private") if isinstance(scope, dict) else ""
+    return "private" if profile == "private" else "tabs"
 
 
 def timestamp() -> str:
@@ -89,7 +98,7 @@ class TaskStore:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA foreign_keys = ON")
         version = self._db.execute("PRAGMA user_version").fetchone()[0]
-        if version not in range(22):
+        if version not in range(23):
             self._db.close()
             raise RuntimeError("Unsupported task database version")
         with self._db:
@@ -107,6 +116,27 @@ class TaskStore:
                         "ALTER TABLE worker_runs ADD COLUMN environment_sha256 TEXT NOT NULL DEFAULT ''"
                     )
                     self._db.execute("DROP TABLE IF EXISTS worker_package_approvals")
+            # Schema 22: a chat holds an approved grant for the person's tabs
+            # and one for a private window side by side, one in each slot
+            # (round 15), instead of one in all.
+            columns = {row[1] for row in self._db.execute("PRAGMA table_info(grants)")}
+            if columns and "slot" not in columns:
+                self._db.execute(
+                    "ALTER TABLE grants ADD COLUMN slot TEXT NOT NULL DEFAULT 'private' "
+                    "CHECK(slot IN ('private', 'tabs'))"
+                )
+                for grant_id, scope in self._db.execute(
+                    "SELECT grant_id, scope FROM grants"
+                ).fetchall():
+                    try:
+                        slot = scope_slot(json.loads(scope))
+                    except ValueError:
+                        slot = "private"
+                    if slot != "private":
+                        self._db.execute(
+                            "UPDATE grants SET slot = ? WHERE grant_id = ?",
+                            (slot, grant_id),
+                        )
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -141,13 +171,16 @@ class TaskStore:
                         'requested', 'approved', 'denied', 'revoked', 'expired',
                         'exhausted', 'ended')),
                     created_at TEXT NOT NULL,
-                    expires_at TEXT NOT NULL DEFAULT ''
+                    expires_at TEXT NOT NULL DEFAULT '',
+                    slot TEXT NOT NULL DEFAULT 'private'
+                        CHECK(slot IN ('private', 'tabs'))
                 );
                 DROP INDEX IF EXISTS grants_one_live_per_task;
+                DROP INDEX IF EXISTS grants_one_approved_per_task;
                 CREATE UNIQUE INDEX IF NOT EXISTS grants_one_requested_per_task
                     ON grants(task_id) WHERE status = 'requested';
-                CREATE UNIQUE INDEX IF NOT EXISTS grants_one_approved_per_task
-                    ON grants(task_id) WHERE status = 'approved';
+                CREATE UNIQUE INDEX IF NOT EXISTS grants_one_approved_per_slot
+                    ON grants(task_id, slot) WHERE status = 'approved';
                 CREATE TABLE IF NOT EXISTS artifacts (
                     artifact_id TEXT PRIMARY KEY,
                     task_id TEXT NOT NULL REFERENCES tasks(task_id),
@@ -161,7 +194,7 @@ class TaskStore:
                 );
                 CREATE INDEX IF NOT EXISTS artifacts_by_task
                     ON artifacts(task_id, created_at, artifact_id);
-                PRAGMA user_version = 21;
+                PRAGMA user_version = 22;
             """
                 + CONNECTOR_SCHEMA
                 + PLAN_SCHEMA
@@ -227,13 +260,14 @@ class TaskStore:
         grant_id = uuid4().hex
         with self._db:
             self._db.execute(
-                "INSERT INTO grants(grant_id, task_id, scope, status, created_at) "
-                "VALUES (?, ?, ?, 'requested', ?)",
+                "INSERT INTO grants(grant_id, task_id, scope, status, created_at, slot) "
+                "VALUES (?, ?, ?, 'requested', ?, ?)",
                 (
                     grant_id,
                     task_id,
                     json.dumps(scope, sort_keys=True, allow_nan=False),
                     timestamp(),
+                    scope_slot(scope),
                 ),
             )
             self._append(
@@ -348,8 +382,10 @@ class TaskStore:
                 r.rule_id == rule_id for r in self.approval_rules()
             ):
                 raise ValueError("Saved approval is no longer available")
+            # Only the grant in its own slot: a private window leaves the
+            # tabs you handed over with the chat, and the other way round.
             for previous in self.grants(task_id):
-                if previous.status == "approved":
+                if previous.status == "approved" and previous.slot == grant.slot:
                     self._resolve_grant(previous, "ended", reason="replaced")
             self._resolve_grant(
                 grant,

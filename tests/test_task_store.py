@@ -160,14 +160,14 @@ class TaskStoreTests(unittest.TestCase):
         self.assertEqual(self.store.grants(), [])
         with sqlite3.connect(self.path) as connection:
             self.assertEqual(
-                connection.execute("PRAGMA user_version").fetchone()[0], 21
+                connection.execute("PRAGMA user_version").fetchone()[0], 22
             )
 
     def test_schema_20_migrates_separate_pending_grants_and_atomic_replacement(self):
         self.store.close()
         with sqlite3.connect(self.path) as connection:
             connection.execute("DROP INDEX grants_one_requested_per_task")
-            connection.execute("DROP INDEX grants_one_approved_per_task")
+            connection.execute("DROP INDEX grants_one_approved_per_slot")
             connection.execute(
                 "CREATE UNIQUE INDEX grants_one_live_per_task ON grants(task_id) WHERE status IN ('requested','approved')"
             )
@@ -203,6 +203,74 @@ class TaskStoreTests(unittest.TestCase):
         self.assertEqual(self.store.grant(task.task_id, old.grant_id).status, "ended")
         self.assertEqual(
             self.store.grant(task.task_id, replacement.grant_id).status, "approved"
+        )
+
+    def test_a_chat_holds_a_grant_for_its_tabs_and_one_for_a_private_window(self):
+        # Round 12/13: one approved grant a chat, so an agent holding your tab
+        # had to give it back to read another site in a private window.
+        task = self.store.create("Tabs and a private window").task_id
+        tabs = self.store.request_grant(
+            task, {"profile": "existing:work", "origins": ["https://a.example"]}
+        )
+        self.store.approve_with_rule(task, tabs.grant_id, "fixture")
+        private = self.store.request_grant(
+            task, {"profile": "private", "origins": ["https://b.example"]}
+        )
+        self.store.approve_with_rule(task, private.grant_id, "fixture")
+        self.assertEqual(
+            [(g.slot, g.status) for g in self.store.grants(task)],
+            [("tabs", "approved"), ("private", "approved")],
+        )
+        # Another private window takes the private one's place only.
+        again = self.store.request_grant(
+            task, {"profile": "private", "origins": ["https://c.example"]}
+        )
+        self.store.approve_with_rule(task, again.grant_id, "fixture")
+        self.assertEqual(
+            [(g.slot, g.status) for g in self.store.grants(task)],
+            [("tabs", "approved"), ("private", "ended"), ("private", "approved")],
+        )
+        self.assertEqual(
+            self.store.events(task)[-2].payload,
+            {"grant_id": private.grant_id, "reason": "replaced"},
+        )
+        # Still one approved grant in each slot, whatever writes it.
+        extra = self.store.request_grant(
+            task, {"profile": "private", "origins": ["https://d.example"]}
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.store.resolve_grant(task, extra.grant_id, "approved")
+
+    def test_schema_21_grants_move_into_their_slots(self):
+        task = self.store.create("Schema 21 grants").task_id
+        tabs = self.store.request_grant(
+            task, {"profile": "existing:work", "origins": ["https://a.example"]}
+        )
+        self.store.approve_with_rule(task, tabs.grant_id, "fixture")
+        pending = self.store.request_grant(
+            task, {"profile": "private", "origins": ["https://b.example"]}
+        )
+        self.store.close()
+        with sqlite3.connect(self.path) as connection:
+            connection.execute("DROP INDEX grants_one_approved_per_slot")
+            connection.execute("ALTER TABLE grants DROP COLUMN slot")
+            connection.execute(
+                "CREATE UNIQUE INDEX grants_one_approved_per_task ON grants(task_id) "
+                "WHERE status = 'approved'"
+            )
+            connection.execute("PRAGMA user_version=21")
+        self.store = TaskStore(self.path)
+        self.assertEqual(
+            [(g.grant_id, g.slot) for g in self.store.grants(task)],
+            [(tabs.grant_id, "tabs"), (pending.grant_id, "private")],
+        )
+        indexes = {
+            row[1] for row in self.store._db.execute("PRAGMA index_list(grants)")
+        }
+        self.assertIn("grants_one_approved_per_slot", indexes)
+        self.assertNotIn("grants_one_approved_per_task", indexes)
+        self.assertEqual(
+            self.store._db.execute("PRAGMA user_version").fetchone()[0], 22
         )
 
     def test_partially_added_worker_columns_can_finish_migration(self):
