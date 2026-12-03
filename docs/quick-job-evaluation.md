@@ -92,9 +92,66 @@ Each job's prompt, how its answer is read and its score are in
 (`ui/history_find.py`, `ui/history_topics.py`, `ui/tab_organizer.py`,
 `services/watches.py`, `services/quick_jobs.py` for page questions).
 
+## The hard set
+
+`tests/fixtures/quick_jobs_hard/` holds 203 harder tasks: find_page 51,
+history_topics 30, organize_tabs 30, watch_check 47, page_question 45. The
+seed tasks are too easy to tell strong assistants apart (Claude Code answers
+all 33 right); these are for comparing assistants and for measuring a model
+fine-tuned for this computer:
+
+```bash
+.venv/bin/python -m browser.quick_eval --tasks tests/fixtures/quick_jobs_hard
+```
+
+**For evaluation only.** Never train or fine-tune a model on these tasks, their
+expected answers or any assistant's replies to them: a model that has seen
+them scores higher than it should, and the set stops measuring anything. Each
+file's `about` says so too. Training data comes from elsewhere (see above).
+
+What makes them hard:
+
+- **find_page**: months of 15 to 120 pages with near-duplicate titles on one
+  site (two reviews of one laptop, a weekly column, a running news story, a
+  pull request and an issue with the same number), relative days ("the day
+  before yesterday", "the Sunday before last", "last weekend"), titles in
+  Portuguese, German, French, Spanish and Italian, descriptions in other words
+  than the title ("cheap flights to Portugal" for Lisbon fares, "the sunshine
+  vitamin", "a radiator that's cold at the top"), words with two meanings, and
+  eight descriptions that nothing fits.
+- **history_topics** and **organize_tabs**: topics that share a word (python,
+  java, bass, crane, pitch, mouse, rust, swift, shell), a site (one shop, one
+  video site, Docs and Sheets, an encyclopedia, a government site) or a
+  language; a few big topics or many small ones; pages that belong nowhere.
+  For tabs, the same laptop in three shops and a second page of results (not
+  copies) beside real copies behind tracking words, `www.`, `m.`, a final
+  slash or a count in the title.
+- **watch_check**: a condition met to the cent or only half met (a 2-bed flat
+  over budget, another size back in stock), a change to something else on the
+  page (a review quoting a price, a similar item, a coupon, instalments, a sale
+  banner, a timestamp), stock in other words and languages, prices in other
+  formats (1.249,00 €, CHF 549.–, ₹52,999, ¥9,980), several items on one page,
+  and pages that didn't change.
+- **page_question**: answers in flattened tables and long pages, a later update
+  that overrides the first date, a headline that says something else, small
+  calculations (a multi-buy discount, a capped fee, a recipe for twice as
+  many), pages in German, French, Spanish and Italian asked in English, and 13
+  questions the page can't answer.
+
+They are hard, not unfair: each expected answer is the one a careful reader
+gives; the words an answer or summary must contain are ones any right one has
+(for 1.099,00 € it is "099", which "€1,099" has too); and every task fits what
+Steed sends a model on this computer (find_page's right pages stay in its
+shortlist, topics and tabs fit the small prompt, watch pages and page texts
+fit its shorter cut). `tests/test_quick_eval.py` checks all of this, and that
+a wrong answer scores less than a right one. An assistant that answers
+"nothing" every time (no page, no groups, don't notify, not found) scores
+22.4%: the floor.
+
 ## Adding tasks
 
-Tasks live in `tests/fixtures/quick_jobs/<job>.json`, one file per job:
+Tasks live in `tests/fixtures/quick_jobs/<job>.json` (the hard set in
+`tests/fixtures/quick_jobs_hard/<job>.json`), one file per job:
 
 ```json
 {
