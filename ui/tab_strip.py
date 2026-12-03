@@ -305,6 +305,8 @@ class TabStrip(QWidget):
     list_requested = pyqtSignal()
     # A tab clicked with the mouse: the keyboard goes on to its page.
     page_focus_requested = pyqtSignal(int)
+    # Something about the tabs changed (the tab map follows while open).
+    changed = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -537,6 +539,7 @@ class TabStrip(QWidget):
         """Coalesce bursts of tab changes into one render."""
         if getattr(self.surface, "disposed", False):
             return  # The window is closing: nothing more to show.
+        self.changed.emit()
         if not self._timer.isActive():
             self._timer.start()
 

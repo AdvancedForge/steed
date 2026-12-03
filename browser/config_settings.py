@@ -228,6 +228,10 @@ READERS = {
     "steed": "Steed's own",
 }
 PAGE_TEXT = {"article": "The article", "page": "Everything on the page"}
+TAB_MAP = {
+    "topics": "By topic: the words titles share, then site",
+    "sites": "By site",
+}
 LINK_RULES = {"steed": "Steed's own", "clearurls": "ClearURLs", "file": "Your file"}
 BANNERS = {"reject": "Reject", "accept": "Accept", "leave": "Leave them"}
 DNS = {
@@ -265,6 +269,9 @@ SETTINGS = (
     S("ask_download_location", "bool", False,
       "Ask where to save each download, rather than using Downloads."),
     S("tab_previews", "bool", True, "Show a preview of a tab's page when you hover it."),
+    S("tab_map_arrange", "choice", "topics",
+      "How the tab map (Tab Map) gathers tabs that are in no group.",
+      choices=_choices(TAB_MAP)),
     S("tab_card_fixed_width", "bool", True,
       "Give a tab's hover card one width; off: as wide as its title."),
     S("auto_zoom_small_text", "bool", True,

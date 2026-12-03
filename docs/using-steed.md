@@ -389,6 +389,7 @@ shortcut, and Reader View's × (Exit reader), show the one the command has now.
 - `Escape`: Close an open find bar
 - `Ctrl++` or `Ctrl+=`: Zoom in
 - `Ctrl+-`: Zoom out
+- `Ctrl+Shift+\`: The [tab map](#tab-map): every tab at once, in clusters
 - `Ctrl+0`: Reset zoom to 100%
 - `Ctrl+Shift+L`: Fill the current site's saved login
 - `Ctrl+Shift+Space`: Dictate — tap to start and again to finish, or hold while
@@ -2344,6 +2345,33 @@ greyed, until Then has words, so typing never moves the form). Either way the ag
 gets a new message in the sidebar — which watch fired, what changed, and what
 you asked for — and still asks your permission before it reads or acts on a
 site, as in any conversation. The Watches page shows each watch's action.
+
+### Tab map
+
+**Tabs → Tab Groups → Tab Map** (`Ctrl+Shift+\`, Safari's key for its tab overview; the
+command palette finds it as "constellation" or "overview" too) zooms out over
+the window to every tab at once, each a card with its icon, what the tab is
+about and its site, gathered into clusters: pinned tabs, your tab groups, then
+tabs whose titles share words (a trip's guide, hotel and flights become
+"Lisbon"), tabs of one site ("YouTube"), and **Other tabs**. **By topic** or
+**By site** in its bar chooses how tabs in no group gather (kept as
+`tab_map_arrange`). **Suggest groups** asks your agent (the assistant for
+quick jobs) to name groups instead: it gets only the titles and addresses of
+the web pages in no group, and nothing changes until you keep a group.
+
+Clusters Steed or your agent suggest are outlined; tab groups are solid.
+**Make group** (or dragging the cluster by its name onto **New group**) makes a
+suggestion a tab group of all its tabs. Drag a card onto a group to put it in,
+onto a suggestion to make that suggestion a group with it, onto **New group**
+for a group of its own (named for the cluster it came from), or onto **Other
+tabs** to take it out of its group; a whole cluster moves the same way. From
+the keyboard: arrows move between cards, `Enter` goes to the tab, `Delete`
+closes it, `Space` picks a card up (`Shift+Space`: its whole cluster), arrows
+choose where it goes and `Space` drops it (`Escape` puts it back); typing
+finds a tab. Click a card to go to its tab, or its × to close it; `Esc`, the ×
+in the corner or a click between clusters closes the map. With the plain
+interface (Settings → View → Simpler tabs and menus) the command searches
+your tabs instead.
 
 ### Organize and compare tabs with your agent
 
