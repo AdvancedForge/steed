@@ -220,13 +220,23 @@ Browser-managed provider disclosure remains future work.
 After successful loading, call `page.inspect` through the task-bound client. It
 returns a `PageSnapshot` with a unique snapshot ID, session/task IDs, URL/title,
 navigation revision, source (`rendered_dom`), frame snapshots, and limitations.
-Each readable frame contains bounded text and target descriptions: opaque target
-ID, frame ID, kind/role, label, enabled/read-only state, link URL when supported,
+Each readable frame contains bounded text and target descriptions: target ID,
+frame ID, kind/role, label, enabled/read-only state, link URL when supported,
 candidate operations, and constraints. Candidate operations describe controls;
 they do not authorize or execute actions. Supported native submit buttons report
 `submit`, a query/fragment-free `form_action`, and `form_method`; custom controls,
 unsupported forms, specialized input types, and multiple selection report constraints.
 Option labels and values remain omitted; current selection uses an index.
+
+Target IDs are short: a letter for the kind of control (`l` link, `b` button,
+`t` text box, `s` list, `c` checkbox, `r` radio button, `w` custom widget)
+and a number that keeps counting up through all of a task's looks, in any of
+its pages (`b12`, `l40`). A later look gives every control a new ID, so an
+ID from an earlier look (or another of the task's pages) is never taken for
+another control: it is refused with `stale_snapshot` and a message naming it
+("l40 is from an earlier page.inspect of this page…"), and an ID never given
+is `target_unknown`. They replaced 32-character IDs, which were most of what a
+compact look's controls cost.
 
 Each frame also has an `outline`: visible page structure in document order, so
 an agent can orient without reading all text. Entries are headings (with level),

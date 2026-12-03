@@ -358,7 +358,8 @@ class AttachedPagesTests(unittest.TestCase):
             r"\]\n(.*) … \(Only part of this page was sent: its first ([\d,]+) of "
             r"([\d,]+) characters\. If the question needs more of it, read on "
             r"before you answer: call browser\.read_tab with offset (\d+) and this "
-            r"page's address as url\. What the page doesn't cover, answer from "
+            r"page's address as url, or with find='words' for just the places that "
+            r"mention them\. What the page doesn't cover, answer from "
             r"general knowledge and say that part isn't from the page\.\)$",
             message,
             re.DOTALL,
@@ -370,6 +371,39 @@ class AttachedPagesTests(unittest.TestCase):
         # reads (services.tab_reading counts the same characters).
         self.assertEqual(offset, sent)
         self.assertEqual(found[1], body[:sent])
+
+    def test_a_page_cut_short_maps_the_rest_by_section(self):
+        # Round 15: a page sent with a message says what is further down,
+        # each section with where it starts, so the agent reads just that.
+        from services.task_messages import MESSAGE_BYTES
+        from ui.page_text import REST_ROOM, attached_pages, sendable
+
+        text = "\n".join(f"## Part {n}\n" + "Horses graze. " * 40 for n in range(60))
+        message = attached_pages(
+            "How fast?", [("Horse", "https://en.example/Horse", text)]
+        )
+        self.assertLessEqual(len(message.encode()), MESSAGE_BYTES)
+        body = sendable(text)
+        found = re.search(
+            r"\]\n(.*) … \(Only part of this page was sent: its first ([\d,]+) of "
+            r"[\d,]+ characters\. The rest, by section \(where each starts, its "
+            r"size\): (.*?)\. If the question needs more of it",
+            message,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(found)
+        sent = int(found[2].replace(",", ""))
+        self.assertEqual(found[1], body[:sent])
+        self.assertLessEqual(len(found[3].encode()), REST_ROOM)
+        listed = re.findall(r"## (Part \d+) \((\d+), (\d+)\)", found[3])
+        self.assertGreater(len(listed), 5)
+        self.assertRegex(found[3], r"… and \d+ more sections$")
+        for name, start, size in listed:
+            self.assertGreaterEqual(int(start), sent)
+            self.assertTrue(body[int(start) :].startswith(f"## {name}\n"))
+            self.assertEqual(body[int(start) + int(size) :][:8], "## Part ")
+        # Most of the room is still the page's own words.
+        self.assertGreater(sent, 6_500)
 
 
 if __name__ == "__main__":

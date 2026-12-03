@@ -13,6 +13,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QTimer
 
 from browser import webengine
+from services.page_sections import outline, sections
 from services.task_messages import MESSAGE_BYTES
 
 PDF_LIMIT = 40 * 1024 * 1024  # bytes
@@ -49,22 +50,51 @@ def pdf_text(data: bytes) -> str:
     return text
 
 
-def trimmed(sent, total):
+def trimmed(sent, total, rest=""):
     """Said after a page cut short to fit a message, to the agent (and the
-    chat's chip reads it to say so to you): how much went, and how to read
+    chat's chip reads it to say so to you): how much went, where the rest
+    is by section (rest, when the page has headings there), and how to read
     on (services.tab_reading counts the same characters)."""
     return (
         f" … (Only part of this page was sent: its first {sent:,} of {total:,} "
-        "characters. If the question needs more of it, read on before you "
+        "characters. "
+        + (
+            f"The rest, by section (where each starts, its size): {rest}. "
+            if rest
+            else ""
+        )
+        + "If the question needs more of it, read on before you "
         f"answer: call browser.read_tab with offset {sent} and this page's "
-        "address as url. What the page doesn't cover, answer from general "
-        "knowledge and say that part isn't from the page.)"
+        "address as url, or with find='words' for just the places that mention "
+        "them. What the page doesn't cover, answer from general knowledge and "
+        "say that part isn't from the page.)"
     )
 
 
 # How each such note starts, and the most room one takes.
 TRIMMED = " … (Only part of this page was sent"
 TRIMMED_ROOM = len(trimmed(9_999_999, 9_999_999).encode())
+# A map of the rest of a page cut short, by its sections (round 15: a page
+# sent with a message says what is further down, so the agent reads just
+# that part): at most this many bytes, out of the room its text had.
+REST_ROOM = 500
+REST_NOTE_ROOM = len(trimmed(9, 9, "x" * REST_ROOM).encode()) - len(
+    trimmed(9, 9).encode()
+)
+
+
+def rest_of(body, sent):
+    """The sections of body after its first sent characters, on one line,
+    within REST_ROOM bytes ("" when it has no headings there)."""
+    room = REST_ROOM
+    while room > 0:
+        rest = outline(body, sent, room=room).replace("\n", "; ")
+        if len(rest.encode()) <= REST_ROOM:
+            return rest
+        room -= 60
+    return ""
+
+
 # What to do when a page can't be read: said to the agent, which passes it
 # on, and shown in the chat with the message (agents.js: "couldn't be read").
 READ_FIX = (
@@ -303,17 +333,27 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
     while marks and room < 0:
         room += len(marks.pop().encode())
         bodies.pop()
-    shares = [0] * len(bodies)
+    shares, mapped = [0] * len(bodies), [False] * len(bodies)
     left, waiting = room, len(bodies)
     # Smallest first: what a short page does not need goes to the rest.
     for index in sorted(range(len(bodies)), key=lambda i: len(bodies[i].encode())):
         share = max(0, left // waiting)
         size = len(bodies[index].encode())
-        shares[index] = size if size <= share else share - TRIMMED_ROOM
+        if size <= share:
+            shares[index] = size
+        else:
+            shares[index] = share - TRIMMED_ROOM
+            # Headings further down: room for a map of them.
+            mapped[index] = shares[index] > 4 * REST_NOTE_ROOM and any(
+                start >= shares[index] - REST_NOTE_ROOM
+                for _, _, start, _ in sections(bodies[index])
+            )
+            if mapped[index]:
+                shares[index] -= REST_NOTE_ROOM
         left -= min(size, share)
         waiting -= 1
     parts = [head]
-    for mark, body, share in zip(marks, bodies, shares, strict=True):
+    for mark, body, share, map_it in zip(marks, bodies, shares, mapped, strict=True):
         if len(body.encode()) <= share:
             parts.append(mark + body)
             continue
@@ -324,7 +364,8 @@ def attached_pages(request, pages, limit=MESSAGE_BYTES, label="Attached tab"):
         # End on a word where one is near, not mid-word.
         space = max(cut.rfind(" "), cut.rfind("\n"))
         cut = (cut[:space] if space > len(cut) - 40 else cut).rstrip()
-        parts.append(mark + cut + trimmed(len(cut), len(body)))
+        rest = rest_of(body, len(cut)) if map_it else ""
+        parts.append(mark + cut + trimmed(len(cut), len(body), rest))
     return "".join(parts)
 
 
