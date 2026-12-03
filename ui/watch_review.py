@@ -13,8 +13,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from services.background_watches import how_it_looks
 from services.task_policy import TaskPermissionError
-from services.watches import HOW_IT_LOOKS, INTERVAL_LABELS
+from services.watches import INTERVAL_LABELS
 from ui.html_dialog import HtmlSettingsDialog
 
 
@@ -72,7 +73,7 @@ class WatchReviewDialog(HtmlSettingsDialog):
         self.profile.setVisible(len(names) > 1)
         layout.addWidget(self.profile_label)
         layout.addWidget(self.profile)
-        where = QLabel(HOW_IT_LOOKS)
+        where = QLabel(how_it_looks(service.profiles.config))
         where.setWordWrap(True)
         where.setProperty("role", "warning")
         layout.addWidget(where)

@@ -73,12 +73,7 @@ for line in sys.stdin:
         bridge = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         bridge.connect(binding["socket"])
         pipe = bridge.makefile("rwb", buffering=0)
-        pipe.write(
-            json.dumps(
-                {"token": binding["token"], "task_binding": binding["task_binding"]}
-            ).encode()
-            + b"\n"
-        )
+        pipe.write(json.dumps({"chat": binding["chat"]}).encode() + b"\n")
         assert json.loads(pipe.readline()) == {"connected": True}
         result = {
             "thread": {"id": thread},

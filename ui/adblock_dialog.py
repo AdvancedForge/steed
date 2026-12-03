@@ -27,7 +27,8 @@ from ui.html_dialog import HtmlSettingsDialog
 
 # What it can't block, in one line; the rest (LIMITS) behind More.
 SHORT_LIMITS = (
-    "It can't block ads a site plays from its own servers, such as YouTube's video ads."
+    "It blocks YouTube's video ads only with uBlock Origin's lists on, and only "
+    "while they keep up with YouTube."
 )
 # How long "Saved" shows in a section after a change (as Settings' check),
 # and how long typing rests before sites to leave alone are saved.
@@ -54,6 +55,18 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.enabled = QCheckBox("Block ads and trackers")
         self.enabled.setChecked(service.config.get("adblock_enabled", True))
         blocking.addWidget(self.enabled)
+        # On by default: uBlock Origin's lists come with EasyList and
+        # EasyPrivacy, for ads that blocking addresses can't reach.
+        self.video_ads = QCheckBox("Also block video ads, such as YouTube's")
+        self.video_ads.setChecked(service.config.get("adblock_ublock", True) is True)
+        blocking.addWidget(self.video_ads)
+        video_note = QLabel(
+            "With uBlock Origin's lists, which come with EasyList and EasyPrivacy "
+            "and run small scripts on the sites they name."
+        )
+        video_note.setWordWrap(True)
+        video_note.setProperty("role", "note")
+        blocking.addWidget(video_note)
         self.status = QLabel()
         self.status.setWordWrap(True)
         self.status.setProperty("role", "note")
@@ -169,7 +182,7 @@ class AdBlockDialog(HtmlSettingsDialog):
         self.typing.setSingleShot(True)
         self.typing.setInterval(TYPING_MS)
         self.typing.timeout.connect(lambda: self.save(own=False, note=self.exceptions))
-        for box in (self.enabled, self.annoyances):
+        for box in (self.enabled, self.video_ads, self.annoyances):
             box.toggled.connect(lambda _on, box=box: self.save(own=False, note=box))
         self.update_days.currentIndexChanged.connect(
             lambda _index: self.save(own=False, note=self.update_days)
@@ -268,6 +281,7 @@ class AdBlockDialog(HtmlSettingsDialog):
                 "adblock_exceptions": hosts,
                 "adblock_rules": [line for line in rules if line],
                 "adblock_annoyances": self.annoyances.isChecked(),
+                "adblock_ublock": self.video_ads.isChecked(),
                 "adblock_lists": lists,
                 "adblock_update_days": self.update_days.currentData(),
             }

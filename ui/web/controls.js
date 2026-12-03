@@ -27,9 +27,15 @@
       && lengths.reduce((a, b) => a + b, 0) <= SEGMENT_TOTAL ? 'segmented' : 'list';
   }
   function name(select) {
-    const labels = [...(select.labels || [])];
+    // A select named by something of its own (aria-labelledby: Memory's
+    // headings) keeps that name, as it would have it for a screen reader;
+    // else its <label>s name it.
+    const own = (select.getAttribute('aria-labelledby') || '').split(/\s+/)
+      .filter(id => id && document.getElementById(id));
+    const labels = own.length ? [] : [...(select.labels || [])];
     labels.forEach(label => { if (!label.id) label.id = 'steed-label-' + (++serial); });
-    return {labelledby: labels.map(label => label.id).join(' '), label: select.getAttribute('aria-label') || select.title || ''};
+    const ids = own.length ? own : labels.map(label => label.id);
+    return {labelledby: ids.join(' '), label: select.getAttribute('aria-label') || select.title || ''};
   }
   const native = {
     value: Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value'),
@@ -322,7 +328,7 @@
       }
     }
   }).observe(document.documentElement, {childList: true, subtree: true, attributes: true, characterData: true,
-    attributeFilter: ['disabled', 'hidden', 'label', 'value', 'aria-label', 'title', 'data-control']});
+    attributeFilter: ['disabled', 'hidden', 'label', 'value', 'aria-label', 'aria-labelledby', 'title', 'data-control']});
   // Which profiles a setting applies to, beside its name (a label, or the
   // name in a switch's row): scope is "every", "profile" (this one, or every
   // one when the page says so) or "this" (always this one); words are what

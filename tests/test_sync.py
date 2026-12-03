@@ -102,12 +102,73 @@ class MergeTests(unittest.TestCase):
         a.sync(100)
         a.items.found.pop("gone")
         a.sync(150)
-        # A computer joining later with old copies of both items.
+        # A computer joining later with old copies of both items: the newer
+        # change wins, and an item it has that another deleted is kept and
+        # said (as Chrome's and Firefox's first sync keep your bookmarks).
         c = Computer(self.folder, "c" * 32, x="old", gone="kept elsewhere", z="mine")
-        c.sync(500)
-        self.assertEqual(c.items.found, {"x": "new", "z": "mine"})
+        result = c.sync(500)
+        self.assertEqual(
+            c.items.found, {"x": "new", "gone": "kept elsewhere", "z": "mine"}
+        )
+        (conflict,) = result["conflicts"]
+        self.assertIn("deleted on", conflict["text"])
         a.sync(501)
-        self.assertEqual(a.items.found, {"x": "new", "z": "mine"})
+        self.assertEqual(
+            a.items.found, {"x": "new", "gone": "kept elsewhere", "z": "mine"}
+        )
+
+    def test_a_deletion_never_silently_beats_a_change_it_did_not_see(self):
+        a = Computer(self.folder, "a" * 32, x={"title": "Trip"}, y={"title": "Y"})
+        b = Computer(self.folder, "b" * 32)
+        a.sync(100)
+        b.sync(101)
+        # a renames x while b deletes it, neither having seen the other.
+        a.items.found["x"] = {"title": "Trip 2027"}
+        b.items.found.pop("x")
+        a.sync(200)
+        result = b.sync(250)
+        self.assertEqual(b.items.found["x"], {"title": "Trip 2027"})
+        (conflict,) = result["conflicts"]
+        self.assertIn("“Trip 2027” was deleted here but changed on a", conflict["text"])
+        self.assertEqual(result["removed"], [])
+        a.sync(260)
+        self.assertEqual(a.items.found["x"], {"title": "Trip 2027"})
+        # The other way: b deleted it first, a changed it later.
+        b.items.found.pop("y")
+        b.sync(300)
+        a.items.found["y"] = {"title": "Y changed"}
+        result = a.sync(350)
+        self.assertEqual(a.items.found["y"], {"title": "Y changed"})
+        text = result["conflicts"][0]["text"]
+        self.assertIn("“Y changed” was deleted on b", text)
+        self.assertIn("but changed here: kept", text)
+        b.sync(360)
+        self.assertEqual(b.items.found["y"], {"title": "Y changed"})
+        # A deletion after seeing the item: it goes, and is said.
+        b.items.found.pop("y")
+        b.sync(400)
+        result = a.sync(450)
+        self.assertNotIn("y", a.items.found)
+        self.assertEqual(result["conflicts"], [])
+        (gone,) = result["removed"]
+        self.assertEqual((gone["item"], gone["by"]), ("Y changed", "b" * 32))
+
+    def test_two_changes_to_one_item_are_a_conflict_kept_by_time(self):
+        a = Computer(self.folder, "a" * 32, x={"title": "One"})
+        b = Computer(self.folder, "b" * 32)
+        a.sync(100)
+        b.sync(101)
+        a.items.found["x"] = {"title": "From a"}
+        a.sync(200)
+        # a changing it again, unseen by b, is no conflict for a.
+        a.items.found["x"] = {"title": "From a again"}
+        self.assertEqual(a.sync(210)["conflicts"], [])
+        b.items.found["x"] = {"title": "From b"}
+        result = b.sync(250)
+        self.assertEqual(b.items.found["x"], {"title": "From b"})
+        (conflict,) = result["conflicts"]
+        self.assertIn("changed here and on a", conflict["text"])
+        self.assertIn("kept this computer's", conflict["text"])
 
     def test_unchanged_sync_does_not_rewrite_and_old_markers_go(self):
         a = Computer(self.folder, "a" * 32, x="one")
@@ -389,6 +450,207 @@ class WindowTests(unittest.TestCase):
             dialog.set_folder("")
             self.assertIsNone(self.service.folder)
             self.assertFalse(self.service.timer.isActive())
+        finally:
+            dialog.deleteLater()
+
+    def test_only_what_you_tick_syncs(self):
+        from ui.sync_dialog import SyncDialog
+
+        name = self.window.profile_manager.current_profile_name
+        pages = self.registry.start_pages
+        pages.add_bookmark(name, "https://here.example/", "Here")
+        self.registry.config.set(
+            "search_keywords", {"mdn": ["MDN", "https://developer.mozilla.org/?q={q}"]}
+        )
+        there = {"url": "https://there.example/", "title": "There", "folder": ""}
+        laptop = Memory(**{"https://there.example/": there})
+
+        def other_computer(now):
+            sync.sync_folder(
+                self.folder,
+                "f" * 32,
+                "laptop",
+                {"profiles": {name: {"bookmarks": laptop.collection}}},
+                now=now,
+            )
+
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            self.assertEqual(
+                {k for k, box in dialog.kinds.items() if box.isChecked()},
+                set(sync.DEFAULT_KINDS),
+            )
+            dialog.kinds["bookmarks"].setChecked(False)
+            self.assertNotIn("bookmarks", self.registry.config.get("sync_kinds"))
+            other_computer(time.time() - 5)
+            dialog.set_folder(str(self.folder))
+            own = json.loads(
+                (
+                    self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+                ).read_text()
+            )
+            self.assertNotIn("bookmarks", own["profiles"][name])
+            self.assertIn("mdn", own["global"]["search_keywords"])
+            urls = {b["url"] for b in pages.state(name)["bookmarks"]}
+            self.assertEqual(urls, {"https://here.example/"})
+            other_computer(time.time())
+            self.assertNotIn("https://here.example/", laptop.found)
+            # Ticked again: both ways.
+            dialog.kinds["bookmarks"].setChecked(True)
+            dialog.sync_now()
+            urls = {b["url"] for b in pages.state(name)["bookmarks"]}
+            self.assertEqual(urls, {"https://here.example/", "https://there.example/"})
+            other_computer(time.time() + 5)
+            self.assertIn("https://here.example/", laptop.found)
+        finally:
+            dialog.deleteLater()
+
+    def test_settings_and_style_sync_once_ticked(self):
+        name = self.window.profile_manager.current_profile_name
+        config = self.registry.config
+        styles = self.registry.page_style
+        config.set("sync_kinds", [*sync.DEFAULT_KINDS, "settings", "style"])
+        config.set("home_page", "https://home.example/")
+        config.set("download_dir", str(self.folder))  # This computer's own.
+        styles.save(name, dict(styles.get(name), accent="#aa3300"))
+        self.service.set_folder(self.folder)
+        self.service.run()
+        settings, style = Memory(), Memory()
+
+        def laptop(now):
+            sync.sync_folder(
+                self.folder,
+                "f" * 32,
+                "laptop",
+                {
+                    "global": {"settings": settings.collection},
+                    "profiles": {name: {"style": style.collection}},
+                },
+                now=now,
+            )
+
+        laptop(time.time() + 5)
+        self.assertEqual(settings.found["home_page"], "https://home.example/")
+        self.assertNotIn("download_dir", settings.found)
+        self.assertNotIn("tab_freeze_minutes", settings.found)  # Memory: its own.
+        self.assertNotIn("sync_folder", settings.found)
+        self.assertEqual(style.found["accent"], "#aa3300")
+        previews = settings.found["tab_previews"]
+        settings.found["tab_previews"] = not previews
+        settings.found["reader_font_size"] = 10_000  # Not a value Steed takes.
+        style.found["css"] = "body { letter-spacing: 1px; }"
+        laptop(time.time() + 10)
+        self.service.run()
+        self.assertIs(config.get("tab_previews"), not previews)
+        self.assertNotEqual(config.get("reader_font_size"), 10_000)
+        self.assertEqual(styles.get(name)["css"], "body { letter-spacing: 1px; }")
+        self.assertEqual(styles.get(name)["accent"], "#aa3300")
+        self.assertEqual(config.get("download_dir"), str(self.folder))
+
+    def test_tabs_from_other_devices(self):
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.synced_tabs import fill_menu
+
+        name = self.window.profile_manager.current_profile_name
+        config = self.registry.config
+        self.window._new_tab(url="https://open.example/here")
+        menu = QMenu()
+        fill_menu(self.window, menu)
+        self.assertIn("Set up Sync", menu.actions()[0].text())
+        self.service.set_folder(self.folder)
+        fill_menu(self.window, menu)
+        self.assertIn("Tick Open tabs", menu.actions()[0].text())
+        config.set("sync_kinds", [*sync.DEFAULT_KINDS, "tabs"])
+        tabs = {
+            name: [
+                [
+                    {"url": "https://there.example/a", "title": "A there"},
+                    {"url": "steed:newtab", "title": "New tab"},
+                    {"url": "file:///home/someone/notes.txt", "title": "notes"},
+                ]
+            ]
+        }
+        sync.sync_folder(
+            self.folder, "f" * 32, "laptop", {"tabs": tabs}, now=time.time()
+        )
+        self.service.run()
+        own = json.loads(
+            (
+                self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+            ).read_text()
+        )
+        mine = [t["url"] for w in own["tabs"][name] for t in w]
+        self.assertIn("https://open.example/here", mine)
+        (laptop,) = self.service.other_tabs(name)
+        self.assertEqual(laptop["name"], "laptop")
+        self.assertEqual(
+            laptop["windows"],
+            [[{"url": "https://there.example/a", "title": "A there"}]],
+        )
+        actions = fill_menu(self.window, menu)
+        texts = [a.text() for a in menu.actions()]
+        self.assertTrue(texts[0].startswith("laptop · as of "))
+        self.assertEqual([a.text() for a in actions], ["A there"])
+        before = len(self.window.tabs)
+        actions[0].trigger()
+        self.assertEqual(len(self.window.tabs), before + 1)
+        # Unticked: neither sent nor shown.
+        config.set("sync_kinds", list(sync.DEFAULT_KINDS))
+        self.service.run()
+        own = json.loads(
+            (
+                self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+            ).read_text()
+        )
+        self.assertNotIn("tabs", own)
+        self.assertIsNone(self.service.other_tabs(name))
+        menu.deleteLater()
+
+    def test_sync_says_when_and_what_it_settled_and_puts_bookmarks_back(self):
+        from ui.sync_dialog import SyncDialog
+
+        name = self.window.profile_manager.current_profile_name
+        pages = self.registry.start_pages
+        pages.add_bookmark(name, "https://keep.example/", "Keep me", folder="Work")
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            self.assertEqual(dialog.events.count(), 1)  # Nothing yet.
+            dialog.set_folder(str(self.folder))
+            self.assertIn("Last synced today", self.service.last_synced())
+            # The laptop, having synced it, deletes the bookmark.
+            laptop = Memory()
+            sources = {"profiles": {name: {"bookmarks": laptop.collection}}}
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 5
+            )
+            laptop.found.clear()
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 10
+            )
+            dialog.sync_now()
+            self.assertEqual(pages.state(name)["bookmarks"], [])
+            self.assertIn("to look at below", dialog.status.text())
+            text = dialog.events.item(0).text()
+            self.assertIn("“Keep me” was deleted on laptop", text)
+            dialog.events.setCurrentRow(0)
+            self.assertTrue(dialog.put_back_button.isEnabled())
+            dialog.put_back()
+            (back,) = pages.state(name)["bookmarks"]
+            self.assertEqual(
+                (back["url"], back["folder"]), ("https://keep.example/", "Work")
+            )
+            # Put back here, it reaches the laptop again.
+            self.service.run()
+            sync.sync_folder(
+                self.folder, "f" * 32, "laptop", sources, now=time.time() + 15
+            )
+            self.assertIn("https://keep.example/", laptop.found)
+            # Kept after a restart, until cleared.
+            state = json.loads(self.service.state_path.read_text())
+            self.assertTrue(state["last"])
+            dialog.clear_events()
+            self.assertEqual(self.service.state()["events"], [])
         finally:
             dialog.deleteLater()
 

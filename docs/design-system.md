@@ -61,11 +61,23 @@ Nothing is set below 12 px (a test checks every shared and page stylesheet).
 Every text role (primary, secondary, tertiary and `--accent-text`) reads at
 4.5:1 or more on canvas, raised and overlay, in light and dark, and on the
 colours taken from any New Tab photo (`ui.chrome_style.page_colors` clamps
-`--muted` and the photo's accent against all three). An accent the person
+`--muted` and the photo's accent against all three). Success, warning and
+danger text read at 4.5:1 on their own soft backgrounds too (a badge, a
+notice), in light and dark; `tests/test_accessibility.py` measures the text
+on every Steed page. An accent the person
 picks is kept as chosen for buttons, with `--on-accent` text that reads on
 it; as text it is moved just far enough to read (`--accent-text`, written by
 `services.page_style.PageStyle.css`). Never use OS blue: every highlight is
 the accent.
+
+More contrast (Settings → View → Contrast: More, or Follow the desktop with
+the desktop's high contrast on; Steed's pages get `data-contrast="more"`,
+as Qt WebEngine never reports `prefers-contrast`) makes `--muted` 82% ink,
+`--border` 55% ink (so lines read 3:1), `--text-secondary` full ink,
+glass solid and the focus ring 3 px. It sits above your own colours on
+purpose. An engine that reports `prefers-contrast: more` gets the same;
+`forced-colors: active` keeps the focus ring and chosen items in the
+system's Highlight.
 
 Incognito is a full theme built from the same roles: its own palette
 (`INCOGNITO_COLORS` in `services/page_style.py`: a deep plum canvas and
@@ -133,6 +145,10 @@ it was (`--motion-exit` on `--ease-exit`); with less motion nothing moves.
 
 With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
+Qt WebEngine doesn't pass the desktop's setting to pages, so Steed reads it
+from the desktop's settings portal (GNOME's and Cinnamon's
+`enable-animations`, KDE's `AnimationDurationFactor`; `ui.lumen.desktop_reduces_motion`)
+and runs at Minimal while it is on;
 short fades, nothing moves.
 
 Menus grow from where they were opened (their button, the pointer, the row

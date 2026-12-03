@@ -238,6 +238,67 @@ class TabStripTests(unittest.TestCase):
         self.wait(lambda: loose.group == "News")
         self.assertEqual(window.tabs.index(loose), window.tabs.index(member) + 1)
 
+    def test_a_groups_chip_stays_at_the_rows_edge_while_its_tabs_scroll(self):
+        # The chip scrolled away with the row, leaving its tabs unnamed: it
+        # stays at the row's edge while they pass under it, as in Chrome, and
+        # goes with the group's last tab.
+        for number in range(30):
+            self.strip.insert_tab(self.strip.count(), f"Page {number}")
+        for index in range(5, 25):
+            self.strip.set_tab_group(index, "Reading")
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.group-chip') && (() => {"
+                " const l = document.getElementById('tabs');"
+                " return l.scrollWidth > l.clientWidth * 2; })()"
+            )
+        )
+        edges = (
+            "JSON.stringify((() => { const l = document.getElementById('tabs');"
+            " const c = document.querySelector('.group-chip').getBoundingClientRect();"
+            " const r = l.getBoundingClientRect();"
+            " return [c.left - r.left, c.right - r.left]; })())"
+        )
+        # Scrolled into the group: its chip at the left edge.
+        self.js(
+            "(() => { const l = document.getElementById('tabs');"
+            " l.scrollLeft = document.querySelectorAll('.tab')[14].offsetLeft;"
+            " return true; })()"
+        )
+        self.wait(lambda: abs(json.loads(self.js(edges))[0]) <= 1)
+        # Scrolled past the group's last tab: the chip went with it.
+        self.js(
+            "(() => { const l = document.getElementById('tabs');"
+            " const last = document.querySelectorAll('.tab')[24];"
+            " l.scrollLeft = last.offsetLeft + last.offsetWidth + 40;"
+            " return true; })()"
+        )
+        self.wait(lambda: json.loads(self.js(edges))[1] <= 0)
+
+    def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
+        # The strip's page went blank as it moved to the side, for a moment,
+        # before it drew the tabs there: its stand-in draws them meanwhile.
+        from ui.tab_strip import shows_anything
+
+        for _ in range(3):
+            self.window._new_tab(url="about:blank")
+        self.settle(len(self.window.tabs))
+        self.window.set_side_tabs(True)
+        below = self.strip._row_height() + 16
+        deadline = time.monotonic() + WAIT_SECONDS
+        while True:
+            self.app.processEvents()
+            # Tabs down the side, never an empty sidebar.
+            shown = self.strip.grab(self.strip.surface.geometry()).toImage()
+            self.assertTrue(shows_anything(shown, below))
+            cover = getattr(self.strip, "cover", None)
+            if cover is None or not cover.isVisible():
+                break
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.01)
+        # The page itself, once the stand-in has gone.
+        self.assertTrue(shows_anything(self.strip.surface.view, below))
+
     def test_side_tabs_show_where_a_group_ends_in_its_names_casing(self):
         # Power review, round 12: a group of one tab in side tabs looked as
         # if it held the four tabs under it, and "OSes" read "OSES".

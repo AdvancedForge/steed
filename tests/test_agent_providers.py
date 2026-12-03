@@ -27,10 +27,11 @@ class AgentProviderTests(unittest.TestCase):
     def setUp(self):
         fixtures.TaskServiceTests.setUp(self)
         self.gateway = AgentGateway(self.service, self.directory.name)
+        self.access = []
         registry = SimpleNamespace(
             tasks=self.service,
             agent_gateway=self.gateway,
-            set_agent_access=lambda _: None,
+            set_agent_access=lambda *on, **how: self.access.append((on, how)),
         )
         self.mode = "normal"
         self.drivers = []
@@ -1313,6 +1314,13 @@ class AgentProviderTests(unittest.TestCase):
         task = self.manager.new_chat()
         path = self.manager.chats[task]["binding_file"]
         self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        # The chat's own credential only: its agent's shell can read this
+        # file, and the run's shared token would let it connect outside the
+        # chat. Nor does starting a chat let outside agents in.
+        written = json.loads(path.read_text())
+        self.assertEqual(set(written), {"version", "socket", "chat"})
+        self.assertNotIn(self.gateway.token, path.read_text())
+        self.assertEqual(self.access, [((True,), {"outside": False})])
         self.wait_for(lambda: self.manager.status(task) == "Codex ready")
         self.assertFalse(path.exists())
         self.assertEqual(self.gateway.bindings, {})

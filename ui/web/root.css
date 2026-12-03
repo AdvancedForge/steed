@@ -2,7 +2,7 @@
   color-scheme: light;
   --bg: #f5f7fb; --surface: #ffffff; --ink: #202b40; --muted: #5d6c83;
   --border: #dce3ee; --accent: #355ed6; --accent-hover: #284db9; --on-accent: #ffffff;
-  --soft: #edf1fc; --green: #198263; --green-soft: #e8f5ef;
+  --soft: #edf1fc; --green: #167a5c; --green-soft: #e8f5ef;
   --warning: #805016; --warning-bg: #fff4df; --error: #a33840; --error-bg: #fff0f0;
   --shadow: 0 3px 16px #1c315908;
   font: var(--text-sm)/1.55 var(--font-ui);
@@ -95,6 +95,36 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --popover-scale: 1; --motion-popover: 120ms; --motion-exit: 120ms;
     --motion-panel: 120ms; --motion-theme: 120ms; }
+}
+/* More contrast (Settings → View → Contrast, or the desktop's high-contrast
+   setting, which Steed passes on as data-contrast: Qt WebEngine never
+   reports prefers-contrast): quiet text and lines at near full strength, a
+   thicker focus ring, solid glass. Above your own colours, on purpose. */
+:root[data-contrast="more"] {
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--bg));
+  --border: color-mix(in srgb, var(--ink) 55%, var(--bg));
+  --text-secondary: var(--ink); --line-subtle: var(--border);
+  --glass-fill: var(--overlay); --popover-fill: var(--overlay);
+  --focus-ring: 3px solid var(--accent-fill); --focus-offset: 2px;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast="standard"]) {
+    --muted: color-mix(in srgb, var(--ink) 82%, var(--bg));
+    --border: color-mix(in srgb, var(--ink) 55%, var(--bg));
+    --text-secondary: var(--ink); --line-subtle: var(--border);
+    --glass-fill: var(--overlay); --popover-fill: var(--overlay);
+    --focus-ring: 3px solid var(--accent-fill); --focus-offset: 2px;
+  }
+}
+/* Forced colours (Windows' high contrast; an engine that offers it): the
+   system's colours, and where the keyboard is and what is chosen still show
+   (backgrounds and shadows alone are dropped there). */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px; }
+  :is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"])[role] {
+    forced-color-adjust: none; background: Highlight !important; color: HighlightText !important;
+  }
+  input[role="switch"], .steed-segmented, .steed-select { border: 1px solid CanvasText; }
 }
 /* One scrollbar everywhere: thin, rounded, in the page's own ink, the thumb
    inset evenly from both sides, no arrows. (Elements must not set

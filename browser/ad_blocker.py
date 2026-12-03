@@ -1,6 +1,7 @@
 """Native filtering with asynchronous last-known-good list updates."""
 
 import json
+import re
 import threading
 import time
 from collections import OrderedDict
@@ -9,7 +10,7 @@ import adblock
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-from browser import extension_rules, webengine
+from browser import adblock_stand_ins, extension_rules, scriptlets, webengine
 from browser.utils import load_json, save_json
 
 SOURCES = (
@@ -21,6 +22,17 @@ SOURCES = (
 # alone: sites' own pop-ups and promotions, newsletter boxes, cookie notices
 # (it includes the EasyList Cookie List) and social buttons.
 ANNOYANCES = "https://easylist.to/easylist/fanboy-annoyance.txt"
+# Optional (config "adblock_ublock", on by default): uBlock Origin's own
+# lists, downloaded with EasyList and EasyPrivacy (they are meant to go with
+# them): its filters, for video ads such as YouTube's and sites that refuse ad
+# blockers, their quick fixes (the latest of those) and unbreak (exceptions
+# for what the other lists break). Steed trusts them with every scriptlet, as
+# uBlock Origin trusts its own lists.
+UBLOCK = (
+    "https://ublockorigin.github.io/uAssets/filters/filters.txt",
+    "https://ublockorigin.github.io/uAssets/filters/quick-fixes.txt",
+    "https://ublockorigin.github.io/uAssets/filters/unbreak.txt",
+)
 # Other lists of your own, by address (config "adblock_lists"): https only.
 MAX_OWN_LISTS = 5
 MAX_LIST_ADDRESS = 2000
@@ -62,10 +74,13 @@ STARTER = (
 )
 # What blocking by address and hiding page parts can't do, said plainly.
 LIMITS = (
-    "Steed blocks requests to the ad and tracker addresses on the lists and "
-    "hides the parts of pages they name. It doesn't run the page scripts that "
-    "blockers such as uBlock Origin use, so ads a site plays from its own "
-    "servers, such as YouTube's video ads, still show. So can a site's own "
+    "Steed blocks requests to the ad and tracker addresses on the lists, hides "
+    "the parts of pages they name, and runs the small page scripts uBlock "
+    "Origin's lists add for sites that need more, such as YouTube's video ads. "
+    "A site that changes faster than those lists can show its ads until they "
+    "catch up (they update by themselves, and Update now fetches them at once), "
+    "and without them ads a site plays from its own servers still show. So can "
+    "a site's own "
     "pop-ups and offers (a sale box over an article, say) and a space a site "
     "keeps empty for an ad: the annoyances list hides many of those pop-ups, "
     "and a rule of your own hides any one."
@@ -112,7 +127,7 @@ def own_lists(config):
     found = []
     for text in raw:
         address = list_address(text)
-        if address and address not in found and address not in (*SOURCES, ANNOYANCES):
+        if address and address not in found and address not in steeds_lists():
             found.append(address)
     return found[:MAX_OWN_LISTS]
 
@@ -121,20 +136,65 @@ def own_lists(config):
 PAGES_KEPT = 200
 
 
+def steeds_lists():
+    """The lists Steed offers itself (never one of yours too)."""
+    return (*SOURCES, ANNOYANCES, *UBLOCK)
+
+
+def trusted_list(address) -> bool:
+    """Whether a list may use every scriptlet (uBlock Origin's own)."""
+    return address in UBLOCK
+
+
 def extra_sources(config):
-    """The lists downloaded beside EasyList and EasyPrivacy: the annoyances
-    list when it is on, then yours."""
-    on = config is not None and config.get("adblock_annoyances", False) is True
-    return ([ANNOYANCES] if on else []) + own_lists(config)
+    """The lists downloaded beside EasyList and EasyPrivacy: uBlock Origin's
+    and the annoyances list when they are on, then yours."""
+    if config is None:
+        return []
+    ublock = config.get("adblock_ublock", True) is True
+    annoyances = config.get("adblock_annoyances", False) is True
+    return (
+        (list(UBLOCK) if ublock else [])
+        + ([ANNOYANCES] if annoyances else [])
+        + own_lists(config)
+    )
+
+
+# What uBlock Origin's lists ask about the blocker in "!#if" lines: Steed is
+# Chromium on a desktop and reads uBlock Origin's syntax; anything else
+# (Firefox, phones, uBlock Origin Lite, HTML filtering) it isn't or hasn't.
+LIST_ENVIRONMENT = {"env_chromium": True, "ext_ublock": True}
+
+
+def _holds(condition):
+    """An "!#if" condition: names, "!" for not, "&&" and "||"."""
+    return any(
+        all(
+            LIST_ENVIRONMENT.get(name.strip().lstrip("!").strip(), False)
+            != name.strip().startswith("!")
+            for name in part.split("&&")
+        )
+        for part in condition.split("||")
+    )
 
 
 def list_rules(payload):
-    """A list's rules: no comments, headers or blank lines."""
-    return [
-        line.strip()
-        for line in payload.splitlines()
-        if line.strip() and not line.startswith(("!", "["))
-    ]
+    """A list's rules: no comments, headers or blank lines, nor what its
+    "!#if … !#else … !#endif" lines leave for other blockers."""
+    rules, skipping = [], []
+    for line in payload.splitlines():
+        line = line.strip()
+        if line.startswith("!#"):
+            if line.startswith("!#if "):
+                skipping.append(not _holds(line[5:]))
+            elif line.startswith("!#else") and skipping:
+                skipping[-1] = not skipping[-1]
+            elif line.startswith("!#endif") and skipping:
+                skipping.pop()
+            continue
+        if line and not line.startswith(("!", "[")) and not any(skipping):
+            rules.append(line)
+    return rules
 
 
 def usable_list(payload):
@@ -147,18 +207,50 @@ def usable_list(payload):
     )
 
 
-class FilterEngine:
-    """Compile off the request path; serialize access to the Rust binding."""
+# A $redirect's priority ("redirect=noop.js:5"), which the engine reads as
+# part of the name: dropped, so the stand-in is found.
+REDIRECT_PRIORITY = re.compile(r"(redirect(?:-rule)?=[^,:$]+):-?\d+")
 
-    def __init__(self, rules):
+
+def _sorted_rules(rules):
+    """A list's rules for the engine, and its scriptlet rules apart."""
+    plain, scripted = [], []
+    for rule in rules:
+        if scriptlets.is_rule(rule):
+            scripted.append(rule)
+        elif "redirect" in rule:
+            plain.append(REDIRECT_PRIORITY.sub(r"\1", rule))
+        else:
+            plain.append(rule)
+    return plain, scripted
+
+
+class FilterEngine:
+    """Compile off the request path; serialize access to the Rust binding.
+    trusted: rules of lists Steed trusts with every scriptlet."""
+
+    def __init__(self, rules, trusted=()):
+        plain, scripted = _sorted_rules(rules)
+        trusted_plain, trusted_scripted = _sorted_rules(trusted)
+        # The scriptlets lists ask a site's pages to run (##+js), by site.
+        self.scriptlets = scriptlets.ScriptletIndex(
+            [(scripted, False), (trusted_scripted, True)]
+        )
         filters = adblock.FilterSet()
-        filters.add_filters(rules)
+        filters.add_filters(plain + trusted_plain)
         self.engine = adblock.Engine(filters, optimize=True)
+        # What $redirect= and $redirect-rule= rules may name instead.
+        adblock_stand_ins.add_to(self.engine)
         self.lock = threading.RLock()
 
     def blocked(self, url, source, resource):
+        """False to let a request go, True to block it, or the name of the
+        stand-in to serve instead (a $redirect rule's, adblock_stand_ins)."""
         with self.lock:
-            return self.engine.check_network_urls(url, source, resource).matched
+            result = self.engine.check_network_urls(url, source, resource)
+        if not result.matched:
+            return False
+        return adblock_stand_ins.name_in(result.redirect) or True
 
     def selectors(self, url, classes=(), ids=()):
         with self.lock:
@@ -173,6 +265,11 @@ class FilterEngine:
             return selectors
 
 
+# The scriptlets of this many sites stay ready in a profile (the latest).
+SCRIPTLET_SITES = 64
+SCRIPTLET_SCRIPT = "steed-scriptlets "
+
+
 class FilterInterceptor(webengine.RequestFilter):
     # The blocked request's host, and the page it was for (its first party).
     blocked = pyqtSignal(str, str)
@@ -181,6 +278,10 @@ class FilterInterceptor(webengine.RequestFilter):
         super().__init__(parent)
         self.service = service
         self.profile = parent
+        # Sites whose pages run scriptlets in this profile: host -> the
+        # profile script's name ("" when the lists have none for it).
+        self.scriptlet_sites: OrderedDict[str, str] = OrderedDict()
+        self._scriptlets_for = None
 
     def filter(self, request):
         # Extensions' network rules (extension_rules) come first, as in Chrome.
@@ -188,7 +289,10 @@ class FilterInterceptor(webengine.RequestFilter):
             return
         request_url = request.url
         scheme = request_url.scheme()
-        if not self.service.applies_now() or scheme not in ("http", "https"):
+        if not self.service.applies_now():
+            self.forget_scriptlets()  # Blocking is off: pages run without them.
+            return
+        if scheme not in ("http", "https"):
             return
         if request.main_frame:
             # A page loads: its count starts again (the site menu's figure).
@@ -199,18 +303,75 @@ class FilterInterceptor(webengine.RequestFilter):
         # site menu's switch left aboutamazon.com's trackers blocked).
         # Exception match on the host string directly; no QUrl per request.
         page = request.page
-        if self.service.host_excluded(page.host()) or self.service.host_excluded(
-            request_url.host()
-        ):
+        excluded = self.service.host_excluded(
+            page.host()
+        ) or self.service.host_excluded(request_url.host())
+        if request.resource in ("main_frame", "sub_frame"):
+            # Before the page (or frame) starts: its site's scriptlets.
+            self.prepare_scriptlets(request_url, excluded)
+        if excluded:
             return
         source = page.toString()
         # The filter lists' names for two of the kinds.
         resource = {"main_frame": "document", "sub_frame": "subdocument"}.get(
             request.resource, request.resource
         )
-        if self.service.engine.blocked(request_url.toString(), source, resource):
-            request.block()
+        verdict = self.service.engine.blocked(request_url.toString(), source, resource)
+        if verdict:
+            if isinstance(verdict, str) and not request.main_frame:
+                # A stand-in the page can live with (an empty script, a
+                # see-through image), as the rule asks.
+                request.redirect(adblock_stand_ins.address(verdict))
+            else:
+                request.block()
             self.blocked.emit(request_url.host(), source)
+
+    def prepare_scriptlets(self, url, excluded=False):
+        """Have the profile run the scriptlets the lists give url's site at
+        the start of its pages and frames, from this load on. The latest
+        SCRIPTLET_SITES sites keep theirs; new lists, or sites to leave alone,
+        start afresh."""
+        if self.profile is None:
+            return
+        engine = self.service.engine
+        state = (engine, self.service.left_alone())
+        if state != self._scriptlets_for:
+            self.forget_scriptlets()
+            self._scriptlets_for = state
+        index = getattr(engine, "scriptlets", None)
+        host = url.host(QUrl.ComponentFormattingOption.FullyEncoded).lower()
+        if excluded or not isinstance(index, scriptlets.ScriptletIndex) or not host:
+            return
+        if host in self.scriptlet_sites:
+            self.scriptlet_sites.move_to_end(host)
+            return
+        calls = index.calls_for(host)
+        name = SCRIPTLET_SCRIPT + host if calls else ""
+        if calls:
+            webengine.add_profile_script(
+                self.profile,
+                name,
+                scriptlets.page_source(host, calls, state[1]),
+                world=webengine.PAGE_WORLD,
+                when="start",
+                frames=True,
+            )
+        self.scriptlet_sites[host] = name
+        while len(self.scriptlet_sites) > SCRIPTLET_SITES:
+            _, gone = self.scriptlet_sites.popitem(last=False)
+            if gone:
+                webengine.remove_profile_script(self.profile, gone)
+
+    def forget_scriptlets(self):
+        """Pages from now on run no scriptlets until their sites' are found
+        again."""
+        if not self.scriptlet_sites:
+            return
+        for name in self.scriptlet_sites.values():
+            if name:
+                webengine.remove_profile_script(self.profile, name)
+        self.scriptlet_sites.clear()
+        self._scriptlets_for = None
 
 
 class AdBlocker(QObject):
@@ -358,12 +519,14 @@ class AdBlocker(QObject):
             and all(isinstance(rule, str) for rule in rules)
         }
 
-    def _extra_now(self, extras=None):
-        """The rules of the optional lists that are on."""
+    def _extra_now(self, extras=None, trusted=None):
+        """The rules of the optional lists that are on (only those Steed
+        trusts with every scriptlet, or only the others)."""
         extras = self.extra_rules if extras is None else extras
         return [
             rule
             for address in extra_sources(self.config)
+            if trusted is None or trusted_list(address) == trusted
             for rule in extras.get(address, ())
         ]
 
@@ -375,11 +538,16 @@ class AdBlocker(QObject):
         self.status = "Compiling filter lists..."
         self.changed.emit()
         extras = dict(self.extra_rules if extras is None else extras)
-        everything = list(rules) + self._extra_now(extras) + own_rules(self.config)
+        everything = (
+            list(rules)
+            + self._extra_now(extras, trusted=False)
+            + own_rules(self.config)
+        )
+        trusted = self._extra_now(extras, trusted=True)
 
         def compile_rules():
             try:
-                engine = FilterEngine(everything)
+                engine = FilterEngine(everything, trusted)
             except Exception as error:
                 try:
                     self.compilation_failed.emit(str(error))
@@ -394,6 +562,7 @@ class AdBlocker(QObject):
         threading.Thread(target=compile_rules, daemon=True).start()
 
     def attach(self, profile):
+        adblock_stand_ins.install(profile)
         interceptor = FilterInterceptor(self, profile)
         interceptor.blocked.connect(self.note_blocked)
         profile.adblock_interceptor = interceptor
@@ -437,6 +606,10 @@ class AdBlocker(QObject):
             return False
         host = QUrl(url).host().lower()
         return bool(host) and not self.host_excluded(host)
+
+    def left_alone(self):
+        """The sites left alone (adblock_exceptions), as checked."""
+        return self._apply_exceptions
 
     def host_excluded(self, host):
         """Exception check for an already-known host; avoids building a QUrl."""
@@ -639,7 +812,7 @@ class AdBlocker(QObject):
                     else ""
                 )
             )
-        for host, kept in failures if downloaded else ():
+        for host, kept in dict.fromkeys(failures) if downloaded else ():
             self.status += f" Couldn't download the list from {host}; " + (
                 "its last copy stays in use." if kept else "it isn't used yet."
             )

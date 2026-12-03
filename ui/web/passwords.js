@@ -136,6 +136,7 @@ window.steedUI = {render(next) {
   if (next.ack >= sequence) busy = false;
   $('private').hidden = next.state !== 'private';
   $('locked').hidden = next.state !== 'locked';
+  $('keyring').hidden = next.state !== 'keyring';
   $('unlocked').hidden = next.state !== 'unlocked';
   $('scope').textContent = next.state === 'private' ? 'Incognito' : `Saved logins, addresses and cards for the ${next.profile} profile, encrypted on this computer.`;
   if (next.state === 'unlocked') { list(); autofill(); passkeys(); checkup(); settings(); }
@@ -177,5 +178,6 @@ $('af-editor').onsubmit = event => {
   command('autofill_save', {kind: afEditing.kind, id: afEditing.id, ...fields});
   $('af-editor').hidden = true; afEditing = null;
 };
+$('keyring-retry').onclick = () => command('unlock', {password: ''});
 $('unlock-form').onsubmit = event => { event.preventDefault(); command('unlock', {password: $('master').value}); $('master').value = ''; };
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

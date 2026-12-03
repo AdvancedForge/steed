@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Steed data test",
+  "version": "1.0",
+  "description": "Bookmarks, history and recently closed tabs, as tab managers and bookmark tools use them.",
+  "permissions": [
+    "bookmarks",
+    "history",
+    "sessions",
+    "tabs"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "page.html"
+  }
+}

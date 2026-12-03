@@ -57,7 +57,7 @@ the cards (all can be changed later):
 | | Balanced | Memory: Balanced, every effect, tab previews |
 | | Light on memory | Memory: Memory saver, fewer effects, no tab previews |
 | How should Steed tell you things? | On my desktop / Only inside Steed / Only when it needs me / Not at all | [Notifications](#notifications) |
-| Block ads and trackers? | Block most | Ad blocking on, and EasyList and EasyPrivacy downloaded at once |
+| Block ads and trackers? | Block most | Ad blocking on, and EasyList, EasyPrivacy and uBlock Origin's lists downloaded at once |
 | | Only the main networks | Ad blocking on with Steed's starter list (the default) |
 | | Don't block | Ad blocking off |
 
@@ -366,10 +366,12 @@ both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
 (an F-key works alone): a letter alone is not recorded and the box says so;
 Enter saves the keys pressed and Escape cancels, neither becoming the
 shortcut. Changes apply to every
-window and are kept in `config.json` (`shortcuts`, by each command's name as
-the menu writes it; a shortcut saved under a name written in another case,
-such as the Title Case menus had before December 2026, keeps working and is
-saved again under the menu's name). With Shift held, a shortcut also runs
+window and are kept in `config.json` (`shortcuts`, by each command's id, such
+as `command_palette`, listed in `ui/commands.py`, so a shortcut stays with its
+command when the menus are reworded or shown in another language; something of
+yours in a menu, such as an extension's item, is kept by its name. A shortcut
+saved under a command's name, as Steed kept them before December 2026, in any
+case, keeps working and is saved again under its id). With Shift held, a shortcut also runs
 when its key arrives as the shifted character (`Ctrl+Shift+\` as
 Ctrl+Shift+| from a program sending keys, `Ctrl+Shift+1` as Ctrl+Shift+!),
 in the window and with a menu open. Tooltips that name a
@@ -398,6 +400,11 @@ shortcut, and Reader view's × (Exit reader), show the one the command has now.
 - `Ctrl+L`: Focus and select the address bar; once the page you enter there
   starts showing, the keyboard moves to it (Space and the arrow keys scroll
   it), unless you pressed a key in the address bar meanwhile
+- `F6` / `Shift+F6`: Move the keyboard to the next (previous) part of the
+  window: the address bar, the page, the agent sidebar when it is open, and
+  the tab strip (on the tab you are on; the arrow keys move along it), as in
+  Chrome. View → Keyboard navigation also has *This site's settings…*, the
+  site button's menu (permissions, cookies, ad blocking here) without a mouse
 - `Ctrl+F`: Open find in page and select the current query
 - `Enter`, `F3`, or `Ctrl+G`: Next match (`Enter` while the find input is focused)
 - `Shift+Enter`, `Shift+F3`, or `Ctrl+Shift+G`: Previous match
@@ -490,7 +497,9 @@ The menu bar has six categories, in this order:
   every tab of it (folding the tab in front shows the next tab after the
   group, else the one before, or a new tab when there is no other), and
   another click opens it; choosing one of its tabs another way (tab search,
-  `Ctrl`+1…) opens it too. Right-click a tab for New tab to the
+  `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
+  the side list) scrolls, a group's chip stays at its edge while the group's
+  tabs pass under it, and goes with its last tab. Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and
@@ -1351,7 +1360,10 @@ colour the pages wear now (yours, your CSS's, or the photo's). By default Steed'
 (New Tab, Welcome, Settings, Style and the other built-in pages) take their
 colours from the photo too; turn off *Steed pages take their colours from the
 New Tab photo* in Style to keep the plain theme. Theme colours you pick and
-custom CSS still win.
+custom CSS still win. A tab about to show New Tab or another of Steed's pages
+(a new window's first tab too) wears the page's background colour until the
+page draws, so nothing flashes white in a dark theme; websites start on the
+engine's white, as in Chrome, since many expect it.
 
 ### Menus
 
@@ -1527,10 +1539,11 @@ about Chrome; Steed leaves Google's page as it is). Steed downloads the extensio
 Chrome itself uses, then shows what it is and asks, in one of Steed's own
 dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
-"See the addresses and titles of your tabs"…) and, plainly, what Steed
+"See the addresses and titles of your tabs", "See and reopen your recently
+closed tabs"…) and, plainly, what Steed
 doesn't give extensions that it asks for ("Vimium will install and run. Steed
-doesn't give extensions your bookmarks, your history, recently closed tabs or
-your search engine yet, so only the parts of it that need them won't work"),
+doesn't give extensions your search engine yet, so only the parts of it that
+need it won't work"),
 then what it is, which profile it goes in and its version, with **Add
 extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
@@ -1577,7 +1590,13 @@ content scripts:
   `tabs.sendMessage` (to the content script's `runtime.onMessage`),
   `tabs.update` (to navigate) and the tab events work for those tabs. Messages
   and ports from content scripts carry `sender.tab` and `sender.frameId`,
-  which Qt leaves out. Popups ask the background. Before a popup opens or the
+  which Qt leaves out. Qt runs content scripts in frames too (`all_frames`,
+  and `match_about_blank` for empty and `srcdoc` frames); a frame learns its
+  tab from the extension's script in the page above it, which vouches that
+  the frame is really one of its own (the page cannot pose as one), so a
+  frame's first messages wait for that (at most five seconds).
+  `tabs.sendMessage` without a `frameId` reaches every frame of the tab, and
+  with one only that frame, as in Chrome. Popups ask the background. Before a popup opens or the
   toolbar button is clicked, Steed tells the background which tab the window
   shows, so an extension with no content script there (uBlock Origin Lite)
   still finds the active tab. Tab ids last one page load.
@@ -1624,9 +1643,15 @@ content scripts:
   Chrome keeps them.
 - **scripting**: `executeScript` (a function, also async, or files),
   `insertCSS`/`removeCSS` and `registerContentScripts` run in the tab, in a
-  script world of the extension's own (or the page's, for `world: "MAIN"`).
-  These worlds have no `chrome.*` APIs, unlike Chrome's, and only the top frame
-  is reached.
+  script world of the extension's own (or the page's, for `world: "MAIN"`):
+  in its top frame, in every frame with `allFrames`, or in the frames named
+  by `frameIds`. Steed finds a frame below the top one by its address, so
+  each result carries the id the extension's content scripts there have (-1
+  where it has none, or two frames show the same address). Registered
+  scripts with `allFrames` run in every frame, and with
+  `matchOriginAsFallback` in empty frames (`about:blank`, `srcdoc`) and
+  `blob:` pages of a site they match too. These worlds have no `chrome.*`
+  APIs, unlike Chrome's.
 - **action**: badge text, colour and title (for every tab or one) show on the
   extension's pinned button; an extension without a popup gets
   `action.onClicked` when its button or menu entry is clicked.
@@ -1635,17 +1660,43 @@ content scripts:
   `_execute_action` opens its popup. Pinned buttons also have Alt+Shift+1–9.
 - **userScripts, sidePanel, windows**: calls succeed without effect, so an
   extension using them still starts.
-- **bookmarks, history, sessions**: Steed doesn't give extensions these yet;
-  they answer that there is nothing (no bookmarks, no history), so an
-  extension using them still works otherwise. **search** fails.
+- **bookmarks, history, sessions**: for an extension asking for them in its
+  manifest (others have none of these, as in Chrome), Steed answers from the
+  extension's own profile, never another profile's or incognito's
+  (`extension_data.py`), and tells it what changed, in a Steed window, by sync
+  or by an extension: `onCreated`, `onRemoved`, `onChanged` and `onMoved`
+  for bookmarks (more than 100 changes at once, such as an import, come as
+  `onImportBegan` and `onImportEnded`), `onVisited` and `onVisitRemoved`
+  for history, `onChanged` for sessions. The extension's background and its
+  pages (popup, options, a tab of its own) have them.
+  - **bookmarks**: `getTree`, `getChildren`, `getSubTree`, `get`,
+    `getRecent`, `search`, `create`, `update`, `move`, `remove` and
+    `removeTree`. Steed keeps one list of bookmarks, all on its bookmarks bar,
+    so extensions find them under Bookmarks bar; Other bookmarks stays empty,
+    and what an extension adds there (Chrome's default place) goes on the bar.
+    As Steed keeps them: one bookmark per address (adding an address again
+    moves and renames the one there), web addresses only, no dates added, and
+    no empty folders (one an extension makes lasts until Steed quits unless
+    something is put in it). A folder's id comes from where it is; one renamed
+    or moved keeps its id until Steed quits.
+  - **history**: `search` (the last day unless asked for more), `getVisits`
+    (Steed keeps a page's last visit and how many there were, so it gives
+    one), `addUrl`, `deleteUrl`, `deleteRange` and `deleteAll`, as Steed's
+    own Clear browsing data does them.
+  - **sessions**: `getRecentlyClosed` (the tabs and windows Ctrl+Shift+T
+    brings back; their addresses and titles only for an extension with the
+    `tabs` permission, as in Chrome), `restore` (in the profile's window) and
+    `getDevices` (none: Steed's sync does not share open tabs).
+- **search** fails.
 
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
 `runtime.id`, `getURL`, `getManifest`, `runtime.sendMessage` to the extension's
-background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome)
+background (which sees `sender.tab`, `sender.url` and `frameId` as in Chrome,
+though a frame below the top one passes as the top one)
 and `chrome.storage` (local, sync, session); `runtime.onMessage` receives
-`tabs.sendMessage` (along with the extension's content script there; the first
-answer from a listener wins). They reach Steed through the page's console with
+`tabs.sendMessage` in the top frame (along with the extension's content script
+there; the first answer from a listener wins). They reach Steed through the page's console with
 a token only that script world holds, so the page cannot pose as the
 extension.
 
@@ -1657,7 +1708,11 @@ extension.
 - **webNavigation**: before-navigate, committed, DOM-content-loaded,
   completed, history-state and error events for the top frame of Steed's tabs,
   for extensions that ask for the permission; `getAllFrames` and `getFrame`
-  give each tab's top frame (so Vimium's link hints appear there).
+  give each tab's top frame and the frames the extension's content scripts
+  run in, with their parent frames, so Vimium's link hints reach into
+  frames. A frame whose page above has none of the extension's scripts is
+  listed only when the top page has them. Navigation events are sent for top
+  frames only.
 - Errors: uncaught errors and `console.error` in the background, and errors in
   its pages, are kept (the latest 50); Manage extensions shows them under
   **Errors…**.
@@ -1716,31 +1771,9 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → Import and sync → Sync…** keeps your computers in step through a folder you choose
-that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
-or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
-groups**, the **reading list** (with its offline articles) and your **search
-keywords**, between profiles with the same name on each computer (Global with
-Global); incognito never syncs. Steed syncs when it starts, every five minutes,
-soon after bookmarks or passwords change, and with **Sync now**.
-
-Each computer writes only its own file, `steed-sync/device-<id>.json`, and
-reads the others'. Every item carries the time it last changed, and deletions
-leave a dated marker, so the newest change to each item wins and deletions
-reach every computer. On a computer's first sync, items another computer
-already has count as older, so an old copy never undoes newer changes. Deletion
-markers are kept for 90 days; a computer away longer than that can bring a
-deleted item back. Two computers changing the same item between syncs keep the
-later change.
-
-**Passwords** sync once you set a **sync passphrase** (the same on every
-computer; the first sets it and later ones are checked against it). Each
-profile's logins are sealed in the folder with a key stretched from it
-(Argon2id, then XSalsa20-Poly1305, as the vault uses), so the folder holds no
-readable password or site; the key is kept in the system keyring, or for the
-session without one. A profile's passwords sync while its vault is unlocked.
-Logins match by site and username. **Stop syncing passwords** forgets the key
-on this computer.
+**Tools → Import and sync → Sync…** keeps your computers in step through a
+folder you choose (Syncthing, Nextcloud, Dropbox, a USB stick), with no Steed
+server: see [Sync between computers](sync-and-sessions.md#sync-between-computers).
 
 ### Reading list
 
@@ -1993,6 +2026,16 @@ Each site keeps its zoom (in the profile's `site_settings.json`, so it lasts
 across restarts; incognito forgets it); a page with no zoom of its own opens at
 100%.
 
+### Language
+
+Settings → General → **Language**: the language of Steed's own menus and pages,
+your desktop's by default (the first of your desktop's languages Steed has, or
+English), or one you choose; it takes effect the next time Steed starts.
+Anything not yet translated shows in English. Websites' languages and the spell
+check dictionary are set on their own and never follow it. A language of your
+own, or your own words for some of Steed's, is a `.po` file in
+`~/.custom_browser/locale/` ([Translation](translation.md)).
+
 ### Spell check
 
 Settings → General → **Spell check**: choose a language and Steed downloads
@@ -2045,6 +2088,13 @@ recovered), stretched with Argon2id; that vault then asks for it once per
 session. A vault unused for 30 minutes is locked and its logins dropped from
 memory. Incognito never saves or fills passwords.
 
+Steed asks the keyring for the key in the background. With your keyring
+locked, pages go on loading while your desktop shows its unlock prompt; a
+login is filled once you unlock it, and **Save** waits for it too (the status
+bar says so). If you dismiss the prompt, Steed says plainly that the keyring
+is locked, and asks again the next time you save, fill (Ctrl+Shift+L) or
+press **Try again** on `steed:passwords`.
+
 - **Saving:** sign in as usual. When you submit the form yourself (clicks and
   key presses made by page scripts do not count) and the page navigates or an
   app-style form disappears, a bar above the page offers **Save** (or
@@ -2079,12 +2129,15 @@ Logins are offered only on HTTPS sites and local development servers. Page
 scripts cannot see the capture or fill code, which runs in an isolated world;
 the site a login belongs to always comes from the engine, never from the page.
 
-**Security keys (WebAuthn):** sites that sign in or register with a USB or NFC
-security key (FIDO2/U2F, such as a YubiKey) work: Steed asks you to choose an
-account when the key holds several, to enter (or set, twice) the key's PIN, and
-to touch the key, and explains failures with **Try again**. Passkeys stored on
-this computer or synced from a phone are not available in Qt WebEngine on
-Linux, so sites offering only those need another sign-in method.
+**Security keys (WebAuthn):** sites that sign in or register with a USB
+security key (FIDO2/U2F, such as a YubiKey) go through the engine: Steed asks
+you to choose an account when the key holds several, to enter (or set, twice)
+the key's PIN, and to touch the key, and explains failures with **Try again**.
+Until a key is plugged in, a bar says Steed waits for one, with **Cancel**,
+and the site's time limit ends the wait. Checked with Chromium's virtual
+authenticator, not yet with a real key. Passkeys synced from a phone are not
+available in Qt WebEngine on Linux; Steed keeps its own (below). What works
+and what doesn't: [Signing in to sites](sign-in.md#passkeys-and-security-keys).
 
 Steed versions before the built-in vault left KeePassXC connection files
 (`password_manager.json`) in profile folders. On first start Steed offers once
@@ -2159,7 +2212,8 @@ lists passkeys (Delete removes one; the site then needs another way in), and
 for a passkey (WebAuthn "conditional" requests, which Chrome answers from the
 username field's autofill), Steed shows a bar, **Sign in to example.com with a
 saved passkey?**; **Choose…** lists your accounts, and the bar goes when you
-switch tabs, the page moves on or the site cancels. Passkeys sync with your
+switch tabs, the page moves on or the site cancels. Sites asking what Steed
+offers (`getClientCapabilities()`) hear it at once. Passkeys sync with your
 other computers along with passwords (Tools → Import and sync → Sync…, with the sync
 passphrase), sealed in the sync folder. Not possible here: using a passkey from
 a phone by QR code (that needs Bluetooth and Google's relay).
@@ -2315,10 +2369,10 @@ date in it changes").
 
 Steed reads the page in the background on that schedule, by itself (not in
 your tab, which can go elsewhere or close, even when an agent with tab control
-moves it), in the same profile, so your sign-ins apply, and only while Steed
-is open; the Watch dialog, the Watches page and the note after saving say so
-plainly ("Steed looks at the page itself, with your sign-ins, and only while
-Steed is open"). It compares the text (only the selected part, if you
+moves it), in the same profile, so your sign-ins apply, while Steed is open,
+and while it's closed too if you choose (below); the Watch dialog, the
+Watches page and the note after saving say which plainly ("Steed looks at the
+page itself, with your sign-ins, and only while Steed is open"). It compares the text (only the selected part, if you
 chose one — clocks and ads elsewhere on the page don't count). When it
 changed and you said what matters, it asks the assistant for quick jobs (see below) with just the before and after
 text, run once from its command line with no browser access, whether this is
@@ -2349,6 +2403,44 @@ Watches page shows "Sign in again", and watching picks up from the last text
 seen once the page is readable again. Incognito pages are never
 watched. Watches live in `~/.custom_browser/watches.json` (with the last text
 seen, to compare with).
+
+**Keep checking while Steed is closed.** After your first watch Steed asks
+whether to keep checking while it's closed (**Keep checking** or **Only while
+Steed is open**); the Watches page (also Settings → All pages → Watches) has
+the same choice under the list: **Only while Steed is open** (the default),
+**Also while it's closed, with a timer on this computer**, or **Also while
+it's closed, from my own scheduler**. The timer is a systemd user timer,
+`steed-watches.timer` with `steed-watches.service` in
+`~/.config/systemd/user/` (another data folder gets one of its own), which
+runs while you're logged in. Every 15 minutes it runs `steed --check-watches`
+(with Steed's own PATH, so it finds the agents Steed finds), which does nothing while Steed is
+open, nor when no watch is due (it reads only `watches.json` then, in a
+moment); otherwise it looks at the watches that are due as Steed does, each on
+its own schedule and in its own profile with that profile's sign-ins, ad
+blocking and your scripts (never incognito), tells you on your desktop (as
+Settings → General → Notifications says; *Only inside Steed* waits for
+Steed), and quits. A timer, rather than a program left running as Chrome's
+background apps are: nothing stays in memory between checks, a check missed
+while the computer slept runs when it wakes, and it goes cleanly. Steed and a
+check never run at once: they share the data folder's lock, so the check
+does nothing while Steed is open, and Steed starting stops a check under way
+(within seconds) and looks at that watch again itself. A watch that asks
+your agent about a change uses your plan's usage or tokens each time it's
+checked, whether Steed is open or not; the question and the Watches page say
+so. With Pause all agents on when Steed closed, or agent features off, a
+check tells a change as it is and asks no agent; a paused watch is never
+checked. A watch's **Then…** waits for Steed, and so do automations that wait
+for a watch: the desktop notification says so ("Open Steed to have your
+agent start on: …"; clicking it opens nothing, as Steed isn't running). When
+Steed opens, a note in its window says what changed while it was closed
+(click it for your watches), each Then… is offered as a notification (or
+started, with *Start without asking me first*), those automations run, and
+the Watches page marks those looks "(Steed was closed)". **Only while Steed is open** removes the timer (`systemctl --user
+disable --now`, both files deleted); **From my own scheduler** adds nothing
+and shows the command to run from cron or a unit of your own (without
+systemd, that is the choice offered). When the checkout moves, Steed points
+the timer at its new place as it starts. A check's last run is kept in
+`watch_check.json`.
 
 **Then…** (optional) says what your agent should do when the watch fires:
 "summarise what changed", "compare it with similar offers", "draft a reply for
@@ -2657,7 +2749,9 @@ dragged); a one-time tip offers it once the tabs along the top get narrow.
 Dragged narrower than 120 px, side tabs snap to a 56 px rail of site icons
 (each tab's name in its hover card, a group a short bar of its colour), kept
 as the width (`vertical_width` 56); dragged out again they are the narrowest
-tabs with titles (160 px).
+tabs with titles (160 px). Moving tabs between the top and the side draws them
+plainly in their new place until the strip has drawn them there, so the
+sidebar is never empty for that moment.
 Tips about the window's own controls (this one, and dictation's) sit in one
 row in the toolbar beside their control, never over the page; in a window too
 narrow for that they wait for another time.
@@ -2688,6 +2782,17 @@ saved), with its title and site, in both the HTML and native tab strips. Tabs
 not shown since Steed started show only their title and site. **Tab previews
 on hover** in Settings turns them off.
 
+**After a restart.** With **Restore tabs on startup** on (the default), Steed
+reopens every window that was open when it closed, for every profile, as Chrome
+does: each with its tabs, tab groups, pinned tabs and the tab it was on, at its
+size and place (maximized if it was; on Wayland the desktop chooses where a
+window goes). That holds whether you quit, logged out, or Steed crashed or was
+stopped: the windows, their tabs and which profiles are open are saved as they
+change. A window you closed while another stayed open does not come back
+(**Tabs → Reopen closed window** does that), nor do incognito windows and site
+apps. The startup profile (Settings → General) is the one Steed opens when no
+profile had a window open, and whenever restoring is off.
+
 **Session history.** Every 10 minutes Steed records this profile's open windows
 and tabs (only when they changed; also once when Steed quits), keeping the last
 48, and records each window you close while another of the profile stays open,
@@ -2702,6 +2807,10 @@ profile ("switched to Work"; their tabs stay in this profile's session), and
 those from the last session not reopened yet; choosing one opens it in a new
 window. Reopened closed windows leave the list; sessions stay. Stored in
 `<profile>/session_history.json`; incognito keeps none.
+
+**Named sessions** are windows you save under a name and open again when you
+like (**Tabs → More tab tools → Save session…** and **Sessions…**): see
+[Named sessions](sync-and-sessions.md#named-sessions).
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
 purple, pink, orange, grey, or Automatic, which takes the next unused colour;
@@ -2741,7 +2850,9 @@ Incognito windows do not save groups.
   sign-ins and embeds rely on them: the site menu's **Allow third-party cookies**
   lets the content inside that site's pages (and its
   subdomains', www. aside) keep its cookies, in this profile; the page reloads,
-  and the item is checked while it is on. Other sites stay blocked. Qt
+  and the item is checked while it is on. Other sites stay blocked. When a
+  sign-in frame asks for its cookies after you click in it (the Storage
+  Access API), a note offers to turn this on for the page's site. Qt
   WebEngine's cookie filter can't tell partitioned (CHIPS) cookies apart, so
   the block refuses those too, which Chrome's own setting lets through
 - **Use your Global profile's sign-ins in your other profiles** copies the
@@ -2813,4 +2924,4 @@ chooses the first download still shown. Select a row and use **Copy path** to co
 its full destination path,
 including when the file is still downloading or is no longer available.
 
-Open **Tools → Ad blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules; each change saves as you make it and says "✓ Saved" in its section for a moment, sites to leave alone once you stop typing, and only your own lists and rules wait for **Save lists and rules**, as your CSS does in Style, so a half-typed address is never downloaded) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. Scriptlets and resource redirects are not enabled, and unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that ads a site plays from its own servers, such as YouTube's video ads, still show, and **More about what it blocks** adds that so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.
+Open **Tools → Ad blocking** (its sections are cards: Blocking, Sites to leave alone, Annoyances, What it can't block, Your own lists and rules; each change saves as you make it and says "✓ Saved" in its section for a moment, sites to leave alone once you stop typing, and only your own lists and rules wait for **Save lists and rules**, as your CSS does in Style, so a half-typed address is never downloaded) to download EasyList and EasyPrivacy (**Download EasyList and EasyPrivacy** while only the starter list is in use), toggle filtering, list **sites to leave alone** (nothing is blocked on their pages, what they load from other hosts included; the site menu's **Block ads and trackers here** adds or removes one), keep **Also block video ads, such as YouTube's** on (on by default, `adblock_ublock`: uBlock Origin's own lists, its filters, quick fixes and unbreak from `https://ublockorigin.github.io/uAssets/filters/`, downloaded with EasyList and EasyPrivacy as they are meant to be used; they carry the scriptlets that take out video ads a site plays from its own servers, YouTube's included, and the checks sites make for ad blockers, and Steed trusts them, and only them, with the scriptlets that change what a site's pages get back from its servers, as uBlock Origin trusts its own lists; their `!#if` lines are read as for Chromium on a desktop; off, their rules go at once and nothing is downloaded), turn on the **annoyances list** (off by default: Fanboy's Annoyance List from easylist.to, `https://easylist.to/easylist/fanboy-annoyance.txt`, which hides what EasyList leaves alone: a site's own pop-ups and promotions, newsletter boxes, cookie notices, which it includes from the EasyList Cookie List, and social buttons), and, under **Your own lists and rules** (open from the start once you have some), give the https addresses of **other lists** to download with them (up to five, in `adblock_lists`), or write **your own rules**, one per line in the same syntax as the lists: `||ads.example.com^` blocks a site's requests, `example.com##.cookie-banner` hides an element there, and `@@||example.com^` lets a site through (up to 1,000 rules, kept in `adblock_rules` in `config.json`). Your rules are compiled with the lists and survive list updates. Blocking is on from the start, with a short starter list of ad and tracker networks that ships with the browser; download the full lists for broader coverage. Once downloaded, the lists update by themselves: Steed looks a minute and a half after it starts and every three hours after, and downloads them again when they are older than **Keep the lists up to date** says (*Every 4 days, as the lists ask*, the default and EasyList's own "Expires: 4 days"; *Every day*; *Every week*; or *Only when I press Update now*; `adblock_update_days`, 4, 1, 7 or 0). The page says when they were last updated ("EasyList and EasyPrivacy, updated today. They update by themselves every 4 days.") and **Update now** downloads them at once; with blocking off nothing is downloaded. The page says whether blocking is on and what it uses, and shows how many requests were blocked since Steed started and the sites most of them came from; pages without ads or trackers on the lists have nothing to block, and new lists block on pages you open or reload after the download, while what they hide goes from pages already open at once (an offer a site has already drawn from a script or frame the list blocks, such as BBC's "Subscribe now" bar, stays until the page loads again). Turning the annoyances list or a list of your own on downloads it with EasyList and EasyPrivacy at once; turning one off removes its rules at once, downloading nothing. Rule compilation runs off the GUI thread, and a failed update keeps the last working rules: when EasyList or EasyPrivacy can't be downloaded nothing changes, and when an optional list can't be, the others update and it keeps its last copy (the page says which). Network blocking applies immediately, while cosmetic (CSS) hiding is applied once most of a page is there (before its last images and ad scripts finish), again when it has loaded, and once more a few seconds later for ads and pop-ups the page adds afterwards — reload pages after changing exceptions. Same-origin frames, including nested frames and `srcdoc`, receive their own CSS rules; each pass covers up to 32 documents and eight frame levels. Cross-origin frames cannot be inspected. A rule that sends a request to a stand-in (`$redirect=` and `$redirect-rule=`, by uBlock Origin's names: `noop.js`, `1x1.gif`, `noop-0.1s.mp3`, `google-ima.js` and the like) gets Steed's own instead of a blocked request: an empty script, page or text, a see-through image, a silent sound, or a do-nothing version of a common ad or analytics library (Google's video ads, AdSense, Publisher Tag, Analytics and Tag Manager, Amazon's bids and the like), so a page that waits for one carries on; a name Steed has no stand-in for is blocked, and a page can't load a stand-in by itself. A list's scriptlets (`example.com##+js(set-constant, ads.enabled, false)`: small scripts that switch off what blocking addresses can't, such as an ad a site serves itself or a check for ad blockers) run in that site's pages and frames before the page's own scripts, in the page's own world, by uBlock Origin's names and arguments; Steed writes its own versions of the common ones (`set-constant`, `abort-on-property-read` and `-write`, `abort-current-script`, `abort-on-stack-trace`, `json-prune` and its fetch and XMLHttpRequest forms, `no-fetch-if`, `no-xhr-if`, `no-setTimeout-if`, `no-setInterval-if`, `adjust-setTimeout` and `-setInterval`, `addEventListener-defuser`, `no-window-open-if`, `noeval`, `noeval-if`, `nowebrtc`, `remove-attr`, `remove-class`, `remove-node-text`, `set-cookie`, `set-local-storage-item`, `set-session-storage-item`, `cookie-remover`, `nobab`, `nofab`, `popads-dummy`, with their short names), and leaves out a rule naming one it hasn't, a rule for every site, and the ones that change what a site's pages get back from its servers (`trusted-…`, `replace-node-text`) unless the list is one Steed trusts. `#@#+js(…)` turns one off on a site, `#@#+js()` all of them. Nothing runs on sites left alone, nor in frames of their pages; turning blocking off, a new list or a change to the sites left alone takes effect on pages you open or reload. A site's scriptlets are made ready when its page or frame starts loading, for the latest 64 sites. EasyList, EasyPrivacy and the annoyances list have next to none; uBlock Origin's lists have thousands. Whether YouTube's ads stay away is checked by hand, not by the tests (YouTube changes often, and its fixes reach uBlock Origin's quick fixes within hours, so **Every day** or **Update now** keeps up best): with the full lists downloaded and video ads on, a YouTube video in a fresh profile starts with no ad before it, and the page's `ytInitialPlayerResponse.adPlacements` reads `undefined` in its developer tools. Unsupported filters are not presented as full uBlock compatibility: the page says plainly, in one line, that it blocks YouTube's video ads only with uBlock Origin's lists on, and only while they keep up with YouTube, and **More about what it blocks** adds that without them ads a site plays from its own servers still show, and so can a site's own pop-ups and offers and the space it keeps empty for an ad (the annoyances list hides many such pop-ups; a rule of your own hides one). Each of the page's notes is one line.

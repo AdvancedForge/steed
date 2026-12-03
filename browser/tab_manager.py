@@ -169,6 +169,13 @@ class ClosedTabHistory:
 _OPEN: dict[str, dict[str, list[TabState]]] = {}
 # When each "away:ID" entry left its window (time.time()), by session file.
 _AWAY_AT: dict[str, dict[str, float]] = {}
+# Each entry's window frame (see _frame), by session file, under the same keys
+# as _OPEN: where the window was and its size, so it comes back there.
+_FRAMES: dict[str, dict[str, dict]] = {}
+# The profiles with a window open, kept in the data folder (and so as they
+# were when Steed crashed or was stopped, too): the next start reopens them.
+OPEN_PROFILES_FILE = "open_profiles.json"
+MAX_OPEN_PROFILES = 16
 # Entries that are not a live window of this process.
 NOT_LIVE = ("saved:", "kept:", "away:")
 
@@ -194,6 +201,44 @@ def _icon(value) -> str:
     ):
         return value
     return ""
+
+
+def _frame(value) -> dict | None:
+    """A saved window frame: {x, y, width, height, maximized}, else None."""
+    if not isinstance(value, dict):
+        return None
+    numbers = [value.get(key) for key in ("x", "y", "width", "height")]
+    if not all(type(n) is int and -100_000 < n < 100_000 for n in numbers):
+        return None
+    if not (100 <= numbers[2] and 100 <= numbers[3]):
+        return None
+    return dict(zip(("x", "y", "width", "height"), numbers, strict=True)) | {
+        "maximized": value.get("maximized") is True
+    }
+
+
+def last_open_profiles(config_dir: Path) -> list[str]:
+    """The profiles that had a window open when Steed last ran (never
+    incognito), in the order they opened."""
+    raw = load_json(Path(config_dir) / OPEN_PROFILES_FILE, {})
+    names = raw.get("profiles") if isinstance(raw, dict) else None
+    if not isinstance(names, list):
+        return []
+    found = []
+    for name in names:
+        if isinstance(name, str) and name.strip() and name != "search":
+            if name not in found:
+                found.append(name)
+    return found[:MAX_OPEN_PROFILES]
+
+
+def record_open_profiles(config_dir: Path, names: list[str]) -> None:
+    """Keep which profiles have a window open now, for the next start."""
+    names = [n for n in dict.fromkeys(names) if n != "search"][:MAX_OPEN_PROFILES]
+    if names != last_open_profiles(config_dir):
+        save_json(
+            Path(config_dir) / OPEN_PROFILES_FILE, {"version": 1, "profiles": names}
+        )
 
 
 def _parse_states(raw) -> list[TabState]:
@@ -319,11 +364,31 @@ class TabManager(QObject):
     def _windows(self) -> dict[str, list[TabState]]:
         return _OPEN.setdefault(str(self.tabs_file), {})
 
+    def _frames(self) -> dict[str, dict]:
+        return _FRAMES.setdefault(str(self.tabs_file), {})
+
+    def frame(self, key: str | None = None) -> dict | None:
+        """Where a window of this session was and its size (this window's
+        own unless key names another entry), or None when not known."""
+        return self._frames().get(key or self.window_id)
+
+    def set_frame(self, frame: dict | None) -> None:
+        """This window's frame, saved with its tabs at the next save."""
+        frame = _frame(frame)
+        if frame is not None:
+            self._frames()[self.window_id] = frame
+
     def _write(self) -> None:
-        windows = [w for w in self._windows().values() if w]
+        entries = [(key, w) for key, w in self._windows().items() if w]
+        frames = self._frames()
         save_json(
             self.tabs_file,
-            {"version": 2, "windows": [[asdict(s) for s in w] for w in windows]},
+            {
+                "version": 2,
+                "windows": [[asdict(s) for s in w] for _, w in entries],
+                # In the same order as windows (each null when not known).
+                "frames": [frames.get(key) for key, _ in entries],
+            },
         )
 
     def others_open(self) -> bool:
@@ -341,6 +406,9 @@ class TabManager(QObject):
         }
         windows.clear()
         windows.update(renamed)
+        frames = self._frames()
+        if old in frames:
+            frames[new] = frames.pop(old)
 
     def park(self) -> int:
         """The window shows another profile now: its tabs stay in this
@@ -354,6 +422,7 @@ class TabManager(QObject):
         states = windows.get(self.window_id)
         if not states:
             windows.pop(self.window_id, None)
+            self._frames().pop(self.window_id, None)
             return 0
         key = f"away:{self.window_id}"
         self._rename(self.window_id, key)
@@ -393,6 +462,7 @@ class TabManager(QObject):
             return None
         states = self._windows().pop(key, None)
         _AWAY_AT.get(str(self.tabs_file), {}).pop(key, None)
+        self._frames().pop(key, None)
         if states is not None:
             self._write()
         return states
@@ -404,34 +474,54 @@ class TabManager(QObject):
         self.group_data_updated.emit()
 
     def get_saved_windows(self) -> list[list[TabState]]:
+        return [states for states, _ in self._saved_session()]
+
+    def _saved_session(self) -> list[tuple[list[TabState], dict | None]]:
+        """The saved windows: each one's tabs and its frame (None if not known)."""
         raw = load_json(self.tabs_file, default=[])
         if isinstance(raw, dict) and raw.get("version") == 2:
             windows = raw.get("windows")
+            frames = raw.get("frames")
+            windows = windows if isinstance(windows, list) else []
+            frames = frames if isinstance(frames, list) else []
+            frames = frames[: len(windows)] + [None] * (len(windows) - len(frames))
             return [
-                states for states in (_parse_states(w) for w in windows or []) if states
+                (states, _frame(frame))
+                for states, frame in (
+                    (_parse_states(w), f) for w, f in zip(windows, frames, strict=True)
+                )
+                if states
             ][:16]
         states = _parse_states(raw)
-        return [states] if states else []
+        return [(states, None)] if states else []
 
     def claim_saved(self) -> list[list[TabState]]:
         """First window of a profile: own the first saved window, hold the rest."""
-        windows = self.get_saved_windows()
+        session = self._saved_session()
+        windows = [states for states, _ in session]
         open_windows = self._windows()
+        frames = self._frames()
         # The file holds every kept window (those switched away included):
         # they are this window's and the saved ones' now.
         for key in [k for k in open_windows if k.startswith(NOT_LIVE)]:
             del open_windows[key]
+            frames.pop(key, None)
         _AWAY_AT.pop(str(self.tabs_file), None)
-        for index, states in enumerate(windows[1:], 1):
+        for index, (states, frame) in enumerate(session[1:], 1):
             open_windows[f"saved:{index}"] = states
+            if frame is not None:
+                frames[f"saved:{index}"] = frame
         if windows:
             open_windows[self.window_id] = windows[0]
             self.tab_states = list(windows[0])
+            if session[0][1] is not None:
+                frames[self.window_id] = session[0][1]
         return windows
 
     def drop_saved(self, index: int) -> None:
         """A reopened window now saves its own entry instead."""
         self._windows().pop(f"saved:{index}", None)
+        self._frames().pop(f"saved:{index}", None)
 
     def release(self, keep: bool = False) -> None:
         """Leave the session when the window closes or switches profile.
@@ -446,15 +536,11 @@ class TabManager(QObject):
             # window), so windows that close after this one still write it
             # into the session to restore.
             if self.window_id in windows:
-                renamed = {
-                    (f"kept:{key}" if key == self.window_id else key): value
-                    for key, value in windows.items()
-                }
-                windows.clear()
-                windows.update(renamed)
+                self._rename(self.window_id, f"kept:{self.window_id}")
             return
         drop = self.others_open()
         windows.pop(self.window_id, None)
+        self._frames().pop(self.window_id, None)
         if drop:
             self._write()
 

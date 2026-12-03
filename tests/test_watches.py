@@ -211,6 +211,26 @@ class WatchTests(unittest.TestCase):
         self.assertEqual(row["usage"], "28k tokens (plan not reported)")
         agent_activity._REPORTED.clear()
 
+    def test_a_look_cut_short_while_the_agent_judges_keeps_the_change(self):
+        # Steed closing (or a check run while it was closed, stopping as
+        # Steed starts) while the agent judges: the next look sees the
+        # change again, rather than it being kept as seen and never told.
+        slow = [sys.executable, "-c", "import time; time.sleep(60)"]
+        watch = self.service.add(
+            self.url, "global", "Kettle", "under $50", "#price", "Price: $59"
+        )
+        Shop.price = "44"
+        with patch.object(agent_once, "agent_commands", return_value={"fake": slow}):
+            for item in self.service.watches:
+                item["last_checked"] = 0.0
+            self.service.tick()
+            self.wait(lambda: self.service.judge is not None)
+        self.service.close()
+        (saved,) = json.loads(self.service.path.read_text())
+        self.assertEqual(saved["id"], watch["id"])
+        self.assertEqual(saved["last_text"], "Price: $59")
+        self.assertEqual(saved["history"], [])
+
     def test_without_an_agent_any_change_is_reported_and_noise_is_ignored(self):
         part = self.service.add(
             self.url, "global", "Kettle", "", "#price", "Price: $59"

@@ -114,6 +114,16 @@ def _host(item):
         raise ValueError(f"“{item}” is not a site; write sites like example.com.")
 
 
+def _local_name(item):
+    if not re.match(
+        r"^(\*?\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9-]{1,63})*$", item
+    ):
+        raise ValueError(
+            f"“{item}” is not a site name; write names like intranet.example.com "
+            "or .corp.example."
+        )
+
+
 def _list_address(item):
     from browser.ad_blocker import list_address
 
@@ -185,6 +195,15 @@ def _spellcheck():
     return [("", "Off"), *LANGUAGES.items()]
 
 
+def _ui_languages():
+    from browser import i18n
+
+    return [
+        (i18n.SYSTEM, "Your desktop's language"),
+        *i18n.available(i18n.user_folder()),
+    ]
+
+
 def _clear_kinds():
     from browser.browser_window import BrowserWindow
 
@@ -222,6 +241,7 @@ SHARING = {
 }
 SIDES = {"right": "On the right", "bottom": "At the bottom", "window": "In a window"}
 EFFECTS = {"full": "Full", "balanced": "Balanced", "minimal": "Minimal"}
+CONTRAST = {"auto": "Follow the desktop", "more": "More", "standard": "Standard"}
 READERS = {
     "defuddle": "Defuddle (Obsidian's web clipper)",
     "readability": "Readability (Firefox's reader mode)",
@@ -290,6 +310,9 @@ SETTINGS = (
       "How often Steed notifies you.", choices=_choices(NOTIFY_OFTEN)),
     S("open_again", "choice", "front",
       "What opening Steed while it runs does.", choices=_choices(OPEN_AGAIN)),
+    S("language", "choice", "system",
+      "The language of Steed's menus and pages; not websites' or spell check's.",
+      choices=_ui_languages, restart="Takes effect the next time Steed starts."),
     S("spellcheck_language", "choice", "",
       "The language Steed checks your spelling in; empty: off.",
       choices=_spellcheck),
@@ -326,6 +349,10 @@ SETTINGS = (
     S("visual_effects", "choice", "full",
       "How much animation and light Steed's own pages and menus show.",
       choices=_choices(EFFECTS)),
+    S("contrast", "choice", "auto",
+      "How strongly Steed's pages set text and lines apart (More: quiet text "
+      "at full strength).",
+      choices=_choices(CONTRAST)),
     S("devtools_side", "choice", "right",
       "Where Developer tools open.", choices=_choices(SIDES)),
     S("native_interface", "bool", False,
@@ -397,6 +424,10 @@ SETTINGS = (
     S("watch_agent", "text", "",
       "The assistant quick jobs use; empty: your sidebar agent; local:<model>@<address>: a model of yours.",
       fixed=True),
+    S("watch_background", "choice", "off",
+      "Keep checking watches while Steed is closed: a timer Steed adds to your system, or your own scheduler.",
+      choices=_module_choices("services.background_watches", "CHOICES"),
+      page="watches", agents=True, fixed=True),
     S("quick_job_local", "object", {},
       "The model of yours quick jobs last used, still offered when it isn't running.",
       fixed=True),
@@ -421,6 +452,15 @@ SETTINGS = (
     S("agent_sites", "object", None,
       "Each site's own rule for agents; until you change it, the starter list.",
       page="access", agents=True),
+    S("agent_address_check", "choice", "refuse",
+      "When a site name an agent's page goes to points at this computer or your network.",
+      choices=(("refuse", "Refuse it, unless you allowed that address"),
+               ("off", "Allow it: go by site names only")),
+      agents=True),
+    S("agent_local_names", "list", [],
+      "Names agents' pages may reach on your network: intranet.example.com, or "
+      ".corp.example for all under it.",
+      agents=True, check=_local_name, most=200),
     # The agent sidebar's own choices
     S("agent_tab_buttons", "choice", "ask",
       "In a tab you hand an agent: you press buttons and send forms, or it may.",
@@ -507,6 +547,9 @@ SETTINGS = (
       "Offer to save addresses and cards you enter.", page="passwords"),
     # Ad blocking (steed:adblock)
     S("adblock_enabled", "bool", True, "Block ads and trackers.", page="adblock"),
+    S("adblock_ublock", "bool", True,
+      "Also block video ads such as YouTube's, with uBlock Origin's lists.",
+      page="adblock"),
     S("adblock_annoyances", "bool", False,
       "Also hide sites' own pop-ups, newsletter boxes and social buttons (Fanboy's list).",
       page="adblock"),
@@ -598,6 +641,10 @@ SETTINGS = (
       page="sync", fixed=True),
     S("sync_passwords", "bool", False,
       "Sync passwords too, sealed with your passphrase.", page="sync", fixed=True),
+    S("sync_kinds", "list", ["bookmarks", "saved_groups", "reading_list",
+                             "search_keywords", "extensions"],
+      "What syncs between your computers, each ticked in Sync.",
+      choices=_module_choices("browser.sync", "KINDS"), page="sync", fixed=True),
 )
 
 RECORDS = tuple(
@@ -618,6 +665,8 @@ RECORDS = tuple(
         ("agent_mode_before_yolo", "text", "", "The agent mode to go back to when YOLO ends."),
         ("agent_public_sites", "text", "", "An agent choice from before November 2026, read once."),
         ("paused_with_agent_features", "list", [], "Watches and automations paused when agent features went off."),
+        ("watch_background_asked", "bool", False, "Whether Steed asked, after your first watch, about checking watches while it's closed."),
+        ("agents_paused_at_close", "bool", False, "Whether Pause all agents was on when Steed last closed: watches checked while it's closed then ask no agent."),
         ("profile_order", "list", [], "The order your profiles are listed in."),
         ("sync_device", "text", "", "This computer's name for sync."),
         ("new_chat_agent", "text", "", "The agent you last chose for new chats."),
@@ -646,6 +695,7 @@ ELEMENTS = {
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {
     "memory": "Memory & performance",
+    "watches": "Watches",
     "passwords": "Passwords",
     "adblock": "Ad blocking",
     "access": "Agent permissions",

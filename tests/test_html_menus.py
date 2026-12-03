@@ -1535,12 +1535,12 @@ class HtmlMenuTests(unittest.TestCase):
         # as four names for one idea).
         from ui.menu_layout import AGENT_PLACES
 
-        for item, _name, words in AGENT_PLACES:
+        for _command, name, words in AGENT_PLACES:
             self.assertEqual(
                 self.value(
                     menu,
                     "[...document.querySelectorAll('nav button')].find(b => "
-                    f"b.textContent.includes({json.dumps(item.rstrip('…'))})).title",
+                    f"b.textContent.includes({json.dumps(name)})).title",
                 ),
                 words[0].upper() + words[1:],
             )

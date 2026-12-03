@@ -1132,7 +1132,9 @@ class BrowserTests(unittest.TestCase):
             patch("browser.ad_blocker.SOURCES", (self.origin + "/filters",)),
             patch("browser.ad_blocker.ANNOYANCES", self.origin + "/annoyances"),
         ):
-            # Off by default: the update fetches EasyList and EasyPrivacy alone.
+            # Off by default: with uBlock Origin's lists off too, the update
+            # fetches EasyList and EasyPrivacy alone.
+            config.set("adblock_ublock", False)
             self.assertEqual(extra_sources(config), [])
             service.update()
             settled()
@@ -1407,7 +1409,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.assertEqual(
             shortcuts.overrides(self.window.config),
-            {"Switch to incognito": "Ctrl+Alt+I"},
+            {"switch_to_incognito": "Ctrl+Alt+I"},
         )
 
     def test_empty_menu_lines_are_not_commands_and_split_view_has_a_menu_item(self):

@@ -44,13 +44,24 @@ WHILE_PAUSED = frozenset(
 
 
 class AgentGateway(QObject):
-    def __init__(self, service, config_dir, parent=None):
+    """The private socket agents reach Steed through.
+
+    Steed's own chats each get a credential of their own (bind_task): it
+    opens one connection, bound to that chat's task and grants, and ends with
+    the chat. Outside agents (MCP clients you set up, a pairing link) use the
+    run's shared token, published in agent-access.json only while you allow
+    them (outside): a chat's agent, whose own shell can read your files, finds
+    no shared token to open a connection outside its chat.
+    """
+
+    def __init__(self, service, config_dir, parent=None, *, outside=True):
         super().__init__(parent)
         require_owner_thread(self)
         self.service = service
         self.discovery = Path(config_dir) / "agent-access.json"
         self.directory = tempfile.TemporaryDirectory(prefix="steed-agent-")
         self.token = secrets.token_urlsafe(32)
+        self.outside = False
         self.connections = set()
         self.bindings = {}
         # Resumable tasks: task_id -> token digest, and disconnected tasks
@@ -66,17 +77,31 @@ class AgentGateway(QObject):
         try:
             if not self.server.listen(self.socket_path):
                 raise RuntimeError("Could not start private agent access")
-            save_json(
-                self.discovery,
-                {"version": 1, "socket": self.socket_path, "token": self.token},
-            )
+            if outside:
+                self.allow_outside()
+            else:
+                # A file left by an earlier run names nothing that works.
+                self.discovery.unlink(missing_ok=True)
         except Exception:
             self.server.close()
             self.directory.cleanup()
             raise
 
+    def allow_outside(self):
+        """Let outside agents connect: publish the run's shared token."""
+        require_owner_thread(self)
+        if self.closed or self.outside:
+            return
+        save_json(
+            self.discovery,
+            {"version": 1, "socket": self.socket_path, "token": self.token},
+        )
+        self.outside = True
+
     def bind_task(self, task_id):
-        """Issue a short-lived, single-use capability to a trusted provider launcher."""
+        """A chat's own credential, for the adapter Steed starts for it: one
+        connection within 60 seconds, bound to this task and its grants, with
+        no shared token needed (or given); it ends with the chat (end_chat)."""
         require_owner_thread(self)
         self.bindings = {
             key: value
@@ -97,6 +122,18 @@ class AgentGateway(QObject):
     def revoke_binding(self, token):
         require_owner_thread(self)
         self.bindings.pop(token, None)
+
+    def end_chat(self, task_id):
+        """The chat ended: its credential and connection end with it."""
+        require_owner_thread(self)
+        self.bindings = {
+            key: value for key, value in self.bindings.items() if value[0] != task_id
+        }
+        for connection in tuple(self.connections):
+            client = connection.client
+            if connection.managed and client is not None and client.task_id == task_id:
+                # The chat decides what becomes of its task.
+                connection.close(chat_ended=True)
 
     def _redeem(self, token):
         if not isinstance(token, str):
@@ -243,7 +280,8 @@ class AgentConnection(QObject):
                     raise ValueError("Invalid request")
                 if not self.authenticated:
                     token = request.get("token")
-                    if (
+                    chat = set(request) == {"chat"}
+                    if not chat and (
                         set(request)
                         not in (
                             {"token"},
@@ -257,8 +295,12 @@ class AgentConnection(QObject):
                         self.close()
                         return
                     self.remote = "remote" in request
-                    if "task_binding" in request:
-                        self.client = self.gateway._redeem(request["task_binding"])
+                    if chat or "task_binding" in request:
+                        # A chat's own credential: this connection acts for
+                        # that chat only.
+                        self.client = self.gateway._redeem(
+                            request["chat" if chat else "task_binding"]
+                        )
                         self.managed = True
                         self.gateway.service.external_connection(
                             self.client.task_id, True
@@ -474,7 +516,7 @@ class AgentConnection(QObject):
         self.cancel_on_close = True
         self.close()
 
-    def close(self):
+    def close(self, *, chat_ended=False):
         if self.closed:
             return
         self.closed = True
@@ -486,6 +528,10 @@ class AgentConnection(QObject):
         if self.client is not None and not service._closed:
             task_id = self.client.task_id
             service.external_connection(task_id, False)
+            if chat_ended:
+                self.gateway.connections.discard(self)
+                self.deleteLater()
+                return
             try:
                 if service.store.get(task_id).status in ACTIVE_STATUSES:
                     if (

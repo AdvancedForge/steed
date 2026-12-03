@@ -510,6 +510,8 @@ class AddressBar(QWidget):
 
         # Address bar
         self.address_input = AddressInput()
+        # What a screen reader calls it (the placeholder is only its hint).
+        self.address_input.setAccessibleName("Address and search bar")
         self.address_input.setPlaceholderText("Enter URL or search...")
         self.address_input.returnPressed.connect(self._on_return_pressed)
         # Enter pressed on a row of the list (see _on_return_pressed).
@@ -542,6 +544,7 @@ class AddressBar(QWidget):
             icon("search", "#5d6c83", 16), QLineEdit.ActionPosition.LeadingPosition
         )
         self.site_action.setToolTip("Search or enter an address")
+        self.site_action.setText("Search")
         self.site_action.triggered.connect(self.site_menu_requested.emit)
         # The star: filled when this page is bookmarked; click to save or edit.
         self.bookmarked = False
@@ -1094,12 +1097,9 @@ class AddressBar(QWidget):
                 16,
             )
         )
-        self.star_action.setToolTip(
-            with_keys(
-                "Edit this bookmark" if self.bookmarked else "Bookmark this page",
-                self.keys.get("bookmark", ""),
-            )
-        )
+        words = "Edit this bookmark" if self.bookmarked else "Bookmark this page"
+        self.star_action.setText(words)  # Its name for a screen reader.
+        self.star_action.setToolTip(with_keys(words, self.keys.get("bookmark", "")))
 
     def set_reader(self, readable: bool, open_: bool = False) -> None:
         """Show Reader View's button for a readable page (or one open in it)."""
@@ -1122,6 +1122,7 @@ class AddressBar(QWidget):
             getattr(self, "keys", {}).get("reader", ""),
         )
         self.reader_action.setToolTip(tip)
+        self.reader_action.setText("Reader view")
         self.reader_pill.setToolTip(tip)
 
     def _place_reader_pill(self) -> None:
@@ -1391,6 +1392,12 @@ class AddressBar(QWidget):
         )
         self.site_action.setIcon(icon(self.site_kind, color, 16))
         self.site_action.setToolTip(tips[self.site_kind])
+        # Its name for a screen reader; the tip is its description.
+        self.site_action.setText(
+            {"internal": "Steed page", "search": "Search"}.get(
+                self.site_kind, "Site information"
+            )
+        )
 
     def apply_style(self, colors) -> None:
         """Repaint the toolbar to match the tab strip's colours."""

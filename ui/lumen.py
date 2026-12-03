@@ -42,8 +42,84 @@ def enter_curve():
 
 
 def level(config):
+    """Settings → View → Animations and effects; Minimal whatever it says
+    while the desktop asks for less motion."""
+    if desktop_reduces_motion():
+        return "minimal"
     value = config.get("visual_effects", "full")
     return value if value in LEVELS else "full"
+
+
+# The desktop's own "less motion" settings, read through its settings portal:
+# (namespace, key, the value that means no animations).
+MOTION_SETTINGS = (
+    ("org.gnome.desktop.interface", "enable-animations", False),
+    ("org.cinnamon.desktop.interface", "enable-animations", False),
+    ("org.kde.kdeglobals.KDE", "AnimationDurationFactor", 0),
+)
+_desktop_motion = None
+
+
+def desktop_reduces_motion():
+    """Whether the desktop asks for less motion (GNOME's or Cinnamon's
+    animations off, KDE's animation speed instant), read once. The engine
+    doesn't pass it on (prefers-reduced-motion stays off for Steed's pages
+    in Qt WebEngine on Linux), so Steed reads it itself."""
+    global _desktop_motion
+    if _desktop_motion is None:
+        _desktop_motion = _read_desktop_motion()
+    return _desktop_motion
+
+
+def _read_desktop_motion():
+    try:
+        from PyQt6.QtDBus import QDBus, QDBusConnection, QDBusMessage
+    except ImportError:
+        return False
+    bus = QDBusConnection.sessionBus()
+    if not bus.isConnected():
+        return False
+    for namespace, key, off in MOTION_SETTINGS:
+        ask = QDBusMessage.createMethodCall(
+            "org.freedesktop.portal.Desktop",
+            "/org/freedesktop/portal/desktop",
+            "org.freedesktop.portal.Settings",
+            "Read",
+        )
+        ask.setArguments([namespace, key])
+        reply = bus.call(ask, QDBus.CallMode.Block, 400)
+        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
+            continue
+        value = reply.arguments()[0] if reply.arguments() else None
+        # The portal wraps the value in a variant (Read: twice).
+        while hasattr(value, "variant"):
+            value = value.variant()
+        if value is not None:
+            return value == off
+    return False
+
+
+def desktop_contrast():
+    """ "more" when the desktop asks for high contrast (GNOME's or KDE's
+    setting, through Qt), else "standard". The engine never tells Steed's
+    pages (prefers-contrast and forced-colors stay off in Qt WebEngine on
+    Linux), so Steed passes it on itself."""
+    try:
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtGui import QGuiApplication
+
+        hints = QGuiApplication.styleHints().accessibility()
+        high = hints.contrastPreference() == Qt.ContrastPreference.HighContrast
+    except (AttributeError, RuntimeError):
+        return "standard"
+    return "more" if high else "standard"
+
+
+def contrast(config):
+    """Settings → View → Contrast for Steed's pages: "more" or "standard"
+    ("auto", the default, follows the desktop)."""
+    value = config.get("contrast", "auto")
+    return value if value in ("more", "standard") else desktop_contrast()
 
 
 def site_color(icon):

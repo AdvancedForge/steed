@@ -14,8 +14,11 @@
 // - permissions: answered from the extension's own manifest.
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
-// - bookmarks, history, sessions: answer that there are none; search fails.
-// - webNavigation: events from Steed; each tab's top frame for getAllFrames.
+// - bookmarks, history, sessions: Steed's own, for extensions asking for them
+//   (extension_data.py); search fails.
+// - webNavigation: events from Steed; getAllFrames lists each tab's top frame
+//   and the frames the content scripts run in (each placed by the frame
+//   above it: see contentBridge).
 // - offscreen: Qt WebEngine's own offscreen documents end the whole browser
 //   (6.11), so Steed opens the document itself, as a hidden page of the
 //   extension. Pages' calls are made by the background.
@@ -35,6 +38,8 @@
   const content = !worker && !page;
   const PORT = "steed-tab";
   const BRIDGE = "steed-bridge";
+  // How long a frame's first messages wait to learn its tab.
+  const FRAME_WAIT_MS = 5000;
   const manifest = chrome.runtime.getManifest ? chrome.runtime.getManifest() : {};
 
   const event = () => {
@@ -182,21 +187,34 @@
   const TAG = "\u0000steed:";
   // A content script's messages and ports carry its tab and frame (Qt leaves
   // sender.tab and sender.frameId out).
-  const unwrapMessage = (tabOf) => ([message, sender, respond]) => {
+  // frameTab: the tab a frame was placed in (see contentBridge), if known.
+  const unwrapMessage = (tabOf, frameTab = () => 0) => ([message, sender, respond]) => {
     if (!ours(message)) return [message, sender, respond];
     if (message.__steed !== "envelope") return null;
-    const tab = message.tab ? tabOf(message.tab, sender) : undefined;
+    const id = message.tab || (message.frame ? frameTab(message.frame) : 0);
+    const tab = id ? tabOf(id, sender) : undefined;
     return [message.message, { ...sender, tab, frameId: message.frame }, respond];
   };
   const ports = new WeakMap();
-  const unwrapPort = (tabOf) => ([port]) => {
+  const unwrapPort = (tabOf, frameTab = () => 0) => ([port]) => {
     if (port.name === PORT || port.name === BRIDGE) return null;
     const at = port.name.indexOf(TAG);
     if (at < 0) return [port];
     if (!ports.has(port)) {
       const [tabId, frame] = port.name.slice(at + TAG.length).split(":").map(Number);
       const name = port.name.slice(0, at);
-      const sender = { ...port.sender, tab: tabId ? tabOf(tabId, port.sender) : undefined, frameId: frame };
+      const sender = { ...port.sender, frameId: frame };
+      // A frame's port can come before the frame is placed: its tab is
+      // looked up when asked for.
+      let tab;
+      Object.defineProperty(sender, "tab", {
+        enumerable: true,
+        get: () => {
+          const id = tabId || (frame ? frameTab(frame) : 0);
+          if (tab === undefined && id) tab = tabOf(id, port.sender);
+          return tab;
+        },
+      });
       ports.set(
         port,
         new Proxy(port, {
@@ -311,15 +329,41 @@
     const top = window.top === window;
     const id = Math.floor(Math.random() * 2 ** 30) + 1;
     const frame = top ? 0 : id;
-    // Frames cannot learn their tab's id, so only the top frame names one.
-    const tabId = top ? id : 0;
+    // The top frame names its tab. A frame cannot learn its tab from the
+    // engine: it tells the background a secret of its own and posts it to the
+    // frame above it, whose script (this extension's) passes it on with its
+    // own tab, so the background knows where the frame is ("placed"). Its
+    // first messages wait for that, so they carry sender.tab as in Chrome.
+    let tabId = top ? id : 0;
+    let parentFrame = top ? -1 : null;
+    const nonce = top ? "" : Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16)).join("");
+    let settled = top;
+    let markPlaced = () => {};
+    const placed = top
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          markPlaced = resolve;
+          setTimeout(resolve, FRAME_WAIT_MS);
+        });
+    placed.then(() => {
+      settled = true;
+    });
     const sendMessage = chrome.runtime.sendMessage.bind(chrome.runtime);
     const connectTo = chrome.runtime.connect.bind(chrome.runtime);
     try {
       chrome.runtime.sendMessage = (...args) => {
         const at = typeof args[0] === "string" && /^[a-p]{32}$/.test(args[0]) && args.length > 1 ? 1 : 0;
-        args[at] = { __steed: "envelope", tab: tabId, frame, message: args[at] };
-        return sendMessage(...args);
+        const message = args[at];
+        const send = () => {
+          args[at] = { __steed: "envelope", tab: tabId, frame, message };
+          return sendMessage(...args);
+        };
+        if (settled) return send();
+        if (typeof args[args.length - 1] === "function") {
+          placed.then(send).catch(() => {});
+          return undefined;
+        }
+        return placed.then(send);
       };
       chrome.runtime.connect = (...args) => {
         const at = typeof args[0] === "string" ? 1 : 0;
@@ -331,7 +375,14 @@
     } catch (error) {
       // Read-only here: sender.tab stays missing.
     }
-    if (!top) return; // Only the top frame stands for its tab.
+    if (chrome.dom === undefined) {
+      chrome.dom = { openOrClosedShadowRoot: (element) => element.openOrClosedShadowRoot?.() ?? element.shadowRoot };
+    }
+    // Chrome gives content scripts chrome.extension too; Qt does not (Vimium
+    // reads inIncognitoContext there). Extensions never run in incognito.
+    if (chrome.extension === undefined) {
+      chrome.extension = { inIncognitoContext: false, getURL: (path) => chrome.runtime.getURL(path) };
+    }
     const listeners = new Set();
     const listen = chrome.runtime.onMessage.addListener.bind(chrome.runtime.onMessage);
     const unlisten = chrome.runtime.onMessage.removeListener.bind(chrome.runtime.onMessage);
@@ -346,14 +397,6 @@
       };
     } catch (error) {
       return;
-    }
-    if (chrome.dom === undefined) {
-      chrome.dom = { openOrClosedShadowRoot: (element) => element.openOrClosedShadowRoot?.() ?? element.shadowRoot };
-    }
-    // Chrome gives content scripts chrome.extension too; Qt does not (Vimium
-    // reads inIncognitoContext there). Extensions never run in incognito.
-    if (chrome.extension === undefined) {
-      chrome.extension = { inIncognitoContext: false, getURL: (path) => chrome.runtime.getURL(path) };
     }
     const info = () => ({
       id,
@@ -375,6 +418,49 @@
       }
     };
     const deliver = (message, reply) => deliverTo(listeners, message, { id: chrome.runtime.id }, reply);
+    // A frame below this one says who it is: pass it on, but only when it
+    // really is one of this page's frames (the page cannot pose as one).
+    const KEY = `__steedFrame:${chrome.runtime.id}`;
+    const below = (source, deep) => {
+      const queue = [window];
+      for (let seen = 0; queue.length && seen < 500; seen++) {
+        const at = queue.shift();
+        try {
+          for (let i = 0; i < at.frames.length; i++) {
+            if (at.frames[i] === source) return true;
+            if (deep) queue.push(at.frames[i]);
+          }
+        } catch (error) {
+          // A frame gone meanwhile.
+        }
+      }
+      return false;
+    };
+    window.addEventListener("message", (event) => {
+      const data = event.data;
+      const secret = data && typeof data === "object" ? data[KEY] : undefined;
+      if (typeof secret !== "string" || !event.source || event.source === window) return;
+      const direct = below(event.source, false);
+      if (direct || (top && data.deep === true && below(event.source, true))) {
+        send({ type: "child", nonce: secret, direct });
+      }
+    });
+    // Told again a few times: the frame above may start its scripts later.
+    const announce = () => {
+      let delay = 0;
+      const post = () => {
+        if (tabId) return;
+        try {
+          window.parent.postMessage({ [KEY]: nonce }, "*");
+          if (window.parent !== window.top) window.top.postMessage({ [KEY]: nonce, deep: true }, "*");
+        } catch (error) {
+          // Detached meanwhile.
+        }
+        delay = delay ? delay * 2 : 50;
+        if (delay <= 4000) setTimeout(post, delay);
+      };
+      post();
+    };
     const connect = () => {
       try {
         port = connectTo({ name: PORT });
@@ -386,9 +472,13 @@
           deliver(message.message, (response, handled) =>
             send({ type: "response", ask: message.ask, response, handled }),
           );
-        } else if (message.type === "navigate") {
+        } else if (message.type === "placed" && !top) {
+          tabId = message.tab;
+          parentFrame = message.parent;
+          markPlaced();
+        } else if (message.type === "navigate" && top) {
           location.href = message.url;
-        } else if (message.type === "reload") {
+        } else if (message.type === "reload" && top) {
           location.reload();
         }
       });
@@ -397,9 +487,17 @@
         port = null;
         setTimeout(connect, 1000);
       });
-      send({ type: "hello", tab: info() });
+      if (top) {
+        send({ type: "hello", tab: info() });
+      } else {
+        // Once placed, a frame says where it is itself (a new background
+        // knows no frames).
+        send({ type: "frame", frame: { id, nonce, url: location.href }, tab: tabId, parent: parentFrame });
+        announce();
+      }
     };
     connect();
+    if (!top) return; // Only the top frame stands for its tab.
     let last = "";
     const update = () => {
       const tab = info();
@@ -524,27 +622,42 @@
     onCreatedNavigationTarget: event(),
     onTabReplaced: event(),
   });
-  // Steed does not give extensions your bookmarks, history, recently closed
-  // tabs or search engine (yet): they find none instead of stopping, so
-  // Vimium's Vomnibar still offers your tabs and searches.
-  const none = (...args) => answer([], last(args));
-  add("bookmarks", {
-    getTree: (...args) => answer([{ id: "0", title: "", children: [] }], last(args)),
-    getChildren: none, getRecent: none, getSubTree: none, search: none, get: none,
-    create: unavailable("bookmarks.create"), update: unavailable("bookmarks.update"),
-    move: unavailable("bookmarks.move"), remove: unavailable("bookmarks.remove"),
-    removeTree: unavailable("bookmarks.removeTree"),
-    onCreated: event(), onRemoved: event(), onChanged: event(), onMoved: event(),
-    onChildrenReordered: event(), onImportBegan: event(), onImportEnded: event(),
-  });
-  add("history", {
-    search: none, getVisits: none, addUrl: quiet(undefined), deleteUrl: quiet(undefined),
-    deleteRange: quiet(undefined), deleteAll: quiet(undefined), onVisited: event(), onVisitRemoved: event(),
-  });
-  add("sessions", {
-    MAX_SESSION_RESULTS: 25, getRecentlyClosed: none, getDevices: none,
-    restore: unavailable("sessions.restore"), onChanged: event(),
-  });
+  // Bookmarks, history and recently closed tabs and windows: Steed's own
+  // (extension_data.py), for an extension asking for them in its manifest;
+  // as in Chrome, others have none of these. The background asks Steed, and
+  // pages ask the background; events come from Steed to the background, which
+  // passes them on to the extension's pages.
+  const DATA = {
+    bookmarks: {
+      methods: ["get", "getChildren", "getRecent", "getSubTree", "getTree", "search", "create", "update", "move",
+        "remove", "removeTree"],
+      events: ["onCreated", "onRemoved", "onChanged", "onMoved", "onChildrenReordered", "onImportBegan",
+        "onImportEnded"],
+      constants: { MAX_WRITE_OPERATIONS_PER_HOUR: 1000000, MAX_SUSTAINED_WRITE_OPERATIONS_PER_MINUTE: 1000000 },
+    },
+    history: {
+      methods: ["search", "getVisits", "addUrl", "deleteUrl", "deleteRange", "deleteAll"],
+      events: ["onVisited", "onVisitRemoved"],
+      constants: {},
+    },
+    sessions: {
+      methods: ["getRecentlyClosed", "getDevices", "restore"],
+      events: ["onChanged"],
+      constants: { MAX_SESSION_RESULTS: 25 },
+    },
+  };
+  const dataEvents = {};
+  for (const [api, about] of Object.entries(DATA)) {
+    if (!asked.includes(api)) continue;
+    dataEvents[api] = Object.fromEntries(about.events.map((name) => [name, event()]));
+    add(api, { ...about.constants, ...dataEvents[api] });
+  }
+  const dataApis = (call) => {
+    for (const [api, about] of Object.entries(DATA)) {
+      if (dataEvents[api]) own(api, Object.fromEntries(about.methods.map((method) => [method, call(api, method)])));
+    }
+  };
+  const dataEvent = (message) => dataEvents[message.api]?.[message.name]?.dispatch(...(message.args || []));
   add("search", { query: unavailable("search.query") });
   add("sidePanel", {
     setOptions: quiet(undefined),
@@ -627,6 +740,42 @@
   let windowCreate = null;
   if (worker) {
     const tabs = new Map(); // id -> { port, tab }
+    // Frames below the top one, by their own ids: { port, tabId (once
+    // placed), parent (frame id; 0 the top frame, -1 not known), url, nonce }.
+    const frames = new Map();
+    // Frames vouched for by the frame above them (or the top one), waiting
+    // for the frame's own hello or for the frame above to be placed.
+    const claims = [];
+    const frameTab = (frame) => frames.get(frame)?.tabId || 0;
+    const placeFrames = () => {
+      let more = true;
+      while (more) {
+        more = false;
+        for (let i = claims.length - 1; i >= 0; i--) {
+          const claim = claims[i];
+          if (Date.now() - claim.at > 30000) {
+            claims.splice(i, 1);
+            continue;
+          }
+          const found = [...frames.entries()].find(([, known]) => known.nonce === claim.nonce);
+          const tabId = claim.byFrame ? frameTab(claim.byFrame) : claim.byTab;
+          if (!found || !tabId) continue;
+          claims.splice(i, 1);
+          const [, child] = found;
+          if (child.tabId && child.tabId !== tabId) continue; // The first one stands.
+          const fresh = !child.tabId;
+          child.tabId = tabId;
+          if (claim.direct) child.parent = claim.byFrame || 0;
+          else if (child.parent < 0) child.parent = 0;
+          try {
+            child.port.postMessage({ type: "placed", tab: tabId, parent: child.parent });
+          } catch (error) {
+            // The frame went away meanwhile.
+          }
+          more = more || fresh;
+        }
+      }
+    };
     let focused = null;
     let asks = 0;
     const answers = new Map();
@@ -702,11 +851,20 @@
       },
       // To the tab's content script and, through Steed, to scripts injected
       // there: the first answer from a listener wins, as in Chrome.
-      sendMessage: ([id, message]) =>
+      // Without a frameId, to every frame of the tab, as in Chrome.
+      sendMessage: ([id, message, options]) =>
         new Promise((resolve, reject) => {
-          const known = tabs.get(id)?.port ? tabs.get(id) : undefined;
+          const wanted = options && typeof options === "object" ? options.frameId : undefined;
+          const every = wanted === undefined || wanted === null;
+          const ports = [];
+          if ((every || wanted === 0) && tabs.get(id)?.port) ports.push(tabs.get(id).port);
+          for (const [frameId, known] of frames) {
+            if (known.tabId === id && (every || frameId === wanted)) ports.push(known.port);
+          }
+          const worlds = Boolean(bridge) && (every || wanted === 0);
+          const known = ports.length > 0;
           const nowhere = () => new Error("Could not establish connection. Receiving end does not exist.");
-          let left = (known ? 1 : 0) + (bridge ? 1 : 0);
+          let left = ports.length + (worlds ? 1 : 0);
           if (!left) {
             reject(nowhere());
             return;
@@ -724,8 +882,14 @@
               heard || known ? resolve(undefined) : reject(nowhere());
             }
           });
-          if (known) known.port.postMessage({ type: "message", ask, message });
-          if (bridge) toSteed({ type: "toWorld", ask, tabId: id, message });
+          for (const port of ports) {
+            try {
+              port.postMessage({ type: "message", ask, message });
+            } catch (error) {
+              answers.get(ask)?.(undefined, false);
+            }
+          }
+          if (worlds) toSteed({ type: "toWorld", ask, tabId: id, message });
         }),
       update: ([id, props]) => {
         if (typeof id === "object") [id, props] = [focused, id];
@@ -779,12 +943,34 @@
     };
     chrome.runtime.onConnect.addListener((port) => {
       if (port.name !== PORT) return;
-      let id = null;
+      let id = null; // The tab a top frame stands for,
+      let frameId = null; // or the frame below it this is.
       port.onMessage.addListener((message) => {
         if (message.type === "response") {
           answers.get(message.ask)?.(message.response, message.handled !== false);
           return;
         }
+        if (message.type === "frame") {
+          const about = message.frame || {};
+          if (!Number.isInteger(about.id) || about.id <= 0) return;
+          frameId = about.id;
+          frames.set(frameId, {
+            port,
+            tabId: Number.isInteger(message.tab) ? message.tab : 0,
+            parent: Number.isInteger(message.parent) ? message.parent : -1,
+            url: String(about.url || ""),
+            nonce: String(about.nonce || ""),
+          });
+          placeFrames();
+          return;
+        }
+        if (message.type === "child") {
+          claims.push({ nonce: String(message.nonce || ""), direct: Boolean(message.direct), byFrame: frameId, byTab: id, at: Date.now() });
+          if (claims.length > 500) claims.shift();
+          placeFrames();
+          return;
+        }
+        if (frameId !== null) return; // Only top frames stand for tabs.
         const tab = message.tab;
         const before = tabs.get(tab.id)?.tab;
         id = tab.id;
@@ -810,6 +996,7 @@
         listTabs();
       });
       port.onDisconnect.addListener(() => {
+        if (frameId !== null && frames.get(frameId)?.port === port) frames.delete(frameId);
         if (id === null || tabs.get(id)?.port !== port) return;
         tabs.delete(id);
         if (focused === id) focused = null;
@@ -890,6 +1077,9 @@
       }
     }
     if (chrome.i18n) replace(chrome.i18n, "getMessage", getMessage);
+    dataApis((api, method) => (...args) =>
+      settle(args, (rest) => askSteed({ type: "data", api, method, args: JSON.parse(JSON.stringify(rest)) })),
+    );
     const nativeContexts = chrome.runtime.getContexts ? chrome.runtime.getContexts.bind(chrome.runtime) : null;
     replace(chrome.runtime, "getContexts", (...args) =>
       settle(args, async ([filter = {}]) => {
@@ -964,12 +1154,17 @@
         answer(badgeOf(details.tabId).title ?? manifest.name ?? "", callback),
     });
 
+    // Frames below the top one are found by their address (Steed's frames
+    // and the stand-ins' ids meet there).
     const injection = (spec = {}) => {
       const target = spec.target || {};
       const func = spec.func || spec.function;
       return {
         tabId: target.tabId,
         allFrames: Boolean(target.allFrames),
+        frames: Array.isArray(target.frameIds)
+          ? target.frameIds.map((id) => ({ id, url: id === 0 ? "" : frames.get(id)?.url }))
+          : null,
         world: spec.world === "MAIN" ? "MAIN" : "ISOLATED",
         func: typeof func === "function" ? func.toString() : spec.funcSource || null,
         args: spec.args || [],
@@ -977,8 +1172,26 @@
         css: spec.css || null,
       };
     };
+    // Each result's frame: the top one, or the one at that address.
+    const labelled = (tabId, results) => {
+      if (!Array.isArray(results)) return results;
+      const taken = new Set();
+      return results.map(({ frameId, url, result }) => {
+        if (frameId === 0) return { frameId: 0, result };
+        const found = [...frames.entries()].find(
+          ([id, known]) => known.tabId === tabId && known.url === url && !taken.has(id),
+        );
+        if (found) taken.add(found[0]);
+        return { frameId: found ? found[0] : -1, result };
+      });
+    };
     own("scripting", {
-      executeScript: (...args) => settle(args, ([spec]) => askSteed({ type: "execute", ...injection(spec) })),
+      executeScript: (...args) =>
+        settle(args, ([spec = {}]) =>
+          askSteed({ type: "execute", ...injection(spec) }).then((results) =>
+            labelled((spec.target || {}).tabId, results),
+          ),
+        ),
       insertCSS: (...args) => settle(args, ([spec]) => askSteed({ type: "css", op: "insert", ...injection(spec) })),
       removeCSS: (...args) => settle(args, ([spec]) => askSteed({ type: "css", op: "remove", ...injection(spec) })),
       registerContentScripts: (...args) =>
@@ -990,9 +1203,9 @@
       getRegisteredContentScripts: (...args) =>
         settle(args, ([filter]) => askSteed({ type: "register", op: "list", ids: filter && filter.ids })),
     });
-    // A tab's frames, as far as the stand-ins know: its top frame (frames
-    // cannot learn their tab). Vimium's link hints ask for the frames to put
-    // hints in, and got none.
+    // A tab's frames, as far as the stand-ins know: its top frame and the
+    // frames the extension's content scripts run in (all_frames). Vimium's
+    // link hints ask for the frames to put hints in.
     const topFrame = (tabId) => {
       const known = tabs.get(tabId);
       return known
@@ -1000,9 +1213,25 @@
             frameType: "outermost_frame", documentLifecycle: "active" }
         : null;
     };
+    const subFrames = (tabId) =>
+      [...frames.entries()]
+        .filter(([, known]) => known.tabId === tabId)
+        .map(([frameId, known]) => ({
+          frameId, parentFrameId: Math.max(known.parent, 0), url: known.url, errorOccurred: false,
+          processId: -1, frameType: "sub_frame", documentLifecycle: "active",
+        }));
     own("webNavigation", {
-      getAllFrames: (...args) => settle(args, ([details = {}]) => [topFrame(details.tabId)].filter(Boolean)),
-      getFrame: (...args) => settle(args, ([details = {}]) => ((details.frameId ?? 0) === 0 ? topFrame(details.tabId) : null)),
+      getAllFrames: (...args) =>
+        settle(args, ([details = {}]) => {
+          const found = topFrame(details.tabId);
+          return found ? [found, ...subFrames(details.tabId)] : [];
+        }),
+      getFrame: (...args) =>
+        settle(args, ([details = {}]) =>
+          (details.frameId ?? 0) === 0
+            ? topFrame(details.tabId)
+            : subFrames(details.tabId).find((found) => found.frameId === details.frameId) || null,
+        ),
     });
 
     const fromSteed = (message) => {
@@ -1020,6 +1249,12 @@
         chrome.commands.onCommand.dispatch(message.name, tabFor(message.tabId ?? focused));
       } else if (message.type === "navigation") {
         chrome.webNavigation?.[message.event]?.dispatch(message.details);
+      } else if (message.type === "event") {
+        dataEvent(message);
+        // The extension's pages (a popup, a tab of its own) hear it too.
+        chrome.runtime
+          .sendMessage({ __steed: "event", api: message.api, name: message.name, args: message.args || [] })
+          .catch(() => {});
       } else if (message.type === "actionClicked") {
         chrome.action.onClicked.dispatch(tabFor(message.tabId ?? focused));
       } else if (message.type === "worldReply") {
@@ -1060,6 +1295,7 @@
     // Pages' calls of these, made here.
     const callable = {
       contextMenus: true, action: true, scripting: true, runtime: true, offscreen: true, declarativeNetRequest: true,
+      bookmarks: true, history: true, sessions: true,
     };
     const runtimeCalls = new Set(["openOptionsPage", "getContexts"]);
 
@@ -1071,7 +1307,7 @@
       }
       if (ours(message) && message.__steed === "call" && callable[message.ns]) {
         if (message.ns === "runtime" && !runtimeCalls.has(message.method)) return;
-        const method = chrome[message.ns][message.method];
+        const method = chrome[message.ns]?.[message.method];
         if (typeof method !== "function") return;
         Promise.resolve()
           .then(() => method(...(message.args || [])))
@@ -1093,8 +1329,8 @@
     // A tab not (yet) in the list: what the sender says about it.
     const senderTab = (id, sender) =>
       tabOf(id) || { id, index: -1, windowId: 1, url: sender && sender.url, active: false, incognito: false };
-    screen(chrome.runtime.onConnect, unwrapPort(senderTab));
-    const messageListeners = screen(chrome.runtime.onMessage, unwrapMessage(senderTab));
+    screen(chrome.runtime.onConnect, unwrapPort(senderTab, frameTab));
+    const messageListeners = screen(chrome.runtime.onMessage, unwrapMessage(senderTab, frameTab));
   } else if (page) {
     // Qt's chrome.i18n.getMessage answers "" in extension pages, so a popup
     // showed "_" for its labels: the extension's own messages answer then.
@@ -1164,6 +1400,10 @@
     own("scripting", scripting);
     replace(chrome.runtime, "openOptionsPage", call("runtime", "openOptionsPage"));
     replace(chrome.runtime, "getContexts", call("runtime", "getContexts"));
+    dataApis(call);
+    chrome.runtime.onMessage.addListener((message) => {
+      if (ours(message) && message.__steed === "event") dataEvent(message);
+    });
     if (chrome.declarativeNetRequest) {
       for (const name of [
         "updateDynamicRules", "getDynamicRules", "updateSessionRules", "getSessionRules",

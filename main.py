@@ -20,24 +20,36 @@ def configure_chromium_flags(thin_scrollbars: bool = True) -> None:
     (unless turned off) thin overlay scrollbars on websites that appear
     while scrolling, like the ones on Steed's own pages."""
     flags = shlex.split(os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""))
-    feature_prefix = "--enable-features="
     wanted = ["WebRTCPipeWireCapturer"]
     if thin_scrollbars:
         wanted.append("FluentOverlayScrollbar")
-    for index, flag in enumerate(flags):
-        if flag.startswith(feature_prefix):
-            features = flag.removeprefix(feature_prefix).split(",")
-            features += [name for name in wanted if name not in features]
-            flags[index] = feature_prefix + ",".join(features)
-            break
-    else:
-        flags.append(feature_prefix + ",".join(wanted))
+    enabled = _add_features(flags, "--enable-features=", wanted)
+    # Sites see no FedCM (Chrome's "Sign in with Google" prompts use it): Qt
+    # WebEngine has the API but no account chooser, so every request failed
+    # at once, as if you had no account, and sites didn't offer their own
+    # sign-in instead. Without it they do, as in Firefox. Your own
+    # --enable-features=FedCm keeps it.
+    if "FedCm" not in enabled:
+        _add_features(flags, "--disable-features=", ["FedCm"])
     # Protected streaming with Firefox's Widevine module (see widevine.py).
     if not any(flag.startswith("--widevine-path=") for flag in flags):
         from browser import widevine
 
         flags += widevine.flags()
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = shlex.join(flags)
+
+
+def _add_features(flags, prefix, wanted):
+    """Add wanted to the flag starting with prefix (one is made if there is
+    none); returns every feature it names."""
+    for index, flag in enumerate(flags):
+        if flag.startswith(prefix):
+            features = flag.removeprefix(prefix).split(",")
+            features += [name for name in wanted if name not in features]
+            flags[index] = prefix + ",".join(features)
+            return features
+    flags.append(prefix + ",".join(wanted))
+    return list(wanted)
 
 
 def open_launch_request(urls) -> None:
@@ -121,12 +133,24 @@ def main() -> int:
 
     # Prevent separate processes from corrupting the same Chromium stores.
     config = Config()
+    # Steed's words in the language chosen in Settings (or the desktop's),
+    # before any window or page is made (browser/i18n.py).
+    from browser import i18n
+
+    i18n.install(app, config)
     from browser import error_hook
 
     error_hook.install(config.config_dir)
     app._profile_lock = QLockFile(str(config.config_dir / "browser.lock"))
     urls = launch_urls(sys.argv[1:])
-    if not app._profile_lock.tryLock(0):
+    locked = app._profile_lock.tryLock(0)
+    if not locked:
+        # A check of your watches while Steed was closed: it stops for you.
+        from browser import watch_check
+
+        if watch_check.stop_running(app._profile_lock):
+            locked = app._profile_lock.tryLock(watch_check.STOP_WAIT_MS)
+    if not locked:
         if request_existing(config.config_dir, urls):
             return 0
         QMessageBox.warning(

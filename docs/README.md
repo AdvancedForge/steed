@@ -22,17 +22,41 @@ Tabs of one profile with their own sign-ins, like Firefox's Multi-Account Contai
 
 [Using them](containers.md#using-them), [Making and managing them](containers.md#making-and-managing-them), [Always open a site in a container](containers.md#always-open-a-site-in-a-container), [Sessions](containers.md#sessions), [What works in a container](containers.md#what-works-in-a-container), [Memory](containers.md#memory), [Where it is kept](containers.md#where-it-is-kept).
 
+## [Signing in to sites](sign-in.md)
+
+Staying signed in after a restart, signing in with another site's account, passkeys and security keys: what works and what doesn't.
+
+[Staying signed in after a restart](sign-in.md#staying-signed-in-after-a-restart), [Signing in with another site's account](sign-in.md#signing-in-with-another-sites-account), [Passkeys and security keys](sign-in.md#passkeys-and-security-keys).
+
 ## [Configuration](configuration.md)
 
 Settings, `config.json` keys and where Steed keeps its data.
 
 [Settings workspace](configuration.md#settings-workspace), [Internal pages and shared styling](configuration.md#internal-pages-and-shared-styling), [Configuration Options](configuration.md#configuration-options).
 
+## [Sync, sessions and moving settings](sync-and-sessions.md)
+
+Export and import a profile's settings in one file, named sessions of your windows, and sync between your computers through a folder you choose.
+
+[Export and import settings](sync-and-sessions.md#export-and-import-settings), [Named sessions](sync-and-sessions.md#named-sessions), [Sync between computers](sync-and-sessions.md#sync-between-computers).
+
 ## [Design system](design-system.md)
 
 Steed's design tokens (type, colour roles, shapes, depth, motion, density) and the shared components every Steed surface is built from.
 
 [Type](design-system.md#type), [Colour roles](design-system.md#colour-roles), [Shapes](design-system.md#shapes), [Depth and materials](design-system.md#depth-and-materials), [Motion](design-system.md#motion), [Density](design-system.md#density), [Components](design-system.md#components), [Personality](design-system.md#personality), [Describe a look](design-system.md#describe-a-look).
+
+## [Translation](translation.md)
+
+Steed in another language: choosing it, how menus and pages are translated, adding a language or a string, and what is translated so far.
+
+[Choosing the language](translation.md#choosing-the-language), [How it works](translation.md#how-it-works), [Adding a string](translation.md#adding-a-string), [Adding a language](translation.md#adding-a-language), [What is covered](translation.md#what-is-covered).
+
+## [Accessibility](accessibility.md)
+
+Using Steed from the keyboard alone, with Orca, with more contrast, less motion or larger text; how it is checked, and what is left.
+
+[Keyboard](accessibility.md#keyboard), [Screen readers (Orca)](accessibility.md#screen-readers-orca), [Contrast, motion and text size](accessibility.md#contrast-motion-and-text-size), [How it is checked](accessibility.md#how-it-is-checked), [What is left](accessibility.md#what-is-left).
 
 ## [Agents in Steed](agents.md)
 

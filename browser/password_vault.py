@@ -16,6 +16,7 @@ import os
 import secrets
 import string
 import struct
+import threading
 import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -330,14 +331,69 @@ def parse_csv(text):
 
 
 class KeyStore:
-    """The vault key in the Secret Service, or None when there is none."""
+    """The vault key in the Secret Service, or None when there is none.
+
+    Asking can take as long as the desktop takes to unlock its keyring (an
+    unlock prompt waits for the person), so Steed asks on a background thread
+    (fetch) and the Qt thread only reads the answer once it is in (ready).
+    After an ask that found no key, key() answers None at once until retry().
+    """
 
     def __init__(self):
         self._key = None
+        self._failed = False
+        self._asking = threading.Lock()
+        self._lock = threading.Lock()
+        self._waiters = []
+        self.fetching = False
+
+    @property
+    def ready(self):
+        """True when key() answers at once, without asking the keyring."""
+        return self._key is not None or (self._failed and not self.fetching)
+
+    def retry(self):
+        """Ask the keyring again next time (the person may have unlocked it)."""
+        self._failed = False
+
+    def fetch(self, done=None):
+        """Ask the keyring on a background thread; done(key) runs on that
+        thread once it answered. Several requests share one ask."""
+        with self._lock:
+            if done is not None:
+                self._waiters.append(done)
+            if self.fetching:
+                return
+            self.fetching = True
+        threading.Thread(
+            target=self._fetched, name="steed-keyring", daemon=True
+        ).start()
+
+    def _fetched(self):
+        try:
+            key = self.key()
+        except Exception:
+            key = None
+        with self._lock:
+            waiters, self._waiters = self._waiters, []
+            self.fetching = False
+        for done in waiters:
+            done(key)
 
     def key(self, create=True):
-        if self._key is not None:
+        if self._key is not None or (self._failed and create):
             return self._key
+        with self._asking:  # One unlock prompt at a time.
+            if self._key is None:
+                key = self._ask(create)
+                if key is not None:
+                    self._key = key
+                elif create:
+                    self._failed = True
+        return self._key
+
+    @staticmethod
+    def _ask(create):
         try:
             import secretstorage
 
@@ -361,7 +417,6 @@ class KeyStore:
             return None
         if len(key) != nacl.secret.SecretBox.KEY_SIZE:
             return None
-        self._key = key
         return key
 
 
@@ -415,6 +470,12 @@ class PasswordVault:
     def is_new(self):
         """No vault file yet: unlocking creates one."""
         return not self._read_header()
+
+    def uses_keyring(self):
+        """True when opening this vault takes the keyring's key, or (a new
+        vault) the keyring decides whether it needs a master password."""
+        header = self._read_header()
+        return not header or header.get("kdf") != "argon2id"
 
     def needs_master_password(self):
         """True when this vault is (or must be) sealed with a master password."""

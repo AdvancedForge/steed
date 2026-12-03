@@ -1,5 +1,6 @@
 """Switching a window's profile keeps the tabs it leaves (temporary homes)."""
 
+import json
 import tempfile
 import time
 import unittest
@@ -7,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QRect, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tab_manager as tab_manager
@@ -64,12 +65,123 @@ class ProfileSessionTests(unittest.TestCase):
             window._new_tab(url=page, index=len(window.tabs))
         window._save_current_tabs()
 
-    def second_window(self, pages):
-        profile = self.window.profile_manager.current_profile_name
+    def second_window(self, pages, profile=None):
+        profile = profile or self.window.profile_manager.current_profile_name
         other = self.window._open_window(profile, states=[])
         self.windows.append(other)
         self.open_tabs(other, pages)
         return other
+
+    def start_again(self):
+        """Start as a new process would (nothing of the old one's open
+        windows): the first window and the windows it reopened."""
+        tab_manager._OPEN.clear()
+        getattr(tab_manager, "_AWAY_AT", {}).clear()
+        getattr(tab_manager, "_FRAMES", {}).clear()
+        self.window = BrowserWindow()
+        self.window.show()
+        opened = [self.window, *self.window._child_windows]
+        self.windows = list(opened)
+        return opened
+
+    def restart(self):
+        self.window.quit_steed()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        return self.start_again()
+
+    @staticmethod
+    def showing(windows, profile):
+        return [w for w in windows if w.profile_manager.current_profile_name == profile]
+
+    def test_every_profiles_windows_come_back_after_a_restart(self):
+        # Only the startup profile's windows came back; a Work window lost its
+        # tabs until Work was opened again, and no window kept where it was.
+        window = self.window
+        self.open_tabs(window, ["https://example.org/a"])
+        window.setGeometry(QRect(20, 30, 500, 400))
+        other = self.second_window(["https://example.org/b", "https://example.org/c"])
+        other._set_tab_group_existing(len(other.tabs) - 1, "Reading")
+        other._set_pinned(other.tabs[1], True)
+        other._save_current_tabs()
+        window.profile_manager.create_profile("Work")
+        work = self.second_window(["https://example.org/w"], profile="Work")
+        work.showMaximized()
+        self.app.processEvents()
+        work._save_current_tabs()
+        window._save_current_tabs()
+        opened = self.restart()
+        self.assertEqual(len(opened), 3)
+        (work,) = self.showing(opened, "Work")
+        self.assertIn("https://example.org/w", urls(work))
+        self.assertTrue(work.isMaximized())
+        first, second = sorted(
+            self.showing(opened, "global"), key=lambda w: len(w.tabs)
+        )
+        self.assertIn("https://example.org/a", urls(first))
+        self.assertEqual(first.geometry(), QRect(20, 30, 500, 400))
+        self.assertIn("https://example.org/c", urls(second))
+        grouped = next(t for t in second.tabs if t.group_id)
+        self.assertEqual(second.tab_manager.groups[grouped.group_id].name, "Reading")
+        self.assertEqual([t.pinned for t in second.tabs][:1], [True])
+
+    def test_every_profiles_windows_come_back_after_a_crash(self):
+        # What a crash leaves: the files as they were while Steed ran.
+        window = self.window
+        self.open_tabs(window, ["https://example.org/a"])
+        window.profile_manager.create_profile("Work")
+        work = self.second_window(["https://example.org/w"], profile="Work")
+        work.setGeometry(QRect(40, 50, 520, 360))
+        self.wait(
+            lambda: (
+                {"x": 40, "y": 50, "width": 520, "height": 360, "maximized": False}
+                in json.loads(work.tab_manager.tabs_file.read_text()).get("frames", [])
+            )
+        )
+        config_dir = window.config.config_dir
+        files = [
+            config_dir / "open_profiles.json",
+            window.tab_manager.tabs_file,
+            work.tab_manager.tabs_file,
+        ]
+        left = {path: path.read_bytes() for path in files if path.exists()}
+        self.close_all()  # One by one, as if not quitting.
+        for path, data in left.items():
+            path.write_bytes(data)
+        opened = self.start_again()
+        (work,) = self.showing(opened, "Work")
+        self.assertIn("https://example.org/w", urls(work))
+        self.assertEqual(work.geometry(), QRect(40, 50, 520, 360))
+        (mine,) = self.showing(opened, "global")
+        self.assertIn("https://example.org/a", urls(mine))
+
+    def test_closed_and_incognito_windows_do_not_come_back(self):
+        window = self.window
+        self.open_tabs(window, ["https://example.org/a"])
+        window.profile_manager.create_profile("Work")
+        work = self.second_window(["https://example.org/w"], profile="Work")
+        private = self.second_window(["https://example.org/secret"], "search")
+        work.close()
+        recorded = window.config.config_dir / "open_profiles.json"
+        self.assertEqual(json.loads(recorded.read_text())["profiles"], ["global"])
+        self.assertTrue(private.isVisible())
+        opened = self.restart()
+        self.assertEqual(
+            [w.profile_manager.current_profile_name for w in opened], ["global"]
+        )
+        self.assertEqual(urls(self.window)[-1], "https://example.org/a")
+
+    def test_the_profile_open_when_steed_closed_comes_back_not_the_startup_one(
+        self,
+    ):
+        window = self.window
+        window.profile_manager.create_profile("Work")
+        window._switch_to_profile("Work")
+        self.open_tabs(window, ["https://example.org/w"])
+        opened = self.restart()
+        self.assertEqual(
+            [w.profile_manager.current_profile_name for w in opened], ["Work"]
+        )
+        self.assertIn("https://example.org/w", urls(self.window))
 
     def test_switching_back_brings_the_tabs_back_while_another_window_shows_them(
         self,
@@ -114,22 +226,13 @@ class ProfileSessionTests(unittest.TestCase):
         window._switch_to_profile("Work")
         self.open_tabs(window, ["https://example.org/work"])
         work = urls(window)
-        window.quit_steed()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        # A new process: nothing of the old one's open windows.
-        tab_manager._OPEN.clear()
-        getattr(tab_manager, "_AWAY_AT", {}).clear()
-        self.window = BrowserWindow()
-        self.window.show()
-        self.windows = [self.window]
-        opened = [self.window, *self.window._child_windows]
-        self.windows.extend(self.window._child_windows)
+        opened = self.restart()
         shown = sorted(tuple(urls(w)) for w in opened)
         self.assertIn(tuple(kept), shown)
         self.assertTrue(any("https://example.org/stayed" in w for w in shown))
-        # The window that showed Work: Work's tabs when it switches there.
-        self.window._switch_to_profile("Work")
-        self.assertEqual(urls(self.window), work)
+        # The window that showed Work comes back showing Work's tabs.
+        (work_window,) = self.showing(opened, "Work")
+        self.assertEqual(urls(work_window), work)
 
     def test_ctrl_shift_t_reopens_a_closed_window_when_no_tab_closed_since(self):
         other = self.second_window(["https://example.org/closed-one"])
@@ -185,13 +288,9 @@ class ProfileSessionTests(unittest.TestCase):
         window._switch_to_profile("Work")
         self.open_tabs(window, ["https://example.org/work-one"])
         self.second_window(["https://example.org/work-two"])
-        window.quit_steed()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        tab_manager._OPEN.clear()
-        getattr(tab_manager, "_AWAY_AT", {}).clear()
-        self.window = BrowserWindow()
-        self.window.show()
-        self.windows = [self.window]
+        # Not restored at the start: Work's windows wait in its session.
+        window.config.set("restore_tabs_on_startup", False)
+        self.restart()
         self.window._switch_to_profile("Work")
         self.assertIn("https://example.org/work-one", urls(self.window))
         self.window._fill_closed_windows_menu()

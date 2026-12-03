@@ -214,7 +214,7 @@ class ChatTests(unittest.TestCase):
         registry = SimpleNamespace(
             tasks=self.service,
             agent_gateway=self.gateway,
-            set_agent_access=lambda _: None,
+            set_agent_access=lambda *_, **__: None,
             config=self.config,
         )
         self.manager = AgentProviders(registry)

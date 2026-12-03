@@ -349,9 +349,11 @@ class HtmlSurface(QWidget):
             manager = owner.profile_manager
             style = manager.registry.page_style
             profile = manager.current_profile_name
-            from ui.lumen import level
+            from ui.lumen import contrast, level
 
-            state["effects"] = level(getattr(owner, "config", None) or Config())
+            config = getattr(owner, "config", None) or Config()
+            state["effects"] = level(config)
+            state["contrast"] = contrast(config)
             # Compact, Comfortable or Airy (root.css's density tokens).
             preferences = getattr(owner, "layout_preferences", None)
             state["density"] = getattr(preferences, "density", "comfortable")
@@ -387,7 +389,14 @@ class HtmlSurface(QWidget):
         library.close()
         nonce = token_hex(16)
         try:
-            html = (assets / f"{self.asset}.html").read_text(encoding="utf-8")
+            from browser import i18n
+
+            # Its marked words in the language Steed is shown in, before
+            # anything else goes in (browser/i18n.py).
+            html = i18n.translate_html(
+                (assets / f"{self.asset}.html").read_text(encoding="utf-8")
+            )
+            script = (assets / f"{self.asset}.js").read_text(encoding="utf-8")
             html = html.replace("{{TITLE}}", escape(self.title or ""))
             html = html.replace(
                 "{{STYLE}}",
@@ -402,12 +411,10 @@ class HtmlSurface(QWidget):
                 html = html.replace(
                     "{{EXTRA_STYLE}}", extra_style.read_text(encoding="utf-8")
                 )
-            html = html.replace(
-                "{{SCRIPT}}", (assets / f"{self.asset}.js").read_text(encoding="utf-8")
-            )
+            html = html.replace("{{SCRIPT}}", script)
             # Lumen: how much motion and light (Settings → View) for CSS,
             # and the shared pointer light.
-            from ui.lumen import level
+            from ui.lumen import contrast, level
 
             # The page draws in its light or dark and colours from its
             # first frame (it is shown, under "Loading…", from the start).
@@ -421,7 +428,9 @@ class HtmlSurface(QWidget):
             html = (
                 html.replace(
                     '<html lang="en"',
-                    f'<html lang="en" data-effects="{level(Config())}"{theme}'
+                    f"<html {i18n.html_attributes()}"
+                    f' data-effects="{level(Config())}"{theme}'
+                    + f' data-contrast="{look.get("contrast") or contrast(Config())}"'
                     + (
                         f' data-density="{look["density"]}"'
                         if look.get("density") in ("compact", "comfortable", "airy")
@@ -444,7 +453,10 @@ class HtmlSurface(QWidget):
                     "</head>",
                     '<style id="steed-root-overrides" nonce="{{NONCE}}">'
                     + colours
-                    + "</style></head>",
+                    + "</style>"
+                    # steedT() for the page's script, before it runs.
+                    + i18n.page_script(script, "{{NONCE}}")
+                    + "</head>",
                     1,
                 )
                 .replace(
@@ -530,6 +542,8 @@ class HtmlSurface(QWidget):
             + json.dumps(state.get("effects", "full"))
             + "; document.documentElement.dataset.density = "
             + json.dumps(state.get("density", "comfortable"))
+            + "; document.documentElement.dataset.contrast = "
+            + json.dumps(state.get("contrast", "standard"))
             + "; let s = document.getElementById('steed-root-overrides');"
             "if (!s) { s = document.createElement('style'); s.id = 'steed-root-overrides';"
             "s.nonce = document.querySelector('style[nonce]').nonce;"
