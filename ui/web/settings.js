@@ -486,23 +486,55 @@ if ($('chat_cost_ask')) {
   window.steedUI.render = next => { const done = render(next); syncSpending(next); return done; };
 }
 
-// Agents → Quick jobs: your sidebar agent (the default), or another; and how
+// Agents → Quick jobs: your sidebar agent (the default), or another (a model
+// on this computer, or your own endpoint: its address and model, here); what
+// happens when a model of yours gives an answer that doesn't fit; and how
 // hard they think (as each agent is set, by default).
+let quickOwn = false;  // "Your own endpoint…" chosen: its fields show.
+let quickUsed = null;  // Its address and model, sent with Use it.
 function syncQuickJobs(next) {
-  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies']) {
-    const jobs = next?.[id], select = $(id);
+  const local = next?.quick_jobs?.local;
+  // Your own endpoint, once it is what quick jobs use: its fields close.
+  if (quickOwn && quickUsed && local?.chosen && local.address === quickUsed.address
+      && local.model === quickUsed.model) quickOwn = false;
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies', 'quick_fallback']) {
+    const jobs = id === 'quick_fallback' ? next?.quick_jobs?.local?.fallback : next?.[id], select = $(id);
     if (!jobs || !select) continue;
     const key = JSON.stringify(jobs.choices);
     if (select.dataset.known !== key) {
       select.replaceChildren(...jobs.choices.map(([value, label]) => new Option(label, value)));
       select.dataset.known = key;
     }
-    if (document.activeElement !== select) select.value = jobs.value;
+    if (id === 'quick_jobs' && quickOwn) select.value = 'local:own';
+    else if (document.activeElement !== select) select.value = jobs.value;
   }
+  if (!local || !$('quick_local_note')) return;
+  $('quick_local_own').hidden = !quickOwn;
+  $('quick_fallback_row').hidden = !local.chosen || quickOwn;
+  $('quick_local_note').textContent = local.note || '';
+  $('quick_local_look').disabled = !!local.looking;
+  for (const [id, key] of [['quick_local_address', 'address'], ['quick_local_model', 'model']])
+    if (document.activeElement !== $(id) && !$(id).value) $(id).value = local[key] || '';
 }
 if ($('quick_jobs')) {
-  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies'])
-    if ($(id)) $(id).addEventListener('change', () => command(id, {value: $(id).value}));
+  for (const id of ['quick_jobs', 'quick_effort', 'chat_effort', 'chat_replies', 'quick_fallback'])
+    if ($(id)) $(id).addEventListener('change', () => {
+      const value = $(id).value;
+      if (id === 'quick_jobs') {
+        quickOwn = value === 'local:own';
+        if (quickOwn) {
+          if (state) syncQuickJobs(state);
+          $('quick_local_address').focus();
+          return;
+        }
+      }
+      command(id, {value});
+    });
+  $('quick_local_use').addEventListener('click', () => {
+    quickUsed = {address: $('quick_local_address').value.trim().replace(/\/+$/, ''), model: $('quick_local_model').value.trim()};
+    command('quick_local', {value: 'use', address: $('quick_local_address').value, model: $('quick_local_model').value});
+  });
+  $('quick_local_look').addEventListener('click', () => command('quick_local', {value: 'look', address: '', model: ''}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncQuickJobs(next); return done; };
 }

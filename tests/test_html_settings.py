@@ -1430,6 +1430,8 @@ class HtmlSettingsTests(unittest.TestCase):
         with (
             patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]),
             patch("shutil.which", return_value="/usr/bin/agent"),
+            # No model on this computer (test_local_models has those).
+            patch("services.local_models.SERVERS", ()),
         ):
             window, dialog = self.loaded(section="agents")
             window.config.set("new_chat_agent", "claude")  # Chosen in Welcome.
@@ -1442,6 +1444,7 @@ class HtmlSettingsTests(unittest.TestCase):
                         ".join('|')",
                     )
                     == "=Your sidebar agent (Claude Code)|codex=Codex|claude=Claude Code"
+                    "|local:own=Your own endpoint…"
                 )
             )
             self.assertEqual(self.value(dialog, "$('quick_jobs').value"), "")

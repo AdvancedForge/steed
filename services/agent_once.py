@@ -236,11 +236,17 @@ def agent_command(config):
     entry = local_models.entry(choice)
     if entry is not None:
         if local_models.fallback(config) == "agent":
-            instead = _command_for(config, "")
+            instead = sidebar_command(config)
             if instead is not None:
                 entry["fallback"] = instead
         return entry
     return _command_for(config, choice)
+
+
+def sidebar_command(config):
+    """What quick jobs ask when you chose none: your sidebar agent (else the
+    first assistant set up); what answers instead of a model of yours."""
+    return _command_for(config, "")
 
 
 def _command_for(config, choice):

@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+import test_html_settings as settings
 import test_task_services as fixtures
 from qt_test_support import WAIT_SECONDS, application
 
@@ -300,6 +301,107 @@ class LocalModelTests(unittest.TestCase):
                 "qwen3:4b on this computer did not answer, so your agent answers instead."
             ],
         )
+
+
+class QuickJobSettingsTests(unittest.TestCase):
+    """Settings → Agents → Quick jobs: the models found here, your own
+    endpoint, what happens when an answer doesn't fit, and, plainly, whether
+    anything leaves this computer."""
+
+    setUpClass = classmethod(settings.HtmlSettingsTests.setUpClass.__func__)
+    tearDownClass = classmethod(settings.HtmlSettingsTests.tearDownClass.__func__)
+    setUp = settings.HtmlSettingsTests.setUp
+    tearDown = settings.HtmlSettingsTests.tearDown
+    wait_for = settings.HtmlSettingsTests.wait_for
+    loaded = settings.HtmlSettingsTests.loaded
+    value = settings.HtmlSettingsTests.value
+    choose = settings.HtmlSettingsTests.choose
+
+    def note(self, dialog):
+        return self.value(dialog, "$('quick_local_note').textContent")
+
+    def test_models_found_here_your_own_endpoint_and_what_leaves(self):
+        server = serve()
+        self.addCleanup(server.server_close)
+        self.addCleanup(local_models.remember, [])
+        base = f"http://127.0.0.1:{server.server_port}/v1"
+        with (
+            patch.object(local_models, "SERVERS", (("Ollama", server.server_port),)),
+            patch.object(agent_once, "installed_agents", lambda: ["claude"]),
+            patch("shutil.which", return_value="/usr/bin/claude"),
+        ):
+            window, dialog = self.loaded(section="agents")
+            window.config.set("new_chat_agent", "claude")
+            options = "[...$('quick_jobs').options].map(o => o.text).join('|')"
+            self.wait_for(
+                lambda: "On this computer: qwen3:4b" in self.value(dialog, options)
+            )
+            self.assertEqual(
+                self.value(dialog, options),
+                "Your sidebar agent (Claude Code)|Claude Code|On this computer: "
+                "llama3.2:3b (Ollama)|On this computer: qwen3:4b (Ollama)|Your own "
+                "endpoint…",
+            )
+            self.assertEqual(
+                self.note(dialog),
+                "Found on this computer: Ollama (2 models). Choose one above and "
+                "nothing leaves this computer.",
+            )
+            self.assertTrue(self.value(dialog, "$('quick_fallback_row').hidden"))
+            # One of them: answered here, and said so.
+            chosen = local_models.key(base, "qwen3:4b")
+            self.choose(dialog, "quick_jobs", chosen)
+            self.wait_for(lambda: window.config.get("watch_agent") == chosen)
+            self.wait_for(
+                lambda: (
+                    self.note(dialog)
+                    == "Answered on this computer: nothing leaves it, unless an "
+                    "answer doesn't fit and Claude Code answers instead."
+                )
+            )
+            self.assertFalse(self.value(dialog, "$('quick_fallback_row').hidden"))
+            self.assertEqual(
+                self.value(dialog, "[...$('quick_fallback').options].map(o => o.text)"),
+                ["Claude Code answers instead", "Say so, and ask no one else"],
+            )
+            self.choose(dialog, "quick_fallback", "off")
+            self.wait_for(lambda: window.config.get("quick_job_fallback") == "off")
+            self.wait_for(
+                lambda: (
+                    self.note(dialog) == "Answered on this computer: nothing leaves it."
+                )
+            )
+            self.assertNotIn("fallback", agent_once.agent_command(window.config))
+            # Your own endpoint, on your network: its address and model.
+            self.choose(dialog, "quick_jobs", "local:own")
+            self.wait_for(lambda: not self.value(dialog, "$('quick_local_own').hidden"))
+            self.assertEqual(window.config.get("watch_agent"), chosen)  # Not yet.
+            fill = (
+                "$('quick_local_address').value = {!r}; "
+                "$('quick_local_model').value = {!r}; $('quick_local_use').click(); true"
+            )
+            self.value(dialog, fill.format("http://models.example/v1", "qwen3:8b"))
+            self.wait_for(lambda: "Use https" in dialog.state["error"])
+            self.assertEqual(window.config.get("watch_agent"), chosen)
+            self.value(dialog, fill.format("http://192.168.1.20:8080/v1/", "qwen3:8b"))
+            own = "local:qwen3:8b@http://192.168.1.20:8080/v1"
+            self.wait_for(lambda: window.config.get("watch_agent") == own)
+            self.wait_for(lambda: self.value(dialog, "$('quick_local_own').hidden"))
+            self.assertEqual(self.value(dialog, "$('quick_jobs').value"), own)
+            self.assertEqual(
+                self.note(dialog),
+                "Answered by your server at 192.168.1.20: nothing goes beyond your "
+                "network. It isn't answering now: start it, then Look again.",
+            )
+            # Look again: what is running now.
+            server.shutdown()
+            server.server_close()
+            self.value(dialog, "$('quick_local_look').click(); true")
+            self.wait_for(lambda: not local_models.found())
+            self.choose(dialog, "quick_jobs", "")
+            self.wait_for(lambda: window.config.get("watch_agent") == "")
+            self.wait_for(lambda: self.note(dialog).startswith("No model found"))
+            self.assertIn("Steed never downloads one", self.note(dialog))
 
 
 class AnswerShapeTests(unittest.TestCase):

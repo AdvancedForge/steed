@@ -619,6 +619,8 @@ ELEMENTS = {
     "agent_long_chat_note": "long_chat_note",
     "watch_agent": "quick_jobs",
     "quick_job_effort": "quick_effort",
+    "quick_job_local": "quick_jobs",
+    "quick_job_fallback": "quick_fallback",
 }
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {
