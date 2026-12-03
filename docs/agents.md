@@ -129,8 +129,11 @@ review found "part sent: 7,012 of 214,503 characters" read as plumbing), with
 read all of the page (Steed's page reader, up to 40,000 characters a part,
 without asking again) and answer again; and the agent is told
 to read on before answering when the question needs more of the page (a
-comparison, something further down) and how (`browser.read_tab` with an
-offset and the page's address; a page you sent in the chat, or one showing
+comparison, something further down), what is further down (a page with
+headings lists the sections after the part sent, each with where it starts
+and its size, in up to 500 bytes of the room its text had: about 7,000 of its
+characters still go) and how (`browser.read_tab` with an offset, or `find`
+with a few words, and the page's address; a page you sent in the chat, or one showing
 in a tab you handed to it, such as a page it opened there itself, is read by
 its address without asking again). Every agent Steed runs, and outside ones through Steed's MCP
 server, is told the same: answer about a page from the text it read, and
