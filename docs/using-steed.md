@@ -1769,31 +1769,9 @@ does not expose the builder's constructor, so `browser/webengine.py` calls Qt's 
 
 ### Sync between computers
 
-**Tools → Import and sync → Sync…** keeps your computers in step through a folder you choose
-that reaches all of them: one kept in step by Syncthing, Nextcloud or Dropbox,
-or a USB stick. Nothing goes to a Steed server. It syncs **bookmarks**, **saved
-groups**, the **reading list** (with its offline articles) and your **search
-keywords**, between profiles with the same name on each computer (Global with
-Global); incognito never syncs. Steed syncs when it starts, every five minutes,
-soon after bookmarks or passwords change, and with **Sync now**.
-
-Each computer writes only its own file, `steed-sync/device-<id>.json`, and
-reads the others'. Every item carries the time it last changed, and deletions
-leave a dated marker, so the newest change to each item wins and deletions
-reach every computer. On a computer's first sync, items another computer
-already has count as older, so an old copy never undoes newer changes. Deletion
-markers are kept for 90 days; a computer away longer than that can bring a
-deleted item back. Two computers changing the same item between syncs keep the
-later change.
-
-**Passwords** sync once you set a **sync passphrase** (the same on every
-computer; the first sets it and later ones are checked against it). Each
-profile's logins are sealed in the folder with a key stretched from it
-(Argon2id, then XSalsa20-Poly1305, as the vault uses), so the folder holds no
-readable password or site; the key is kept in the system keyring, or for the
-session without one. A profile's passwords sync while its vault is unlocked.
-Logins match by site and username. **Stop syncing passwords** forgets the key
-on this computer.
+**Tools → Import and sync → Sync…** keeps your computers in step through a
+folder you choose (Syncthing, Nextcloud, Dropbox, a USB stick), with no Steed
+server: see [Sync between computers](sync-and-sessions.md#sync-between-computers).
 
 ### Reading list
 
@@ -2810,6 +2788,10 @@ profile ("switched to Work"; their tabs stay in this profile's session), and
 those from the last session not reopened yet; choosing one opens it in a new
 window. Reopened closed windows leave the list; sessions stay. Stored in
 `<profile>/session_history.json`; incognito keeps none.
+
+**Named sessions** are windows you save under a name and open again when you
+like (**Tabs → More tab tools → Save session…** and **Sessions…**): see
+[Named sessions](sync-and-sessions.md#named-sessions).
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
 purple, pink, orange, grey, or Automatic, which takes the next unused colour;

@@ -22,6 +22,12 @@ Settings, `config.json` keys and where Steed keeps its data.
 
 [Settings workspace](configuration.md#settings-workspace), [Internal pages and shared styling](configuration.md#internal-pages-and-shared-styling), [Configuration Options](configuration.md#configuration-options).
 
+## [Sync, sessions and moving settings](sync-and-sessions.md)
+
+Export and import a profile's settings in one file, named sessions of your windows, and sync between your computers through a folder you choose.
+
+[Export and import settings](sync-and-sessions.md#export-and-import-settings), [Named sessions](sync-and-sessions.md#named-sessions), [Sync between computers](sync-and-sessions.md#sync-between-computers).
+
 ## [Design system](design-system.md)
 
 Steed's design tokens (type, colour roles, shapes, depth, motion, density) and the shared components every Steed surface is built from.

@@ -106,6 +106,7 @@ GROUPS = {
         ("Bookmark this page…", "Manage bookmarks…"),
         (
             "Browsing history…",
+            "Tabs from other devices",
             "Search what you've read…",
             "Find a page I saw…",
             "Clear browsing history…",
@@ -159,7 +160,10 @@ SUBMENUS = {
         # Bringing your things in, and keeping computers in step.
         (
             "Import and sync",
-            (("Import from another browser…", "Sync…", "Bitwarden…"),),
+            (
+                ("Import from another browser…", "Sync…", "Bitwarden…"),
+                ("Export settings…", "Import settings…"),
+            ),
         ),
         ("Help", (("Welcome to Steed", "Crash log…"),)),
     ),
@@ -169,7 +173,8 @@ SUBMENUS = {
             (
                 ("Duplicate tab", "Pin tab", "Mute tab", "Move tab to new window"),
                 ("Next tab", "Previous tab"),
-                ("Save all tabs as group…", "Session history…"),
+                ("Save session…", "Sessions…", "Session history…"),
+                ("Save all tabs as group…",),
                 ("Send to your phone…", "Group my recent history into topics…"),
             ),
         ),

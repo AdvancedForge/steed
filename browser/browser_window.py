@@ -1133,6 +1133,13 @@ class BrowserWindow(QMainWindow):
         history_action = QAction("Session history…", self)
         history_action.triggered.connect(self._open_session_history)
         tabs_menu.addAction(history_action)
+        # Named sessions (browser/named_sessions.py): saved and opened by you.
+        save_session = QAction("Save session…", self)
+        save_session.triggered.connect(lambda: self.open_sessions(save=True))
+        tabs_menu.addAction(save_session)
+        sessions_action = QAction("Sessions…", self)
+        sessions_action.triggered.connect(lambda: self.open_sessions())
+        tabs_menu.addAction(sessions_action)
         self._session_timer = QTimer(self)
         self._session_timer.setInterval(SESSION_SNAPSHOT_MS)
         self._session_timer.timeout.connect(lambda: self._record_session("snapshot"))
@@ -1239,6 +1246,9 @@ class BrowserWindow(QMainWindow):
         history_action = cookies_menu.addAction("Browsing history…")
         history_action.setShortcut(QKeySequence("Ctrl+H"))
         history_action.triggered.connect(lambda: self._open_management("history"))
+        # Your other computers' open tabs, through sync (ui/synced_tabs.py).
+        self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
+        self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
         clear_history_action = QAction("Clear browsing history…", self)
         clear_history_action.triggered.connect(self._clear_browsing_history)
         cookies_menu.addAction(clear_history_action)
@@ -1287,6 +1297,12 @@ class BrowserWindow(QMainWindow):
         sync_action = QAction("Sync…", self)
         sync_action.triggered.connect(self._open_sync)
         general_menu.addAction(sync_action)
+        export_settings = QAction("Export settings…", self)
+        export_settings.triggered.connect(self.export_settings)
+        general_menu.addAction(export_settings)
+        import_settings = QAction("Import settings…", self)
+        import_settings.triggered.connect(lambda: self.import_settings())
+        general_menu.addAction(import_settings)
         keywords_action = QAction("Search keywords…", self)
         keywords_action.triggered.connect(self._open_search_keywords)
         general_menu.addAction(keywords_action)
@@ -8733,6 +8749,44 @@ class BrowserWindow(QMainWindow):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
+    def _fill_synced_tabs_menu(self):
+        from ui.synced_tabs import fill_menu
+
+        return fill_menu(self, self.synced_tabs_menu)
+
+    def export_settings(self):
+        """Tools → Import and sync → Export settings…"""
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self, "Export settings", "Switch to a regular profile to export it."
+            )
+            return None
+        return self._present_dialog(ExportSettingsDialog(self), modal=False)
+
+    def import_settings(self, path=None):
+        """Tools → Import and sync → Import settings…: a file's changes to tick."""
+        from ui.settings_transfer_dialog import FILTER, open_file
+
+        if self.profile_manager.is_search_profile():
+            QMessageBox.information(
+                self,
+                "Import settings",
+                "Switch to a regular profile to import into it.",
+            )
+            return None
+        if path is None:
+            path, _ = QFileDialog.getOpenFileName(self, "Import settings", "", FILTER)
+            if not path:
+                return None
+        review = open_file(self, path)
+        if isinstance(review, str):
+            QMessageBox.warning(self, "Import settings", review)
+            return None
+        self._present_dialog(review, modal=False)
+        return review
+
     def _open_sync(self):
         from ui.sync_dialog import SyncDialog
 
@@ -11310,6 +11364,11 @@ class BrowserWindow(QMainWindow):
                 "Incognito window" if name == "search" else name,
                 lambda name=name: self.send_tab_to_profile(tab, name),
             )
+        sessions = not self.tab_manager.private
+        more.addAction(
+            "Save window as session…", lambda: self._save_window_as_session()
+        ).setEnabled(sessions)
+        more.addAction("Sessions…", lambda: self.open_sessions()).setEnabled(sessions)
         beside = more.addAction(
             "Show beside current tab", lambda: self.show_beside(tab)
         )
@@ -12359,6 +12418,25 @@ class BrowserWindow(QMainWindow):
             )
             return None
         dialog = SessionHistoryDialog(self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        return self._present_dialog(dialog, modal=False)
+
+    def _save_window_as_session(self, name=None):
+        from ui.named_sessions_dialog import save_window
+
+        return save_window(self, name)
+
+    def open_sessions(self, save=False):
+        """Tabs → More tab tools → Sessions…: this profile's named sessions;
+        save opens it ready to name a new one (Save session…)."""
+        from ui.named_sessions_dialog import NamedSessionsDialog
+
+        if self.tab_manager is None or self.tab_manager.private:
+            QMessageBox.information(
+                self, "Sessions", "Incognito windows keep no sessions."
+            )
+            return None
+        dialog = NamedSessionsDialog(self, save=save)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
