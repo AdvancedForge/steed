@@ -21,6 +21,7 @@ class FakeOnce(QObject):
     answered = pyqtSignal(str)
     failed = pyqtSignal(str)
     used = pyqtSignal(dict)
+    fell_back = pyqtSignal(str)
     asked = []
 
     def __init__(self, command, prompt, parent=None, **_):
