@@ -74,11 +74,11 @@ class AppConnectionsDialog(HtmlSettingsDialog):
             self.provider.addItem(provider.title, provider.name)
         layout.addWidget(self.provider)
         recipes = QHBoxLayout()
-        self.bundled_recipe_button = QPushButton("Add a Service…")
+        self.bundled_recipe_button = QPushButton("Add a service…")
         self.bundled_recipe_button.clicked.connect(self.browse_services)
         recipes.addWidget(self.bundled_recipe_button)
-        self.import_recipe_button = QPushButton("Add Connector Recipe…")
-        self.remove_recipe_button = QPushButton("Remove Selected Recipe")
+        self.import_recipe_button = QPushButton("Add connector recipe…")
+        self.remove_recipe_button = QPushButton("Remove selected recipe")
         self.import_recipe_button.clicked.connect(self.import_recipe)
         self.remove_recipe_button.clicked.connect(self.remove_recipe)
         recipes.addWidget(self.import_recipe_button)
@@ -88,7 +88,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
         layout.addLayout(self.capability_layout)
         self.capabilities = {}
         self.provider.currentIndexChanged.connect(self._capabilities)
-        self.setup_button = QPushButton("Set Up App Access…")
+        self.setup_button = QPushButton("Set up app access…")
         self.setup_button.setCheckable(True)
         layout.addWidget(self.setup_button)
         self.setup_panel = QWidget()
@@ -107,7 +107,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
         setup_layout.addWidget(self.setup_link_button)
         client_row = QHBoxLayout()
         self.client = QLineEdit()
-        self.browse = QPushButton("Choose Client JSON…")
+        self.browse = QPushButton("Choose client JSON…")
         self.browse.clicked.connect(self._browse)
         client_row.addWidget(self.client)
         client_row.addWidget(self.browse)
@@ -116,7 +116,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
         self.notice.setTextFormat(Qt.TextFormat.PlainText)
         self.notice.setWordWrap(True)
         setup_layout.addWidget(self.notice)
-        self.forget_setup_button = QPushButton("Forget Saved App Setup")
+        self.forget_setup_button = QPushButton("Forget saved app setup")
         self.forget_setup_button.clicked.connect(
             lambda: self._run(
                 lambda: manager.forget_client_configuration(self.provider.currentData())
@@ -125,10 +125,10 @@ class AppConnectionsDialog(HtmlSettingsDialog):
         setup_layout.addWidget(self.forget_setup_button)
         self._capabilities()
         row = QHBoxLayout()
-        self.connect_button = QPushButton("Connect Account")
-        self.disconnect_button = QPushButton("Disconnect Account")
-        self.unlock_button = QPushButton("Unlock Keyring")
-        self.cancel_button = QPushButton("Cancel Setup")
+        self.connect_button = QPushButton("Connect account")
+        self.disconnect_button = QPushButton("Disconnect account")
+        self.unlock_button = QPushButton("Unlock keyring")
+        self.cancel_button = QPushButton("Cancel setup")
         for button in (
             self.connect_button,
             self.disconnect_button,
@@ -203,7 +203,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
 
     def _browse(self):
         filename, _ = QFileDialog.getOpenFileName(
-            self, "Choose Desktop OAuth Client", "", "JSON files (*.json)"
+            self, "Choose desktop OAuth client", "", "JSON files (*.json)"
         )
         if filename:
             self.client.setText(filename)
@@ -398,7 +398,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
 
     def import_recipe(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Review Connector Recipe", "", "JSON files (*.json)"
+            self, "Review connector recipe", "", "JSON files (*.json)"
         )
         if not path:
             return
@@ -427,7 +427,7 @@ class AppConnectionsDialog(HtmlSettingsDialog):
             and provider.recipe_sha256
             and QMessageBox.question(
                 self,
-                "Remove Connection Recipe",
+                "Remove connection recipe",
                 f"Remove {provider.title} and disconnect all of its accounts? Existing task receipts will remain.",
             )
             == QMessageBox.StandardButton.Yes

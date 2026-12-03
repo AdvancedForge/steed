@@ -161,7 +161,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.artifact_preview = QPlainTextEdit()
         self.artifact_preview.setReadOnly(True)
         artifact_layout.addWidget(self.artifact_preview)
-        self.delete_artifact_button = QPushButton("Delete Selected Draft")
+        self.delete_artifact_button = QPushButton("Delete selected draft")
         self.delete_artifact_button.clicked.connect(self.delete_artifact)
         artifact_layout.addWidget(self.delete_artifact_button)
         self.panels.addTab(artifacts, "Notes and drafts")
@@ -179,11 +179,11 @@ class TaskDialog(HtmlSettingsDialog):
         self.workspace_preview.setReadOnly(True)
         workspace_layout.addWidget(self.workspace_preview)
         workspace_buttons = QHBoxLayout()
-        self.share_workspace_button = QPushButton("Share File With Task…")
+        self.share_workspace_button = QPushButton("Share file with task…")
         self.share_workspace_button.clicked.connect(self.share_workspace_file)
-        self.export_workspace_button = QPushButton("Export Selected File…")
+        self.export_workspace_button = QPushButton("Export selected file…")
         self.export_workspace_button.clicked.connect(self.export_workspace_file)
-        self.delete_workspace_button = QPushButton("Delete Selected File")
+        self.delete_workspace_button = QPushButton("Delete selected file")
         self.delete_workspace_button.clicked.connect(self.delete_workspace_file)
         for button in (
             self.share_workspace_button,
@@ -213,7 +213,7 @@ class TaskDialog(HtmlSettingsDialog):
             QHeaderView.ResizeMode.Stretch
         )
         recipe_layout.addWidget(self.recipe_requests)
-        self.review_recipe_button = QPushButton("Review Connection Recipe…")
+        self.review_recipe_button = QPushButton("Review connection recipe…")
         self.review_recipe_button.clicked.connect(self.review_recipe)
         recipe_layout.addWidget(self.review_recipe_button)
         self._recipe_rows = []
@@ -240,7 +240,7 @@ class TaskDialog(HtmlSettingsDialog):
             1, QHeaderView.ResizeMode.Stretch
         )
         layout_body.addWidget(self.layout_requests)
-        self.review_layout_button = QPushButton("Review Layout…")
+        self.review_layout_button = QPushButton("Review layout…")
         self.review_layout_button.clicked.connect(self.review_layout)
         self.layout_requests.itemSelectionChanged.connect(self.update_layout_actions)
         layout_body.addWidget(self.review_layout_button)
@@ -273,9 +273,9 @@ class TaskDialog(HtmlSettingsDialog):
         )
         data_body.addWidget(self.data_panel_requests)
         data_buttons = QHBoxLayout()
-        self.review_data_panel_button = QPushButton("Review Dashboard…")
+        self.review_data_panel_button = QPushButton("Review dashboard…")
         self.review_data_panel_button.clicked.connect(self.review_data_panel)
-        self.remove_data_panel_button = QPushButton("Remove Dashboard")
+        self.remove_data_panel_button = QPushButton("Remove dashboard")
         self.remove_data_panel_button.clicked.connect(self.remove_data_panel)
         data_buttons.addWidget(self.review_data_panel_button)
         data_buttons.addWidget(self.remove_data_panel_button)
@@ -305,7 +305,7 @@ class TaskDialog(HtmlSettingsDialog):
             QHeaderView.ResizeMode.Stretch
         )
         pages_body.addWidget(self.page_requests)
-        self.review_page_button = QPushButton("Review Page…")
+        self.review_page_button = QPushButton("Review page…")
         self.review_page_button.clicked.connect(self.review_page)
         pages_body.addWidget(self.review_page_button)
         self._page_rows = []
@@ -326,7 +326,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.worker_setup_status.setWordWrap(True)
         self.worker_setup_status.setTextFormat(Qt.TextFormat.PlainText)
         worker_layout.addWidget(self.worker_setup_status)
-        self.worker_setup_button = QPushButton("Check Worker Setup")
+        self.worker_setup_button = QPushButton("Check worker setup")
         self.worker_setup_button.clicked.connect(self.check_worker_setup)
         worker_layout.addWidget(self.worker_setup_button)
         self.worker_runs = QTableWidget(0, 5)
@@ -341,9 +341,9 @@ class TaskDialog(HtmlSettingsDialog):
         )
         worker_layout.addWidget(self.worker_runs)
         worker_buttons = QHBoxLayout()
-        self.review_worker_button = QPushButton("Review Package…")
+        self.review_worker_button = QPushButton("Review package…")
         self.review_worker_button.clicked.connect(self.review_worker)
-        self.cancel_worker_button = QPushButton("Cancel Selected Worker")
+        self.cancel_worker_button = QPushButton("Cancel selected worker")
         self.cancel_worker_button.clicked.connect(self.cancel_worker)
         worker_buttons.addWidget(self.review_worker_button)
         worker_buttons.addWidget(self.cancel_worker_button)
@@ -387,20 +387,20 @@ class TaskDialog(HtmlSettingsDialog):
         self.app_preview.setReadOnly(True)
         app_layout.addWidget(self.app_preview)
         app_buttons = QHBoxLayout()
-        self.cancel_app_button = QPushButton("Cancel App Operation")
+        self.cancel_app_button = QPushButton("Cancel app operation")
         self.cancel_app_button.clicked.connect(lambda: self.perform_app("cancel"))
-        self.reconcile_app_button = QPushButton("Reconcile Uncertain Result")
+        self.reconcile_app_button = QPushButton("Reconcile uncertain result")
         self.reconcile_app_button.clicked.connect(lambda: self.perform_app("reconcile"))
         app_buttons.addWidget(self.cancel_app_button)
         app_buttons.addWidget(self.reconcile_app_button)
-        self.review_app_button = QPushButton("Review Proposed Change")
+        self.review_app_button = QPushButton("Review proposed change")
         self.review_app_button.clicked.connect(self.review_app)
         app_buttons.addWidget(self.review_app_button)
         app_layout.addLayout(app_buttons)
         result_buttons = QHBoxLayout()
-        self.clear_app_result_button = QPushButton("Clear Saved Result")
+        self.clear_app_result_button = QPushButton("Clear saved result")
         self.clear_app_result_button.clicked.connect(self.clear_app_result)
-        self.clear_task_results_button = QPushButton("Clear This Task’s Results")
+        self.clear_task_results_button = QPushButton("Clear this task’s results")
         self.clear_task_results_button.clicked.connect(
             lambda: self.clear_app_result(all_owned=True)
         )
@@ -427,7 +427,7 @@ class TaskDialog(HtmlSettingsDialog):
         self.saved_details = QPlainTextEdit()
         self.saved_details.setReadOnly(True)
         saved_layout.addWidget(self.saved_details)
-        self.forget_rule_button = QPushButton("Forget and Revoke Access")
+        self.forget_rule_button = QPushButton("Forget and revoke access")
         self.forget_rule_button.clicked.connect(self.forget_rule)
         self.saved_rules.itemSelectionChanged.connect(self.show_saved_rule)
         saved_layout.addWidget(self.forget_rule_button)
@@ -437,29 +437,29 @@ class TaskDialog(HtmlSettingsDialog):
         self.recovery_details = QPlainTextEdit()
         self.recovery_details.setReadOnly(True)
         recovery_layout.addWidget(self.recovery_details)
-        self.recovery_button = QPushButton("Choose Recovery Material…")
+        self.recovery_button = QPushButton("Choose recovery material…")
         self.recovery_button.clicked.connect(self.choose_recovery)
         recovery_layout.addWidget(self.recovery_button)
         self.panels.addTab(recovery, "Follow-up")
         self._saved_rows = []
         self._follow_up = False
         layout.addWidget(self.panels)
-        self.cancel_download_button = QPushButton("Cancel Selected Download")
+        self.cancel_download_button = QPushButton("Cancel selected download")
         self.cancel_download_button.clicked.connect(self.cancel_download)
         self.downloads.itemSelectionChanged.connect(self.update_download_action)
         layout.addWidget(self.cancel_download_button)
         watching = QHBoxLayout()
         self.sessions = QComboBox()
-        self.watch_button = QPushButton("Watch Page")
+        self.watch_button = QPushButton("Watch page")
         self.watch_button.clicked.connect(self.watch_page)
         watching.addWidget(self.sessions)
         watching.addWidget(self.watch_button)
         layout.addLayout(watching)
         buttons = QHBoxLayout()
-        self.approve_button = QPushButton("Approve Request")
-        self.deny_button = QPushButton("Deny Request")
-        self.revoke_button = QPushButton("Revoke Access")
-        self.cancel_button = QPushButton("Cancel Task")
+        self.approve_button = QPushButton("Approve request")
+        self.deny_button = QPushButton("Deny request")
+        self.revoke_button = QPushButton("Revoke access")
+        self.cancel_button = QPushButton("Cancel task")
         for button, operation in (
             (self.approve_button, "approve"),
             (self.deny_button, "deny"),
@@ -642,7 +642,7 @@ class TaskDialog(HtmlSettingsDialog):
             except (OSError, sqlite3.Error, ValueError, RuntimeError):
                 QMessageBox.warning(
                     self,
-                    "Saved Approvals",
+                    "Saved approvals",
                     "The saved approval could not be removed. Check the permission journal.",
                 )
             self.refresh()
@@ -1060,7 +1060,7 @@ class TaskDialog(HtmlSettingsDialog):
             return
         answer = QMessageBox.question(
             self,
-            "Delete Task File",
+            "Delete task file",
             "Delete the saved bytes? Packages using this file will become unavailable. "
             "Exported copies and the task journal remain.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -1078,7 +1078,7 @@ class TaskDialog(HtmlSettingsDialog):
         except (OSError, sqlite3.Error, ValueError, KeyError, RuntimeError):
             QMessageBox.warning(
                 self,
-                "Task Workspace",
+                "Task workspace",
                 "The file operation could not finish. Check task access, the size limit, "
                 "and the destination. Exports need a new filename; a completed export "
                 "can remain if recording its result fails.",
@@ -1345,7 +1345,7 @@ class TaskDialog(HtmlSettingsDialog):
         except (OSError, ValueError, KeyError, RuntimeError):
             QMessageBox.warning(
                 self,
-                "Connector Recipe",
+                "Connector recipe",
                 "This recipe source is unavailable. Check the task and workspace file.",
             )
 
@@ -1379,7 +1379,7 @@ class TaskDialog(HtmlSettingsDialog):
         except (OSError, sqlite3.Error, ValueError, KeyError, RuntimeError):
             QMessageBox.warning(
                 self,
-                "Worker Package",
+                "Worker package",
                 "The package is unavailable. Cancel the request or check task access.",
             )
 
@@ -1645,7 +1645,7 @@ class TaskDialog(HtmlSettingsDialog):
         if (
             QMessageBox.question(
                 self,
-                "Clear Saved App Results?",
+                "Clear saved app results?",
                 f"Clear saved provider text and links for {subject}, including shared receipt summaries? "
                 "Later results for these receipts will not be saved. Outcomes, accounts, destinations "
                 "and IDs are kept for recovery and duplicate-write protection. "
@@ -1661,7 +1661,7 @@ class TaskDialog(HtmlSettingsDialog):
         except Exception:
             QMessageBox.warning(
                 self,
-                "App Results",
+                "App results",
                 "Saved results could not be cleared. Review the task journal.",
             )
         self.refresh_activity()
@@ -1686,7 +1686,7 @@ class TaskDialog(HtmlSettingsDialog):
         except Exception:
             QMessageBox.warning(
                 self,
-                "App Operation",
+                "App operation",
                 "The operation or permission changed. Review its receipt before continuing.",
             )
         self.refresh_activity()
@@ -1786,7 +1786,7 @@ class TaskDialog(HtmlSettingsDialog):
         except Exception:
             QMessageBox.warning(
                 self,
-                "Task Page",
+                "Task page",
                 "The page could not be opened. Check its permission and current task state.",
             )
         else:

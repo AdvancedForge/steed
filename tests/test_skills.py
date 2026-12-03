@@ -79,7 +79,7 @@ class RunSkillTests(unittest.TestCase):
         self.window._fill_skills_menu()
         labels = [a.text() for a in self.window.skills_menu.actions()]
         self.assertIn("Skill: Check orders", labels)
-        self.assertIn("Manage Skills…", labels)
+        self.assertIn("Manage skills…", labels)
         with patch.object(fixture.BrowserWindow, "agent_message") as message:
             self.window.run_skill(skill["id"])
             self.wait(lambda: message.called)

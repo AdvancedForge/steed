@@ -299,7 +299,7 @@ class ManagementPageTests(unittest.TestCase):
             with patch.object(window, "_show_html_menu") as shown:
                 window._show_tab_menu(index, QPoint(10, 10))
             menu = shown.call_args.args[0]
-            copy = next(a for a in menu.actions() if a.text() == "Copy Link Address")
+            copy = next(a for a in menu.actions() if a.text() == "Copy link address")
             self.assertTrue(copy.isEnabled())
             copy.trigger()
             self.assertEqual(QApplication.clipboard().text(), "steed:" + name)

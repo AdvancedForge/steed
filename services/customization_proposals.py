@@ -128,7 +128,7 @@ def capabilities():
             "runs": "CSS from Steed's isolated world at document start; JavaScript "
             "in the page's own world, so it has that page's permissions only. "
             'when "command" makes it a command instead: it runs on the current '
-            "page only when the person picks it from View → Your Commands, the "
+            "page only when the person picks it from View → Your commands, the "
             "command palette or a shortcut they give it (a button for something "
             "they do often: copy as Markdown, tidy a page, fill a form).",
             "example": EXAMPLES["user_script"],
@@ -136,7 +136,7 @@ def capabilities():
         "panel_app": {
             "fields": sorted(FIELDS["panel_app"]),
             "limits": {"html_bytes": 256 * 1024},
-            "runs": "One HTML page in the App Panel at its own steed://app-<id>/ "
+            "runs": "One HTML page in the App panel at its own steed://app-<id>/ "
             "origin with its own storage; Steed data only through its API under "
             "the user's Local pages access settings.",
             "example": EXAMPLES["panel_app"],

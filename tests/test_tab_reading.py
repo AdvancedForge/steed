@@ -164,7 +164,7 @@ class TabReadingTests(unittest.TestCase):
             ask_then_freeze("r3")
             self.wait(lambda: status("r3")["state"] == "unavailable")
         self.assertIn("it gave no text", status("r3")["note"])
-        self.assertIn("Ask Agent ▸ About Selection", status("r3")["note"])
+        self.assertIn("Ask agent ▸ About selection", status("r3")["note"])
         self.assertNotIn("text", status("r3"))
 
     def test_deny_never_and_pages_that_are_not_websites(self):

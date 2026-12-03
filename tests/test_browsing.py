@@ -233,12 +233,12 @@ class BrowsingTests(unittest.TestCase):
             return {a.text(): a for a in menu.actions() if not a.isSeparator()}
 
         items = tab_menu(right)
-        self.assertIn("Close Split View", items)
+        self.assertIn("Close split view", items)
         self.assertLessEqual(len(items), 16)  # Close Tab stays in reach.
         other = self.open("/other")
-        self.assertNotIn("Close Split View", tab_menu(other))
+        self.assertNotIn("Close split view", tab_menu(other))
         window._switch_tab(window.tabs.index(left))
-        tab_menu(left)["Close Split View"].trigger()
+        tab_menu(left)["Close split view"].trigger()
         self.assertIsNone(window.split_pair)
         self.assertEqual([t for t in window.tabs if t.isVisible()], [left])
         self.assertFalse(button.isVisible())
@@ -261,19 +261,19 @@ class BrowsingTests(unittest.TestCase):
                 window._show_tab_menu(0, QPoint(10, 10))
             return [a.text() for a in shown.call_args.args[0].actions()]
 
-        self.assertIn("New Tab to the Right", labels())
-        self.assertIn("Close Tabs to the Right", labels())
+        self.assertIn("New tab to the right", labels())
+        self.assertIn("Close tabs to the right", labels())
         window.set_side_tabs(True)
         self.assertTrue(window.tab_bar.vertical)
         shown = labels()
-        self.assertIn("New Tab Below", shown)
-        self.assertIn("Close Tabs Below", shown)
+        self.assertIn("New tab below", shown)
+        self.assertIn("Close tabs below", shown)
         self.assertFalse([text for text in shown if "Right" in text])
         before = len(window.tabs)
         with patch.object(window, "_show_html_menu") as menu:
             window._show_tab_menu(0, QPoint(10, 10))
         next(
-            a for a in menu.call_args.args[0].actions() if a.text() == "New Tab Below"
+            a for a in menu.call_args.args[0].actions() if a.text() == "New tab below"
         ).trigger()
         self.assertEqual(len(window.tabs), before + 1)
         self.assertEqual(window.current_tab_index, 1)

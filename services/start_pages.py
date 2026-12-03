@@ -1964,13 +1964,13 @@ WELCOME_SLIDES = """(() => {
 TOUR = (
     (
         "Ask about any page",
-        "Right-click → Ask Agent ▸ About This Page, or type @ in the address bar: "
+        "Right-click → Ask agent ▸ About this page, or type @ in the address bar: "
         "the page in front of you goes with your question.",
     ),
     (
         "Hand it errands",
         "Errands are jobs you hand it in one click, like Watch a price. "
-        "Right-click → Ask Agent ▸ fills in forms and pulls out facts. New "
+        "Right-click → Ask agent ▸ fills in forms and pulls out facts. New "
         "Tab suggests a few too: if you don't see them, turn them on in its "
         "Customize → More options → Suggestions.",
     ),
@@ -1984,12 +1984,12 @@ TOUR = (
     ),
     (
         "Keep an eye on things",
-        "Right-click → Ask Agent ▸ Watch This Page: it tells you when the page "
+        "Right-click → Ask agent ▸ Watch this page: it tells you when the page "
         "changes the way you care about.",
     ),
     (
         "See what it did",
-        "Agents → Agent Activity: each day's sites, steps and permissions, and "
+        "Agents → Agent activity: each day's sites, steps and permissions, and "
         "the cost its app reported.",
     ),
 )
@@ -2900,7 +2900,7 @@ SIMPLE_PAGE = (
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';'
     " style-src 'unsafe-inline'; img-src data:; form-action steed:; base-uri 'none';"
     " object-src 'none'\">"
-    '<title>New Tab</title><style>$css</style><style id="steed-live">$live</style>'
+    '<title>New tab</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
     '<div class="corner">$panel</div>$note'
     '<main class="$main">$wordmark$search$errands$sections</main>'

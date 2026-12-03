@@ -55,7 +55,7 @@ class PageAccessBar(QFrame):
         what = " and ".join(PAGE_CAPABILITIES[c]["label"].lower() for c in self.wanted)
         self.label.setText(
             f"steed:{host} wants to {what}. Allow it for this page? "
-            "You can take it back in View → Your Pages."
+            "You can take it back in View → Your pages."
         )
         self.show()
 

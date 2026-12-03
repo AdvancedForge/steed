@@ -17,11 +17,11 @@ class ReadingListDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Reading List")
+        self.setWindowTitle("Reading list")
         self.resize(680, 460)
         layout = QVBoxLayout(self)
         notice = QLabel(
-            "Pages you saved to read later. Read Offline shows the text kept when you saved it."
+            "Pages you saved to read later. Read offline shows the text kept when you saved it."
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
@@ -32,10 +32,10 @@ class ReadingListDialog(HtmlSettingsDialog):
         self.buttons = {}
         for label, action in (
             ("Open", self.open_online),
-            ("Read Offline", self.read_offline),
-            ("Mark Read", self.toggle_read),
+            ("Read offline", self.read_offline),
+            ("Mark read", self.toggle_read),
             ("Remove", self.remove),
-            ("Export as E-book…", self.export_book),
+            ("Export as e-book…", self.export_book),
         ):
             button = QPushButton(label)
             button.setAutoDefault(False)
@@ -71,7 +71,7 @@ class ReadingListDialog(HtmlSettingsDialog):
             item.setToolTip(entry["url"])
             self.list.addItem(item)
         if not self.entries:
-            self.list.addItem("Nothing saved yet: View → Save to Reading List.")
+            self.list.addItem("Nothing saved yet: View → Save to reading list.")
             self.list.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
         else:
             self.list.setCurrentRow(0)
@@ -84,11 +84,11 @@ class ReadingListDialog(HtmlSettingsDialog):
     def update_buttons(self, *_):
         entry = self.selected()
         for label, button in self.buttons.items():
-            button.setEnabled(entry is not None or label == "Export as E-book…")
+            button.setEnabled(entry is not None or label == "Export as e-book…")
         if entry is not None:
-            self.buttons["Read Offline"].setEnabled(entry["article"] is not None)
-            self.buttons["Mark Read"].setText(
-                "Mark Unread" if entry["read"] else "Mark Read"
+            self.buttons["Read offline"].setEnabled(entry["article"] is not None)
+            self.buttons["Mark read"].setText(
+                "Mark unread" if entry["read"] else "Mark read"
             )
 
     def open_online(self):
@@ -119,7 +119,7 @@ class ReadingListDialog(HtmlSettingsDialog):
             from PyQt6.QtWidgets import QFileDialog
 
             path, _ = QFileDialog.getSaveFileName(
-                self, "Export as E-book", "Reading list.epub", "E-books (*.epub)"
+                self, "Export as e-book", "Reading list.epub", "E-books (*.epub)"
             )
             if not path:
                 return None
@@ -130,7 +130,7 @@ class ReadingListDialog(HtmlSettingsDialog):
         except (OSError, ValueError) as error:
             from ui.prompts import MessageBox
 
-            MessageBox.warning(self, "Export as E-book", str(error))
+            MessageBox.warning(self, "Export as e-book", str(error))
             return None
         self.window.status_bar.showMessage(f"Saved {count} article(s) to {path}.", 6000)
         return path

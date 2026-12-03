@@ -2347,7 +2347,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                     shared["recipe_review_popup"] = True
                 elif isinstance(dialog, AppReviewDialog):
                     assert dialog.deny_button.isDefault()
-                    assert dialog.windowTitle() == "Review App Action"
+                    assert dialog.windowTitle() == "Review app action"
                     context = json.loads(dialog.review.context)
                     payload = json.loads(dialog.review.before_text)
                     nested = (

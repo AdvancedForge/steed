@@ -102,7 +102,7 @@ class PanelAccounts:
             ).fetchone()
             is None
         ):
-            raise ValueError("Enable this account's read access in App Connections")
+            raise ValueError("Enable this account's read access in App connections")
         return (
             widget,
             binding,

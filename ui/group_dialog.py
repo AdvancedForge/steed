@@ -64,9 +64,9 @@ class GroupDialog(HtmlSettingsDialog):
         for label, operation in (
             ("Create", "create"),
             ("Rename", "rename"),
-            ("Ungroup / Delete", "delete"),
-            ("Collapse / Expand", "toggle"),
-            ("Move to Start", "move"),
+            ("Ungroup / delete", "delete"),
+            ("Collapse / expand", "toggle"),
+            ("Move to start", "move"),
         ):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, op=operation: self.perform(op))
@@ -104,7 +104,7 @@ class GroupDialog(HtmlSettingsDialog):
             return
         if operation in ("create", "rename"):
             previous = self.window.tab_manager.groups[key].name if key else ""
-            name, ok = QInputDialog.getText(self, "Tab Group", "Name:", text=previous)
+            name, ok = QInputDialog.getText(self, "Tab group", "Name:", text=previous)
             if not ok or not name.strip():
                 return
             if key is not None and key not in self.window.tab_manager.groups:

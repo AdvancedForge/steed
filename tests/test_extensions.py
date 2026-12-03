@@ -191,9 +191,9 @@ class InspectTests(unittest.TestCase):
             shown[2][0],
         )
         # One plain button even then: the note says what won't work.
-        self.assertIn("Add Extension", buttons)
+        self.assertIn("Add extension", buttons)
         self.assertNotIn("doesn't give", shown[1][0])
-        self.assertIn("Add Extension", shown[1][1])
+        self.assertIn("Add extension", shown[1][1])
 
     def test_store_addresses(self):
         for text in (
@@ -1106,7 +1106,7 @@ class PromptTests(WindowBase):
         self.assertEqual(dialog.text(), "Add Dark Reader?")
         self.assertIn("Version 4.9.", dialog.informativeText())
         self.assertIn("Read and change everything", dialog.informativeText())
-        add = next(b for b in dialog.buttons() if b.text() == "Add Extension")
+        add = next(b for b in dialog.buttons() if b.text() == "Add extension")
         self.assertTrue(add.property("primary"))
 
     def test_the_add_dialog_shows_a_crisp_icon_and_permissions_first(self):
@@ -1151,7 +1151,7 @@ class PromptTests(WindowBase):
         self.assertLess(text.index("It can:"), text.index("An efficient"))
         self.assertIn("Version 2026.1127.1828", text)
         names = [b.text() for b in box.buttons()]
-        self.assertIn("Add Extension", names)
+        self.assertIn("Add extension", names)
         self.assertNotIn("Add Anyway", names)
         # Steed's dialog shows the icon at 48 pixels, drawn at twice that.
         host = HtmlDialog(box, self.window)
@@ -1401,7 +1401,7 @@ class StandInTests(WindowBase):
         self.assertEqual(bar.extension_pins, [])
         self.window._show_extensions_menu()
         menu = self.window.extensions_popup_menu
-        pins = next(a for a in menu.actions() if a.text() == "Pin to Toolbar").menu()
+        pins = next(a for a in menu.actions() if a.text() == "Pin to toolbar").menu()
         pins.actions()[0].setChecked(True)
         menu.close()
         self.wait(lambda: len(bar.extension_pins) == 1)

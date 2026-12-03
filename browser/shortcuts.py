@@ -55,11 +55,11 @@ def _defaults(action):
 
 # Commands that were renamed: a shortcut you set keeps working.
 RENAMED = {
-    "Pop Out Search Profile (Incognito)": "New Incognito Window",
-    "Switch to Search Profile (Incognito)": "Switch to Incognito",
-    "Agent Chat Tab": "Agents in a Tab",
-    "Data Panels": "Agent Dashboards",
-    "Access & Permissions…": "Agent Permissions…",
+    "Pop Out Search Profile (Incognito)": "New incognito window",
+    "Switch to Search Profile (Incognito)": "Switch to incognito",
+    "Agent Chat Tab": "Agents in a tab",
+    "Data Panels": "Agent dashboards",
+    "Access & Permissions…": "Agent permissions…",
     "Task Permissions…": "Approvals…",
 }
 

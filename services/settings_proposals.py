@@ -435,7 +435,7 @@ class SettingsProposals:
             | {"zoom": "0.25 to 5.0"},
             "example": {
                 "summary": "Palette on Ctrl+K, an MDN keyword, no cookie banner",
-                "shortcuts": {"Command Palette…": "Ctrl+K"},
+                "shortcuts": {"Command palette…": "Ctrl+K"},
                 "search_keywords": {
                     "add": {
                         "mdn": ["MDN", "https://developer.mozilla.org/search?q={q}"]

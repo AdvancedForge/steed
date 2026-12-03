@@ -76,7 +76,7 @@ class DevToolsHost(QObject):
                 # An agent task or private helper already owns this page's
                 # DevTools connection; taking it would break their protection.
                 raise DevToolsUnavailable(
-                    "Developer Tools are unavailable while an agent controls this tab."
+                    "Developer tools are unavailable while an agent controls this tab."
                 )
             view = webengine.View()
             frontend = webengine.Page(self._profile(), view)
@@ -165,7 +165,7 @@ class DevToolsHost(QObject):
         if self.side == "window":
             if self.separate is None:
                 self.separate = QWidget(None, Qt.WindowType.Window)
-                self.separate.setWindowTitle("Developer Tools")
+                self.separate.setWindowTitle("Developer tools")
                 self.separate.resize(900, 640)
                 QVBoxLayout(self.separate).setContentsMargins(0, 0, 0, 0)
             self.separate.layout().addWidget(self.stack)

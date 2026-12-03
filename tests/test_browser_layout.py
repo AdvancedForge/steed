@@ -95,7 +95,7 @@ class BrowserLayoutTests(unittest.TestCase):
             if name not in ("extensions", "profile"):
                 self.assertTrue(button.toolTip(), name)
         bar.set_reader(True)
-        self.assertTrue(bar.reader_action.toolTip().startswith("Reader View"))
+        self.assertTrue(bar.reader_action.toolTip().startswith("Reader view"))
         self.assertIn("QToolTip", bar.styleSheet())
         key = bar.passwords_btn
         point = window.mapFromGlobal(key.mapToGlobal(key.rect().center()))
@@ -196,7 +196,7 @@ class BrowserLayoutTests(unittest.TestCase):
         window = self.window()
         self.assertEqual(
             self._menu_titles(window),
-            ["Agents", "Tabs", "Tools", "Profile", "View", "Bookmarks and History"],
+            ["Agents", "Tabs", "Tools", "Profile", "View", "Bookmarks and history"],
         )
         self.assertEqual(window.address_bar.hidden_toolbar, ["passwords", "zoom"])
         self.assertEqual(window.address_bar.density, "compact")
@@ -218,11 +218,11 @@ class BrowserLayoutTests(unittest.TestCase):
         from ui.menu_layout import label
 
         texts = [label(a) for a in tools.actions()]
-        for item in ("User Scripts & Styles…", "Ad Blocking…", "Website Permissions…"):
+        for item in ("User scripts & styles…", "Ad blocking…", "Website permissions…"):
             self.assertIn(item, texts)
         view = {a.text(): a for a in window._layout_menus["view"].actions()}
         advanced = view["Advanced"].menu()
-        source = next(a for a in advanced.actions() if a.text() == "View Page Source")
+        source = next(a for a in advanced.actions() if a.text() == "View page source")
         # Tucked away, still a shortcut and still in the command palette.
         self.assertIn(source, window.actions())
         self.assertEqual(source.shortcut().toString(), "Ctrl+U")
@@ -231,7 +231,7 @@ class BrowserLayoutTests(unittest.TestCase):
         found = {
             (path, text) for path, text, _action in menu_commands(window._layout_menus)
         }
-        self.assertIn(("View › Advanced", "View Page Source"), found)
+        self.assertIn(("View › Advanced", "View page source"), found)
 
     def test_page_bars_share_the_toolbars_look(self):
         window = self.window()
@@ -265,8 +265,8 @@ class BrowserLayoutTests(unittest.TestCase):
         ]
         view_titles = [action.text() for action in view.actions()]
         self.assertIn("Settings…", general_titles)
-        self.assertIn("Layout Settings…", general_titles)
-        self.assertIn("Reset Layout", view_titles)
+        self.assertIn("Layout settings…", general_titles)
+        self.assertIn("Reset layout", view_titles)
         # Hidden buttons keep a menu route to the same action.
         tabs_titles = [
             action.text() for action in window._layout_menus["tabs"].actions()

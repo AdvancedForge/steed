@@ -81,7 +81,7 @@ class BookmarkDialog(HtmlSettingsDialog):
             # Sentence case, as its labels and Chrome's bubble.
             self.setWindowTitle("Bookmark added" if added else "Edit bookmark")
         else:
-            self.setWindowTitle("Edit Bookmark" if identity else "Save Bookmark")
+            self.setWindowTitle("Edit bookmark" if identity else "Save bookmark")
         self.resize(540, 220)
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -466,14 +466,14 @@ class BookmarksDialog(HtmlSettingsDialog):
         if self.open_url is not None:
             menu.addAction("Open", self.open_selected)
             menu.addAction(
-                "Open in New Tab", lambda: self.open_selected(how="background")
+                "Open in new tab", lambda: self.open_selected(how="background")
             )
             menu.addAction(
-                "Open in New Window", lambda: self.open_selected(how="window")
+                "Open in new window", lambda: self.open_selected(how="window")
             )
         menu.addAction("Edit…", self.edit)
         # Moving without dragging: the folders, as in the tree.
-        move = menu.addMenu("Move to Folder")
+        move = menu.addMenu("Move to folder")
         targets = sorted(
             {b.get("folder", "") for b in self.bookmarks} - {""}, key=str.casefold
         )
@@ -484,7 +484,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             )
             action.setEnabled(target != bookmark.get("folder", ""))
         menu.addAction(
-            "Copy Address", lambda: QApplication.clipboard().setText(bookmark["url"])
+            "Copy address", lambda: QApplication.clipboard().setText(bookmark["url"])
         )
         menu.addSeparator()
         menu.addAction("Remove", self.remove)

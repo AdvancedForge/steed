@@ -23,7 +23,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         self.config = config
         # Called after each change (Settings lists the keywords too).
         self.on_change = on_change
-        self.setWindowTitle("Search Keywords")
+        self.setWindowTitle("Search keywords")
         self.resize(720, 460)
         layout = QVBoxLayout(self)
         notice = QLabel(
@@ -47,7 +47,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         self.url = QLineEdit(
             placeholderText="https://developer.mozilla.org/search?q={q}"
         )
-        self.save_button = QPushButton("Save Keyword")
+        self.save_button = QPushButton("Save keyword")
         # Enter in any of the three fields saves it.
         self.save_button.setProperty("primary", True)
         self.save_button.clicked.connect(self.add)
@@ -59,7 +59,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         buttons = QHBoxLayout()
         self.remove_button = QPushButton("Remove")
         self.remove_button.clicked.connect(self.remove)
-        self.restore_button = QPushButton("Bring Back Steed's Keywords")
+        self.restore_button = QPushButton("Bring back Steed's keywords")
         self.restore_button.clicked.connect(self.restore)
         close = QPushButton("Close")
         close.clicked.connect(self.accept)
@@ -110,11 +110,11 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
                 self.keyword.text(), self.name.text(), self.url.text()
             )
         except ValueError as error:
-            MessageBox.warning(self, "Search Keywords", str(error))
+            MessageBox.warning(self, "Search keywords", str(error))
             return
         custom = self.custom()
         if keyword not in custom and len(custom) >= search_keywords.MAX_CUSTOM:
-            MessageBox.warning(self, "Search Keywords", "Remove a keyword first.")
+            MessageBox.warning(self, "Search keywords", "Remove a keyword first.")
             return
         builtin = search_keywords.BUILT_IN.get(keyword)
         if builtin == (name, url):
@@ -133,7 +133,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         keyword = self.selected()
         if keyword is None:
             MessageBox.information(
-                self, "Search Keywords", "Select a keyword to remove."
+                self, "Search keywords", "Select a keyword to remove."
             )
             return
         custom = self.custom()

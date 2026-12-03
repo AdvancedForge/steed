@@ -748,9 +748,9 @@ class HtmlSettingsTests(unittest.TestCase):
                 newtab = pages.render("global", "newtab").decode()
             found = {
                 "agents menu": window._layout_menus["agents"].menuAction().isVisible(),
-                "organize": "Organize Tabs with Agent…" in commands,
-                "sidebar": "Agent Sidebar" in commands,
-                "page menu": any("Ask Agent" in a.text() for a in menu.actions()),
+                "organize": "Organize tabs with agent…" in commands,
+                "sidebar": "Agent sidebar" in commands,
+                "page menu": any("Ask agent" in a.text() for a in menu.actions()),
                 "errands": 'class="errands"' in newtab,
                 # (New Tab's own ☰ menu, with its Agents, is gone: the
                 # toolbar's ☰ is the one menu, its Agents above.)
@@ -788,7 +788,7 @@ class HtmlSettingsTests(unittest.TestCase):
             f" return c.textContent.trim(); }})({note}.cloneNode(true))"
         )
         self.assertEqual(
-            self.value(dialog, line), "Sidebar, Ask Agent, @ questions and errands."
+            self.value(dialog, line), "Sidebar, Ask agent, @ questions and errands."
         )
         self.assertIn(
             "pause", self.value(dialog, f"{note}.querySelector('.more').textContent")
@@ -802,7 +802,7 @@ class HtmlSettingsTests(unittest.TestCase):
             "Turn off agent features?",
         )
         said = self.value(dialog, "$('agents-off-said').textContent")
-        self.assertIn("The sidebar, Ask Agent, @ questions and errands go away", said)
+        self.assertIn("The sidebar, Ask agent, @ questions and errands go away", said)
         self.assertIn("Nothing is deleted.", said)
         # Keep them on (or Escape): nothing changes.
         self.click(dialog, "agents-off-keep")
@@ -943,7 +943,7 @@ class HtmlSettingsTests(unittest.TestCase):
         names = {label(a) for _, a in shortcuts.commands(window)} | {
             label(a) for a in window.findChildren(type(window.auto_approval_action))
         }
-        self.assertIn("Agent Permissions…", names)
+        self.assertIn("Agent permissions…", names)
         self.assertIn("Approvals…", names)
         for old in ("Access & Permissions…", "Task Permissions…"):
             self.assertNotIn(old, names)
@@ -961,7 +961,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # A shortcut set under the old name keeps working.
         window.config.set("shortcuts", {"Access & Permissions…": "Ctrl+Alt+K"})
         self.assertEqual(
-            shortcuts.overrides(window.config), {"Agent Permissions…": "Ctrl+Alt+K"}
+            shortcuts.overrides(window.config), {"Agent permissions…": "Ctrl+Alt+K"}
         )
         tab = window._new_tab(url="steed:access", return_tab=True)
         self.assertEqual(tab.title(), "Agent permissions")
@@ -1366,8 +1366,8 @@ class HtmlSettingsTests(unittest.TestCase):
         from browser import shortcuts
 
         window, dialog = self.loaded()
-        read = '[data-keys="Search What You\'ve Read…"]'
-        devtools = '[data-keys="Toggle Developer Tools"]'
+        read = '[data-keys="Search what you\'ve read…"]'
+        devtools = '[data-keys="Toggle developer tools"]'
 
         def shown(selector):
             return self.value(
@@ -1375,11 +1375,11 @@ class HtmlSettingsTests(unittest.TestCase):
             )
 
         self.wait_for(lambda: shown(read) == " (Ctrl+Shift+F)")
-        shortcuts.change(window, "Search What You've Read…", "Ctrl+Alt+F")
-        shortcuts.change(window, "Toggle Developer Tools", "")
+        shortcuts.change(window, "Search what you've read…", "Ctrl+Alt+F")
+        shortcuts.change(window, "Toggle developer tools", "")
         dialog._publish()
         self.wait_for(lambda: shown(read) == " (Ctrl+Alt+F)")
-        self.assertEqual(shown(devtools), "View → Developer Tools")
+        self.assertEqual(shown(devtools), "View → Developer tools")
         shortcuts.reset(window)
 
     def test_agent_permissions_are_found_beside_website_ones(self):
@@ -1408,7 +1408,7 @@ class HtmlSettingsTests(unittest.TestCase):
         words = self.value(
             dialog, "document.querySelector('[data-panel=agents]').textContent"
         )
-        for name in ("Agent permissions", "Approvals", "Local Agent Access"):
+        for name in ("Agent permissions", "Approvals", "Enable local agent access"):
             self.assertIn(name, words)
         # Everything names the page for what it is.
         self.assertIn(
@@ -1879,10 +1879,10 @@ class HtmlSettingsTests(unittest.TestCase):
             ]
         }
         for name, words in (
-            ("Your Pages…", "steed:"),
+            ("Your pages…", "steed:"),
             ("Packs…", "one file"),
-            ("Agent Dashboards", "agent keeps up to date"),
-            ("App Panel", "apps of your own"),
+            ("Agent dashboards", "agent keeps up to date"),
+            ("App panel", "apps of your own"),
         ):
             with self.subTest(name=name):
                 self.assertIn(words, actions[name].statusTip())
@@ -2221,7 +2221,7 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(self.value(dialog, row), "Delete")
         menu = next(
-            a for a in window.findChildren(QAction) if a.text() == "Delete Profile…"
+            a for a in window.findChildren(QAction) if a.text() == "Delete profile…"
         )
         self.assertIn("data is kept", menu.statusTip())
         self.profile_click(dialog, "work", "archive")

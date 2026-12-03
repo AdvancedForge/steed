@@ -147,7 +147,7 @@ class WatchesDialog(HtmlSettingsDialog):
             QLabel(
                 terms.line("watches")
                 + " To add one, right-click a page (or a part you selected) and "
-                "choose Watch with Agent."
+                "choose Watch with agent."
             )
         )
         # Until there is one: what one looks like in use.
@@ -155,7 +155,7 @@ class WatchesDialog(HtmlSettingsDialog):
         body.addWidget(self.picture)
         self.items = QTableWidget(0, 8)
         self.items.setProperty(
-            "empty", "No watches yet. Right-click a page and choose Watch with Agent."
+            "empty", "No watches yet. Right-click a page and choose Watch with agent."
         )
         self.items.setHorizontalHeaderLabels(
             [
@@ -543,10 +543,10 @@ class HistoryDialog(HtmlSettingsDialog):
         menu.addAction("Open", self.open_selected)
         window = self.parent()
         if hasattr(window, "open_in_background"):
-            menu.addAction("Open in New Tab", lambda: window._new_tab(url=url))
-        menu.addAction("Copy Address", self.copy_selected)
+            menu.addAction("Open in new tab", lambda: window._new_tab(url=url))
+        menu.addAction("Copy address", self.copy_selected)
         menu.addSeparator()
-        menu.addAction("Remove from History", self.remove_selected)
+        menu.addAction("Remove from history", self.remove_selected)
         from ui.html_menu import show_context_menu
 
         self.menu = menu

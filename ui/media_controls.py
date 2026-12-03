@@ -242,7 +242,7 @@ class Placeholder(QWidget):
     def __init__(self, container, picture, back):
         super().__init__(container)
         self.picture = picture
-        self.note = QLabel("Playing in the Mini Player", self)
+        self.note = QLabel("Playing in the mini player", self)
         self.button = QPushButton("Back to tab", self)
         self.button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.button.clicked.connect(back)
@@ -299,7 +299,7 @@ class MiniPlayer(QWidget):
         )
         self.window = window
         self.tab = tab
-        self.setWindowTitle(f"Mini Player · {tab.title() or 'Steed'}")
+        self.setWindowTitle(f"Mini player · {tab.title() or 'Steed'}")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setStyleSheet("MiniPlayer { background: #000; }")
         layout = QVBoxLayout(self)
@@ -435,7 +435,7 @@ class MiniPlayer(QWidget):
         self.toggle_button = button("⏸ Pause", "Pause", self.toggle)
         self.back_button = button("↩ Back to tab", "Back to tab", self.back_to_tab)
         self.close_button = button(
-            "✕", "Close the Mini Player (the video keeps playing in its tab)", self.stop
+            "✕", "Close the mini player (the video keeps playing in its tab)", self.stop
         )
         self.controls.hide()
 

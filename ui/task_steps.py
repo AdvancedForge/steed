@@ -42,7 +42,7 @@ class TaskSteps(QWidget):
         layout.addWidget(split, 1)
         row = QHBoxLayout()
         row.addStretch()
-        self.delete = QPushButton("Delete Pictures")
+        self.delete = QPushButton("Delete pictures")
         self.delete.clicked.connect(self._delete)
         row.addWidget(self.delete)
         layout.addLayout(row)

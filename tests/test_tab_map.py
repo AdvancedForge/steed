@@ -125,11 +125,11 @@ class TabMapTests(unittest.TestCase):
         window = self.window
         # Found in the command palette, by its name and by what it does.
         self.assertIn(
-            "Tab Map", [text for _, text, _ in menu_commands(window._layout_menus)]
+            "Tab map", [text for _, text, _ in menu_commands(window._layout_menus)]
         )
         from ui.command_palette import keywords
 
-        self.assertIn("constellation", keywords("Tab Map"))
+        self.assertIn("constellation", keywords("Tab map"))
         self.assertEqual(window.tab_map_action.shortcut().toString(), "Ctrl+Shift+\\")
         tab_map = self.opened()
         self.assertEqual(tab_map.geometry(), window.rect())  # Over the whole window.

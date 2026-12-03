@@ -32,7 +32,7 @@ TERMS = {
         "Panel apps",
         "Small HTML apps of your own beside the page, like a notepad or a timer.",
         "Small HTML apps of your own beside the page, like a notepad",
-        "A notepad in the App Panel, beside the page.",
+        "A notepad in the App panel, beside the page.",
     ),
     "watches": (
         "Watches",

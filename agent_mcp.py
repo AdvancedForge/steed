@@ -558,7 +558,7 @@ def create_server(
             "requires live/read approval. Ask the user to use Share browser tabs if "
             "needed; a denied tab listing does not disable other discovery tools. "
             "For custom data panels (the person sees them as Agents → Agent "
-            "Dashboards), discover steed_panel_capabilities. Store owned "
+            "dashboards), discover steed_panel_capabilities. Store owned "
             "drafts with artifact permission, propose native widgets for user preview "
             "and profile choice, then publish new artifact bindings with the current "
             "revision and stable update IDs. Panel review grants no additional access. "

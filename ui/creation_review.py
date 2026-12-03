@@ -45,7 +45,7 @@ class CreationReviewDialog(HtmlSettingsDialog):
             note = (
                 "Nothing is saved until you press Add. What its scripts may do "
                 "follows Access → Local pages; you can edit or remove it in "
-                "View → Your Pages."
+                "View → Your pages."
             )
         else:
             from services.automations import describe_step, describe_trigger

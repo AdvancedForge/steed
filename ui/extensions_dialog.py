@@ -43,7 +43,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
             "Password managers: Bitwarden's extension installs and runs here, but "
             "filling logins with it has not been checked yet. 1Password's has not "
             "been tried. Steed's own Passwords can import from either, and "
-            "Tools → Import and Sync → Bitwarden… fills logins straight from your Bitwarden "
+            "Tools → Import and sync → Bitwarden… fills logins straight from your Bitwarden "
             "vault."
         )
         managers.setWordWrap(True)
@@ -62,16 +62,16 @@ class ExtensionsDialog(HtmlSettingsDialog):
         for index, (label, action) in enumerate(
             (
                 ("Browse Chrome Web Store", self.browse),
-                ("Add from Store Link…", self.add_link),
-                ("Add Folder…", self.add_folder),
-                ("Add File…", self.add_file),
-                ("Switch Off", self.toggle),
-                ("Pin to Toolbar", self.toggle_pin),
-                ("Site Access…", self.site_access),
+                ("Add from store link…", self.add_link),
+                ("Add folder…", self.add_folder),
+                ("Add file…", self.add_file),
+                ("Switch off", self.toggle),
+                ("Pin to toolbar", self.toggle_pin),
+                ("Site access…", self.site_access),
                 ("Options", self.options),
                 ("Errors…", self.show_errors),
                 ("Remove", self.remove),
-                ("Check for Updates", self.check_updates),
+                ("Check for updates", self.check_updates),
                 ("Update…", self.update),
                 ("Close", self.accept),
             )
@@ -131,14 +131,14 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
     def update_selection(self, *_):
         entry = self.selected()
-        for label in ("Switch Off", "Remove", "Site Access…"):
+        for label in ("Switch off", "Remove", "Site access…"):
             self.buttons[label].setEnabled(entry is not None)
-        self.buttons["Switch Off"].setText(
-            "Switch On" if entry and not entry["enabled"] else "Switch Off"
+        self.buttons["Switch off"].setText(
+            "Switch on" if entry and not entry["enabled"] else "Switch off"
         )
-        self.buttons["Pin to Toolbar"].setEnabled(bool(entry and entry["popup"]))
-        self.buttons["Pin to Toolbar"].setText(
-            "Unpin" if entry and entry["pinned"] else "Pin to Toolbar"
+        self.buttons["Pin to toolbar"].setEnabled(bool(entry and entry["popup"]))
+        self.buttons["Pin to toolbar"].setText(
+            "Unpin" if entry and entry["pinned"] else "Pin to toolbar"
         )
         self.buttons["Update…"].setVisible(bool(entry and entry["update"]))
         self.buttons["Options"].setEnabled(bool(entry and entry.get("options")))
@@ -196,13 +196,13 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.status.setText(self.window.status_bar.currentMessage())
 
     def add_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Extension Folder")
+        folder = QFileDialog.getExistingDirectory(self, "Extension folder")
         if folder:
             self.install(folder)
 
     def add_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Extension File", "", "Extensions (*.crx *.zip)"
+            self, "Extension file", "", "Extensions (*.crx *.zip)"
         )
         if path:
             self.install(path)

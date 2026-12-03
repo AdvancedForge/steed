@@ -130,7 +130,7 @@ class LiveTabs:
             if service.backend.live_session(view) is not None and offer is None:
                 raise ValueError("Take back this tab before delegating it again")
             if webengine.devtools_of(view.page()) is not None:
-                raise ValueError("Close this tab's Developer Tools before delegating")
+                raise ValueError("Close this tab's Developer tools before delegating")
         if len(profiles) != 1:
             raise ValueError("Choose tabs from one named profile")
         held = self.controlled(task_id)

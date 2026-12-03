@@ -56,7 +56,7 @@ def choose_download_destination(suggested, parent=None, config=None):
         return download_manager.free_path(download_manager.download_folder(), suggested)
     directory = download_manager.download_folder()
     path, _ = QFileDialog.getSaveFileName(
-        parent, "Save Download", str(directory / Path(suggested).name)
+        parent, "Save download", str(directory / Path(suggested).name)
     )
     return path
 
@@ -336,13 +336,13 @@ class DownloadDialog(HtmlSettingsDialog):
         if private:
             QMessageBox.warning(
                 self,
-                "Add to Library",
+                "Add to library",
                 "Downloads from incognito windows are not added to the library.",
             )
             return
         if record.state != "DownloadCompleted" or not path.is_file():
             QMessageBox.warning(
-                self, "Add to Library", "The completed file is not available."
+                self, "Add to library", "The completed file is not available."
             )
             return
         library = self.tasks().library
@@ -350,7 +350,7 @@ class DownloadDialog(HtmlSettingsDialog):
         if not folders:
             QMessageBox.information(
                 self,
-                "Add to Library",
+                "Add to library",
                 "Create a folder in the agent File Library first.",
             )
             return
@@ -359,7 +359,7 @@ class DownloadDialog(HtmlSettingsDialog):
             for folder in folders
         ]
         label, accepted = QInputDialog.getItem(
-            self, "Add to Library", "Copy into library folder:", labels, 0, False
+            self, "Add to library", "Copy into library folder:", labels, 0, False
         )
         if not accepted or label not in labels:
             return
@@ -369,11 +369,11 @@ class DownloadDialog(HtmlSettingsDialog):
             name = library.available_path(folder["id"], name)
             library.import_files(folder["id"], [(name, data)])
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Add to Library", str(error))
+            QMessageBox.warning(self, "Add to library", str(error))
             return
         QMessageBox.information(
             self,
-            "Add to Library",
+            "Add to library",
             f"Copied to {folder['name']}/{name}."
             + (
                 ""

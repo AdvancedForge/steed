@@ -93,7 +93,7 @@ class ScreenshotEditor(QDialog):
 
     def __init__(self, image: QImage, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Edit Screenshot")
+        self.setWindowTitle("Edit screenshot")
         self.history = [image]
         self.tool = "crop"
         layout = QVBoxLayout(self)

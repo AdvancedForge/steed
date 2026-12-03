@@ -169,7 +169,7 @@ class BookmarksBar(QWidget):
             # Shown on New Tab only (not yet chosen): how to keep it.
             tip += (
                 " "
-                + with_keys("View → Bookmarks Bar", keys.get("bookmarks_bar", ""))
+                + with_keys("View → Bookmarks bar", keys.get("bookmarks_bar", ""))
                 + " shows the bar on every page."
             )
         self.empty.setToolTip(tip)

@@ -27,7 +27,7 @@ class ClearDataDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.setWindowTitle("Clear Browsing Data")
+        self.setWindowTitle("Clear browsing data")
         self.resize(480, 440)
         layout = QVBoxLayout(self)
         intro = QLabel(
@@ -59,7 +59,7 @@ class ClearDataDialog(HtmlSettingsDialog):
         layout.addWidget(self.status)
         buttons = QDialogButtonBox()
         self.clear_button = buttons.addButton(
-            "Clear Data", QDialogButtonBox.ButtonRole.AcceptRole
+            "Clear data", QDialogButtonBox.ButtonRole.AcceptRole
         )
         buttons.addButton(QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.clear)

@@ -46,7 +46,7 @@ class BundledRecipesDialog(HtmlSettingsDialog):
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
-        self.review_button = QPushButton("Review Connection")
+        self.review_button = QPushButton("Review connection")
         self.review_button.clicked.connect(self.review)
         self.review_button.setEnabled(bool(self.entries))
         layout.addWidget(self.review_button)
@@ -59,7 +59,7 @@ class BundledRecipesDialog(HtmlSettingsDialog):
     def describe(self):
         if not self.entries:
             self.description.setText(
-                "No packaged connectors are available in this installation. You can still use Google or import a connector recipe from App Connections."
+                "No packaged connectors are available in this installation. You can still use Google or import a connector recipe from App connections."
             )
             return
         recipe = self.entries[self.choice.currentIndex()].recipe

@@ -277,11 +277,11 @@ class WatchTests(unittest.TestCase):
         menu.addAction("Back")
         self.window._add_ask_agent_item(menu, tab, None)
         # Under the page menu's Ask Agent ▸, with the agent's other items.
-        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
         labels = [a.text() for a in agent.actions()]
-        self.assertIn("Watch This Page…", labels)
+        self.assertIn("Watch this page…", labels)
         # Pointing at it says what it does.
-        watch = next(a for a in agent.actions() if a.text().startswith("Watch This"))
+        watch = next(a for a in agent.actions() if a.text().startswith("Watch this"))
         self.assertIn("tells you when it changes", watch.statusTip())
         with patch.object(agent_once, "agent_commands", return_value={}):
             dialog = WatchDialog(

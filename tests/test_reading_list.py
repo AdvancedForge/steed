@@ -125,7 +125,7 @@ class WindowTests(unittest.TestCase):
         try:
             row = next(i for i, e in enumerate(dialog.entries) if e["title"] == "Story")
             dialog.list.setCurrentRow(row)
-            self.assertTrue(dialog.buttons["Read Offline"].isEnabled())
+            self.assertTrue(dialog.buttons["Read offline"].isEnabled())
             before = len(self.window.tabs)
             dialog.read_offline()
             self.assertEqual(len(self.window.tabs), before + 1)
@@ -139,7 +139,7 @@ class WindowTests(unittest.TestCase):
             )
             row = next(i for i, e in enumerate(dialog.entries) if e["title"] == "Short")
             dialog.list.setCurrentRow(row)
-            self.assertFalse(dialog.buttons["Read Offline"].isEnabled())
+            self.assertFalse(dialog.buttons["Read offline"].isEnabled())
             dialog.remove()
             self.assertEqual([e["title"] for e in store.entries()], ["Story"])
         finally:

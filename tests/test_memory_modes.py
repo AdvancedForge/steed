@@ -295,7 +295,7 @@ class MemoryModeTests(unittest.TestCase):
                 "saver",
                 "Memory saver: tabs you leave in the background freeze after 2 "
                 "minutes and unload after 15 minutes. To keep one tab running, "
-                "right-click it and choose Keep This Tab Loaded.",
+                "right-click it and choose Keep this tab loaded.",
             ),
         ):
             send("mode", mode=mode)
@@ -549,14 +549,14 @@ class MemoryModeTests(unittest.TestCase):
         memory_modes.apply_mode(self.config, "balanced")
         self.changed()
         top, more = tab_menu()
-        self.assertNotIn("Keep This Tab Loaded", top)
-        self.assertIn("Keep This Tab Loaded", more)
+        self.assertNotIn("Keep this tab loaded", top)
+        self.assertIn("Keep this tab loaded", more)
         # Memory saver freezes within minutes: on the tab's own menu.
         memory_modes.apply_mode(self.config, "saver")
         self.changed()
         top, more = tab_menu()
-        self.assertIn("Keep This Tab Loaded", top)
-        self.assertNotIn("Keep This Tab Loaded", more)
+        self.assertIn("Keep this tab loaded", top)
+        self.assertNotIn("Keep this tab loaded", more)
         self.assertEqual(memory_modes.short_schedule(self.window._memory)[:6], "Freeze")
 
     def test_shift_escape_opens_the_memory_page(self):

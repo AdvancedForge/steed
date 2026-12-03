@@ -648,9 +648,9 @@ class ReaderTests(unittest.TestCase):
             return self.js(panel.surface.page, "document.getElementById('close').title")
 
         self.assertEqual(label(), "Exit reader (F9)")
-        shortcuts.change(self.window, "Reader View", "Ctrl+Alt+R")
+        shortcuts.change(self.window, "Reader view", "Ctrl+Alt+R")
         self.wait(lambda: label() == "Exit reader (Ctrl+Alt+R)")
-        shortcuts.change(self.window, "Reader View", "")
+        shortcuts.change(self.window, "Reader view", "")
         self.wait(lambda: label() == "Exit reader")
 
     def test_the_address_bar_offers_reader_view_on_a_readable_page(self):
@@ -659,7 +659,7 @@ class ReaderTests(unittest.TestCase):
         bar = self.window.address_bar
         story = self.open("/story")
         self.wait(lambda: bar.reader_action.isVisible())
-        self.assertEqual(bar.reader_action.toolTip(), "Reader View (F9)")
+        self.assertEqual(bar.reader_action.toolTip(), "Reader view (F9)")
         self.open("/short")
         self.wait(lambda: not bar.reader_action.isVisible())
         self.window._switch_tab(self.window.tabs.index(story))
@@ -668,7 +668,7 @@ class ReaderTests(unittest.TestCase):
         bar.reader_action.trigger()
         self.wait(lambda: story.reader_panel is not None)
         self.assertTrue(bar.reader_open)
-        self.assertEqual(bar.reader_action.toolTip(), "Leave Reader View (F9)")
+        self.assertEqual(bar.reader_action.toolTip(), "Leave reader view (F9)")
         bar.reader_action.trigger()
         self.wait(lambda: story.reader_panel is None)
         self.assertFalse(bar.reader_open)

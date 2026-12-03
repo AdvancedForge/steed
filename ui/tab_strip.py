@@ -269,7 +269,7 @@ class StandIn(QWidget):
                 text,
                 int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
                 metrics.elidedText(
-                    record["title"] or "New Tab",
+                    record["title"] or "New tab",
                     Qt.TextElideMode.ElideRight,
                     text.width(),
                 ),
@@ -346,7 +346,7 @@ class TabStrip(QWidget):
     def count(self) -> int:
         return len(self.records)
 
-    def insert_tab(self, index: int, title: str = "New Tab") -> int:
+    def insert_tab(self, index: int, title: str = "New tab") -> int:
         index = max(0, min(index, len(self.records)))
         self.records.insert(
             index,

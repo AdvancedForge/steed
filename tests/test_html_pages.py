@@ -793,9 +793,9 @@ class HtmlPageTests(unittest.TestCase):
         from browser import shortcuts
 
         window, _, controller = self.loaded("style")
-        compact = "document.querySelector('[data-keys=\"Compact Mode\"]').textContent"
+        compact = "document.querySelector('[data-keys=\"Compact mode\"]').textContent"
         self.wait_for(lambda: self.value(controller, compact) == " (Ctrl+Shift+K)")
-        shortcuts.change(window, "Compact Mode", "")
+        shortcuts.change(window, "Compact mode", "")
         controller.publish()
         self.wait_for(lambda: self.value(controller, compact) == "")
         shortcuts.reset(window)
@@ -860,7 +860,7 @@ class HtmlPageTests(unittest.TestCase):
                 # The zoom row is a sub-menu only in a plain menu.
                 if a.menu() and not a.property("steed_zoom")
             ],
-            ["Tools", "Profile", "Tabs", "View", "Bookmarks and History", "Agents"],
+            ["Tools", "Profile", "Tabs", "View", "Bookmarks and history", "Agents"],
         )
 
     def test_css_applies_across_pages_and_custom_html_can_override(self):

@@ -217,7 +217,7 @@ TOOLS = (
     ),
     tool(
         "customization.capabilities",
-        "Discover the formats for proposing a user script (CSS/JavaScript for listed sites) or a panel app (one HTML page in the App Panel), with limits and copyable examples. Existing scripts and apps are never disclosed.",
+        "Discover the formats for proposing a user script (CSS/JavaScript for listed sites) or a panel app (one HTML page in the App panel), with limits and copyable examples. Existing scripts and apps are never disclosed.",
     ),
     tool(
         "customization.propose",
@@ -481,7 +481,7 @@ TOOLS = (
     ),
     tool(
         "recipe.propose",
-        "Propose installing a sealed owned connector-recipe JSON file (16 KiB maximum). Requires workspace and connector task permission. User-only review pins domains, identity request, GET paths, returned fields and source hash. Installation creates no account or execution authority; tokens come from trusted App Connections only. Stable request IDs never replay.",
+        "Propose installing a sealed owned connector-recipe JSON file (16 KiB maximum). Requires workspace and connector task permission. User-only review pins domains, identity request, GET paths, returned fields and source hash. Installation creates no account or execution authority; tokens come from trusted App connections only. Stable request IDs never replay.",
         {"file_id": string(64), "request_id": string(64)},
         ("file_id", "request_id"),
     ),

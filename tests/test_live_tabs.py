@@ -916,8 +916,8 @@ class LiveTabsTests(unittest.TestCase):
             }
 
         found = commands()
-        self.assertIn("Give Tab Control…", found)
-        self.assertNotIn("Take Back Tab", found)  # Nothing to take back yet.
+        self.assertIn("Give tab control…", found)
+        self.assertNotIn("Take back tab", found)  # Nothing to take back yet.
         chat = self.task()
         with (
             unittest.mock.patch.object(AgentSidebar, "start_chat") as start,
@@ -927,7 +927,7 @@ class LiveTabsTests(unittest.TestCase):
             start.side_effect = lambda *_: (
                 window.agent_sidebar.select_task(chat) or chat
             )
-            found["Give Tab Control…"].trigger()
+            found["Give tab control…"].trigger()
             self.assertIsNotNone(window.agent_sidebar)  # Shown, with a chat.
             start.assert_called_once()
             give.assert_not_called()
@@ -937,10 +937,10 @@ class LiveTabsTests(unittest.TestCase):
         give.assert_called_once()
         task, _, session = self.share(window)
         self.assertEqual(self.service.backend.live_session(view), session)
-        take_back = commands()["Take Back Tab"]
+        take_back = commands()["Take back tab"]
         take_back.trigger()
         self.assertIsNone(self.service.backend.live_session(view))
-        self.assertNotIn("Take Back Tab", commands())
+        self.assertNotIn("Take back tab", commands())
 
     def test_the_banner_says_when_the_agent_is_done_and_when_it_works_again(self):
         # Round 8 (ai): the banner stayed after the reply without saying why.

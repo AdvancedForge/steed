@@ -184,7 +184,7 @@ class WebChatTests(unittest.TestCase):
         agents = window._layout_menus["agents"]
         # In Settings → Agents now (and the command palette), not the menu.
         self.assertNotIn(
-            "Website Chats", [a.text() for a in agents.actions() if a.isVisible()]
+            "Website chats", [a.text() for a in agents.actions() if a.isVisible()]
         )
         chats = window.web_chats_menu
         label, url = next(iter(WEB_CHATS.items()))

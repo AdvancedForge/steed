@@ -59,7 +59,7 @@ class ParseTests(unittest.TestCase):
         for outside in (
             {"preferences": {"safe_browsing": False}},
             {"preferences": {"dark_mode": True, "home_page": "https://x.example"}},
-            {"shortcuts": {"Command Palette…": "Ctrl+K"}},
+            {"shortcuts": {"Command palette…": "Ctrl+K"}},
             {"search_keywords": {"add": {"x": ["X", "https://x.example/?q={q}"]}}},
             {"blocking": {"allow_sites": ["ads.example"]}},
             {"sites": {"x.example": {"javascript": "block"}}},
@@ -293,7 +293,7 @@ class StyleTalkPageTests(unittest.TestCase):
             self.describe(page, "calmer")
             self.wait_for(lambda: page.talk.state == "failed")
             self.assertIn(
-                "Add an Assistant", self.value(page, "$('talk-status').textContent")
+                "Add an assistant", self.value(page, "$('talk-status').textContent")
             )
         # Not offered where agents are off.
         window.config.set("agent_features", False)

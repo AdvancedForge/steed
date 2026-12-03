@@ -99,7 +99,7 @@ def rest_of(body, sent):
 # on, and shown in the chat with the message (agents.js: "couldn't be read").
 READ_FIX = (
     "To ask about it, select the words you mean, right-click and choose Ask "
-    "Agent ▸ About Selection, or paste them in the chat."
+    "agent ▸ About selection, or paste them in the chat."
 )
 # Sent instead of a page's text when the tab did not answer in time.
 UNREAD = (

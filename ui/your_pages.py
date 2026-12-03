@@ -80,7 +80,7 @@ DASHBOARD = (
 <script>
 show("watches", steed("/api/watches"), w => item(
   `${w.title}: ${w.last_summary || "no change yet"} (${when(w.last_change)})`),
-  "No watched pages yet. Right-click a page and choose Watch This Page.");
+  "No watched pages yet. Right-click a page and choose Watch this page.");
 show("automations", steed("/api/automations"), a => item(
   `${a.name}: ${a.runs}, last ran ${when(a.last_run)}`,
   action("Run now", () => fetch("/api/run-automation?id=" + encodeURIComponent(a.id)))),
@@ -124,7 +124,7 @@ steed("/api/watches").then(watches => {
   const board = document.getElementById("board");
   watches.sort((a, b) => (b.last_change || 0) - (a.last_change || 0));
   if (!watches.length) {
-    board.textContent = "No watched pages yet. Right-click a page and choose Watch This Page.";
+    board.textContent = "No watched pages yet. Right-click a page and choose Watch this page.";
     return;
   }
   board.replaceChildren(...watches.map(w => {
@@ -289,7 +289,7 @@ class YourPageEditor(HtmlSettingsDialog):
             return
         if command is None:
             self.write_status.setText(
-                "Add an assistant first (Agents → Add an Assistant…)."
+                "Add an assistant first (Agents → Add an assistant…)."
             )
             return
         self.write_status.setText(f"Writing with {agent_name(command)}…")
@@ -354,7 +354,7 @@ class YourPagesDialog(HtmlSettingsDialog):
             ("New page…", self.new),
             ("Open", self.open),
             ("Edit…", self.edit),
-            ("Take Back Access", self.take_back),
+            ("Take back access", self.take_back),
             ("Remove", self.remove),
         ):
             button = QPushButton(text)

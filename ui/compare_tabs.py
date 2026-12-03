@@ -37,7 +37,7 @@ class CompareDialog(QDialog):
         # so you see which pages go before anything is sent.
         self.summarise = summarise
         self.setWindowTitle(
-            "Summarise Tabs with Agent" if summarise else "Compare Tabs with Agent"
+            "Summarise tabs with agent" if summarise else "Compare tabs with agent"
         )
         layout = QVBoxLayout(self)
         intro = QLabel(

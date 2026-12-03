@@ -126,7 +126,7 @@ class OrganizeDialog(QDialog):
         # Your edits to the plan: each tab's group (None: none), the groups
         # in order, and the duplicates to close.
         self.places, self.groups, self.duplicates = {}, [], []
-        self.setWindowTitle("Organize Tabs with Agent")
+        self.setWindowTitle("Organize tabs with agent")
         layout = QVBoxLayout(self)
         command = agent_command(window.config)
         self.status = QLabel(

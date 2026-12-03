@@ -185,7 +185,7 @@ class ServiceVoiceTests(unittest.TestCase):
         self.voice(key="wrong").say("Hello.")
         wait(self.app, lambda: self.events, self.fail)
         self.assertEqual(
-            self.events, ["Read Aloud: the speech service refused the key."]
+            self.events, ["Read aloud: the speech service refused the key."]
         )
         self.events.clear()
         Service.status = 500

@@ -32,7 +32,7 @@ TIPS = {
     "address": "Type to search or go. Start with @ to ask your agent.",
     "dictation": "Press Ctrl+Shift+Space to speak instead of typing.",
     "customize": "Make this page yours: ☰ → Tools → Customize New Tab.",
-    "agent": "Select text on any page, right-click, and choose Ask Agent.",
+    "agent": "Select text on any page, right-click, and choose Ask agent.",
     # Tabs so many along the top that their titles are cut to a word or so
     # (everyday review, r11: nothing offered groups or tabs on the side).
     "side_tabs": "Lots of tabs? Their titles fit down the side, or right-click "

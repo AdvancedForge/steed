@@ -57,7 +57,7 @@ function tile(card, item) {
   } else {
     icon.append(element('span', 'letter', ((card.page ? 'S' : '') || card.site || card.title || '?').replace(/^www\./, '')[0] || '?'));
   }
-  const title = element('span', 'title', card.title || 'New Tab');
+  const title = element('span', 'title', card.title || 'New tab');
   const site = element('span', 'site', card.site || (card.page ? 'Steed' : ''));
   if (card.audible) site.prepend(element('span', 'flag', '♪ '));
   const shut = element('button', 'shut');

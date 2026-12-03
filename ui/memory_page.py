@@ -134,8 +134,8 @@ class MemoryPage(QWidget):
         said = f"{name}: {said[0].lower()}{said[1:]}"
         if memory_modes.tabs_go_soon(current):
             said += (
-                " To keep one tab running, right-click it and choose Keep This"
-                " Tab Loaded."
+                " To keep one tab running, right-click it and choose Keep this"
+                " tab loaded."
             )
         return said
 

@@ -101,9 +101,9 @@ class CommandPaletteTests(unittest.TestCase):
         commands = {
             text: path for path, text, _ in menu_commands(self.window._layout_menus)
         }
-        self.assertIn("New Tab", commands)
-        self.assertIn("Toggle Developer Tools", commands)
-        self.assertIn("Developer Tools", commands["Toggle Developer Tools"])
+        self.assertIn("New tab", commands)
+        self.assertIn("Toggle developer tools", commands)
+        self.assertIn("Developer tools", commands["Toggle developer tools"])
 
     def test_typing_filters_and_enter_runs_a_command(self):
         before = len(self.window.tabs)
@@ -116,7 +116,7 @@ class CommandPaletteTests(unittest.TestCase):
         first = self.js(
             palette, "document.querySelector('#results li .title').textContent"
         )
-        self.assertEqual(first, "New Tab")
+        self.assertEqual(first, "New tab")
         self.js(
             palette,
             "document.getElementById('query').dispatchEvent("
@@ -147,7 +147,7 @@ class CommandPaletteTests(unittest.TestCase):
         for text in (">theme", ">dark", "dark", "vertical tabs", ">task manager"):
             found = titles(text)
             self.assertTrue(
-                {"Page Style…", "Tabs on the Side", "Memory & Performance…"}
+                {"Page style…", "Tabs on the side", "Memory & performance…"}
                 & set(found[:3]),
                 (text, found),
             )
@@ -160,7 +160,7 @@ class CommandPaletteTests(unittest.TestCase):
         native = NativeCommandPalette(self.window)
         try:
             native.present(">theme")
-            self.assertEqual(native.results.item(0).text(), "Page Style…")
+            self.assertEqual(native.results.item(0).text(), "Page style…")
         finally:
             native.hide()
             native.deleteLater()
@@ -259,16 +259,16 @@ class CommandPaletteTests(unittest.TestCase):
         junk = {
             "Print…",
             "Settings…",
-            "New Profile…",
-            "New Profile in New Window…",
-            "Split View with Next Tab",
+            "New profile…",
+            "New profile in new window…",
+            "Split view with next tab",
         }
         self.assertFalse(junk & set(titles(">pin")), titles(">pin"))
-        self.assertEqual(titles(">pin")[0], "Pin Tab")
+        self.assertEqual(titles(">pin")[0], "Pin tab")
         self.assertEqual(titles(">print")[0], "Print…")
         self.assertEqual(titles(">settings")[0], "Settings…")
         # A word's start anywhere in the name still finds it.
-        self.assertIn("Reopen Closed Window", titles(">closed"))
+        self.assertIn("Reopen closed window", titles(">closed"))
         from ui.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
@@ -303,7 +303,7 @@ class CommandPaletteTests(unittest.TestCase):
                 ".map(t => t.textContent)",
             )
 
-        name = "Every Setting by Name (steed:config)…"
+        name = "Every setting by name (steed:config)…"
         self.assertEqual(titles(">config")[0], name)
         self.assertEqual(titles("about:config")[0], name)
         self.assertEqual(titles(">settings")[0], "Settings…")
@@ -588,7 +588,7 @@ class CommandPaletteTests(unittest.TestCase):
         QTest.keyClicks(keys, ">theme")
         self.wait(lambda: self.js(palette, query) == [">", "theme", 5])
         first = "document.querySelector('#results li .title').textContent"
-        self.wait(lambda: self.js(palette, first) == "Page Style…")
+        self.wait(lambda: self.js(palette, first) == "Page style…")
         # Another prefix typed at the start of the query replaces the one there.
         palette.hide()
         self.window._open_palette("%")
@@ -615,7 +615,7 @@ class CommandPaletteTests(unittest.TestCase):
             native.query.setCursorPosition(2)
             QTest.keyClicks(native.query, ">theme")
             self.assertEqual(native.query.text(), ">theme")
-            self.assertEqual(native.results.item(0).text(), "Page Style…")
+            self.assertEqual(native.results.item(0).text(), "Page style…")
         finally:
             native.hide()
             native.deleteLater()

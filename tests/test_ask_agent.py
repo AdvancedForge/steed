@@ -147,27 +147,28 @@ class AskAgentTests(unittest.TestCase):
 
     def test_the_page_menu_asks_about_a_selection_link_or_page(self):
         for request, label in (
-            (Request(selection="Anemones and crabs."), "About Selection"),
-            (Request(link="https://example.org/more"), "About This Link"),
-            (Request(), "About This Page"),
+            (Request(selection="Anemones and crabs."), "About selection"),
+            (Request(link="https://example.org/more"), "About this link"),
+            (Request(), "About this page"),
         ):
             menu = QMenu()
             menu.addAction("Back")
             menu.addAction("Reload")
             menu.addSeparator()
-            menu.addAction("View Page Source")
+            menu.addAction("View page source")
             menu.addAction("Inspect")
             self.window._add_ask_agent_item(menu, self.tab, request)
             texts = [a.text() for a in menu.actions()]
             # Ordinary browsing first; the agent's items, under one Ask
             # Agent ▸, before the developer ones at the end.
             self.assertEqual(texts[:2], ["Back", "Reload"])
-            self.assertLess(texts.index("Ask Agent"), texts.index("View Page Source"))
-            agent = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+            self.assertLess(texts.index("Ask agent"), texts.index("View page source"))
+            agent = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
             self.assertEqual(agent.actions()[0].text(), label)
             # Nothing of the agent's outside it.
             self.assertEqual(
-                [t for t in texts if "Agent" in t or "Watch" in t], ["Ask Agent"]
+                [t for t in texts if "agent" in t.lower() or "watch" in t.lower()],
+                ["Ask agent"],
             )
         # With no conversation yet: a new chat starts, with an empty message
         # box for your question.
@@ -241,8 +242,8 @@ class AskAgentTests(unittest.TestCase):
         menu.addAction("Back")
         self.window._add_ask_agent_item(menu, self.tab, Request(selection=selected[0]))
         QTest.qWait(500)  # The menu is up a moment before you choose.
-        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
-        next(a for a in agent.actions() if a.text() == "About Selection").trigger()
+        agent = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
+        next(a for a in agent.actions() if a.text() == "About selection").trigger()
         self.assertTrue(
             self.sidebar.quotes[-1][1].endswith(
                 "\n> Besides these basic gaits, some horses perform a two-beat pace"
@@ -267,7 +268,7 @@ class AskAgentTests(unittest.TestCase):
             menus.append(menu)  # Kept alive while its actions are used.
             menu.addAction("Back")
             self.window._add_ask_agent_item(menu, self.tab, request)
-            found = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+            found = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
             return {a.text(): a for a in found.actions() if not a.isSeparator()}
 
         plain = errands(Request())
@@ -276,26 +277,26 @@ class AskAgentTests(unittest.TestCase):
         self.assertEqual(
             list(plain),
             [
-                "About This Page",
-                "Fill a Form on This Page",
-                "Extract This",
-                "Watch This Page…",
+                "About this page",
+                "Fill a form on this page",
+                "Extract this",
+                "Watch this page…",
             ],
         )
         field = errands(Request(editable=True))
-        self.assertIn("Fill This Form", field)
-        field["Fill This Form"].trigger()
+        self.assertIn("Fill this form", field)
+        field["Fill this form"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Fill in the form"))
         self.assertIn("(page attached)", self.sidebar.drafts[-1])
         self.assertEqual(self.sidebar.attached[-1][1], self.tab)
         # Extract This puts its ask in the message box, as Ask Agent ▸ About
         # This Page does, so you can say what to pull out before it goes:
         # the selection quoted, or the page attached.
-        errands(Request(selection="Anemones: 4"))["Extract This"].trigger()
+        errands(Request(selection="Anemones: 4"))["Extract this"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the key facts"))
         self.assertIn("> Anemones: 4", self.sidebar.quotes[-1][1])
         self.assertTrue(self.sidebar.prepared)
-        errands(Request())["Extract This"].trigger()
+        errands(Request())["Extract this"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Pull the main facts"))
         self.assertIn("(page attached)", self.sidebar.drafts[-1])
         self.assertEqual(self.sidebar.attached[-1][1], self.tab)
@@ -304,7 +305,7 @@ class AskAgentTests(unittest.TestCase):
         self.window._new_tab(url="https://example.org/other")
         other = self.window.tabs[self.window.current_tab_index]
         self.assertIsNot(other, self.tab)
-        self.assertIn("Compare with Other Tabs…", errands(Request()))
+        self.assertIn("Compare with other tabs…", errands(Request()))
         self.window._close_tab(self.window.tabs.index(other))
 
     def test_a_selection_is_asked_about_as_words_not_as_a_form(self):
@@ -323,28 +324,28 @@ class AskAgentTests(unittest.TestCase):
             menus.append(menu)
             menu.addAction("Back")
             self.window._add_ask_agent_item(menu, self.tab, request)
-            found = next(a.menu() for a in menu.actions() if a.text() == "Ask Agent")
+            found = next(a.menu() for a in menu.actions() if a.text() == "Ask agent")
             return {a.text(): a for a in found.actions() if not a.isSeparator()}
 
         word = errands(Request(selection="photosynthesis"))
         self.assertEqual(
             list(word),
             [
-                "About Selection",
+                "About selection",
                 "Explain",
                 "Define",
                 "Translate into German",
-                "Find More Like This",
-                "Extract This",
-                "Watch This…",
+                "Find more like this",
+                "Extract this",
+                "Watch this…",
             ],
         )
         passage = errands(
             Request(selection="Plants turn light, water and air into sugar and oxygen.")
         )
         self.assertNotIn("Define", passage)
-        self.assertNotIn("Fill a Form on This Page", passage)
-        self.assertNotIn("Compare with Other Tabs…", passage)
+        self.assertNotIn("Fill a form on this page", passage)
+        self.assertNotIn("Compare with other tabs…", passage)
         word["Explain"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Explain this"))
         self.assertIn("> photosynthesis", self.sidebar.quotes[-1][1])
@@ -354,10 +355,10 @@ class AskAgentTests(unittest.TestCase):
         )
         word["Define"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("What does this mean?"))
-        word["Find More Like This"].trigger()
+        word["Find more like this"].trigger()
         self.assertTrue(self.sidebar.drafts[-1].startswith("Find a few more pages"))
         # Typing in a field, a form is still the thing.
-        self.assertIn("Fill This Form", errands(Request(selection="x", editable=True)))
+        self.assertIn("Fill this form", errands(Request(selection="x", editable=True)))
 
     def test_a_selection_goes_to_a_chat_about_its_page_and_you_type_there(self):
         providers = self.registry.agent_providers

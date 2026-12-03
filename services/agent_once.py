@@ -506,7 +506,7 @@ class AgentOnce(QObject):
                     "Agents → Quick jobs."
                     if entry.get("local")
                     else f"{entry['name']} did not answer{why}. Check its address, "
-                    "model and key in Agents → Add an Assistant…."
+                    "model and key in Agents → Add an assistant…."
                 )
                 return
             if self.instead is not None and self.schema is not None:
@@ -584,7 +584,7 @@ class AgentOnce(QObject):
         return (
             f"{self.title} did not answer{detail}. Check that {self.name} works and "
             "is signed in, or choose another assistant in Agents → Add an "
-            "Assistant…."
+            "assistant…."
         )
 
     def _error(self, error):
@@ -593,7 +593,7 @@ class AgentOnce(QObject):
             self.timer.stop()
             self.failed.emit(
                 f"{self.title} could not be started. Choose another assistant in "
-                "Agents → Add an Assistant…."
+                "Agents → Add an assistant…."
             )
 
     def _timeout(self):

@@ -437,7 +437,7 @@ class QtBrowserBackend(QObject):
         if self.live_session(view) is not None:
             raise ValueError("This tab is already delegated")
         if webengine.devtools_of(page) is not None:
-            raise ValueError("Close this tab's Developer Tools before delegating")
+            raise ValueError("Close this tab's Developer tools before delegating")
         from ui.task_watch import InputShield
 
         session_id = uuid4().hex

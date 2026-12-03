@@ -335,7 +335,7 @@ class RunTests(unittest.TestCase):
         self.assertEqual(dialog.table.item(0, 1).text(), "When you run it")
         self.window._fill_automations_menu()
         labels = [a.text() for a in self.window.automations_menu.actions()]
-        self.assertIn("Run Automation: Look", labels)
+        self.assertIn("Run automation: Look", labels)
 
     def test_new_triggers_start_them_with_what_happened(self):
         from types import SimpleNamespace
@@ -440,13 +440,13 @@ class RunTests(unittest.TestCase):
         menu = QMenu()
         self.window._add_ask_agent_item(menu, tab, None)
         # Under the page menu's Ask Agent ▸.
-        (agent,) = [a.menu() for a in menu.actions() if a.text() == "Ask Agent"]
+        (agent,) = [a.menu() for a in menu.actions() if a.text() == "Ask agent"]
         (runs,) = [
             a.menu()
             for a in agent.actions()
-            if a.menu() and a.text() == "Run Automation"
+            if a.menu() and a.text() == "Run automation"
         ]
-        self.assertEqual(runs.title(), "Run Automation")
+        self.assertEqual(runs.title(), "Run automation")
         runs.actions()[0].trigger()
         self.wait(lambda: self.notes)
         self.assertEqual(self.notes[0][0], "Summarize here")

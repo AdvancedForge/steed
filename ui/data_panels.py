@@ -555,7 +555,7 @@ class DataPanelDock(QDockWidget):
     """Dock geometry around maintained HTML; controller fields stay compatible."""
 
     def __init__(self, service, browser):
-        super().__init__("Agent Dashboards", browser)
+        super().__init__("Agent dashboards", browser)
         self.setObjectName("steedDataPanels")
         self.setMinimumWidth(300)
         self.controller = DataPanelController(service, browser)

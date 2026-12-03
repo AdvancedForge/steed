@@ -80,7 +80,7 @@ class SitePermissionDialog(HtmlSettingsDialog):
                 " until it closes (incognito)."
                 if private
                 else ": change it from the icon beside the address, under "
-                "Website Permissions."
+                "Website permissions."
             ),
             "This is for the website only: your assistants still ask you before "
             "using it.",
@@ -287,7 +287,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table)
-        forget = QPushButton("Forget Selected Permission")
+        forget = QPushButton("Forget selected permission")
         forget.clicked.connect(self.forget)
         layout.addWidget(forget)
         needs_selection(self.table, [forget])
@@ -310,7 +310,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
             self.sites.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
             self.sites.horizontalHeader().setStretchLastSection(True)
             layout.addWidget(self.sites)
-            self.reset = reset = QPushButton("Reset Selected Site")
+            self.reset = reset = QPushButton("Reset selected site")
             reset.clicked.connect(self.reset_site)
             layout.addWidget(reset)
             needs_selection(self.sites, [reset])
@@ -360,7 +360,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
             self.rules = self.store.rules()
         except (OSError, ValueError):
             QMessageBox.warning(
-                self, "Website Permissions", "Could not read saved website permissions."
+                self, "Website permissions", "Could not read saved website permissions."
             )
             self.rules = []
         self.table.setRowCount(len(self.rules))
@@ -389,7 +389,7 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         except (OSError, ValueError):
             QMessageBox.warning(
                 self,
-                "Website Permissions",
+                "Website permissions",
                 "Could not remove the saved website permission.",
             )
         self.refresh()

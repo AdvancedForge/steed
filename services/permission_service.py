@@ -74,9 +74,9 @@ class PermissionService:
         return {
             "MediaAudioCapture": "Microphone",
             "MediaVideoCapture": "Camera",
-            "MediaAudioVideoCapture": "Microphone and Camera",
-            "DesktopVideoCapture": "Screen Share",
-            "DesktopAudioVideoCapture": "Screen Share with Audio",
+            "MediaAudioVideoCapture": "Microphone and camera",
+            "DesktopVideoCapture": "Screen share",
+            "DesktopAudioVideoCapture": "Screen share with audio",
             "Notifications": "Notifications",
             "Geolocation": "Location",
         }.get(feature.name, "Unknown")

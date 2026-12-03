@@ -34,7 +34,7 @@ class SyncDialog(HtmlSettingsDialog):
         choose.setAutoDefault(False)
         choose.clicked.connect(self.choose)
         row.addWidget(choose)
-        self.stop = QPushButton("Stop Syncing")
+        self.stop = QPushButton("Stop syncing")
         self.stop.setAutoDefault(False)
         self.stop.clicked.connect(lambda: self.set_folder(""))
         row.addWidget(self.stop)
@@ -52,11 +52,11 @@ class SyncDialog(HtmlSettingsDialog):
         self.passphrase.setPlaceholderText("Sync passphrase (8 characters or more)")
         self.passphrase.returnPressed.connect(self.sync_passwords)
         row.addWidget(self.passphrase, 1)
-        self.start_passwords = QPushButton("Sync Passwords")
+        self.start_passwords = QPushButton("Sync passwords")
         self.start_passwords.setAutoDefault(False)
         self.start_passwords.clicked.connect(self.sync_passwords)
         row.addWidget(self.start_passwords)
-        self.stop_passwords = QPushButton("Stop Syncing Passwords")
+        self.stop_passwords = QPushButton("Stop syncing passwords")
         self.stop_passwords.setAutoDefault(False)
         self.stop_passwords.clicked.connect(self.no_passwords)
         row.addWidget(self.stop_passwords)
@@ -65,7 +65,7 @@ class SyncDialog(HtmlSettingsDialog):
         self.status.setWordWrap(True)
         layout.addWidget(self.status, 1)
         row = QHBoxLayout()
-        self.now = QPushButton("Sync Now")
+        self.now = QPushButton("Sync now")
         self.now.setAutoDefault(False)
         self.now.clicked.connect(self.sync_now)
         row.addWidget(self.now)
@@ -91,7 +91,7 @@ class SyncDialog(HtmlSettingsDialog):
         self.status.setText(self.service.status)
 
     def choose(self):
-        folder = QFileDialog.getExistingDirectory(self, "Sync Folder")
+        folder = QFileDialog.getExistingDirectory(self, "Sync folder")
         if folder:
             self.set_folder(folder)
 
