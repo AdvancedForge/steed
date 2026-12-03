@@ -432,7 +432,8 @@ plain words, until the person revokes one. A page works under the grant it
 was opened with (`session.open` takes a `grant_id`, else the chat's latest
 for that profile; with a `url` it goes there at once, under the narrowest
 grant that may, and answers as `session.navigate` does, so grant, open and
-go take two calls) and goes only to that grant's sites; an action that names
+go take two calls; with `then` too, as `session.navigate` takes it, the
+answer also carries the page's first look) and goes only to that grant's sites; an action that names
 no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
 → Steps says which: "Opened a private window, under its access to
 wikipedia.org", "Used its access to save notes and drafts". A different
