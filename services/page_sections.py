@@ -19,6 +19,8 @@ WORD = re.compile(r"[^\W_]+", re.UNICODE)
 # Places shown for one find, and the text either side of each.
 PASSAGES = 8
 REACH = 300
+# Places close together make one piece, up to this long.
+PIECE_MOST = 1_200
 # The most a list of sections takes (a long page's map, not the page).
 OUTLINE_ROOM = 1_500
 
@@ -143,7 +145,13 @@ def passages(text, find, start=0, most=PASSAGES, reach=REACH):
             if any(hits):
                 score = sum(w for w, hit in zip(weights, hits, strict=True) if hit)
                 first = min(hit.start() for hit in hits if hit)
-                scored.append((score, at + first, max(len(w) for w in words)))
+                # To the last place in the line a word is (within a piece).
+                last = max(
+                    (m.end() for p in patterns for m in p.finditer(_line)),
+                    default=first,
+                )
+                length = min(max(last - first, 1), PIECE_MOST - 2 * reach)
+                scored.append((score, at + first, length))
         count = len(scored)
         # The lines that mention the most of the words, in page order.
         scored.sort(key=lambda s: (-s[0], s[1]))
@@ -161,25 +169,37 @@ def passages(text, find, start=0, most=PASSAGES, reach=REACH):
         if not ranked:
             count -= len(dropped)
     found = sections(text)
-    pieces, end, shown = [], -1, 0
+    spans, shown = [], 0  # [begin, end, line_start, line_end]
     for spot, length in spots:
         line_start = lowered.rfind("\n", 0, spot) + 1
         line_end = lowered.find("\n", spot)
         line_end = len(text) if line_end == -1 else line_end
         begin = max(line_start, spot - reach)
-        if begin < end:
+        end = min(line_end, spot + length + reach)
+        last = spans[-1] if spans else None
+        if last and spot + length <= last[1]:
             shown += 1  # Inside the piece before.
             continue
-        if len(pieces) >= most:
+        if last and begin <= last[1] and last[3] == line_end:
+            if end - last[0] <= PIECE_MOST:
+                last[1] = end  # Further on in the same lines: one piece.
+                shown += 1
+                continue
+            begin = last[1]
+        if len(spans) >= most:
             break
-        end = min(line_end, spot + length + reach)
-        piece = (
+        spans.append([begin, end, line_start, line_end])
+        shown += 1
+    pieces = [
+        (
+            begin,
+            _section_at(found, begin),
             ("…" if begin > line_start else "")
             + " ".join(text[begin:end].split())
-            + ("…" if end < line_end else "")
+            + ("…" if end < line_end else ""),
         )
-        pieces.append((begin, _section_at(found, begin), piece))
-        shown += 1
+        for begin, end, line_start, line_end in spans
+    ]
     rest = spots[shown][0] if shown < len(spots) and not ranked else None
     return pieces, count, rest
 
