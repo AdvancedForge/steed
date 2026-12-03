@@ -148,6 +148,59 @@ def everyday_origin(origin):
     return address.is_global
 
 
+def address_checked(host, names=()):
+    """Whether an agent's page reaching this host waits for Steed to check
+    the addresses it resolves to: a public-looking name, not an address, not
+    a name that says it is local (localhost, printer.local), and not one the
+    person listed as on their network (names: "intranet.example.com", or
+    ".corp.example" for every name under it)."""
+    host = (host or "").lower().rstrip(".").strip("[]")
+    try:
+        ipaddress.ip_address(host)
+        return False
+    except ValueError:
+        pass
+    if not everyday_origin(f"http://{host}"):
+        return False
+    for name in names:
+        name = str(name).strip().lower().rstrip(".")
+        if name.startswith("*."):
+            name = name[1:]
+        if not name:
+            continue
+        if host == name.lstrip(".") or (name.startswith(".") and host.endswith(name)):
+            return False
+    return True
+
+
+def address_reason(host, addresses, scope):
+    """Why an agent's page may not reach a public name that resolved to these
+    addresses ('' when it may): an address on this computer or your network
+    is reached by name only when the grant lists that address itself (as an
+    origin like http://192.168.1.5, which asks for private network access)."""
+    from services.host_addresses import local
+
+    if not addresses:
+        return "address_unresolved"
+    allowed = set()
+    for origin in scope.origins:
+        try:
+            allowed.add(_canonical_address(urlsplit(origin).hostname))
+        except ValueError:
+            continue
+    for address in addresses:
+        if local(address) and _canonical_address(address) not in allowed:
+            return "private_address_out_of_scope"
+    return ""
+
+
+def _canonical_address(text):
+    address = ipaddress.ip_address((text or "").strip("[]").split("%", 1)[0])
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return address.compressed
+
+
 def everyday_path(path):
     """A file in your Downloads folder, not anywhere else in your home."""
     downloads = (Path.home() / "Downloads").resolve()

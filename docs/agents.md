@@ -407,7 +407,11 @@ Ordinary DNS names no longer need an extra flag just to request access. Omitting
 `allow_private_network` with named origins includes that permission in the review;
 the popup still explains that DNS can resolve to private addresses. Explicit
 `false` remains enforced, and private literal IP addresses still need explicit
-`true`. Origins remain exact, without paths, credentials or wildcards. Connector
+`true`. A public name that resolves to this computer or your network is refused
+on an agent's page (`private_address_out_of_scope`), unless the grant lists that
+address itself or you list the name in `steed:config` (`agent_local_names`);
+`agent_address_check` turns the check off. See
+[task services](task-services.md#grant-enforcement-and-persistence). Origins remain exact, without paths, credentials or wildcards. Connector
 HTTP/DNS protections are unchanged.
 
 Grant errors report stable codes, maintained explanations and a field when known,

@@ -350,6 +350,12 @@ describe, so a new setting gets its row.
   sends. Agents' own task pages send the same as your tabs. Settings warns when
   an override claims a different Chrome version: sites that compare the two
   (such as Discord and Google) may keep signing you out.
+- `agent_address_check`: `refuse` (the default) or `off`. With `refuse`, an
+  agent's page refuses a public site name that resolves to this computer or your
+  network, unless the agent's grant lists that address itself (DNS rebinding);
+  `off` goes by site names only.
+- `agent_local_names`: Site names agents' pages may reach on your network, such
+  as `intranet.example.com`, or `.corp.example` for every name under it.
 - `page_languages`: The languages sites are asked for, in order, such as
   `"fr-CA, en"`; empty (the default) uses your desktop's languages. Steed sends
   them the way Chrome does (`fr-CA,fr;q=0.9,en;q=0.8`), without the scripts Qt

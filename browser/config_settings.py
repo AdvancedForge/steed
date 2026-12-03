@@ -114,6 +114,16 @@ def _host(item):
         raise ValueError(f"“{item}” is not a site; write sites like example.com.")
 
 
+def _local_name(item):
+    if not re.match(
+        r"^(\*?\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9-]{1,63})*$", item
+    ):
+        raise ValueError(
+            f"“{item}” is not a site name; write names like intranet.example.com "
+            "or .corp.example."
+        )
+
+
 def _list_address(item):
     from browser.ad_blocker import list_address
 
@@ -421,6 +431,15 @@ SETTINGS = (
     S("agent_sites", "object", None,
       "Each site's own rule for agents; until you change it, the starter list.",
       page="access", agents=True),
+    S("agent_address_check", "choice", "refuse",
+      "When a site name an agent's page goes to points at this computer or your network.",
+      choices=(("refuse", "Refuse it, unless you allowed that address"),
+               ("off", "Allow it: go by site names only")),
+      agents=True),
+    S("agent_local_names", "list", [],
+      "Names agents' pages may reach on your network: intranet.example.com, or "
+      ".corp.example for all under it.",
+      agents=True, check=_local_name, most=200),
     # The agent sidebar's own choices
     S("agent_tab_buttons", "choice", "ask",
       "In a tab you hand an agent: you press buttons and send forms, or it may.",

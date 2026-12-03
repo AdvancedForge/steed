@@ -90,9 +90,13 @@ agents can do to and read from pages. Findings, most severe first:
 
 **Known limitations** (documented rather than fixed):
 
-- **DNS rebinding.** A named site's permission includes DNS answers on your
-  network; a site that later resolves to a local address could be reached.
-  Steed checks origins, not resolved addresses (the engine offers no hook).
+- **DNS rebinding.** Agents' task pages now check where a name resolves: Steed
+  looks it up itself and refuses a public name that resolves to this computer
+  or your network, unless you allowed that address. The engine still resolves
+  again for its own connection (it offers no hook between the two), so a name
+  answering each lookup differently can slip through once; your own tabs are
+  not checked (that needs Chromium's Local Network Access, not available in
+  Qt WebEngine 6.11).
 - **The run token is readable by your own processes.** A coding agent's own
   shell can read `agent-access.json` and open a connection outside its chat.
   Such a connection still needs your approval for anything (unless "Always",
