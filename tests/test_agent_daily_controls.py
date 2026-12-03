@@ -292,15 +292,49 @@ class PrivateComputerTests(unittest.TestCase):
         )
         self.assertEqual(len(self.service.store.grants(task.task_id)), 1)
 
-    def test_replacement_waits_for_review_then_ends_old_sessions(self):
+    def test_more_for_the_same_sites_widens_after_review_and_other_sites_stay_apart(
+        self,
+    ):
+        # Round 15 (services/chat_grants): a changed scope used to replace the
+        # grant and close its pages. More for the same sites now widens it in
+        # place once reviewed (its pages go on); other sites get a grant of
+        # their own; revoking or expiry ends only that grant's pages.
         task, old, session, _ = self.session()
-        scope = dict(old.scope, max_sessions=2)
-        replacement = self.command("grant.request", task_id=task, scope=scope)
-        self.assertEqual(replacement.status, "requested")
+        wider = self.command(
+            "grant.request", task_id=task, scope=dict(old.scope, max_sessions=2)
+        )
+        self.assertEqual(wider.status, "requested")
+        self.assertEqual(wider.widens, old.grant_id)
         self.assertIn(session, self.service._sessions)
-        self.service.approve_grant(task, replacement.grant_id)
-        self.assertNotIn(session, self.service._sessions)
+        self.service.approve_grant(task, wider.grant_id)
+        self.assertIn(session, self.service._sessions)
         self.assertEqual(self.service.store.grant(task, old.grant_id).status, "ended")
+        self.assertEqual(self.service.session_grant(task, session)[0], wider.grant_id)
+        # Its wider limit lets a second page open beside the first.
+        second = self.command("session.open", task_id=task, mode="live").session_id
+        other_site = self.origin.replace("127.0.0.1", "localhost")
+        other = self.command(
+            "grant.request", task_id=task, scope=dict(old.scope, origins=[other_site])
+        )
+        self.assertEqual(other.status, "requested")
+        self.assertEqual(other.widens, "")
+        self.service.approve_grant(task, other.grant_id)
+        elsewhere = self.command(
+            "session.open", task_id=task, mode="live", grant_id=other.grant_id
+        ).session_id
+        # Revoking one grant ends only its own pages; the chat goes on.
+        self.service.revoke_grant(task, wider.grant_id)
+        self.assertNotIn(session, self.service._sessions)
+        self.assertNotIn(second, self.service._sessions)
+        self.assertIn(elsewhere, self.service._sessions)
+        self.assertEqual(self.service.store.get(task).status, "running")
+        # So does its running out of time.
+        dict(self.service._grants.all(task))[other.grant_id].deadline = 0
+        self.service._expire_grants()
+        self.assertNotIn(elsewhere, self.service._sessions)
+        self.assertEqual(
+            self.service.store.grant(task, other.grant_id).status, "expired"
+        )
 
     def test_auto_approval_is_explicit_and_not_restored_on_restart(self):
         self.assertFalse(self.service.auto_approve_requests)
