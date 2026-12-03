@@ -1791,12 +1791,7 @@ FIXTURES = Path(__file__).parent / "fixtures" / "extensions"
 
 def all_frames(page):
     """The page's frames, the top one first."""
-    found, queue = [], [page.mainFrame()]
-    while queue:
-        frame = queue.pop(0)
-        found.append(frame)
-        queue.extend(frame.children())
-    return found
+    return webengine.frames(page)
 
 
 class FrameTests(WindowBase):

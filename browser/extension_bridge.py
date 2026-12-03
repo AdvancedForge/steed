@@ -950,11 +950,7 @@ class Bridges(QObject):
     def _frames(self, tab, message):
         """Where an injection goes: the top frame, every frame (allFrames), or
         the frames named (frameIds: the stand-ins give each one's address)."""
-        found, queue = [], [tab.page().mainFrame()]
-        while queue:
-            frame = queue.pop(0)
-            found.append(frame)
-            queue.extend(frame.children())
+        found = webengine.frames(tab.page())
         if message.get("allFrames"):
             return found
         wanted = message.get("frames")
