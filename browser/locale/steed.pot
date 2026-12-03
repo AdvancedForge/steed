@@ -180,6 +180,22 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: browser/containers.py
+msgid "Personal"
+msgstr ""
+
+#: browser/containers.py
+msgid "Work"
+msgstr ""
+
+#: browser/containers.py
+msgid "Banking"
+msgstr ""
+
+#: browser/containers.py
+msgid "Shopping"
+msgstr ""
+
 #: ui/command_palette.py
 msgid "other window"
 msgstr ""
@@ -501,6 +517,22 @@ msgstr ""
 
 #: ui/commands.py
 msgid "Workspaces"
+msgstr ""
+
+#: ui/commands.py
+msgid "Containers"
+msgstr ""
+
+#: ui/commands.py
+msgid "New tab in container…"
+msgstr ""
+
+#: ui/commands.py
+msgid "New container…"
+msgstr ""
+
+#: ui/commands.py
+msgid "Manage containers…"
 msgstr ""
 
 #: ui/commands.py

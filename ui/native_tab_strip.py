@@ -181,13 +181,20 @@ class NativeTabStrip(TabStrip):
                     bar.setTabText(index, text)
                 bar.setTabToolTip(
                     index,
-                    title + (f" · {record['group']}" if record["group"] else ""),
+                    title
+                    + (f" · {record['group']}" if record["group"] else "")
+                    + (
+                        f" · in the {record['container']} container"
+                        if record["container"]
+                        else ""
+                    ),
                 )
                 icon = self.icons.get(record["id"], QIcon())
                 if record["icon_tone"] == tone and not icon.isNull():
                     icon = backed(icon, ink)
                 bar.setTabIcon(index, icon)
-                color = groups.get(record["group"], "")
+                # Its group's colour, else its container's.
+                color = groups.get(record["group"], "") or record["container_color"]
                 dormant = record["lifecycle"] != "active"
                 if dormant and not color:
                     color = "#8a94a6"  # Dimmed while frozen or unloaded.

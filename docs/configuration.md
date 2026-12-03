@@ -413,6 +413,7 @@ The same directory also holds browser-managed state, which is not configuration:
 `profiles/` and `global_profile/` storage directories, `deleted_profiles/` for
 archived profiles, and per-profile `tabs.json` (each open window's tabs and its
 size and place), `groups.json`, `history.json`,
+`containers.json` and `containers/` ([containers](containers.md)),
 `password_manager.json`, and
 `cookie_inheritance.json`. The inheritance journal stores hashes, never cookie
 values. Internal task services create `tasks.sqlite` on first use to store task

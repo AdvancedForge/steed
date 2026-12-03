@@ -174,6 +174,22 @@ msgstr "Ouvrir"
 msgid "Delete"
 msgstr "Supprimer"
 
+#: browser/containers.py
+msgid "Personal"
+msgstr "Personnel"
+
+#: browser/containers.py
+msgid "Work"
+msgstr "Travail"
+
+#: browser/containers.py
+msgid "Banking"
+msgstr "Banque"
+
+#: browser/containers.py
+msgid "Shopping"
+msgstr "Magasinage"
+
 #: ui/command_palette.py
 msgid "other window"
 msgstr "autre fenêtre"
@@ -491,6 +507,22 @@ msgstr "Groupes enregistrés"
 #: ui/commands.py
 msgid "Workspaces"
 msgstr "Espaces de travail"
+
+#: ui/commands.py
+msgid "Containers"
+msgstr "Conteneurs"
+
+#: ui/commands.py
+msgid "New tab in container…"
+msgstr "Nouvel onglet dans un conteneur…"
+
+#: ui/commands.py
+msgid "New container…"
+msgstr "Nouveau conteneur…"
+
+#: ui/commands.py
+msgid "Manage containers…"
+msgstr "Gérer les conteneurs…"
 
 #: ui/commands.py
 msgid "Switch workspace…"

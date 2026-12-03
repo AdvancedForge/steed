@@ -16,6 +16,12 @@ Everyday browsing: the welcome tour, New Tab and bookmarks, tabs, profiles, pass
 
 [Welcome, New Tab and bookmarks](using-steed.md#welcome-new-tab-and-bookmarks), [Usage](using-steed.md#usage), [Profiles and stored data](using-steed.md#profiles-and-stored-data), [Tabs and groups](using-steed.md#tabs-and-groups), [Cookies and global sharing](using-steed.md#cookies-and-global-sharing), [Downloads and ad blocking](using-steed.md#downloads-and-ad-blocking).
 
+## [Containers](containers.md)
+
+Tabs of one profile with their own sign-ins, like Firefox's Multi-Account Containers: two accounts on one site side by side.
+
+[Using them](containers.md#using-them), [Making and managing them](containers.md#making-and-managing-them), [Always open a site in a container](containers.md#always-open-a-site-in-a-container), [Sessions](containers.md#sessions), [What works in a container](containers.md#what-works-in-a-container), [Memory](containers.md#memory), [Where it is kept](containers.md#where-it-is-kept).
+
 ## [Signing in to sites](sign-in.md)
 
 Staying signed in after a restart, signing in with another site's account, passkeys and security keys: what works and what doesn't.

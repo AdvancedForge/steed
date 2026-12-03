@@ -10,6 +10,7 @@ history stay the profile's. Kept in the profile's workspaces.json.
 import json
 from pathlib import Path
 
+from browser.tab_manager import _container
 from browser.utils import save_json
 
 DEFAULT = "Main"
@@ -44,6 +45,13 @@ class Workspaces:
                 {
                     "url": str(t.get("url", ""))[:4096],
                     "title": str(t.get("title", ""))[:300],
+                    # Its container (browser/containers.py), so it comes
+                    # back there.
+                    **(
+                        {"container": _container(t.get("container"))}
+                        if _container(t.get("container"))
+                        else {}
+                    ),
                 }
                 for t in value.get("tabs", [])
                 if isinstance(t, dict)

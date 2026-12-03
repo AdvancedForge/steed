@@ -138,11 +138,20 @@ function tabNode(tab, siteColor) {
   const rest = {frozen: "Frozen to save resources; resumes when selected", unloaded: "Unloaded to save memory; reloads when selected"}[tab.lifecycle];
   // Steed's own hover card describes the tab; a title would add a second,
   // plain tooltip on top of it. Screen readers still get the description.
-  node.setAttribute("aria-description", (tab.site ? `${tab.title}, ${tab.site}` : tab.title) + (rest ? `. ${rest}` : "") + (tab.keep_loaded ? ". Kept loaded" : "") + (tab.split ? ". In split view" : ""));
+  node.setAttribute("aria-description", (tab.site ? `${tab.title}, ${tab.site}` : tab.title) + (tab.container ? `. In the ${tab.container} container` : "") + (rest ? `. ${rest}` : "") + (tab.keep_loaded ? ". Kept loaded" : "") + (tab.split ? ". In split view" : ""));
   // The two tabs of a split view are marked; either shows both.
   if (tab.split) node.classList.add("split", `split-${tab.split}`);
   if (rest) node.classList.add("dormant", tab.lifecycle);
   if (tab.active) node.classList.add("active");
+  // Its container's colour along its foot, as in Firefox (browser/containers.py).
+  if (tab.container_color) {
+    node.classList.add("contained");
+    node.dataset.container = tab.container;
+    node.style.setProperty("--container", tab.container_color);
+    const line = element("span", "container-line");
+    line.setAttribute("aria-hidden", "true");
+    node.append(line);
+  }
   if (tab.pinned) {
     node.classList.add("pinned");
     node.setAttribute("aria-label", `${tab.title || "Pinned tab"} (pinned)`);

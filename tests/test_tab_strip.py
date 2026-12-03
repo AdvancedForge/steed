@@ -1428,14 +1428,20 @@ class TabStripTests(unittest.TestCase):
         )
         link, submenus = menu_at(QPoint(40, 150))
         self.assertEqual(
-            [item for item in link if item != "---"][:5],
+            [item for item in link if item != "---"][:6],
             [
                 "Open link in new tab",
                 "Open link in new window",
                 "Open link in incognito window",
+                "Open link in container",
                 "Save link as…",
                 "Copy link address",
             ],
+        )
+        # The profile's containers (browser/containers.py), as in Firefox.
+        self.assertEqual(
+            submenus["Open link in container"][:4],
+            ["Personal", "Work", "Banking", "Shopping"],
         )
         self.assertNotIn("Back", link)
         self.assertEqual(submenus["Ask agent"][0], "About this link")

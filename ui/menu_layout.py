@@ -63,7 +63,7 @@ GROUPS = {
             "close_window",
         ),
         ("back", "forward", "reload", "home"),
-        ("tab_groups", "saved_groups", "workspaces"),
+        ("tab_groups", "saved_groups", "workspaces", "containers"),
         ("organize_tabs", "compare_tabs"),
     ),
     "view": (

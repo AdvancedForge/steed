@@ -306,6 +306,17 @@ class BrowserPage(webengine.Page):
             return False
         if (
             is_main_frame
+            and window is not None
+            and kind in ("link", "typed")
+            and url.scheme() in ("http", "https")
+        ):
+            from ui import container_tabs
+
+            # A site that always opens in a container (browser/containers.py).
+            if container_tabs.follow_rule(window, self.parent(), url):
+                return False
+        if (
+            is_main_frame
             and kind == "link"
             and webengine.is_local(self.url())
             and url.scheme() in ("http", "https")
@@ -513,6 +524,9 @@ class BrowserTab(webengine.View):
         self.group = None
         self.group_id = None
         self.pinned = False
+        # The container it is in (browser/containers.py), "" for none: its
+        # profile is then the container's engine profile.
+        self.container = ""
         self.native_panel = None
         self.reader_panel = None
         # Laid over the page: it crashed, or its site refused Steed.
@@ -752,14 +766,28 @@ class BrowserTab(webengine.View):
             opened = window._open_window(
                 window.profile_manager.current_profile_name, states=[]
             )
-            # Its first tab takes the link (the engine loads it there).
-            return opened.tabs[0] if opened is not None and opened.tabs else None
+            if opened is None or not opened.tabs:
+                return None
+            if not self.container:
+                # Its first tab takes the link (the engine loads it there).
+                return opened.tabs[0]
+            # From a container's tab: a tab of that container takes it (a
+            # page opens others only in its own engine profile).
+            placeholder = opened.tabs[0]
+            tab = opened._new_tab(
+                url="about:blank", return_tab=True, container=self.container
+            )
+            if tab is not None and tab is not placeholder:
+                opened._close_tab(opened.tabs.index(placeholder), remember=False)
+            return tab
         if kind == "background_tab":
             current = window.tabs[window.current_tab_index] if window.tabs else None
             opener = self if self in window.tabs else current
             run = window._opened_run
             tab = window._new_tab(
-                return_tab=True, index=window._background_tab_index(opener)
+                return_tab=True,
+                index=window._background_tab_index(opener),
+                container=self.container,
             )
             if current in window.tabs:
                 window._switch_tab(window.tabs.index(current))
@@ -767,7 +795,9 @@ class BrowserTab(webengine.View):
             window._opened_run = run
             window._remember_opened(opener, tab)
             return tab
-        return window._new_tab(return_tab=True)
+        # Links, sign-in pop-ups and the rest a container's page opens stay
+        # in its container, as in Firefox.
+        return window._new_tab(return_tab=True, container=self.container)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -1018,6 +1048,10 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.page_style.changed.connect(
             self._appearance_changed
         )
+        # A container renamed, recoloured or deleted (browser/containers.py).
+        self.profile_manager.registry.containers.changed.connect(
+            self._containers_changed
+        )
         self.profile_manager.profiles_updated.connect(self._update_profile_shortcuts)
         self.profile_manager.registry.start_pages.photos.changed.connect(
             self._newtab_photo_changed
@@ -1125,6 +1159,18 @@ class BrowserWindow(QMainWindow):
         new_tab_action.setShortcut(QKeySequence("Ctrl+T"))
         new_tab_action.triggered.connect(self.new_tab_from_you)
         tabs_menu.addAction(new_tab_action)
+        # Tabs with their own sign-ins within this profile (browser/containers.py).
+        from ui import container_tabs
+
+        self.containers_menu = tabs_menu.addMenu("Containers")
+        from ui.commands import name as named_command
+
+        named_command(self.containers_menu.menuAction(), "containers")
+        # As Firefox's containers add-on: Ctrl+. and the container's letter.
+        pick = self.pick_container_action = QAction("New tab in container…", self)
+        pick.setShortcut(QKeySequence("Ctrl+."))
+        pick.triggered.connect(lambda: container_tabs.pick(self))
+        container_tabs.fill_menu(self)
         self.saved_groups_menu = tabs_menu.addMenu("Saved groups")
         self.workspaces_menu = tabs_menu.addMenu("Workspaces")
         self.workspaces_menu.aboutToShow.connect(self._fill_workspaces_menu)
@@ -2084,6 +2130,7 @@ class BrowserWindow(QMainWindow):
         )
         self.address_bar.zoom_offer_accepted.connect(self._accept_zoom_offer)
         self.address_bar.site_menu_requested.connect(self._show_site_menu)
+        self.address_bar.container_requested.connect(self._container_label_clicked)
         # The desktop's high-contrast setting as last seen: turned while
         # Steed runs, it arrives as a theme change (see event()).
         from ui.lumen import desktop_contrast
@@ -3446,6 +3493,9 @@ class BrowserWindow(QMainWindow):
 
     def _on_profile_changed(self, profile_name: str):
         self._fill_commands_menu()
+        from ui import container_tabs
+
+        container_tabs.fill_menu(self)  # This profile's containers.
         self.address_bar.show_extensions(profile_name != "search")
         self._refresh_extension_pins()
         self._refresh_extension_shortcuts()
@@ -3585,6 +3635,16 @@ class BrowserWindow(QMainWindow):
             actions = menu.actions()
             after = actions.index(beside) + 1
             menu.insertAction(actions[after] if after < len(actions) else None, private)
+            from ui import container_tabs
+
+            # After it: a tab of one of this profile's containers.
+            choices = container_tabs.link_menu(self, menu, tab, link)
+            if choices is not None:
+                actions = menu.actions()
+                after = actions.index(private) + 1
+                menu.insertMenu(
+                    actions[after] if after < len(actions) else None, choices
+                )
         editable = request is not None and request.isContentEditable()
         selection = (request.selectedText() or "").strip() if request else ""
         navigation = [
@@ -5052,6 +5112,15 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage("Agents are not available in incognito.", 5000)
             return None
         tab = self._current_browser_tab()
+        if tab is not None and tab.container:
+            # Its sign-ins stay apart from agents (browser/containers.py).
+            self.status_bar.showMessage(
+                "Tabs in a container are not handed to agents. To hand this one "
+                "over, right-click its tab: Containers → Reopen in container → "
+                "No container.",
+                8000,
+            )
+            return None
         if tab is None or tab.url().scheme() not in ("http", "https"):
             self.status_bar.showMessage(
                 "Open a website first: Give tab control hands the tab in front to "
@@ -6136,8 +6205,11 @@ class BrowserWindow(QMainWindow):
         index: int | None = None,
         defer: bool = False,
         scroll: list[float] | None = None,
+        container: str = "",
     ):
-        """Open a tab; defer=True waits to load it until it is selected."""
+        """Open a tab; defer=True waits to load it until it is selected;
+        container: the container it opens in (browser/containers.py), "" for
+        none. Steed's own pages are in none."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
         section = workspace_section(url)
@@ -6217,7 +6289,9 @@ class BrowserWindow(QMainWindow):
         qurl = self._text_to_qurl("about:blank" if workspace else url)
 
         profile = self.profile_manager.current_profile
-        tab = BrowserTab(profile, self.tab_container, self)
+        engine = None if workspace or agent_panel else self._container_engine(container)
+        tab = BrowserTab(engine or profile, self.tab_container, self)
+        tab.container = container if engine is not None else ""
         # Before its first page draws: Steed's colour under New Tab and
         # Steed's pages (a new window flashed white first in a dark theme).
         self._paint_page_base(tab, QUrl("steed:" + workspace) if workspace else qurl)
@@ -6244,6 +6318,10 @@ class BrowserWindow(QMainWindow):
 
         self.tabs.insert(index, tab)
         self.tab_bar.insert_tab(index, title or "New tab")
+        if tab.container:
+            from ui import container_tabs
+
+            container_tabs.mark(self, tab)
         self._switch_tab(index)
         self._sync_tab_group_labels()
 
@@ -6269,6 +6347,27 @@ class BrowserWindow(QMainWindow):
             self._offer_side_tabs()
         if return_tab:
             return tab
+
+    def _containers_changed(self, profile):
+        if not self._closing and profile == self.profile_manager.current_profile_name:
+            from ui import container_tabs
+
+            container_tabs.refresh(self)
+
+    def _container_label_clicked(self):
+        from ui import container_tabs
+
+        container_tabs.label_menu(self)
+
+    def _container_engine(self, key):
+        """The engine profile of this window's profile's container key, made
+        when a tab first uses it; None for no container, one that is gone, an
+        incognito window or a site app's."""
+        if not key or self.app_url or self.profile_manager.is_search_profile():
+            return None
+        return self.profile_manager.registry.containers.engine(
+            self.profile_manager.current_profile_name, key
+        )
 
     def _settings_tab(self):
         """The Settings tab: the one showing Settings, or a page opened from
@@ -6418,6 +6517,7 @@ class BrowserWindow(QMainWindow):
             tab.group_id,
             tab.pinned,
             getattr(tab, "keep_loaded", False),
+            container=tab.container,
         )
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
@@ -6524,6 +6624,7 @@ class BrowserWindow(QMainWindow):
                 title=state.title,
                 index=closed.index,
                 return_tab=True,
+                container=state.container,
             )
             if closed.history:
                 self._load_history(tab, closed.history)
@@ -6675,6 +6776,9 @@ class BrowserWindow(QMainWindow):
             self._refresh_extension_pins()  # Badges can differ per tab.
         self.tab_bar.set_current_tab(index)
         self.devtools.show_for(self.tabs[index])
+        from ui import container_tabs
+
+        container_tabs.show_in_front(self)
 
         # A picture of the tab being left: a small one for hover previews,
         # and the whole page to show if it is unloaded and comes back.
@@ -7989,6 +8093,11 @@ class BrowserWindow(QMainWindow):
             notes.append("Kept loaded")
         if getattr(tab, "pinned", False):
             notes.append("Pinned")
+        from ui import container_tabs
+
+        found = container_tabs.container_of(self, tab)
+        if found is not None:
+            notes.insert(0, f"In the {found['name']} container")
         snapshot = self.config.get("tab_previews", True) and not tab.workspace_name
         live = None
         if snapshot and index == self.current_tab_index:
@@ -9179,6 +9288,9 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
+        from ui import container_tabs
+
+        container_tabs.add_site_rules(self, menu, host)
         if not self.profile_manager.is_search_profile():
             self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).
@@ -10058,6 +10170,10 @@ class BrowserWindow(QMainWindow):
         if name == "search":
             done("Incognito windows keep nothing to clear.")
             return None
+        from ui import container_tabs
+
+        # The profile's containers too (browser/containers.py).
+        done = container_tabs.clearing_containers(self, since, kinds, done)
         cleared = []
         entries = self.history.entries() if self.history is not None else []
         recent = {QUrl(e.url).host() for e in entries if since <= 0 or e.time >= since}
@@ -10650,6 +10766,7 @@ class BrowserWindow(QMainWindow):
                     scroll=self._tab_scroll(tab),
                     active=index == self.current_tab_index,
                     icon=self._saved_icon(tab),
+                    container=tab.container,
                 )
             )
 
@@ -10857,6 +10974,7 @@ class BrowserWindow(QMainWindow):
                         index=len(self.tabs),
                         defer=lazy,
                         scroll=state.scroll,
+                        container=state.container,
                     )
                     self.tabs[-1].group = state.group
                     self.tabs[-1].tab_id = state.tab_id
@@ -11341,6 +11459,9 @@ class BrowserWindow(QMainWindow):
         # Side tabs run downwards: "below", as in Edge's vertical tabs.
         after = "below" if self.tab_bar.vertical else "to the right"
         menu.addAction(f"New tab {after}", lambda: self._new_tab(index=index + 1))
+        from ui import container_tabs
+
+        container_tabs.add_tab_menu(self, menu, tab, index)
         menu.addSeparator()
         menu.addAction("Reload", lambda: self._reload_tab(tab))
         menu.addAction("Duplicate", lambda: self._duplicate_tab(tab))
@@ -11682,6 +11803,9 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.insert_tab(index, tab.title() or state.title)
         self.tab_bar.set_tab_icon(index, tab.icon())
         self.tab_bar.set_tab_state(index, url=self._tab_url(tab))
+        from ui import container_tabs
+
+        container_tabs.mark(self, tab)
         tab.group = tab.group_id = None
         tab.pinned = False
         if state.pinned:
@@ -11716,6 +11840,7 @@ class BrowserWindow(QMainWindow):
             tab.group_id,
             tab.pinned,
             getattr(tab, "keep_loaded", False),
+            container=tab.container,
         )
 
     def _move_tab(self, tab, target=None, index=None):
@@ -11761,7 +11886,11 @@ class BrowserWindow(QMainWindow):
         if index is None:
             index = len(self.tabs)
         tab = self._new_tab(
-            url=state.url, title=state.title, index=index, return_tab=True
+            url=state.url,
+            title=state.title,
+            index=index,
+            return_tab=True,
+            container=state.container,
         )
         if tab is None or tab not in self.tabs:
             return
@@ -11858,6 +11987,7 @@ class BrowserWindow(QMainWindow):
             title=tab.title(),
             index=self.tabs.index(tab) + 1,
             return_tab=True,
+            container=tab.container,
         )
         if copy is None:
             return None
@@ -12077,7 +12207,11 @@ class BrowserWindow(QMainWindow):
             return
         index = self.tabs.index(tab)
         copy = self._new_tab(
-            url=self._tab_url(tab), title=tab.title(), index=index + 1, return_tab=True
+            url=self._tab_url(tab),
+            title=tab.title(),
+            index=index + 1,
+            return_tab=True,
+            container=tab.container,
         )
         if copy is not None and tab.group and copy in self.tabs:
             self._set_tab_group_existing(self.tabs.index(copy), tab.group)
@@ -12314,6 +12448,7 @@ class BrowserWindow(QMainWindow):
         members = [tab for tab in self.tabs if tab.group_id == group_id]
         pages = [
             {"url": tab.url().toString(), "title": tab.title()}
+            | ({"container": tab.container} if tab.container else {})
             for tab in members
             if tab.url().scheme() in ("http", "https", "file")
         ]
@@ -12565,6 +12700,7 @@ class BrowserWindow(QMainWindow):
         name = " ".join(str(name).split())[:100] or "Saved tabs"
         pages = [
             {"url": tab.url().toString(), "title": tab.title()}
+            | ({"container": tab.container} if tab.container else {})
             for tab in self.tabs
             if tab.url().scheme() in ("http", "https", "file")
             and not tab.workspace_name
@@ -12603,6 +12739,7 @@ class BrowserWindow(QMainWindow):
                     index=len(self.tabs),
                     return_tab=True,
                     defer=True,
+                    container=page.get("container", ""),
                 )
                 if tab is not None:
                     tab.group, tab.group_id = group.name, group.group_id
@@ -12725,7 +12862,11 @@ class BrowserWindow(QMainWindow):
         ]
         store.put_away(
             self.workspace,
-            [{"url": t.url().toString(), "title": t.title()} for t in leaving],
+            [
+                {"url": t.url().toString(), "title": t.title()}
+                | ({"container": t.container} if t.container else {})
+                for t in leaving
+            ],
         )
         opening = store.take(name)
         self.workspace = store.current = name
@@ -12740,6 +12881,7 @@ class BrowserWindow(QMainWindow):
                     index=len(self.tabs),
                     return_tab=True,
                     defer=True,
+                    container=page.get("container", ""),
                 )
                 first = first or tab
             if first is None:

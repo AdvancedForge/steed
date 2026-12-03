@@ -121,6 +121,10 @@ class ProfileRegistry(QObject):
         from browser.extensions import Extensions
 
         self.extensions = Extensions(self)
+        from browser.containers import Containers
+
+        # Tabs of one profile with their own sign-ins (browser/containers.py).
+        self.containers = Containers(self)
         from browser.sync import SyncService
 
         self.sync = SyncService(self)
@@ -176,6 +180,8 @@ class ProfileRegistry(QObject):
         profile = self.profiles.get(name)
         if profile is not None:
             self._user_scripts[name].install(profile)
+        for _, engine in self.containers.loaded(name):
+            self._user_scripts[name].install(engine)
 
     def _create_search_profile(self):
         """A fresh off-the-record profile for incognito windows."""
@@ -345,6 +351,7 @@ class ProfileRegistry(QObject):
 
         language = self.config.get("spellcheck_language", "") or ""
         profiles = [*self.profiles.values()]
+        profiles += [engine for _, engine in self.containers.loaded()]
         if getattr(self, "search_profile", None) is not None:
             profiles.append(self.search_profile)
         self.spellcheck.apply(profiles, language)
@@ -531,8 +538,12 @@ class ProfileRegistry(QObject):
         return key
 
     def site_permission_context(self, profile):
-        """Resolve the requesting page's profile, never the foreground selection."""
+        """Resolve the requesting page's profile, never the foreground selection.
+        A container's pages ask with their profile's permissions."""
         require_owner_thread(self)
+        contained = self.containers.owner(profile)
+        if contained is not None:
+            profile = self.profiles.get(contained[0])
         if profile is self.search_profile:
             return {
                 "key": self._private_permission_key,
@@ -606,18 +617,31 @@ class ProfileRegistry(QObject):
             cache=cache,
             keep_session_cookies=self._keep_session_cookies(),
         )
+        self.defaults[name] = browser_user_agent(profile.httpUserAgent())
+        self.profiles[name] = profile
+        self.prepare_engine(name, profile)
+        self.extensions.attach(name, profile, directory)
+        if hasattr(self, "sharing"):
+            self.sharing.register(name, profile, directory, fresh)
+        self.prepare_inspection(name, profile)
+        return profile
+
+    def prepare_engine(self, name, profile):
+        """What every engine profile of a Steed profile gets, its containers'
+        too: Steed's pages, your languages and user agent, password and
+        passkey capture, privacy settings, your user scripts, downloads and
+        the ad blocker. A profile's own also gets its extensions and cookie
+        sharing (create)."""
         configure_permission_policy(profile)
         configure_web_settings(profile.settings())
         webengine.install_scheme(
             profile, b"steed", StartPageHandler(self.start_pages, name, profile)
         )
-        self.defaults[name] = browser_user_agent(profile.httpUserAgent())
         profile.setHttpUserAgent(self.defaults[name])
         override = self.config.get("user_agent_override", "").strip()
         if override:
             profile.setHttpUserAgent(override)
         profile.setHttpAcceptLanguage(self._page_languages())
-        self.profiles[name] = profile
         self._spell_profile(profile)
         self.passwords.install(profile)
         self.passkeys.install(profile)
@@ -656,11 +680,6 @@ class ProfileRegistry(QObject):
         self.user_scripts(name).install(profile)
         self.downloads.attach(profile, name)
         self.adblock.attach(profile)
-        self.extensions.attach(name, profile, directory)
-        if hasattr(self, "sharing"):
-            self.sharing.register(name, profile, directory, fresh)
-        self.prepare_inspection(name, profile)
-        return profile
 
     def _inspect_on_demand(self):
         from browser import memory_modes
@@ -820,7 +839,13 @@ class ProfileRegistry(QObject):
 
         banners = cookie_banners.wanted(self.config)
         third_party = self._third_party_blocked()
-        for name, profile in {**self.profiles, "search": self.search_profile}.items():
+        # Each profile's own, incognito's and the containers' in use.
+        engines = [
+            *self.profiles.items(),
+            ("search", self.search_profile),
+            *self.containers.loaded(),
+        ]
+        for name, profile in engines:
             privacy.install_fingerprint_guard(profile, guard)
             cookie_banners.install(profile, banners)
             webengine.block_third_party_cookies(
@@ -828,13 +853,16 @@ class ProfileRegistry(QObject):
             )
         override = self.config.get("user_agent_override", "").strip()
         languages = self._page_languages()
-        for name, profile in {**self.profiles, "search": self.search_profile}.items():
+        for name, profile in engines:
             profile.setHttpUserAgent(override or self.defaults[name])
             if profile.httpAcceptLanguage() != languages:
                 profile.setHttpAcceptLanguage(languages)
-        for profile in self.profiles.values():
-            # Takes effect for this profile's cookie store at the next start.
-            webengine.set_keep_session_cookies(profile, self._keep_session_cookies())
+        for name, profile in engines:
+            if name != "search":
+                # Takes effect for this cookie store at the next start.
+                webengine.set_keep_session_cookies(
+                    profile, self._keep_session_cookies()
+                )
         self.adblock.refresh_settings()
         if self.sharing_applies_to_all():
             for name in self.sharing.profiles:
@@ -856,9 +884,12 @@ class ProfileRegistry(QObject):
 
     def _site_settings_applied(self, name, _host):
         profile = self.search_profile if name == "search" else self.profiles.get(name)
-        if profile is not None:
+        engines = [profile] if profile is not None else []
+        # A container's pages follow its profile's site settings.
+        engines += [engine for _, engine in self.containers.loaded(name)]
+        for engine in engines:
             webengine.block_third_party_cookies(
-                profile, self._third_party_blocked(), self._third_party_allowed(name)
+                engine, self._third_party_blocked(), self._third_party_allowed(name)
             )
 
     def get_history(self, name):
@@ -928,6 +959,8 @@ class ProfileRegistry(QObject):
             sip.delete(page)
         self.bootstrap_pages.clear()
         self.extensions.close()
+        # Containers' engine profiles, then the profiles they belong to.
+        self.containers.close()
         for profile in (*self.profiles.values(), self.search_profile):
             sip.delete(profile)
         self.profiles.clear()
@@ -1112,6 +1145,10 @@ class ProfileManager(QObject):
             return False
         if self.registry.passwords.busy(name):
             return False
+        # Its containers' engine profiles go first (their folders are inside).
+        if not self.registry.containers.unload(name):
+            return False
+        self.registry.containers.forget(name)
         profile = self._profiles.get(name)
         if profile is not None:
             if any(
