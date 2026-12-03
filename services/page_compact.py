@@ -36,7 +36,9 @@ HOW_TO_READ = (
 # 20,000 characters at most (Claude Code saves anything near 25,000 tokens to
 # a file instead of reading it).
 TEXT_PART = 6_000
-TARGETS_PART = 9_000
+# Round 15: with short target IDs ("b12" for 32 characters), as many controls
+# as 9,000 characters held before fit in 7,000.
+TARGETS_PART = 7_000
 OUTLINE_LINES = 60
 # Looking for something: the controls that match, and the text around it.
 FOUND_TARGETS = 30
@@ -196,11 +198,11 @@ def page_summary(snapshot):
             elif _field(target):
                 counts["field"] += 1
                 fields.append(label)
-    more = "+" if "targets_truncated" in cut else ""
 
     def many(count, name):
-        return f"{count}{more} {name}{'' if count == 1 and not more else 's'}"
+        return f"{count} {name}{'' if count == 1 else 's'}"
 
+    read = sum(len(frame.targets) for frame in snapshot.frames)
     lines = [
         f"{characters:,}{'+' if 'text_truncated' in cut else ''} characters of text"
         + (
@@ -208,7 +210,9 @@ def page_summary(snapshot):
             if headings
             else ""
         )
-        + f"; {many(counts['link'], 'link')}, {many(counts['button'], 'button')}, "
+        + "; "
+        + (f"in the first {read} controls read: " if "targets_truncated" in cut else "")
+        + f"{many(counts['link'], 'link')}, {many(counts['button'], 'button')}, "
         f"{many(counts['field'], 'field')}"
     ]
     for action, button, names in forms[:3]:

@@ -95,6 +95,11 @@ class CompactSnapshotTests(unittest.TestCase):
 
         first = self.client(task, session_id=session)
         self.assertLess(size(first), 20_000)
+        # Short target IDs: as many controls as 9,000 characters held with
+        # 32-character IDs, in 7,000.
+        targets = first["frames"][0]["targets"]
+        self.assertLessEqual(len(targets), 7_000)
+        self.assertGreater(len(targets.splitlines()), 120)
         more = first["more"]
         self.assertEqual(more["text_next_offset"], 6_000)
         self.assertIn("characters 0–6,000 of", more["text"])
