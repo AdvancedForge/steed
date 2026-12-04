@@ -441,7 +441,7 @@ msgid "New window"
 msgstr "Nouvelle fenêtre"
 
 #: ui/commands.py
-msgid "Restore closed tab"
+msgid "Reopen closed tab"
 msgstr "Rouvrir l'onglet fermé"
 
 #: ui/commands.py

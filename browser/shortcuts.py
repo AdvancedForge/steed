@@ -76,6 +76,7 @@ RENAMED = {
     "Data Panels": "agent_dashboards",
     "Access & Permissions…": "agent_permissions",
     "Task Permissions…": "approvals",
+    "Restore closed tab": "restore_closed_tab",
 }
 
 
@@ -131,7 +132,7 @@ def find(window, name):
 
 def mine(window):
     """Your shortcuts by their commands' saved keys; saved again so when any
-    was saved under a label (a migration, once)."""
+    was saved under a label or a command's older name (a migration, once)."""
     saved = overrides(window.config)
     found = {}
     for name, keys in saved.items():
@@ -140,7 +141,7 @@ def mine(window):
         # Where two names are one command's, the one saved by its key wins.
         if kept not in found or name == kept:
             found[kept] = keys
-    if found != saved:
+    if found != window.config.get("shortcuts", {}):
         window.config.set("shortcuts", found)
     return found
 

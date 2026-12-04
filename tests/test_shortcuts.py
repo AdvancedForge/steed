@@ -145,6 +145,31 @@ class ShortcutTests(unittest.TestCase):
         # And agents are told it by its English label.
         self.assertIn("Reload", dict(shortcuts.commands(window, english=True)))
 
+    def test_reopen_closed_tab_has_one_name_and_keeps_its_old_shortcuts(self):
+        # The menu said "Restore closed tab" and the tab's menu "Reopen closed
+        # tab" (design walk, round 18): one name everywhere, Chrome's.
+        from PyQt6.QtCore import QPoint
+
+        from ui.command_palette import keywords
+
+        window = self.window
+        action = window.restore_tab_action
+        self.assertEqual(action.text(), "Reopen closed tab")
+        with patch.object(window, "_show_html_menu") as shown:
+            window._show_tab_menu(0, QPoint(10, 10))
+        self.assertIn(
+            action.text(), [a.text() for a in shown.call_args.args[0].actions()]
+        )
+        # A shortcut saved under its old name keeps working, kept by its id.
+        window.config.set("shortcuts", {"Restore closed tab": "Ctrl+Alt+R"})
+        other = window.new_window()
+        self.assertEqual(keys(other, "Reopen closed tab"), ["Ctrl+Alt+R"])
+        self.assertEqual(
+            window.config.get("shortcuts"), {"restore_closed_tab": "Ctrl+Alt+R"}
+        )
+        # And the palette still finds it by its old word.
+        self.assertIn("restore", keywords(action))
+
     def test_something_of_yours_named_like_a_command_is_not_that_command(self):
         # An extension, profile or workspace of yours called "Reload" or
         # "Settings…" keeps its own place, shortcut and icon: it is found by

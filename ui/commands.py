@@ -79,7 +79,7 @@ COMMANDS = {
     # Tabs
     "new_tab": N_("New tab"),
     "new_window": N_("New window"),
-    "restore_closed_tab": N_("Restore closed tab"),
+    "restore_closed_tab": N_("Reopen closed tab"),
     "reopen_closed_window": N_("Reopen closed window"),
     "recently_closed_windows": N_("Recently closed windows"),
     "close_tab": N_("Close tab"),

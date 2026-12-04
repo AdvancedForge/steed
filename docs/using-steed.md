@@ -439,7 +439,7 @@ The menu bar has six categories, in this order:
   window of its own while this one keeps its profile, and **New profile in new
   window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
-- **Tabs:** New tab, Restore closed tab, Close tab and Reload. New tab (`Ctrl+T`
+- **Tabs:** New tab, Reopen closed tab, Close tab and Reload. New tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,

@@ -1206,7 +1206,7 @@ class BrowserWindow(QMainWindow):
         save_all = QAction("Save all tabs as group…", self)
         save_all.triggered.connect(lambda: self.save_all_tabs_as_group())
         tabs_menu.addAction(save_all)
-        restore_tab_action = QAction("Restore closed tab", self)
+        restore_tab_action = QAction("Reopen closed tab", self)
         restore_tab_action.setShortcut(QKeySequence("Ctrl+Shift+T"))
         restore_tab_action.triggered.connect(self._restore_closed_tab)
         self.restore_tab_action = restore_tab_action

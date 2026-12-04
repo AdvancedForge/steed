@@ -452,7 +452,7 @@ msgid "New window"
 msgstr ""
 
 #: ui/commands.py
-msgid "Restore closed tab"
+msgid "Reopen closed tab"
 msgstr ""
 
 #: ui/commands.py

@@ -1419,7 +1419,7 @@ class BrowserTests(unittest.TestCase):
         window._fill_automations_menu()
         names = [name for name, _ in shortcuts.commands(window)]
         self.assertNotIn("No automations yet", names)
-        self.assertIn("Restore closed tab", names)  # Disabled, but a command.
+        self.assertIn("Reopen closed tab", names)  # Disabled, but a command.
         view = window._layout_menus["view"]
         view.aboutToShow.emit()
         shown = [a.text() for a in view.actions() if a.isVisible()]
