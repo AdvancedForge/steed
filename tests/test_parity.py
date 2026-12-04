@@ -231,6 +231,37 @@ class WindowTests(unittest.TestCase):
         source = self.window.tabs[self.window.current_tab_index]
         self.wait(lambda: source.url().toString() == "view-source:https://doc.test/")
 
+    def test_print_to_a_pdf_file_writes_the_pages_own_pdf(self):
+        # Ctrl+P → Print to File (PDF) drew every page as a 1200 dpi picture:
+        # an 83 MB PDF of a long recipe, and about half a gigabyte of memory
+        # a page while it was made (everyday walk, round 18). It is the
+        # engine's own PDF now, as Chrome's Save as PDF writes it.
+        from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
+
+        self.tab.setHtml(
+            "<title>Recipe</title><h1>Cookies</h1><p>Cream the butter.",
+            QUrl("https://recipe.test/"),
+        )
+        self.wait(lambda: self.tab.title() == "Recipe")
+        path = Path(self.directory.name) / "recipe.pdf"
+
+        def to_a_file(dialog):
+            printer = dialog.printer()
+            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+            printer.setOutputFileName(str(path))
+            return QPrintDialog.DialogCode.Accepted
+
+        with (
+            patch.object(QPrintDialog, "exec", to_a_file),
+            patch.object(self.tab, "print") as drawn,
+        ):
+            self.window.print_page(self.tab)
+        drawn.assert_not_called()
+        self.wait(lambda: "Saved recipe.pdf" in self.window.status_bar.currentMessage())
+        data = path.read_bytes()
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertIn(b"/Font", data)  # Its words are text, not a picture.
+
     def test_search_a_selection_and_dark_websites(self):
         class Request:
             def selectedText(self):

@@ -1195,7 +1195,10 @@ read in the window you used last, not counting incognito windows.
 
 **Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
-dialog. Right-click a selection → **Search … for "…"** searches it with your
+dialog. Print to File writes the engine's own PDF, as Chrome's Save as PDF
+does (with the paper, margins and pages you chose): its text stays text you
+can search and copy, and pictures go in as the page had them, so a long
+recipe is a few megabytes rather than a picture of every page. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open link in new window** opens a real
 window.
 

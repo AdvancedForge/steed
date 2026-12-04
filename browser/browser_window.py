@@ -6090,6 +6090,17 @@ class BrowserWindow(QMainWindow):
         dialog.setWindowTitle(f"Print {tab.title() or 'page'}")
         if dialog.exec() != QPrintDialog.DialogCode.Accepted or tab not in self.tabs:
             return
+        if (
+            printer.outputFormat() == QPrinter.OutputFormat.PdfFormat
+            and printer.outputFileName()
+        ):
+            # Print to File (PDF): the engine's own PDF, as Chrome's Save as
+            # PDF writes it (text stays text, pictures go in as they came).
+            # Through the printer every page became a 1200 dpi picture: an
+            # 83 MB PDF of a long recipe, and about half a gigabyte of memory
+            # a page while it was made (everyday walk, round 18).
+            self._print_to_pdf_file(tab, printer)
+            return
         # The printer must outlive the job, which finishes later.
         tab._printer = printer
 
@@ -6101,6 +6112,25 @@ class BrowserWindow(QMainWindow):
 
         tab.printFinished.connect(finished)
         tab.print(printer)
+
+    def _print_to_pdf_file(self, tab, printer):
+        """The page as a PDF file, with the paper, margins, orientation and
+        pages chosen in the print dialog."""
+        path = printer.outputFileName()
+
+        def finished(_path, ok):
+            if self._closing:
+                return
+            self.status_bar.showMessage(
+                f"Saved {Path(path).name}." if ok else "The page could not be printed.",
+                6000,
+            )
+
+        page = tab.page()
+        page.pdfPrintingFinished.connect(
+            finished, Qt.ConnectionType.SingleShotConnection
+        )
+        page.printToPdf(path, printer.pageLayout(), printer.pageRanges())
 
     def _open_window(self, profile, states=None, app_url=None, frame=None):
         """Open a window this one owns; states restores specific tabs, and
