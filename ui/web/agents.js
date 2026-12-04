@@ -1330,8 +1330,10 @@ $("messages").addEventListener("pointerover", event => {
     if (hovered === quote && said && state?.current_page?.address === said.address) lightUp(quote);
   }, 350);
 });
+// Leaving a quote you pointed at (with none pointed at there is nothing to
+// leave: round 18's "Cannot read properties of null (reading 'contains')").
 $("messages").addEventListener("pointerout", event => {
-  if (event.target.closest?.(".on-page") === hovered && !hovered.contains(event.relatedTarget)) hovered = null;
+  if (hovered && event.target.closest?.(".on-page") === hovered && !hovered.contains(event.relatedTarget)) hovered = null;
 });
 // A link in a reply, clicked (or middle-clicked): a new tab beside yours.
 function openLink(event) {

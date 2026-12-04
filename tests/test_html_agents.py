@@ -302,6 +302,37 @@ class HtmlAgentTests(unittest.TestCase):
         )
         self.wait_for(lambda: "isn't on the page now" in sidebar.state.get("error", ""))
 
+    def test_pointing_in_and_out_of_a_reply_throws_nothing(self):
+        # Round 18 (ai): steed.log had "Uncaught TypeError: Cannot read
+        # properties of null (reading 'contains')" eight times. The pointer
+        # leaving anything in the chat, with no quote from the page pointed
+        # at, read the quote it left (none).
+        _, sidebar = self.loaded()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_agent(task, "agent_1", "A plain reply", 0)
+        sidebar.refresh()
+        self.wait_for(
+            lambda: self.value(
+                sidebar, "!!document.querySelector('.message.agent .message-body')"
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => {
+                  const errors = [], seen = event => errors.push(event.message);
+                  addEventListener('error', seen);
+                  const reply = document.querySelector('.message.agent .message-body');
+                  for (const kind of ['pointerover', 'pointerout'])
+                    reply.dispatchEvent(new PointerEvent(kind,
+                      {bubbles: true, relatedTarget: document.body}));
+                  removeEventListener('error', seen);
+                  return errors;
+                })()""",
+            ),
+            [],
+        )
+
     def test_a_reply_has_copy_retry_and_save_as_note(self):
         # Round 14 (design): "Copy" was the only action under a reply.
         _, sidebar = self.loaded()
