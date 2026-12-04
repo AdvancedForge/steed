@@ -106,7 +106,9 @@ class AgentSetupTests(unittest.TestCase):
         dialog.enable.click()
         self.assertIsNotNone(self.registry.agent_gateway)
         self.assertFalse(dialog.enable.isEnabled())
-        self.assertTrue(window.agent_access_action.isChecked())
+        self.assertEqual(
+            window.agent_access_action.text(), "Turn off local agent access"
+        )
         token = self.registry.agent_gateway.token
         self.assertNotIn(token, dialog.config.toPlainText())
         self.assertEqual(self.service.store.list_tasks(), [])
@@ -170,5 +172,5 @@ class AgentSetupTests(unittest.TestCase):
         warning.assert_called_once()
         self.assertIsNone(self.registry.agent_gateway)
         self.assertTrue(window.agent_setup_dialog.enable.isEnabled())
-        self.assertFalse(window.agent_access_action.isChecked())
+        self.assertEqual(window.agent_access_action.text(), "Enable local agent access")
         self.assertTrue(window.tabs)

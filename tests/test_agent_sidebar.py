@@ -674,11 +674,15 @@ class AgentSidebarTests(unittest.TestCase):
         # agent access for outside agents, nor publish the shared token.
         gateway = self.registry.agent_gateway
         self.assertIsNotNone(gateway)
-        self.assertFalse(second_window.agent_access_action.isChecked())
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Enable local agent access"
+        )
         self.assertFalse(gateway.discovery.exists())
         # Turning it on lets outside agents in; the chat goes on as it was.
         second_window.agent_access_action.trigger()
-        self.assertTrue(second_window.agent_access_action.isChecked())
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Turn off local agent access"
+        )
         self.assertIs(self.registry.agent_gateway, gateway)
         self.assertTrue(gateway.discovery.exists())
         self.assertIn(task, providers.chats)
@@ -686,7 +690,9 @@ class AgentSidebarTests(unittest.TestCase):
         # Turning it off stops outside agents; the chat, Steed's own, goes on
         # (round 18, ai: it was closed too, "Chat closed").
         second_window.agent_access_action.trigger()
-        self.assertFalse(second_window.agent_access_action.isChecked())
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Enable local agent access"
+        )
         self.assertIs(self.registry.agent_gateway, gateway)
         self.assertFalse(gateway.discovery.exists())
         self.assertIn(task, providers.chats)

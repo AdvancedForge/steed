@@ -91,7 +91,8 @@ with `--disallowedTools WebSearch WebFetch`), so lookups go through Steed); **Ap
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable local agent access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
-under those permissions.
+under those permissions (while it is on, the same item reads **Turn off local
+agent access**).
 
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**

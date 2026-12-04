@@ -122,15 +122,26 @@ class AgentAccessUITests(unittest.TestCase):
         first, second = BrowserWindow(), BrowserWindow()
         self.windows.extend((first, second))
         self.assertIsNone(self.registry.agent_gateway)
-        self.assertFalse(first.agent_access_action.isChecked())
+        # Its words say what choosing it does (round 18, ai: it said Enable
+        # while access was on, and turned it off), with no tick to read.
+        self.assertFalse(first.agent_access_action.isCheckable())
+        self.assertEqual(first.agent_access_action.text(), "Enable local agent access")
         first.agent_access_action.trigger()
         self.assertIsNotNone(self.registry.agent_gateway)
-        self.assertTrue(second.agent_access_action.isChecked())
+        self.assertEqual(
+            second.agent_access_action.text(), "Turn off local agent access"
+        )
+        # A window opened meanwhile says so too.
+        third = BrowserWindow()
+        self.windows.append(third)
+        self.assertEqual(
+            third.agent_access_action.text(), "Turn off local agent access"
+        )
         discovery = self.registry.agent_gateway.discovery
         self.assertTrue(discovery.exists())
         second.agent_access_action.trigger()
         self.assertIsNone(self.registry.agent_gateway)
-        self.assertFalse(first.agent_access_action.isChecked())
+        self.assertEqual(first.agent_access_action.text(), "Enable local agent access")
         self.assertFalse(discovery.exists())
 
     def test_journal_failure_disables_gateway_in_all_windows(self):
@@ -140,7 +151,7 @@ class AgentAccessUITests(unittest.TestCase):
         discovery = self.registry.agent_gateway.discovery
         self.service._fatal()
         self.assertIsNone(self.registry.agent_gateway)
-        self.assertFalse(window.agent_access_action.isChecked())
+        self.assertEqual(window.agent_access_action.text(), "Enable local agent access")
         self.assertFalse(discovery.exists())
 
     def test_last_owner_release_closes_agent_access_before_profile_teardown(self):
