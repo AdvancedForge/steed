@@ -2675,11 +2675,11 @@ msgstr "Seulement quand quelque chose a besoin de moi"
 
 #: ui/web/settings.html
 msgid "For agent replies, watches, routines, automations, your pages and websites you allowed."
-msgstr ""
+msgstr "Pour les réponses des agents, les surveillances, les routines, les automatisations, vos pages et les sites Web que vous avez autorisés."
 
 #: ui/web/settings.html
 msgid "Inside Steed, a note waits in the corner of your window until you've seen it. An incognito window's websites notify only inside that window. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
-msgstr ""
+msgstr "Dans Steed, une note attend dans le coin de votre fenêtre jusqu'à ce que vous l'ayez vue. Les sites Web d'une fenêtre de navigation privée n'envoient de notifications que dans cette fenêtre. Avec une limite, ce qui arrive entre-temps est regroupé en une seule. Ce qui a besoin de vous, comme une approbation, arrive toujours tout de suite."
 
 #: ui/web/settings.html
 msgid "When Steed is opened again"
@@ -3835,19 +3835,19 @@ msgstr "Les onglets que vous gardez ensemble"
 
 #: ui/web/settings.html
 msgid "Sessions"
-msgstr ""
+msgstr "Sessions"
 
 #: ui/web/settings.html
 msgid "Sets of tabs you saved, to open again"
-msgstr ""
+msgstr "Les ensembles d'onglets que vous avez enregistrés, pour les rouvrir"
 
 #: ui/web/settings.html
 msgid "Session history"
-msgstr ""
+msgstr "Historique des sessions"
 
 #: ui/web/settings.html
 msgid "Your earlier sessions, to reopen"
-msgstr ""
+msgstr "Vos sessions précédentes, à rouvrir"
 
 #: ui/web/settings.html
 msgid "Files"
@@ -3867,27 +3867,27 @@ msgstr "D'un autre navigateur ou d'un fichier"
 
 #: ui/web/settings.html
 msgid "Sync"
-msgstr ""
+msgstr "Synchronisation"
 
 #: ui/web/settings.html
 msgid "Your computers in step, through a folder of yours"
-msgstr ""
+msgstr "Vos ordinateurs à jour entre eux, par un dossier à vous"
 
 #: ui/web/settings.html
 msgid "Export settings"
-msgstr ""
+msgstr "Exporter les paramètres"
 
 #: ui/web/settings.html
 msgid "This profile's settings in one file"
-msgstr ""
+msgstr "Les paramètres de ce profil dans un seul fichier"
 
 #: ui/web/settings.html
 msgid "Import settings"
-msgstr ""
+msgstr "Importer des paramètres"
 
 #: ui/web/settings.html
 msgid "Settings from a file you exported"
-msgstr ""
+msgstr "Des paramètres tirés d'un fichier que vous avez exporté"
 
 #: ui/web/settings.html
 msgid "Privacy and security"
