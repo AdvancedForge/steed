@@ -53,6 +53,7 @@ KEYWORDS = {
     "mute_tab": "unmute sound audio silence",
     "move_tab_to_new_window": "detach pop out tear off",
     "duplicate_tab": "copy clone",
+    "restore_closed_tab": "restore undo",  # Its old name: Restore closed tab.
     "give_tab_control": "agent use my tab hand over share delegate",
     "take_back_tab": "stop agent return tab",
     "tab_map": "constellation overview all tabs zoom out expose clusters topics groups",

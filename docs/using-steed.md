@@ -440,7 +440,7 @@ The menu bar has six categories, in this order:
   window of its own while this one keeps its profile, and **New profile in new
   window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
-- **Tabs:** New tab, Restore closed tab, Close tab and Reload. New tab (`Ctrl+T`
+- **Tabs:** New tab, Reopen closed tab, Close tab and Reload. New tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
@@ -663,7 +663,8 @@ When a site asks to use something, a small bubble opens under the address bar
   does not inherit its choices.
 
 Notifications offer **Block** and **Allow** (both remembered), since allowing
-them once means nothing. Closing the bubble (its ×) refuses this time only.
+them once means nothing. A site you allowed notifies you as Steed does
+([Notifications](#notifications)). Closing the bubble (its ×) refuses this time only.
 **Details** says how to change a choice and that it is for the website only.
 Approvals made earlier for every regular profile still apply.
 
@@ -1114,6 +1115,15 @@ updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
 needs you to sign in, agents past their cost limit) always comes at once.
 
+Websites you allowed to notify you (Website permissions) follow the same
+choices: on your desktop, or a note in the window of their profile that shows
+the site, with the site's name above its message. Clicking it brings that tab
+forward (and the page hears the click, as in Chrome); a site that closes its
+notification, or sends a newer one in its place ("3 new messages"), takes the
+old one down. An incognito window's sites never notify on your desktop, which
+keeps notifications after they show: their notes appear only inside that
+incognito window, as they come, and go with it.
+
 ### Clearing browsing data
 
 **Tools → Clear browsing data…** (Ctrl+Shift+Delete) clears, for a time range
@@ -1199,7 +1209,10 @@ read in the window you used last, not counting incognito windows.
 
 **Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
-dialog. Right-click a selection → **Search … for "…"** searches it with your
+dialog. Print to File writes the engine's own PDF, as Chrome's Save as PDF
+does (with the paper, margins and pages you chose): its text stays text you
+can search and copy, and pictures go in as the page had them, so a long
+recipe is a few megabytes rather than a picture of every page. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open link in new window** opens a real
 window.
 
@@ -2443,7 +2456,8 @@ started, with *Start without asking me first*), those automations run, and
 the Watches page marks those looks "(Steed was closed)". **Only while Steed is open** removes the timer (`systemctl --user
 disable --now`, both files deleted); **From my own scheduler** adds nothing
 and shows the command to run from cron or a unit of your own (without
-systemd, that is the choice offered). When the checkout moves, Steed points
+systemd, that is the choice offered: the timer is greyed out, and the line
+under the choice says why, such as no systemd session running for you). When the checkout moves, Steed points
 the timer at its new place as it starts. A check's last run is kept in
 `watch_check.json`.
 

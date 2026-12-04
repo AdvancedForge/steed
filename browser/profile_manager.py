@@ -194,6 +194,10 @@ class ProfileRegistry(QObject):
             profile, b"steed", StartPageHandler(self.start_pages, "search", profile)
         )
         configure_permission_policy(profile)
+        from browser import site_notifications
+
+        # Incognito's website notifications stay inside its windows.
+        site_notifications.install(self, profile, private=True)
         self.defaults["search"] = browser_user_agent(profile.httpUserAgent())
         profile.setHttpUserAgent(
             self.config.get("user_agent_override", "").strip()
@@ -648,6 +652,10 @@ class ProfileRegistry(QObject):
         the ad blocker. A profile's own also gets its extensions and cookie
         sharing (create)."""
         configure_permission_policy(profile)
+        from browser import site_notifications
+
+        # Websites' notifications as Steed's own (Settings → Notifications).
+        site_notifications.install(self, profile)
         configure_web_settings(profile.settings())
         webengine.install_scheme(
             profile, b"steed", StartPageHandler(self.start_pages, name, profile)

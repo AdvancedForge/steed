@@ -169,8 +169,12 @@ class NamedSessionsDialog(HtmlSettingsDialog):
         opened = self._do(
             lambda: named_sessions.open_session(self.window, entry["id"], replace)
         )
-        if opened and replace:
+        if opened:
+            # Done here: what it opened comes in front, not this dialog (nor,
+            # as the dialog closes, the window it was opened from).
             self.accept()
+            for window in opened:
+                window.come_forward()
         return opened or []
 
     def update_selected(self):

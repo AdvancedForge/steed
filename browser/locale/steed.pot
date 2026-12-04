@@ -96,6 +96,13 @@ msgstr ""
 msgid "Reset zoom ({percent}%)"
 msgstr ""
 
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] ""
+msgstr[1] ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "New tab"
 msgstr ""
@@ -168,13 +175,6 @@ msgstr ""
 #: browser/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr ""
-
-#: browser/browser_window.py
-#, python-brace-format
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] ""
-msgstr[1] ""
 
 #: browser/browser_window.py
 msgid "Open"
@@ -456,7 +456,7 @@ msgid "New window"
 msgstr ""
 
 #: ui/commands.py
-msgid "Restore closed tab"
+msgid "Reopen closed tab"
 msgstr ""
 
 #: ui/commands.py

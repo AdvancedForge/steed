@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import tab_manager
@@ -84,6 +84,36 @@ class TabWindowTests(unittest.TestCase):
         self.assertEqual(
             root._child_windows[-1].profile_manager.current_profile_name, "Work"
         )
+
+    def test_a_new_profiles_window_comes_in_front_of_this_one(self):
+        # Ctrl+Alt+N left the new window behind this one (power walk, round
+        # 18): the dialog naming the profile gave this window the keyboard
+        # back as it closed, after the new window had shown.
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.html_dialog import HtmlDialog
+
+        root = self.root()
+        root.activateWindow()
+        self.wait(lambda: QApplication.activeWindow() is root)
+
+        def name_it():
+            for widget in QApplication.topLevelWidgets():
+                if isinstance(widget, HtmlDialog) and widget.isVisible():
+                    if not widget.closed:
+                        widget.source.setTextValue("Work")
+                        widget.source.accept()
+                        return
+            QTimer.singleShot(50, name_it)
+
+        QTimer.singleShot(0, name_it)
+        root._new_profile_window()
+        child = root._child_windows[-1]
+        self.windows.append(child)
+        self.assertEqual(child.profile_manager.current_profile_name, "Work")
+        self.settle()
+        self.assertIs(QApplication.activeWindow(), child)
 
     def test_workspaces_put_tabs_away_and_bring_them_back(self):
         root = self.root()
@@ -274,6 +304,39 @@ class TabWindowTests(unittest.TestCase):
         self.assertEqual(len(root.tabs), 1)
         self.assertIsNone(root._move_tab(root.tabs[0], target))
         self.assertEqual(len(root.tabs), 1)
+
+    def test_move_tab_to_window_counts_each_windows_tabs(self):
+        # It said "(1 tabs)", in English whatever language Steed was shown in.
+        from browser import i18n
+
+        root = self.root()
+        root._new_tab(url="about:blank#one")
+        root._new_tab(url="about:blank#two")
+        target = root._move_tab(root.tabs[-1])
+        self.windows.append(target)
+
+        def other_window():
+            with patch.object(root, "_show_html_menu") as shown:
+                root._show_tab_menu(0, QPoint(10, 10))
+            menu = shown.call_args.args[0]
+            move = next(
+                a.menu()
+                for a in menu.actions()
+                if a.menu() is not None and a.text() == "Move tab to window"
+            )
+            # After New window, one line per other window of this profile.
+            lines = [a.text() for a in move.actions() if not a.isSeparator()][1:]
+            return lines[root._same_profile_windows().index(target)]
+
+        self.assertEqual(len(target.tabs), 1)
+        self.assertTrue(other_window().endswith(" (1 tab)"), other_window())
+        target._new_tab(url="about:blank#three")
+        self.assertTrue(other_window().endswith(" (2 tabs)"), other_window())
+        i18n.use("fr-CA")
+        try:
+            self.assertTrue(other_window().endswith(" (2 onglets)"), other_window())
+        finally:
+            i18n.use(i18n.ENGLISH)
 
     def wait(self, predicate, timeout=WAIT_SECONDS):
         deadline = time.monotonic() + timeout

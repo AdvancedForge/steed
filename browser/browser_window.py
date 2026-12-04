@@ -1179,8 +1179,12 @@ class BrowserWindow(QMainWindow):
         switch_space.triggered.connect(self.choose_workspace)
         self.addAction(switch_space)
         self.saved_groups_menu.aboutToShow.connect(self._fill_saved_groups_menu)
-        reopen_window = QAction("Reopen closed window", self)
+        reopen_window = self.reopen_window_action = QAction(
+            "Reopen closed window", self
+        )
         reopen_window.triggered.connect(self.reopen_closed_window)
+        # Greyed out with no window to bring back, as Reopen closed tab is.
+        reopen_window.setEnabled(False)
         tabs_menu.addAction(reopen_window)
         # This profile's windows shown nowhere: closed, switched to another
         # profile, or from the last session; any can come back.
@@ -1206,7 +1210,7 @@ class BrowserWindow(QMainWindow):
         save_all = QAction("Save all tabs as group…", self)
         save_all.triggered.connect(lambda: self.save_all_tabs_as_group())
         tabs_menu.addAction(save_all)
-        restore_tab_action = QAction("Restore closed tab", self)
+        restore_tab_action = QAction("Reopen closed tab", self)
         restore_tab_action.setShortcut(QKeySequence("Ctrl+Shift+T"))
         restore_tab_action.triggered.connect(self._restore_closed_tab)
         self.restore_tab_action = restore_tab_action
@@ -5611,6 +5615,8 @@ class BrowserWindow(QMainWindow):
         added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
+        if window is not None:
+            window.come_forward()
         self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
@@ -6100,6 +6106,17 @@ class BrowserWindow(QMainWindow):
         dialog.setWindowTitle(f"Print {tab.title() or 'page'}")
         if dialog.exec() != QPrintDialog.DialogCode.Accepted or tab not in self.tabs:
             return
+        if (
+            printer.outputFormat() == QPrinter.OutputFormat.PdfFormat
+            and printer.outputFileName()
+        ):
+            # Print to File (PDF): the engine's own PDF, as Chrome's Save as
+            # PDF writes it (text stays text, pictures go in as they came).
+            # Through the printer every page became a 1200 dpi picture: an
+            # 83 MB PDF of a long recipe, and about half a gigabyte of memory
+            # a page while it was made (everyday walk, round 18).
+            self._print_to_pdf_file(tab, printer)
+            return
         # The printer must outlive the job, which finishes later.
         tab._printer = printer
 
@@ -6111,6 +6128,25 @@ class BrowserWindow(QMainWindow):
 
         tab.printFinished.connect(finished)
         tab.print(printer)
+
+    def _print_to_pdf_file(self, tab, printer):
+        """The page as a PDF file, with the paper, margins, orientation and
+        pages chosen in the print dialog."""
+        path = printer.outputFileName()
+
+        def finished(_path, ok):
+            if self._closing:
+                return
+            self.status_bar.showMessage(
+                f"Saved {Path(path).name}." if ok else "The page could not be printed.",
+                6000,
+            )
+
+        page = tab.page()
+        page.pdfPrintingFinished.connect(
+            finished, Qt.ConnectionType.SingleShotConnection
+        )
+        page.printToPdf(path, printer.pageLayout(), printer.pageRanges())
 
     def _open_window(self, profile, states=None, app_url=None, frame=None):
         """Open a window this one owns; states restores specific tabs, and
@@ -6145,6 +6181,23 @@ class BrowserWindow(QMainWindow):
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win
+
+    def come_forward(self):
+        """In front of Steed's other windows and active, as a window you just
+        opened is in Chrome; again once what was closing meanwhile (the
+        dialog that asked for it, giving its own window the keyboard back) is
+        gone, so the window you came from never ends up in front of it."""
+
+        def forward():
+            if sip.isdeleted(self) or self._closing or not self.isVisible():
+                return
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        forward()
+        QTimer.singleShot(0, forward)
 
     def focus_opened(self):
         """A window just shown: the keyboard goes to the address bar on a New
@@ -6587,12 +6640,16 @@ class BrowserWindow(QMainWindow):
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
         and windows in each of its windows: a tab closed in one can be
-        reopened from any, and a closed window when no tab closed since."""
-        available = self.closed_tabs.available(
-            self.profile_manager.current_profile_name
-        ) or (self._window_to_reopen() is not None)
+        reopened from any, and a closed window when no tab closed since.
+        Reopen Closed Window is on only while there is a window to reopen."""
+        window_back = self._window_to_reopen() is not None
+        available = (
+            self.closed_tabs.available(self.profile_manager.current_profile_name)
+            or window_back
+        )
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+            window.reopen_window_action.setEnabled(window_back)
         # Extensions asking for recently closed tabs hear of it (onChanged).
         extensions = getattr(self.profile_manager.registry, "extensions", None)
         if extensions is not None:
@@ -11561,8 +11618,13 @@ class BrowserWindow(QMainWindow):
         for other in others:
             current = other.tabs[other.current_tab_index] if other.tabs else None
             label = (current.title() if current else "") or "Window"
+            count = len(other.tabs)
             move.addAction(
-                f"{label[:40]} ({len(other.tabs)} tabs)",
+                fill(
+                    trn("{name} ({n} tab)", "{name} ({n} tabs)", count),
+                    name=label[:40],
+                    n=count,
+                ),
                 lambda other=other: self._move_tab(tab, other),
             )
         if self.split_pair and tab in self.split_pair:

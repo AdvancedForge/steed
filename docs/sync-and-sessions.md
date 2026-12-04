@@ -56,7 +56,8 @@ tabs each has and when it was saved, and shows the tabs of the one you pick.
 The tab menu (right-click a tab → **More**) has **Save window as session…** and
 **Sessions…**; the command palette finds both.
 
-- **Open** opens the session in new windows, one per saved window.
+- **Open** opens the session in new windows, one per saved window. Sessions
+  closes, and the windows it opened come in front of the one you were in.
 - **Open here** puts the session's first window in place of this window's
   tabs (its other windows open beside). The tabs you had are recorded in
   **Session history** first, and Ctrl+Shift+T reopens them one by one.
