@@ -180,7 +180,7 @@ class CanadianFrenchTests(unittest.TestCase):
                 "Paramètres",
                 "Général",
                 "Confidentialité et sécurité",
-                "Rechercher dans les paramètres",
+                "Rechercher",
                 "Langue",
                 "Home page",  # Not translated yet: English.
             ],

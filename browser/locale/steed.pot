@@ -1919,6 +1919,10 @@ msgid "Settings sections"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Search"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Search settings"
 msgstr ""
 

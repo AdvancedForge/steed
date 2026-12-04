@@ -441,6 +441,33 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(len(set(heights)), 1, heights)
 
+    def test_the_search_box_shows_its_whole_word_in_french(self):
+        # "Rechercher dans les paramètres" showed as "Rechercher dans les
+        # par" in the 200 px nav (w18 design walk): the box says "Search"
+        # (screen readers hear "Search settings"), whole in either width.
+        from browser import i18n
+
+        fits = (
+            "(f => { const s = getComputedStyle(f);"
+            " const c = document.createElement('canvas').getContext('2d');"
+            " c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;"
+            " return [c.measureText(f.placeholder).width, f.clientWidth"
+            " - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),"
+            " innerWidth, f.placeholder, f.getAttribute('aria-label')]; })"
+            "(document.getElementById('settings-search'))"
+        )
+        i18n.use("fr-CA")
+        try:
+            window, dialog = self.loaded()
+            for width in (1000, 600):
+                window.resize(width, 700)
+                self.wait_for(lambda w=width: self.value(dialog, "innerWidth") <= w)
+                text, room, shown, placeholder, label = self.value(dialog, fits)
+                self.assertEqual(label, "Rechercher dans les paramètres")
+                self.assertLessEqual(text, room, (shown, placeholder))
+        finally:
+            i18n.use(i18n.ENGLISH)
+
     def test_initial_size_fits_a_small_logical_desktop(self):
         window = BrowserWindow()
         self.windows.append(window)
