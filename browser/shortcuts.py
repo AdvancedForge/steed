@@ -175,13 +175,20 @@ def apply(window):
         shown()
 
 
+def shown(keys) -> str:
+    """Keys as the language Steed is shown in names them, as Qt's own menus
+    do ("Ctrl+Shift+N"; "Ctrl+Maj+N" in French): every place Steed shows a
+    shortcut (menus, the palette, tooltips, Steed's pages) says it this way,
+    one convention per language (w18 design walk: menus said Ctrl+Shift, the
+    tab strip and Settings Ctrl+Maj). keys: a QKeySequence or its text."""
+    sequence = keys if isinstance(keys, QKeySequence) else QKeySequence(keys)
+    return sequence.toString(QKeySequence.SequenceFormat.NativeText)
+
+
 def keys_text(action) -> str:
     """The shortcuts a command has now, as tooltips show them ("Ctrl+R /
     F5"), or "" when it has none."""
-    return " / ".join(
-        key.toString(QKeySequence.SequenceFormat.NativeText)
-        for key in action.shortcuts()
-    )
+    return " / ".join(shown(key) for key in action.shortcuts())
 
 
 def keys_by_label(window, labels) -> dict:

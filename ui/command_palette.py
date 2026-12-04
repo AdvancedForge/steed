@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
 
 from browser import webengine
 from browser.i18n import ENGLISH, fill, language, tr, trn
+from browser.shortcuts import shown
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 
@@ -365,7 +366,7 @@ class CommandPalette(QDialog):
                     "title": text,
                     "detail": path,
                     "keywords": words,
-                    "shortcut": action.shortcut().toString(),
+                    "shortcut": shown(action.shortcut()),
                 }
             )
         return rows[:MAX_ITEMS] + self._settings() + self._places(open_urls)

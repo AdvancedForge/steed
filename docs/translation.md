@@ -64,6 +64,10 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
 - **Right to left**: a right-to-left language (Arabic, Hebrew, Persian, Urdu…)
   mirrors every window (`QApplication.setLayoutDirection`) and gives Steed's
   pages `dir="rtl"`.
+- **Key names** are Qt's for the language (`Ctrl+Maj+N` in French), the
+  same in menus, the command palette, tooltips and Steed's pages
+  (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
+  in Qt's portable form (`Ctrl+Shift+N`).
 - **Qt's own words** (OK, Cancel, a file dialog's) come from Qt's `qtbase_*.qm`
   translations when one exists for the language. Qt WebEngine's (a page's
   right-click menu) are left in English on purpose: Steed finds those menu
