@@ -89,6 +89,13 @@ button.control.toggle::before { transition: background-color .22s var(--stride),
 :root[data-effects=full] #controls > .form-group:nth-child(3) { animation-delay: 80ms; }
 :root[data-effects=full] #controls > .form-group:nth-child(4) { animation-delay: 120ms; }
 :root[data-effects=full] #controls > .form-group:nth-child(n+5) { animation-delay: 160ms; }
+/* A dialog of its own (a window: an agent's question, a prompt) has its words
+   in its first frame; the window itself arrives (ui/lumen.open_window). Its
+   title and body rising in after its × read as an empty box while the page
+   was slow to draw (round 18, ai: "Let Claude Code use this tab?" stood
+   blank, × alone, for two seconds). Steed's pages in tabs keep their
+   entrance, from when their first state is drawn. */
+:root[data-effects=full] body:not(.workspace-page) :is(.dialog-main > main, .dialog-header > div, #controls > .form-group) { animation: none; }
 
 :root[data-effects=minimal] *, :root[data-effects=minimal] *::before, :root[data-effects=minimal] *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

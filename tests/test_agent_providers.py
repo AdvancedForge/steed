@@ -729,6 +729,35 @@ class AgentProviderTests(unittest.TestCase):
             self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
         )
 
+    def test_a_reply_you_stop_says_you_stopped_it(self):
+        # Round 18 (ai): Stop during a reply left it cut off mid-word, with
+        # Copy, Retry and Save as note under it and "ready" above: it looked
+        # finished, and nothing said it was stopped.
+        task = self.chat("interruptible")
+        self.send("Write a 300-word story about a bee")
+        self.wait_for(
+            lambda: any(
+                "Partial answer" in m["text"]
+                for m in self.messages(task)
+                if m["role"] == "agent"
+            )
+        )
+        self.assertTrue(self.manager.stop_reply(task))
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)  # The chat stays.
+        self.sidebar.refresh()
+        said = [(m["role"], m["text"]) for m in self.sidebar.state["messages"]]
+        # Right under the reply it cut short.
+        cut = said.index(("agent", "Partial answer"))
+        self.assertEqual(said[cut + 1], ("note", "You stopped Codex's reply."))
+        # A reply that goes to its end has no such line.
+        self.send("Shorter, please")
+        self.complete(task, 2)
+        self.sidebar.refresh()
+        said = [(m["role"], m["text"]) for m in self.sidebar.state["messages"]]
+        self.assertEqual(said[-1], ("agent", "Synthetic reply: Shorter, please"))
+        self.assertEqual(said.count(("note", "You stopped Codex's reply.")), 1)
+
     def test_a_reply_refused_the_same_call_again_and_again_is_stopped(self):
         # Round 12 (ai): Codex was refused page.inspect again and again and the
         # chat went from 214k to 970k tokens with no answer. A runaway guard

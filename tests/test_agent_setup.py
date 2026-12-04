@@ -105,14 +105,25 @@ class AgentSetupTests(unittest.TestCase):
         dialog = window.agent_setup_dialog
         dialog.enable.click()
         self.assertIsNotNone(self.registry.agent_gateway)
-        self.assertFalse(dialog.enable.isEnabled())
-        self.assertTrue(window.agent_access_action.isChecked())
+        self.assertEqual(
+            window.agent_access_action.text(), "Turn off local agent access"
+        )
         token = self.registry.agent_gateway.token
         self.assertNotIn(token, dialog.config.toPlainText())
         self.assertEqual(self.service.store.list_tasks(), [])
         window.agent_access_action.trigger()
         self.assertIsNone(self.registry.agent_gateway)
+        self.assertEqual(dialog.enable.text(), "Enable local agent access")
+        # On, the same button turns it off again (round 18, ai: once on,
+        # the page had no way to turn it off).
+        dialog.enable.click()
         self.assertTrue(dialog.enable.isEnabled())
+        self.assertEqual(dialog.enable.text(), "Turn off local agent access")
+        self.assertIn("chats in the agent sidebar keep going", dialog.status.text())
+        dialog.enable.click()
+        self.assertIsNone(self.registry.agent_gateway)
+        self.assertEqual(dialog.enable.text(), "Enable local agent access")
+        self.assertEqual(window.agent_access_action.text(), "Enable local agent access")
 
     def test_copy_buttons_provide_configuration_and_agent_mailbox_instructions(self):
         window = self.window()
@@ -170,5 +181,5 @@ class AgentSetupTests(unittest.TestCase):
         warning.assert_called_once()
         self.assertIsNone(self.registry.agent_gateway)
         self.assertTrue(window.agent_setup_dialog.enable.isEnabled())
-        self.assertFalse(window.agent_access_action.isChecked())
+        self.assertEqual(window.agent_access_action.text(), "Enable local agent access")
         self.assertTrue(window.tabs)

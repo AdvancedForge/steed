@@ -452,6 +452,74 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertTrue(preview.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
         preview.deleteLater()
 
+    def test_a_dialog_that_hands_the_keyboard_on_leaves_it_there(self):
+        # Round 18 (ai): Compare tabs put "Compare these tabs:" in the chat's
+        # message box and gave it the keyboard; the dialog, closing, gave it
+        # back to ☰, so typing was lost and Enter opened the menu again.
+        from types import SimpleNamespace
+
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.compare_tabs import CompareDialog
+
+        window = self.window()
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        box = QLineEdit(window)  # Stands in for the chat's message box.
+        box.show()
+        source = CompareDialog(window)
+        host = self.present(source, window)
+        host.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is host)
+
+        def message(text, **_):
+            box.setFocus()
+            return "task"
+
+        tabs = [SimpleNamespace(), SimpleNamespace()]
+        with (
+            patch.object(source, "chosen", return_value=tabs),
+            patch.object(window, "agent_message", side_effect=message),
+            patch.object(window, "agent_sidebar", None),
+        ):
+            source.compare()
+        self.wait_for(lambda: host.closed)
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.assertIs(QApplication.focusWidget(), box)
+
+    def test_a_dialog_has_its_words_in_its_first_frame(self):
+        # Round 18 (ai): "Let Claude Code use this tab?" first showed as an
+        # empty white box with only its × for about two seconds: the title
+        # and body rose in (opacity 0 at first) while the × didn't, and the
+        # page was slow to draw on a busy machine.
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        source = InputDialog(window)
+        source.setWindowTitle("Let the agent use this tab?")
+        source.setLabelText("Name:")
+        host = self.present(source, window)
+        animated = (
+            "(() => { document.documentElement.dataset.effects = 'full';"
+            " return [...document.querySelectorAll("
+            "'.dialog-main > main, .dialog-header > div, #controls > .form-group')]"
+            ".map(e => getComputedStyle(e).animationName)"
+            ".filter(name => name !== 'none'); })()"
+        )
+        self.assertEqual(self.value(host, animated), [])
+        # Steed's pages in tabs keep their entrance.
+        self.assertIn(
+            "page-in",
+            self.value(
+                host,
+                "document.body.classList.add('workspace-page'),"
+                " getComputedStyle(document.querySelector('main')).animationName",
+            ),
+        )
+        host.reject()
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 

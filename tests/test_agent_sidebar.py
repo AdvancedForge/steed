@@ -640,7 +640,7 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(sidebar.state["connection"]["label"], "Connected")
         self.assertIn(task, self.service.external_tasks)
 
-    def test_managed_codex_chat_is_shared_and_access_toggle_stops_it(self):
+    def test_managed_codex_chat_is_shared_and_access_toggle_leaves_it(self):
         first_window, first = self.sidebar()
         second_window, second = self.sidebar()
         providers = self.registry.agent_providers
@@ -674,24 +674,33 @@ class AgentSidebarTests(unittest.TestCase):
         # agent access for outside agents, nor publish the shared token.
         gateway = self.registry.agent_gateway
         self.assertIsNotNone(gateway)
-        self.assertFalse(second_window.agent_access_action.isChecked())
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Enable local agent access"
+        )
         self.assertFalse(gateway.discovery.exists())
         # Turning it on lets outside agents in; the chat goes on as it was.
         second_window.agent_access_action.trigger()
-        self.assertTrue(second_window.agent_access_action.isChecked())
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Turn off local agent access"
+        )
         self.assertIs(self.registry.agent_gateway, gateway)
         self.assertTrue(gateway.discovery.exists())
         self.assertIn(task, providers.chats)
         self.assertTrue(second.state["active"])
-        # Turning it off stops outside agents and the chat alike.
+        # Turning it off stops outside agents; the chat, Steed's own, goes on
+        # (round 18, ai: it was closed too, "Chat closed").
         second_window.agent_access_action.trigger()
-        self.assertFalse(second_window.agent_access_action.isChecked())
-        self.assertIsNone(self.registry.agent_gateway)
+        self.assertEqual(
+            second_window.agent_access_action.text(), "Enable local agent access"
+        )
+        self.assertIs(self.registry.agent_gateway, gateway)
         self.assertFalse(gateway.discovery.exists())
-        self.assertEqual(providers.chats, {})
-        # Steed closed the chat (access off); the person did not cancel it.
-        self.assertEqual(self.service.store.get(task).status, "interrupted")
-        self.assertFalse(second.state["active"])
+        self.assertIn(task, providers.chats)
+        second.set_draft("Still there?")
+        second.send_message()
+        self.wait_for(lambda: "Synthetic reply: Still there?" in second.transcript_text)
+        self.assertEqual(self.service.store.get(task).status, "created")
+        self.assertTrue(second.state["active"])
 
     def test_send_and_stream_are_plain_text_without_grants(self):
         _, sidebar = self.sidebar()

@@ -59,6 +59,10 @@ msgid "Incognito"
 msgstr "Navigation privée"
 
 #: browser/browser_window.py
+msgid "Turn off local agent access"
+msgstr "Désactiver l'accès local des agents"
+
+#: browser/browser_window.py
 msgid "Incognito windows have no extensions"
 msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
 

@@ -1664,12 +1664,15 @@ class BrowserWindow(QMainWindow):
             not self.profile_manager.is_search_profile()
         )
         agents_menu.addAction(self.file_library_action)
+        # Says what it does, as access is now (_show_agent_access).
         self.agent_access_action = QAction("Enable local agent access", self)
-        self.agent_access_action.setCheckable(True)
         registry = self.profile_manager.registry
-        self.agent_access_action.setChecked(registry.outside_agent_access)
-        registry.agent_access_changed.connect(self.agent_access_action.setChecked)
-        self.agent_access_action.triggered.connect(self._set_agent_access)
+        registry.agent_access_changed.connect(self._show_agent_access)
+        self.agent_access_action.triggered.connect(
+            lambda: self._set_agent_access(
+                not self.profile_manager.registry.outside_agent_access
+            )
+        )
         agents_menu.addAction(self.agent_access_action)
         setup_agent_action = QAction("Agent connection setup…", self)
         setup_agent_action.triggered.connect(self._open_agent_setup)
@@ -2007,6 +2010,7 @@ class BrowserWindow(QMainWindow):
         # Each command by its id from here on (its label is display text).
         commands.name(self.zoom_reset_action, "reset_zoom")
         commands.assign(self._layout_menus)
+        self._show_agent_access()
         # Put in Workspaces as it fills.
         commands.adopt(self.switch_workspace_action, "switch_workspace")
         arrange(self._layout_menus)
@@ -7837,13 +7841,27 @@ class BrowserWindow(QMainWindow):
         if frame is not None and frame != self.tab_manager.frame():
             self._schedule_tab_save()
 
+    def _show_agent_access(self, _on=None):
+        """Local agent access's menu item says what choosing it does: Enable
+        local agent access while it is off, Turn off local agent access while
+        it is on (round 18, ai: it said Enable while on, and turned it off;
+        the palette showed no tick)."""
+        from ui import commands
+
+        on = self.profile_manager.registry.outside_agent_access
+        self.agent_access_action.setText(
+            tr("Turn off local agent access")
+            if on
+            else commands.text("enable_local_agent_access")
+        )
+
     def _set_agent_access(self, enabled):
         try:
             self.profile_manager.registry.set_agent_access(enabled)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
             from services.task_store import plain_failure
 
-            self.agent_access_action.setChecked(False)
+            self._show_agent_access()
             QMessageBox.warning(
                 self,
                 "Agent access",
@@ -7853,7 +7871,9 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(
             "Local agent access enabled; tasks still require approval."
             if enabled
-            else "Local agent access disabled; connected tasks were cancelled.",
+            # The sidebar's chats are Steed's own: they keep going.
+            else "Local agent access turned off: outside agents' tasks were "
+            "cancelled. Chats in the agent sidebar keep going.",
             8000,
         )
 
