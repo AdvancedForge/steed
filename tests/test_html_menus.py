@@ -489,6 +489,37 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: QApplication.activeWindow() is window)
         self.assertIs(QApplication.focusWidget(), box)
 
+    def test_a_dialog_has_its_words_in_its_first_frame(self):
+        # Round 18 (ai): "Let Claude Code use this tab?" first showed as an
+        # empty white box with only its × for about two seconds: the title
+        # and body rose in (opacity 0 at first) while the × didn't, and the
+        # page was slow to draw on a busy machine.
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        source = InputDialog(window)
+        source.setWindowTitle("Let the agent use this tab?")
+        source.setLabelText("Name:")
+        host = self.present(source, window)
+        animated = (
+            "(() => { document.documentElement.dataset.effects = 'full';"
+            " return [...document.querySelectorAll("
+            "'.dialog-main > main, .dialog-header > div, #controls > .form-group')]"
+            ".map(e => getComputedStyle(e).animationName)"
+            ".filter(name => name !== 'none'); })()"
+        )
+        self.assertEqual(self.value(host, animated), [])
+        # Steed's pages in tabs keep their entrance.
+        self.assertIn(
+            "page-in",
+            self.value(
+                host,
+                "document.body.classList.add('workspace-page'),"
+                " getComputedStyle(document.querySelector('main')).animationName",
+            ),
+        )
+        host.reject()
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 

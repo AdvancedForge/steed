@@ -1270,7 +1270,8 @@ and a capsule address field rest on the light.
 - **Steed's pages.** Settings, the management pages, Welcome and the New Tab
   share the type, lit cards that catch a soft light under the pointer, round
   buttons and springy switches, titles that settle as you scroll, and one
-  entrance as a page opens.
+  entrance as a page opens. A dialog of its own (a prompt, an agent's
+  question) arrives as a window and has its words from its first frame.
 
 **Style → Light and page** changes the look itself: the light's strength
 and whether it follows sites, the page's corners, the space around it and
