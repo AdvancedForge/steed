@@ -61,9 +61,21 @@ kbd { flex: none; font: var(--text-xs) var(--font-mono); padding: 2px 6px; borde
 /* The footer: its keys, then the scopes as key-cap chips that set one. */
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 14px; border-top: 1px solid var(--line-subtle);
   font-size: var(--text-xs); color: var(--text-tertiary); }
-.scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.scopes .lead { margin-right: 2px; }
-.scopes button { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 3px; border: 0;
+/* The chips stay together on one line: the words before them wrap first
+   (French's longer "Tapez pour tout rechercher · seulement :" sent "@ agent"
+   to a line of its own: w18 design walk), and on a narrow palette the chips
+   go under them as one row. */
+.scopes { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.scopes .lead { flex: 1 1 9em; min-width: 0; }
+.scopes .choices { flex: none; display: flex; align-items: center; gap: 4px; }
+.scopes button { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 3px; border: 0;
   border-radius: var(--radius-full); background: none; color: inherit; font: inherit; cursor: default; }
 .scopes button:hover, .scopes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 .scopes kbd { padding: 0 5px; }
+/* The narrowest palette (420 px) holds the chips' row with tighter chips. */
+@media (max-width: 480px) {
+  footer { padding: 8px 10px; }
+  .scopes .choices { gap: 2px; }
+  .scopes button { gap: 3px; padding: 0 5px 0 2px; }
+  .scopes kbd { padding: 0 4px; }
+}
