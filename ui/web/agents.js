@@ -1108,8 +1108,9 @@ window.steedUI = {focus() {
     armQuietNotice();
   }
   text("failure-title", next.failure ? next.failure.title : "");
-  // The operation and its code are for whoever looks closer (and Receipts).
-  $("failure-title").title = next.failure ? `${next.failure.command} (${next.failure.code})` : "";
+  // No internal names on hover ("Tab control (tab_returned)", round 18, ai):
+  // the operation and its code are in Receipts, for whoever looks closer.
+  $("failure-title").title = "";
   text("failure-guidance", next.failure?.guidance);
   // A refusal with nothing to check has only Dismiss.
   visible("failure-details", !!next.failure?.action);

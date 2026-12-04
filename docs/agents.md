@@ -1610,8 +1610,9 @@ the pointer nor covers a site's header; Steed's own notes show above it.
    done the bar says so ("Codex is done · Take back tab, or ask it something
    else"), and goes back to "using this tab" when you ask it something else.
    Whenever a tab you handed over becomes yours again, the chat's panel says
-   why in one quiet line with × ("Your tab is yours again · You took it
-   back…", the whole of it on hover): you took it back, the agent gave it back,
+   why in a quiet notice with × ("Your tab is yours again · You took it
+   back.", one line where there is room, its words wrapped whole in the
+   narrow sidebar): you took it back, the agent gave it back,
    the tab was closed or went to a site it wasn't given, its time or actions
    ran out, it was given other access, or agents were paused. Having nothing
    for you to do, it goes by itself once it has been in view 20 seconds (a

@@ -86,14 +86,28 @@
 .workspace .chat > * { flex: none; }
 .workspace .conversation { flex: 1 1 auto; min-height: 0; }
 .workspace .messages { padding: 18px 16px 8px; }
+/* Scrolled, the chat fades out under what is above it, rather than a line
+   cut in half against a notice, as if showing through it (round 18, ai). */
+.workspace .messages { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px); mask-image: linear-gradient(to bottom, transparent, #000 14px); }
 .workspace .notice, .workspace .attention { margin: 10px 16px 0; }
-/* A notice with nothing to do ("Your tab is yours again"): one line, its
-   whole text on hover, × to dismiss; it goes by itself after a while. */
-.workspace .notice.quiet { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; white-space: nowrap; }
-.workspace .notice.quiet #failure-title, .workspace .notice.quiet #failure-guidance { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.workspace .notice.quiet #failure-title { flex: 0 0 auto; max-width: 100%; }
-.workspace .notice.quiet #failure-guidance { flex: 1 1 auto; font-size: var(--text-xs); }
+/* A card's own line breaks are in its words, not in the page's source: the
+   source's between its parts drew as blank lines (round 18, ai: "Page
+   session is no longer available" took 200px of the narrow chat, a third
+   of it blank). */
+.workspace section.notice { white-space: normal; }
+.workspace section.notice > :is(p, span) { white-space: pre-line; }
+.workspace section.notice > .failure-actions { margin-top: 8px; }
+/* A notice with nothing to do ("Your tab is yours again"): its words whole,
+   on one line where there is room and on two in the narrow sidebar (round
+   18, ai: "The agent no longer has your tab  You to…"), × to dismiss; it goes
+   by itself after a while. */
+.workspace .notice.quiet { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
+  padding: 6px 34px 6px 12px; }
+.workspace .notice.quiet #failure-title, .workspace .notice.quiet #failure-guidance { margin: 0; min-width: 0; }
+.workspace .notice.quiet #failure-title { flex: 0 1 auto; }
+.workspace .notice.quiet #failure-guidance { flex: 1 1 12em; font-size: var(--text-xs); }
 .workspace .notice.quiet .failure-actions { display: none; }
+.workspace .notice.quiet .notice-close { position: absolute; top: 4px; right: 6px; }
 .workspace .notice .notice-close { flex: 0 0 auto; width: 24px; min-height: 24px; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-size: var(--text-md); line-height: 1; }
 .workspace .notice .notice-close:hover { background: rgba(0, 0, 0, .07); }
 .workspace .notice .notice-close[hidden] { display: none; }
