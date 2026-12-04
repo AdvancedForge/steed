@@ -71,9 +71,10 @@ a New Tab or the agent sidebar, a small tip says one useful thing, once
 ("Got it", or it fades after a while; never twice, never over the tour). The
 agent sidebar's tip sits on the page beside the panel, by its message box,
 never over the chat. When so many tabs are open along the top that their
-titles are cut to a word or so (about ten in a 1280-pixel window), a tip
-offers **Put tabs on the side**, where titles fit, or groups (right-click a
-tab); **Not now** leaves the tabs as they are, and it is not offered again.
+titles are cut to a word or so (about ten in a 1280-pixel window), a bar
+above the page (which makes room for it, so it covers nothing) offers **Put
+tabs on the side**, where titles fit, or groups (right-click a tab); **Not
+now** leaves the tabs as they are, and it is not offered again.
 
 Steed starts calm: New Tab has one button in its corner, **Customize** (Steed's
 menus are the toolbar's ☰, the same on every page); Customize shows the
@@ -2753,9 +2754,10 @@ as the width (`vertical_width` 56); dragged out again they are the narrowest
 tabs with titles (160 px). Moving tabs between the top and the side draws them
 plainly in their new place until the strip has drawn them there, so the
 sidebar is never empty for that moment.
-Tips about the window's own controls (this one, and dictation's) sit in one
-row in the toolbar beside their control, never over the page; in a window too
-narrow for that they wait for another time.
+Dictation's tip sits in one row in the toolbar beside the address bar, never
+over the page (in a window too narrow for that it waits for another time);
+the tabs' tip is a bar above the page that covers nothing, and stays until
+you answer it or go to another tab.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot) lists every
 tab, with a search; its tooltip also names the whole command palette's key

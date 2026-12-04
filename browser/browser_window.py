@@ -2904,12 +2904,16 @@ class BrowserWindow(QMainWindow):
 
         sheet = page_bar_stylesheet(colors)
         assistant = getattr(self, "password_assistant", None)
+        tip = getattr(self, "_tip", None)  # A tip shown as a bar (TipBar).
+        if tip is not None and (sip.isdeleted(tip) or not getattr(tip, "bar", False)):
+            tip = None
         for bar in (
             getattr(assistant, "bar", None),
             getattr(self, "passkey_bar", None),
             getattr(self, "store_bar", None),
             getattr(self, "page_access_bar", None),
             getattr(self, "keyword_bar", None),
+            tip,
         ):
             if bar is not None:
                 bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -3137,6 +3141,14 @@ class BrowserWindow(QMainWindow):
 
     def _place_tab_strip(self, position):
         """Move the tab strip to an edge without recreating it."""
+        tip = getattr(self, "_tip", None)
+        if (
+            position in ("left", "right")
+            and tip is not None
+            and not sip.isdeleted(tip)
+            and tip.key == "side_tabs"
+        ):
+            tip.dismiss()  # Tabs on the side another way: its offer is answered.
         for layout in (self.chrome_layout, self.chrome_row):
             if layout.indexOf(self.tab_bar) >= 0:
                 layout.removeWidget(self.tab_bar)
@@ -11667,7 +11679,7 @@ class BrowserWindow(QMainWindow):
             "side_tabs",
             bar,
             action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
-            chrome=True,
+            bar=True,
         )
 
     def set_side_tabs(self, side):
