@@ -165,7 +165,7 @@ class RoutineEditor(HtmlSettingsDialog):
 class RoutinesDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.service = window.profile_manager.registry.routines
         self.setWindowTitle("Routines")
         layout = QVBoxLayout(self)
@@ -250,11 +250,11 @@ class RoutinesDialog(HtmlSettingsDialog):
     def _editor(self, routine=None):
         editor = RoutineEditor(
             self.service,
-            self.window.profile_manager.current_profile_name,
+            self.browser.profile_manager.current_profile_name,
             routine,
-            self.window,
+            self.browser,
         )
-        self.window._present_dialog(editor, modal=False)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def add(self):

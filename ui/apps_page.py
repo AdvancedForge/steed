@@ -38,7 +38,7 @@ STARTER = """<!-- A panel app: HTML, CSS and JavaScript in one page. -->
 class AppsPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.pages = window.profile_manager.registry.start_pages
         self.context = token_hex(16)
         self.sequence = 0
@@ -49,13 +49,14 @@ class AppsPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.pages.changed.connect(self._changed)
         window.profile_manager.profile_changed.connect(self._changed)
         self.publish()
 
     @property
     def profile(self):
-        return self.window.profile_manager.current_profile_name
+        return self.browser.profile_manager.current_profile_name
 
     def _changed(self, *_):
         self.publish()
@@ -74,7 +75,7 @@ class AppsPage(QWidget):
                 "profile": self.profile,
                 "apps": apps,
                 "starter": STARTER,
-                "dark": self.window.profile_manager.registry.page_style.dark(
+                "dark": self.browser.profile_manager.registry.page_style.dark(
                     self.profile
                 ),
                 "notice": self.notice,
@@ -82,6 +83,11 @@ class AppsPage(QWidget):
             },
             force=True,
         )
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
@@ -102,13 +108,13 @@ class AppsPage(QWidget):
                 )
                 self.notice = "App saved."
                 if command.get("open"):
-                    self.window._show_panel_app(identity)
+                    self.browser._show_panel_app(identity)
             elif action == "delete":
                 app = self.pages.app(self.profile, command.get("id"))
                 if app is None:
                     raise ValueError("That app no longer exists.")
                 reply = MessageBox.question(
-                    self.window,
+                    self.browser,
                     "Delete app",
                     f"Delete the panel app “{app['name']}”? Its HTML is removed. "
                     "Notes or data it stored stay in this profile's site data.",
@@ -119,10 +125,10 @@ class AppsPage(QWidget):
             elif action == "open":
                 if self.pages.app(self.profile, command.get("id")) is None:
                     raise ValueError("That app no longer exists.")
-                self.window._show_panel_app(command["id"])
+                self.browser._show_panel_app(command["id"])
             elif action == "import":
                 path, _ = QFileDialog.getOpenFileName(
-                    self.window, "Import an app", "", "HTML files (*.html *.htm)"
+                    self.browser, "Import an app", "", "HTML files (*.html *.htm)"
                 )
                 if path:
                     html = Path(path).read_text(encoding="utf-8")
@@ -141,5 +147,5 @@ class AppsPage(QWidget):
             return
         self.disposed = True
         self.pages.changed.disconnect(self._changed)
-        self.window.profile_manager.profile_changed.disconnect(self._changed)
+        self.browser.profile_manager.profile_changed.disconnect(self._changed)
         self.surface.dispose()

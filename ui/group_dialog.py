@@ -50,7 +50,7 @@ class GroupNameDialog(HtmlSettingsDialog):
 class GroupDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Tab groups")
         self.resize(500, 350)
         layout = QVBoxLayout(self)
@@ -79,7 +79,7 @@ class GroupDialog(HtmlSettingsDialog):
         layout.addWidget(close)
         self.refresh()
         needs_selection(self.list, chosen)
-        manager = self.window.tab_manager
+        manager = self.browser.tab_manager
         manager.group_data_updated.connect(self.refresh)
         self.finished.connect(
             lambda _: manager.group_data_updated.disconnect(self.refresh)
@@ -87,7 +87,7 @@ class GroupDialog(HtmlSettingsDialog):
 
     def refresh(self):
         self.list.clear()
-        for group in self.window.tab_manager.groups.values():
+        for group in self.browser.tab_manager.groups.values():
             notes = [group.color.title()] if group.color else []
             if group.collapsed:
                 notes.append("collapsed")
@@ -103,22 +103,22 @@ class GroupDialog(HtmlSettingsDialog):
         if operation != "create" and key is None:
             return
         if operation in ("create", "rename"):
-            previous = self.window.tab_manager.groups[key].name if key else ""
+            previous = self.browser.tab_manager.groups[key].name if key else ""
             name, ok = QInputDialog.getText(self, "Tab group", "Name:", text=previous)
             if not ok or not name.strip():
                 return
-            if key is not None and key not in self.window.tab_manager.groups:
+            if key is not None and key not in self.browser.tab_manager.groups:
                 self.refresh()
                 return
             if operation == "create":
-                self.window.tab_manager.ensure_group(name.strip())
+                self.browser.tab_manager.ensure_group(name.strip())
             else:
-                self.window.rename_group(key, name.strip())
+                self.browser.rename_group(key, name.strip())
         elif operation == "delete":
-            self.window.delete_group(key)
+            self.browser.delete_group(key)
         elif operation == "move":
-            self.window.move_group(key)
+            self.browser.move_group(key)
         else:
-            self.window.toggle_group(key)
-        self.window._sync_tab_group_labels()
+            self.browser.toggle_group(key)
+        self.browser._sync_tab_group_labels()
         self.refresh()

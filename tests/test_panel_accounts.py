@@ -163,14 +163,14 @@ class AccountPanelTests(unittest.TestCase):
         window = self.window()
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
-        display = dock.scroll.widget().displays["note"]
+        display = dock.scroll_area.widget().displays["note"]
         self.assertEqual(display.toPlainText(), "")
         dock.refresh_button.click()
         self.finished()
         self.assertIn("Shared task data", display.toPlainText())
         self.service.set_connector_access(self.account.connector, "read", False)
         self.assertEqual(display.toPlainText(), "")
-        self.assertNotIn("Shared task data", str(dock.scroll.widget()._widgets))
+        self.assertNotIn("Shared task data", str(dock.scroll_area.widget()._widgets))
         self.assertEqual(self.service.data_panels.account_reads.results, {})
         self.service.set_connector_access(self.account.connector, "read", True)
         self.assertEqual(display.toPlainText(), "")
@@ -234,7 +234,7 @@ class AccountPanelTests(unittest.TestCase):
         self.propose()
         window = self.window()
         window._toggle_data_panels(True)
-        display = window.data_panels_dock.scroll.widget().displays["note"]
+        display = window.data_panels_dock.scroll_area.widget().displays["note"]
         self.refresh()
         self.finished()
         self.assertIn("Shared task data", display.toPlainText())
@@ -342,13 +342,13 @@ class AccountPanelTests(unittest.TestCase):
         self.command("task.finish", task_id=self.owner.task_id, status="completed")
         window = self.window()
         window._toggle_data_panels(True)
-        display = window.data_panels_dock.scroll.widget().displays["note"]
+        display = window.data_panels_dock.scroll_area.widget().displays["note"]
         self.refresh()
         self.finished()
         self.assertIn("Shared task data", display.toPlainText())
         self.service.close()
         self.assertEqual(display.toPlainText(), "")
-        self.assertIsNone(window.data_panels_dock.scroll.widget())
+        self.assertIsNone(window.data_panels_dock.scroll_area.widget())
 
     def test_agents_have_no_refresh_or_approval_endpoint(self):
         self.propose()

@@ -27,7 +27,7 @@ AREA_TEXT = {
 class AccessPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.config = window.config
         self.registry = window.profile_manager.registry
         self.context = token_hex(16)
@@ -39,6 +39,7 @@ class AccessPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.registry.settings_changed.connect(self.publish)
         self.publish()
 
@@ -104,13 +105,18 @@ class AccessPage(QWidget):
                     for key, label in access_levels.SITE_RULES.items()
                 ],
                 "dark": self.registry.page_style.dark(
-                    self.window.profile_manager.current_profile_name
+                    self.browser.profile_manager.current_profile_name
                 ),
                 "notice": self.notice,
                 "error": self.error,
             },
             force=True,
         )
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
@@ -165,7 +171,7 @@ class AccessPage(QWidget):
     def set_mode(self, mode):
         if self.disposed:
             return
-        if self.window.set_agent_mode(mode):
+        if self.browser.set_agent_mode(mode):
             self.notice = "Saved: " + access_levels.MODES[mode][0] + "."
         self.publish()
 

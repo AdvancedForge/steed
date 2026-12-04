@@ -62,6 +62,40 @@ class HtmlMenuTests(unittest.TestCase):
             f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
         )
 
+    def test_a_check_box_is_a_switch_whatever_its_words_end_with(self):
+        # Export settings drew "Site permissions: … per-site zoom, JavaScript…"
+        # as a plain button, its on/off state unseen, as its words end with
+        # "…" (power, round 18). A check box is a switch whatever its words
+        # end with; a checkable button that opens something stays a button.
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        window = self.window()
+        source = ExportSettingsDialog(window)
+        opens = QPushButton("Set up app access…")
+        opens.setCheckable(True)
+        source.layout().addWidget(opens)
+        source.boxes["site_permissions"].setChecked(False)
+        self.assertTrue(source.boxes["site_permissions"].text().endswith("…"))
+        host = self.present(source, window)
+
+        def drawn(widget):
+            found = selector("data-control", self.control(host, widget))
+            return self.value(
+                host,
+                f"(b => [b.classList.contains('toggle'),"
+                f" b.getAttribute('aria-pressed')])(document.querySelector({found}))",
+            )
+
+        for group, box in source.boxes.items():
+            self.assertEqual(
+                drawn(box), [True, "true" if box.isChecked() else "false"], group
+            )
+        self.assertEqual(drawn(opens), [False, None])
+        # Ticked from the page, it says so.
+        self.click(host, source.boxes["site_permissions"])
+        self.wait_for(lambda: source.boxes["site_permissions"].isChecked())
+        self.wait_for(lambda: drawn(source.boxes["site_permissions"]) == [True, "true"])
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its
@@ -1620,9 +1654,9 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.ready(menu)
         action = next(
-            a for a in menu.actions.values() if a.text().startswith("Downloads")
+            a for a in menu.entries.values() if a.text().startswith("Downloads")
         )
-        token = next(key for key, a in menu.actions.items() if a is action)
+        token = next(key for key, a in menu.entries.items() if a is action)
         self.value(
             menu,
             f'document.querySelector({selector("data-action", token)}).dispatchEvent(new PointerEvent("pointerenter")); true',
@@ -1644,8 +1678,8 @@ class HtmlMenuTests(unittest.TestCase):
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )
         self.ready(menu)
-        action = next(a for a in menu.actions.values() if a.text() == "Close tab")
-        token = next(key for key, a in menu.actions.items() if a is action)
+        action = next(a for a in menu.entries.values() if a.text() == "Close tab")
+        token = next(key for key, a in menu.entries.items() if a is action)
         count = len(window.tabs)
         menu.command(
             {
@@ -1680,7 +1714,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.ready(popup)
 
         def token(host, text):
-            return next(k for k, a in host.actions.items() if a.text() == text)
+            return next(k for k, a in host.entries.items() if a.text() == text)
 
         def middle(host, text):
             found = self.value(

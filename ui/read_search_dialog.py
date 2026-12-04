@@ -39,7 +39,7 @@ def agent_message(question, results):
 class ReadSearchDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.results = []
         self.setWindowTitle("Search what you've read")
         layout = QVBoxLayout(self)
@@ -72,17 +72,17 @@ class ReadSearchDialog(HtmlSettingsDialog):
 
     @property
     def memory(self):
-        history = self.window.history
+        history = self.browser.history
         return history.memory if history is not None else None
 
     def search(self, *_):
         memory = self.memory
-        if not self.window.config.get("remember_pages", False):
+        if not self.browser.config.get("remember_pages", False):
             self.status.setText(
                 "Steed is not remembering pages. Turn on Settings → General → "
                 "Remember what I read; pages you read from then on can be found here."
             )
-        elif self.window.profile_manager.is_search_profile():
+        elif self.browser.profile_manager.is_search_profile():
             self.status.setText("Incognito pages are never remembered.")
         else:
             count = memory.count() if memory is not None else 0
@@ -109,9 +109,9 @@ class ReadSearchDialog(HtmlSettingsDialog):
     def open_selected(self):
         result = self.selected()
         if result is not None:
-            self.window._new_tab(url=result["url"])
+            self.browser._new_tab(url=result["url"])
 
     def ask_agent(self):
         if self.results:
-            self.window.agent_message(agent_message("", self.results))
+            self.browser.agent_message(agent_message("", self.results))
             self.accept()

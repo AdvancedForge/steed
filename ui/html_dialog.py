@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -34,6 +35,7 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSlider,
     QSpinBox,
@@ -348,6 +350,7 @@ class HtmlDialog(QDialog):
             self.embedded_view.show()
         self.setWindowTitle(source.windowTitle())
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.surface.reloading.connect(self.reload)
         self.surface.drawn.connect(self._take_keyboard)
         # A page that takes files dropped on it (the File library's
@@ -673,6 +676,9 @@ class HtmlDialog(QDialog):
                 .replace("\0", "&"),
                 checkable=widget.isCheckable(),
                 checked=widget.isChecked(),
+                # A check box or a round choice: a switch, whatever its words
+                # end with (a checkable button ending in "…" opens something).
+                box=isinstance(widget, (QCheckBox, QRadioButton)),
                 primary=bool(widget.property("primary")),
                 # The button Enter presses (a native dialog's default).
                 default=isinstance(widget, QPushButton) and widget.isDefault(),
@@ -1100,6 +1106,11 @@ class HtmlDialog(QDialog):
         # Exactly: a few pixels short and the page scrolls inside the dialog.
         if target != self.height():
             self.resize(self.width(), target)
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.closed or command.get("context") != self.context:

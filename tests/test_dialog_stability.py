@@ -271,6 +271,63 @@ class WindowTests(unittest.TestCase):
         return box
 
 
+class QtNameTests(WindowTests):
+    """Steed's widgets keep Qt's own names: an attribute called window (or
+    actions, scroll, result) hid QWidget.window() and the rest, so
+    widget.window() failed on Memory, Export settings and 50 others (the
+    walk harness threw 65 tracebacks there: round 18)."""
+
+    def test_no_widget_hides_a_qt_method_with_an_attribute(self):
+        import ast
+        import importlib
+        import inspect
+
+        from PyQt6.QtWidgets import QWidget
+
+        root = Path(__file__).parents[1]
+        hidden = []
+        for package in ("ui", "browser"):
+            for path in sorted((root / package).glob("*.py")):
+                module = importlib.import_module(f"{package}.{path.stem}")
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                for node in ast.walk(tree):
+                    found = (
+                        getattr(module, node.name, None)
+                        if isinstance(node, ast.ClassDef)
+                        else None
+                    )
+                    if not (inspect.isclass(found) and issubclass(found, QWidget)):
+                        continue
+                    qt = next(
+                        base
+                        for base in found.__mro__
+                        if base.__module__.startswith("PyQt6")
+                    )
+                    for target in ast.walk(node):
+                        if (
+                            isinstance(target, ast.Attribute)
+                            and isinstance(target.ctx, ast.Store)
+                            and isinstance(target.value, ast.Name)
+                            and target.value.id == "self"
+                            and callable(getattr(qt, target.attr, None))
+                        ):
+                            hidden.append(f"{path.name}: {node.name}.{target.attr}")
+        self.assertEqual(hidden, [])
+
+    def test_window_works_on_steeds_pages_and_dialogs(self):
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        for name in ("memory", "config", "style", "passwords", "userscripts"):
+            tab = self.window._new_tab(url="steed:" + name, return_tab=True)
+            page = tab.workspace_controller
+            self.assertIs(page.window(), self.window, name)
+            self.assertIs(page.browser, self.window, name)
+        export = ExportSettingsDialog(self.window)
+        self.addCleanup(export.deleteLater)
+        self.assertIs(export.window(), export)
+        self.assertIs(export.browser, self.window)
+
+
 class AskedInAnswerTests(WindowTests):
     def test_a_question_asked_inside_a_pages_answer_shows_natively(self):
         # The engine runs nothing else until the answer returns: Steed's

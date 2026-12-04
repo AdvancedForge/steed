@@ -11,6 +11,12 @@ python -m ruff format --check .
 python -m unittest discover -s tests -v
 ```
 
+A widget never takes an attribute named after one of Qt's methods (`window`,
+`actions`, `scroll`, `result`…): it hides the method, and `widget.window()`
+then fails. A widget keeps its browser window as `self.browser`;
+`tests/test_dialog_stability.py` (`QtNameTests`) checks every widget in `ui/`
+and `browser/`.
+
 Tests that wait for engine work (renderers, helper processes, workers) give up
 after `STEED_TEST_WAIT` seconds (default 30). Waits return as soon as their
 condition holds, so passing runs are no slower; the limit only decides how long a

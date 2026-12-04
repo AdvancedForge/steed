@@ -2061,9 +2061,9 @@ class SimpleNewTabTests(unittest.TestCase):
         )
         self.wait(lambda: panel.surface._last_payload)
         token = next(
-            key for key, action in panel.actions.items() if action.menu() is not None
+            key for key, action in panel.entries.items() if action.menu() is not None
         )
-        sub = panel.actions[token].menu()
+        sub = panel.entries[token].menu()
         panel.command(
             {
                 "context": panel.context,

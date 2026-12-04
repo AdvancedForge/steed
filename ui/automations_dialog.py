@@ -68,7 +68,7 @@ TRIGGER_FIELDS = {
 class AutomationEditor(HtmlSettingsDialog):
     def __init__(self, window, automation=None, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.service = window.profile_manager.registry.automations
         self.automation = automation
         self.asking = None
@@ -340,7 +340,7 @@ class AutomationEditor(HtmlSettingsDialog):
         if not description:
             self.write_status.setText("Describe what it should do first.")
             return
-        ensure(self.window, lambda command: self._write(description, command))
+        ensure(self.browser, lambda command: self._write(description, command))
 
     def _write(self, description, command):
         from PyQt6 import sip
@@ -375,7 +375,7 @@ class AutomationEditor(HtmlSettingsDialog):
                 self.service.update(self.automation["id"], self.values())
             else:
                 self.service.add(
-                    self.values(), self.window.profile_manager.current_profile_name
+                    self.values(), self.browser.profile_manager.current_profile_name
                 )
         except ValueError as error:
             self.status.setText(str(error))
@@ -386,7 +386,7 @@ class AutomationEditor(HtmlSettingsDialog):
 class AutomationsDialog(HtmlSettingsDialog):
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.service = window.profile_manager.registry.automations
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Automations")
@@ -461,34 +461,34 @@ class AutomationsDialog(HtmlSettingsDialog):
         self.pause_button.setText("Resume" if item and item["paused"] else "Pause")
 
     def new(self):
-        editor = AutomationEditor(self.window)
-        self.window._present_dialog(editor, modal=False)
+        editor = AutomationEditor(self.browser)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def examples(self):
         """Ready-made automations to start from."""
-        dialog = ExamplesDialog(self.window)
-        self.window._present_dialog(dialog, modal=False)
+        dialog = ExamplesDialog(self.browser)
+        self.browser._present_dialog(dialog, modal=False)
         return dialog
 
     def morning_brief(self):
         """The Morning brief example, ready to finish."""
-        return ExamplesDialog.open_example(self.window, 0)
+        return ExamplesDialog.open_example(self.browser, 0)
 
     def edit(self):
         item = self.selected()
         if item is None:
             return None
-        editor = AutomationEditor(self.window, item)
-        self.window._present_dialog(editor, modal=False)
+        editor = AutomationEditor(self.browser, item)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def history(self):
         item = self.selected()
         if item is None:
             return None
-        dialog = RunHistoryDialog(self.window, item)
-        self.window._present_dialog(dialog, modal=False)
+        dialog = RunHistoryDialog(self.browser, item)
+        self.browser._present_dialog(dialog, modal=False)
         return dialog
 
     def run(self):
@@ -546,7 +546,7 @@ class RunHistoryDialog(HtmlSettingsDialog):
 
     def __init__(self, window, automation, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.automation = automation
         self.service = window.profile_manager.registry.automations
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -566,11 +566,11 @@ class RunHistoryDialog(HtmlSettingsDialog):
         # The run chosen: what it gave, to read as written, then each step.
         self.gave = QGroupBox("What it gave")
         gave = QVBoxLayout(self.gave)
-        self.result = QLabel("")
-        self.result.setWordWrap(True)
-        self.result.setTextFormat(Qt.TextFormat.PlainText)
-        self.result.setProperty("role", "result")
-        gave.addWidget(self.result)
+        self.outcome = QLabel("")
+        self.outcome.setWordWrap(True)
+        self.outcome.setTextFormat(Qt.TextFormat.PlainText)
+        self.outcome.setProperty("role", "result")
+        gave.addWidget(self.outcome)
         layout.addWidget(self.gave)
         self.steps = QGroupBox("Step by step")
         steps = QVBoxLayout(self.steps)
@@ -598,7 +598,7 @@ class RunHistoryDialog(HtmlSettingsDialog):
         if self.items:
             self.runs.setCurrentRow(0)
         else:
-            self.result.setText("")
+            self.outcome.setText("")
             self.detail.setText("")
         self.gave.setVisible(bool(self.items))
         self.steps.setVisible(bool(self.items))
@@ -606,7 +606,7 @@ class RunHistoryDialog(HtmlSettingsDialog):
     def _show(self, row):
         if 0 <= row < len(self.items):
             run = self.items[row]
-            self.result.setText(run_result(run))
+            self.outcome.setText(run_result(run))
             self.detail.setText(describe_run(run))
 
     def clear(self):
@@ -621,7 +621,7 @@ class ExamplesDialog(HtmlSettingsDialog):
         from services.automations import starters
 
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.items = starters()
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Start from an example")
@@ -664,6 +664,6 @@ class ExamplesDialog(HtmlSettingsDialog):
         row = self.list.currentRow()
         if not 0 <= row < len(self.items):
             return None
-        window = self.window
+        window = self.browser
         self.accept()
         return self.open_example(window, row)

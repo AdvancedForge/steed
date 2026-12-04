@@ -1518,8 +1518,8 @@ class TabStripTests(unittest.TestCase):
         popup = window._html_menu
         self.assertIsNotNone(popup)
         self.assertTrue(popup.context_menu)
-        self.wait(lambda: popup.surface.ready and popup.actions)
-        labels = {action.text(): token for token, action in popup.actions.items()}
+        self.wait(lambda: popup.surface.ready and popup.entries)
+        labels = {action.text(): token for token, action in popup.entries.items()}
         self.assertIn("Duplicate", labels)
         self.assertIn("Pin tab", labels)
         self.assertTrue(
@@ -1572,8 +1572,8 @@ class TabStripTests(unittest.TestCase):
             )
             self.wait(lambda: self.window._html_menu is not None)
             popup = self.window._html_menu
-            self.wait(lambda: popup.surface.ready and popup.actions)
-            names = {a.text().replace("&", ""): t for t, a in popup.actions.items()}
+            self.wait(lambda: popup.surface.ready and popup.entries)
+            names = {a.text().replace("&", ""): t for t, a in popup.entries.items()}
             self.assertIn("Inspect", names)
             popup.command(
                 {
@@ -1626,7 +1626,7 @@ class TabStripTests(unittest.TestCase):
             )
             self.wait(lambda: self.window._html_menu is not None)
             popup = self.window._html_menu
-            self.wait(lambda: popup.surface.ready and popup.actions)
+            self.wait(lambda: popup.surface.ready and popup.entries)
             shown = self.js_in(
                 popup.surface,
                 "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
@@ -1634,7 +1634,7 @@ class TabStripTests(unittest.TestCase):
             )
             submenus = {
                 a.text(): [b.text() for b in a.menu().actions() if not b.isSeparator()]
-                for a in popup.actions.values()
+                for a in popup.entries.values()
                 if a.menu() is not None
             }
             popup.close()
@@ -1724,10 +1724,10 @@ class TabStripTests(unittest.TestCase):
         )
         self.wait(lambda: self.window._html_menu is not None)
         popup = self.window._html_menu
-        self.wait(lambda: popup.surface.ready and popup.actions)
+        self.wait(lambda: popup.surface.ready and popup.entries)
         item = next(
             a
-            for a in popup.actions.values()
+            for a in popup.entries.values()
             if a.text() == "Open link in incognito window"
         )
         popup.close()

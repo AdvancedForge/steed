@@ -42,7 +42,7 @@ def still_results(url: QUrl, query: str) -> bool:
 class KeywordSearchBar(QFrame):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setObjectName("PasswordBar")  # Same look as the other page bars.
         self.tab = None
         self.url = QUrl()
@@ -74,7 +74,7 @@ class KeywordSearchBar(QFrame):
             if (
                 empty is True
                 and not sip.isdeleted(tab)
-                and not getattr(self.window, "_closing", True)
+                and not getattr(self.browser, "_closing", True)
                 and tab.url() == url
             ):
                 self.offer(tab, name, query)
@@ -87,9 +87,9 @@ class KeywordSearchBar(QFrame):
 
         self.tab, self.url, self.query = tab, QUrl(tab.url()), query
         self.label.setText(f"{name} found no match for “{query}”.")
-        self.web.setText(f"Search {search_engine_name(self.window.config)}")
+        self.web.setText(f"Search {search_engine_name(self.browser.config)}")
         self.web.setToolTip(f"Search the web for “{query}” instead, in this tab")
-        self.update_for(self.window._current_browser_tab())
+        self.update_for(self.browser._current_browser_tab())
 
     def update_for(self, tab):
         """The tab in front changed, or its address: the bar belongs to its
@@ -116,8 +116,8 @@ class KeywordSearchBar(QFrame):
         self.dismiss()
         if tab is None or sip.isdeleted(tab) or not query:
             return
-        engine = self.window.config.get("search_engine", DEFAULT_SEARCH_ENGINE)
-        self.window.navigation.navigate(
+        engine = self.browser.config.get("search_engine", DEFAULT_SEARCH_ENGINE)
+        self.browser.navigation.navigate(
             tab, QUrl((engine or DEFAULT_SEARCH_ENGINE) + quote(query, safe=""))
         )
 

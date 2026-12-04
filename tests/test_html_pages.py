@@ -1202,6 +1202,83 @@ class HtmlPageTests(unittest.TestCase):
         )
         self.assertEqual(window.config.revision, revision + 1)
 
+    def test_a_reloaded_or_woken_page_acts_on_its_next_click(self):
+        # A Steed page's script counts its commands from 1 again whenever its
+        # page starts afresh (Reload, or Memory saver bringing it back), while
+        # its controller kept the last one it took and dropped anything at or
+        # below it: "Free memory now" did nothing until a second click, and a
+        # switch on steed:config flipped after F5 but nothing was saved
+        # (power, round 18). Each page with that check acts on the next click.
+        from browser import memory_modes
+
+        # What the page's own command() sends, without its "busy" wait.
+        send = (
+            "bridge.dispatch(JSON.stringify({generation: STEED_GENERATION,"
+            " context, sequence: ++sequence, action: 'refresh'})); sequence"
+        )
+        pages = (
+            "memory",
+            "config",
+            "passwords",
+            "userscripts",
+            "access",
+            "features",
+            "apps",
+            "style",
+            "history",
+        )
+
+        def check(name):
+            window, tab, controller = self.loaded(name)
+            surface = controller.surface
+
+            def clicks(count):
+                self.wait_for(lambda: self.value(controller, "!!state"))
+                for number in range(1, count + 1):
+                    self.assertEqual(self.value(controller, send), number)
+                self.wait_for(lambda: controller.sequence == count)
+
+            clicks(3)
+            window._reload()  # F5 on its tab.
+            self.wait_for(lambda: surface.ready)
+            clicks(2)
+            window._new_tab(url="about:blank#front", return_tab=True)
+            memory_modes.free_now([window])
+            self.wait_for(lambda: surface.asleep)
+            window._switch_tab(window.tabs.index(tab))
+            self.wait_for(lambda: surface.ready and not surface.asleep)
+            clicks(1)
+            window.close()
+
+        for name in pages:
+            with self.subTest(name):
+                check(name)
+
+    def test_a_switch_on_steed_config_saves_after_reload_and_wake(self):
+        # The walk's case: on steed:config a switch flipped after F5 but
+        # nothing was saved (power, round 18).
+        from browser import memory_modes
+
+        window, tab, controller = self.loaded("config")
+        surface = controller.surface
+
+        def flip(value):
+            self.wait_for(lambda: self.value(controller, "!!state"))
+            self.value(controller, f"set('tab_previews', {json.dumps(value)}); true")
+            self.wait_for(lambda: window.config.get("tab_previews") is value)
+
+        flip(False)
+        window._reload()  # F5 on its tab.
+        self.wait_for(lambda: surface.ready)
+        flip(True)
+        flip(False)
+        window._new_tab(url="about:blank#front", return_tab=True)
+        memory_modes.free_now([window])
+        self.wait_for(lambda: surface.asleep)
+        window._switch_tab(window.tabs.index(tab))
+        self.wait_for(lambda: surface.ready and not surface.asleep)
+        flip(True)
+
     def test_custom_html_cannot_open_browser_menu_native_actions(self):
         window, _, _ = self.loaded()
         pages = window.profile_manager.registry.start_pages

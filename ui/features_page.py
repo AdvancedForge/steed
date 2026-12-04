@@ -11,7 +11,7 @@ from ui.html_surface import HtmlSurface
 class FeaturesPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.context = token_hex(16)
         self.sequence = 0
         self.disposed = False
@@ -22,6 +22,7 @@ class FeaturesPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         window.profile_manager.registry.updates.changed.connect(self.publish)
         self.check()
 
@@ -42,7 +43,7 @@ class FeaturesPage(QWidget):
     def publish(self):
         if self.disposed:
             return
-        registry = self.window.profile_manager.registry
+        registry = self.browser.profile_manager.registry
         self.surface.publish(
             {
                 "context": self.context,
@@ -59,11 +60,16 @@ class FeaturesPage(QWidget):
                     "enabled": registry.updates.enabled,
                 },
                 "dark": registry.page_style.dark(
-                    self.window.profile_manager.current_profile_name
+                    self.browser.profile_manager.current_profile_name
                 ),
             },
             force=True,
         )
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
@@ -75,7 +81,7 @@ class FeaturesPage(QWidget):
         if command.get("action") == "check":
             self.check()
         elif command.get("action") == "updates":
-            self.window.profile_manager.registry.updates.check()
+            self.browser.profile_manager.registry.updates.check()
         self.publish()
 
     def dispose(self):

@@ -95,6 +95,24 @@ class ManagementPageTests(unittest.TestCase):
             row.refresh()
             self.wait_for(lambda: self.value(host, timer) == [[False, ""]])
 
+    def test_a_page_opens_by_the_name_people_see(self):
+        # Settings and its tab call steed:tasks "Approvals"; typed,
+        # steed:approvals was "There is no steed:approvals page" (design,
+        # round 18). It opens Approvals, at its own address.
+        window = self.window()
+        tab = window._new_tab(url="steed:approvals", return_tab=True)
+        self.ready(tab.workspace_controller)
+        self.assertEqual(tab.workspace_name, "tasks")
+        self.assertEqual(window.address_bar.address_input.text(), "steed:tasks")
+        window._navigate_tab_to_url(tab, "steed:files")
+        self.wait_for(lambda: tab.workspace_name == "library")
+        # A page of yours can't take one of these names.
+        pages = window.profile_manager.registry.start_pages
+        with self.assertRaisesRegex(ValueError, "one of Steed's own pages"):
+            pages.save_your_page(
+                window.profile_manager.current_profile_name, "approvals", "Mine", ""
+            )
+
     def test_a_lists_checkboxes_and_arrows_say_which_row_they_are_for(self):
         # A screen reader heard "checkbox", "checkbox"… and "upwards arrow"
         # beside Customize start pages' sections (accessibility audit, round

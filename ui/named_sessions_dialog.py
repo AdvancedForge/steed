@@ -27,7 +27,7 @@ def default_name():
 class NamedSessionsDialog(HtmlSettingsDialog):
     def __init__(self, window, *, save=False):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.sessions = named_sessions.store(window)
         self.setWindowTitle("Sessions")
         self.resize(760, 500)
@@ -82,14 +82,14 @@ class NamedSessionsDialog(HtmlSettingsDialog):
         self.rename_button.clicked.connect(lambda: self.rename_selected())
         self.delete_button = QPushButton("Delete")
         self.delete_button.clicked.connect(self.delete_selected)
-        self.actions = (
+        self.row_buttons = (
             self.open_button,
             self.replace_button,
             self.update_button,
             self.rename_button,
             self.delete_button,
         )
-        for button in self.actions:
+        for button in self.row_buttons:
             button.setAutoDefault(False)
             buttons.addWidget(button)
         buttons.addStretch(1)
@@ -105,7 +105,7 @@ class NamedSessionsDialog(HtmlSettingsDialog):
             self.name.selectAll()
 
     def refresh(self, select=None):
-        others = len(self.window._same_profile_windows())
+        others = len(self.browser._same_profile_windows())
         self.save_all.setVisible(others > 0)
         self.save_all.setText(f"Save all {others + 1} windows")
         self.entries = self.sessions.entries() if self.sessions else []
@@ -129,7 +129,7 @@ class NamedSessionsDialog(HtmlSettingsDialog):
     def show_preview(self, _row=None):
         self.preview.clear()
         entry = self.selected()
-        for button in self.actions:
+        for button in self.row_buttons:
             button.setEnabled(entry is not None)
         if entry is None:
             return
@@ -153,7 +153,7 @@ class NamedSessionsDialog(HtmlSettingsDialog):
     def save_new(self, scope):
         entry = self._do(
             lambda: named_sessions.save(
-                self.window, self.name.text() or default_name(), scope
+                self.browser, self.name.text() or default_name(), scope
             )
         )
         if entry is not None:
@@ -167,7 +167,7 @@ class NamedSessionsDialog(HtmlSettingsDialog):
         if entry is None:
             return []
         opened = self._do(
-            lambda: named_sessions.open_session(self.window, entry["id"], replace)
+            lambda: named_sessions.open_session(self.browser, entry["id"], replace)
         )
         if opened:
             # Done here: what it opened comes in front, not this dialog (nor,
@@ -181,7 +181,7 @@ class NamedSessionsDialog(HtmlSettingsDialog):
         entry = self.selected()
         if entry is None:
             return None
-        updated = self._do(lambda: named_sessions.update(self.window, entry["id"]))
+        updated = self._do(lambda: named_sessions.update(self.browser, entry["id"]))
         if updated is not None:
             self.status.setText(f"“{updated['name']}” now holds what is open.")
             self.refresh(updated["id"])

@@ -114,10 +114,21 @@ DIRECTORY = frozenset(
     )
 )  # fmt: skip
 # Settings → All pages: what it shows first until you have opened some (then
-# the ones you open most from Settings); its other cards (Import, Keyboard
-# shortcuts) open dialogs.
+# the ones you open most from Settings); its other cards (Import, Sync,
+# Export and Import settings, Sessions, Session history, Keyboard shortcuts)
+# open dialogs, as their menu entries do (Settings search found none of them:
+# power, round 18).
 MOST_USED = ("history", "bookmarks", "downloads", "passwords", "style", "adblock")
-ALL_PAGES = DIRECTORY | {"import", "shortcuts"}
+DIALOGS = {
+    "import": "_open_import",
+    "sync": "_open_sync",
+    "export_settings": "export_settings",
+    "import_settings": "import_settings",
+    "sessions": "open_sessions",
+    "session_history": "_open_session_history",
+    "shortcuts": "edit_shortcuts",
+}
+ALL_PAGES = DIRECTORY | set(DIALOGS)
 
 
 class SettingsDialog(QDialog):
@@ -130,7 +141,7 @@ class SettingsDialog(QDialog):
     def __init__(self, config: Config, parent=None, effective_ua: str = ""):
         super().__init__(parent)
         self.config = config
-        self.window = parent
+        self.browser = parent
         self.manager = getattr(parent, "profile_manager", None)
         self.effective_ua = effective_ua
         self.setWindowTitle("Steed · Settings & profiles")
@@ -209,12 +220,12 @@ class SettingsDialog(QDialog):
 
     def _keys(self):
         """The shortcuts the page mentions, as they are now."""
-        if self.window is None or not hasattr(self.window, "_layout_menus"):
+        if self.browser is None or not hasattr(self.browser, "_layout_menus"):
             return {}
         from browser.shortcuts import keys_by_label
 
         return keys_by_label(
-            self.window,
+            self.browser,
             (
                 "New window",
                 "Search what you've read…",
@@ -399,11 +410,11 @@ class SettingsDialog(QDialog):
 
     def _set_agent_mode(self, mode):
         """After the command returns: YOLO asks you first, in its own popup."""
-        if self._closed or self.window is None:
+        if self._closed or self.browser is None:
             self._asking_mode = ""
             return
         try:
-            if self.window.set_agent_mode(mode):
+            if self.browser.set_agent_mode(mode):
                 self._notice = "Saved."
         finally:
             # Cancelled or not, the menu shows what is set now.
@@ -443,7 +454,7 @@ class SettingsDialog(QDialog):
         from ui import new_chat_settings
 
         new_chat_settings.choose(
-            self.config, self._providers(), key, value, parent=self.window
+            self.config, self._providers(), key, value, parent=self.browser
         )
         for widget in QApplication.topLevelWidgets():
             sidebar = getattr(widget, "agent_sidebar", None)
@@ -636,14 +647,14 @@ class SettingsDialog(QDialog):
     def _set_bookmarks_bar(self, mode):
         if mode not in ("always", "newtab", "never"):
             raise ValueError("Choose when the bookmarks bar shows.")
-        setter = getattr(self.window, "set_bookmarks_bar_mode", None)
+        setter = getattr(self.browser, "set_bookmarks_bar_mode", None)
         if callable(setter):
             setter(mode)  # Every window's bar and its View menu follow.
             return
         if mode != "newtab" and callable(
-            getattr(self.window, "show_bookmarks_bar", None)
+            getattr(self.browser, "show_bookmarks_bar", None)
         ):
-            self.window.show_bookmarks_bar(mode == "always")
+            self.browser.show_bookmarks_bar(mode == "always")
             return
         self.config.set(
             "bookmarks_bar", {"always": True, "never": False}.get(mode, "newtab")
@@ -659,7 +670,7 @@ class SettingsDialog(QDialog):
             chosen = self.manager.registry.page_style.get(profile)["chrome"].get(
                 "accent", ""
             )
-        shown = (getattr(self.window, "_shown_colors", None) or {}).get("accent", "")
+        shown = (getattr(self.browser, "_shown_colors", None) or {}).get("accent", "")
         return {
             "chosen": chosen,
             "shown": chosen or shown,
@@ -703,7 +714,7 @@ class SettingsDialog(QDialog):
                 from ui.prompts import InputDialog
 
                 value, ok = InputDialog.getText(
-                    self.window,
+                    self.browser,
                     "Your own size",
                     "A number of tokens, such as 300k or 2M:",
                 )
@@ -716,7 +727,7 @@ class SettingsDialog(QDialog):
             from ui.prompts import InputDialog
 
             typed, ok = InputDialog.getText(
-                self.window,
+                self.browser,
                 "Your own amount",
                 f"An amount in US dollars, as agents report it (up to ${COST_MOST:g}):",
             )
@@ -1115,13 +1126,13 @@ class SettingsDialog(QDialog):
                 self._notice = "Saved."
                 if command["key"] == "language":
                     self._notice = self._language_notice()
-                if command["key"] == "agent_features" and self.window is not None:
+                if command["key"] == "agent_features" and self.browser is not None:
                     from PyQt6.QtCore import QTimer
 
                     # After the command returns: off may ask about the
                     # watches and automations that keep running.
                     on = command["value"] is True
-                    turned = getattr(self.window, "agent_features_turned", None)
+                    turned = getattr(self.browser, "agent_features_turned", None)
                     if turned is not None:
                         QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
@@ -1152,7 +1163,7 @@ class SettingsDialog(QDialog):
                 self._draft = dict(command["values"])
                 self._version = version
                 self.apply()
-                if getattr(self.window, "settings_dialog", None) is self:
+                if getattr(self.browser, "settings_dialog", None) is self:
                     # The Settings tab stays where you were.
                     self._notice = "Saved."
                 else:
@@ -1196,10 +1207,10 @@ class SettingsDialog(QDialog):
                 kept = 0
                 if here:
                     leaving = self.manager.current_profile_name
-                    kept = self.window._switch_to_profile(name)
+                    kept = self.browser._switch_to_profile(name)
                 else:
-                    opened = self.window._pop_out_profile_named(name)
-                    self.window._opened_new_profile(opened, name)
+                    opened = self.browser._pop_out_profile_named(name)
+                    self.browser._opened_new_profile(opened, name)
                 took = [
                     part
                     for part, on in (
@@ -1228,9 +1239,9 @@ class SettingsDialog(QDialog):
                 name = self._target(command["profile"])
                 if action == "switch":
                     if name != self.manager.current_profile_name:
-                        self.window._switch_to_profile(name)
+                        self.browser._switch_to_profile(name)
                 else:
-                    self.window._pop_out_profile_named(name)
+                    self.browser._pop_out_profile_named(name)
             elif action in ("rename", "archive"):
                 self._prepare(action, command["profile"], command.get("name", ""))
             elif action == "confirm":
@@ -1310,26 +1321,26 @@ class SettingsDialog(QDialog):
                 self._default_browser = default_browser.is_default()
             elif action in ("open_page", "open_page_tab"):
                 page = command["page"]
-                if page not in DIRECTORY or self.window is None:
+                if page not in DIRECTORY or self.browser is None:
                     raise ValueError("That is not a Steed page.")
                 self._opened(page)
                 if page == "dictation":
-                    self.window.open_dictation_settings()
+                    self.browser.open_dictation_settings()
                 elif page == "read-aloud":
-                    self.window.open_read_aloud_settings()
+                    self.browser.open_read_aloud_settings()
                 elif action == "open_page_tab":
                     # Middle-click or Ctrl+click: a new tab, Settings staying
                     # in front, as links in Chrome's settings; a page already
                     # in a tab of its own is shown there.
-                    window = self.window
+                    window = self.browser
                     tabs, current = list(window.tabs), window._current_browser_tab()
                     opened = window._new_tab(url="steed:" + page, return_tab=True)
                     if opened not in tabs and current in window.tabs:
                         window._switch_tab(window.tabs.index(current))
                 else:
                     # From Settings, in its tab (Back returns here).
-                    self.window._open_from(
-                        self, lambda: self.window._new_tab(url="steed:" + page)
+                    self.browser._open_from(
+                        self, lambda: self.browser._new_tab(url="steed:" + page)
                     )
             elif action == "agent_features_off":
                 # Asked first, in the page: what stops, and whether watches
@@ -1340,22 +1351,22 @@ class SettingsDialog(QDialog):
                 self.set_preference("agent_features", False, version=version)
                 self.apply(keys=("agent_features",))
                 self._notice = "Saved."
-                turned = getattr(self.window, "agent_features_turned", None)
+                turned = getattr(self.browser, "agent_features_turned", None)
                 if turned is not None:
                     from PyQt6.QtCore import QTimer
 
                     also = command["also"]
                     QTimer.singleShot(0, lambda: turned(False, also=also))
             elif action == "web_chat":
-                if command["url"] not in WEB_CHATS.values() or self.window is None:
+                if command["url"] not in WEB_CHATS.values() or self.browser is None:
                     raise ValueError("Choose one of the chat websites.")
-                self.window._open_website_assistant(command["url"])
+                self.browser._open_website_assistant(command["url"])
             elif action == "web_chat_tool":
                 method = WEB_CHAT_TOOLS.get(command["tool"])
                 if not isinstance(command["tool"], str) or method is None:
                     raise ValueError("Choose one of the chat tools.")
-                if self.window is not None:
-                    getattr(self.window, method)()
+                if self.browser is not None:
+                    getattr(self.browser, method)()
             elif action == "open":
                 method = (
                     {
@@ -1366,14 +1377,13 @@ class SettingsDialog(QDialog):
                         "add_assistant": "_add_assistant",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
-                        "import": "_open_import",
-                        "shortcuts": "edit_shortcuts",
                         "search_keywords": "_open_search_keywords",
+                        **DIALOGS,
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None
                 )
-                if method and self.window is not None:
+                if method and self.browser is not None:
                     self._opened(command["destination"])
                     if (
                         command["destination"] == "newtab"
@@ -1390,13 +1400,13 @@ class SettingsDialog(QDialog):
                             "Switch to a regular profile to import into it."
                         )
                     host = getattr(self, "_html_host", None)
-                    previous = self.window._menu_anchor
+                    previous = self.browser._menu_anchor
                     if host is not None and not host.closed:
-                        self.window._menu_anchor = host.pos()
+                        self.browser._menu_anchor = host.pos()
                     try:
-                        self.window._open_from(self, getattr(self.window, method))
+                        self.browser._open_from(self, getattr(self.browser, method))
                     finally:
-                        self.window._menu_anchor = previous
+                        self.browser._menu_anchor = previous
         except ValueError as error:
             self._error = str(error)
         except (OSError, RuntimeError, sqlite3.Error):

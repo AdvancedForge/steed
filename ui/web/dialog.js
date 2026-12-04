@@ -110,8 +110,11 @@ function update(entry, node) {
       element.replaceChildren(title, detail);
     }
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
-    // A checkable button that opens something ("…") is a button, not a switch.
-    if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
+    // A checkable button that opens something ("…") is a button, not a
+    // switch; a check box is a switch whatever its words end with ("Site
+    // permissions: … per-site zoom, JavaScript…": power, round 18).
+    if (node.checkable && (node.box || !node.text.endsWith('…'))) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
+    else element.removeAttribute('aria-pressed');
     if (node.kind === 'button') { element.dataset.tone = node.tone === 'neutral' ? '' : node.tone || tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;

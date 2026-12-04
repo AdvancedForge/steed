@@ -127,7 +127,7 @@ class HtmlMenu(QDialog):
             "general",
         )
         self.context = token_hex(16)
-        self.actions = {}
+        self.entries = {}
         self.images = {}  # Actions' own icons as PNGs, by the icon's cache key.
         self.sequence = 0
         self.stack = [menu]
@@ -141,6 +141,7 @@ class HtmlMenu(QDialog):
         self.context_menu = context
         self.surface = HtmlSurface("menu", self, label="browser menu")
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.surface.reloading.connect(self.reload)
         body = QVBoxLayout(self)
         chrome = getattr(getattr(owner, "address_bar", None), "colors", {})
@@ -369,7 +370,7 @@ class HtmlMenu(QDialog):
             return
         old = {
             id(action): token
-            for token, action in self.actions.items()
+            for token, action in self.entries.items()
             if not sip.isdeleted(action)
         }
         actions, rows = {}, []
@@ -413,7 +414,7 @@ class HtmlMenu(QDialog):
                     "image": self._image(action) if images else "",
                 }
             )
-        self.actions = actions
+        self.entries = actions
         self.surface.publish(
             {
                 "context": self.context,
@@ -471,6 +472,11 @@ class HtmlMenu(QDialog):
             ).decode("ascii")
         return self.images[key]
 
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
+
     def command(self, command):
         if self.closed or command.get("context") != self.context:
             return
@@ -503,7 +509,7 @@ class HtmlMenu(QDialog):
                 self._fit()
                 self.reload()
             return
-        action = self.actions.get(command.get("id"))
+        action = self.entries.get(command.get("id"))
         if (
             action is None
             or sip.isdeleted(action)

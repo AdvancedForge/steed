@@ -25,7 +25,8 @@ existing profile/isolation rules.
 **Search settings**, above the sections, finds settings by their words (and a
 few they go by, such as "dark mode" or "adblock") in every section at once:
 matching settings show in their sections and work there, a card of many
-switches shows just the matching ones, and the pages under All pages are found too.
+switches shows just the matching ones, and the pages under All pages are found too
+(Sync, Export settings, Import settings, Sessions and Session history among them).
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
 where, the exceptions) open from the quiet **ⓘ** at the end of the line, and
@@ -105,6 +106,14 @@ session restore:
 | `steed:permissions` | Saved website permissions and their scope |
 | `steed:agent-setup` | External-client setup and explicit local-access toggle |
 | `steed:adblock` | Filter-list updates, blocking preference and exceptions |
+
+Each page also opens by the name its tab and Settings → All pages show,
+lowercase with dashes for spaces: `steed:approvals` opens `steed:tasks`,
+`steed:files` the file library, `steed:start-pages` the start pages,
+`steed:agent-permissions` `steed:access` (`ALIASES` in
+`services/start_pages.py`). The address bar then shows the page's own
+address. A page of your own can't take one of these names (one made before
+keeps its name, but the Steed page opens at it).
 
 The navigation rail groups browsing, customization and agent tools. Below 780 CSS
 pixels, a **Browser page** dropdown replaces the rail to keep content usable.

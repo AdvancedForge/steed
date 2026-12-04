@@ -62,7 +62,7 @@ class StylePage(QWidget):
         super().__init__(window)
         self.section = section if section in SECTIONS else None
         self.section_token = 1 if self.section else 0
-        self.window = window
+        self.browser = window
         self.manager = window.profile_manager
         self.styles = self.manager.registry.page_style
         self.layout_base = preferences_from_config(window.config)
@@ -86,6 +86,7 @@ class StylePage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.surface.reloading.connect(self.reset)
         self.manager.profile_changed.connect(self.reset)
         self.styles.changed.connect(self.publish)
@@ -101,7 +102,7 @@ class StylePage(QWidget):
         QTimer.singleShot(0, self.publish)
 
     def _automatic_colors(self):
-        colors = getattr(self.window, "automatic_colors", None) or {}
+        colors = getattr(self.browser, "automatic_colors", None) or {}
         return {
             key: colors[key]
             for key in CHROME_FIELDS
@@ -109,7 +110,7 @@ class StylePage(QWidget):
         }
 
     def _layout_changed(self, *_):
-        self.layout_base = preferences_from_config(self.window.config)
+        self.layout_base = preferences_from_config(self.browser.config)
         self.publish()
 
     def show_section(self, section):
@@ -172,7 +173,7 @@ class StylePage(QWidget):
         self.context = token_hex(16)
         self.sequence = 0
         self.base = self.styles.get(self.manager.current_profile_name)
-        self.layout_base = preferences_from_config(self.window.config)
+        self.layout_base = preferences_from_config(self.browser.config)
         self.error = self.notice = ""
         self.publish()
 
@@ -210,7 +211,7 @@ class StylePage(QWidget):
                 "section": self.section,
                 "section_token": self.section_token,
                 "keys": keys_by_label(
-                    self.window, ("Compact mode", "Show top menu bar")
+                    self.browser, ("Compact mode", "Show top menu bar")
                 ),
                 "personality": self._personality_state(),
                 # Describe a look (not in incognito, nor with agents off).
@@ -228,7 +229,7 @@ class StylePage(QWidget):
     def _talk_offered(self, profile):
         from browser.config import agent_features
 
-        return profile != "search" and agent_features(self.window.config)
+        return profile != "search" and agent_features(self.browser.config)
 
     def _describe(self, command):
         """Describe a look: the words go to your agent (ui/style_talk.py)."""
@@ -276,7 +277,7 @@ class StylePage(QWidget):
         profile = self.manager.current_profile_name
         if self.personality_undo is None:
             self.personality_undo = {
-                "page_style": deepcopy(self.window.config.get("page_style")),
+                "page_style": deepcopy(self.browser.config.get("page_style")),
                 "private": deepcopy(self.styles.private),
                 "layout": self.layout_base.copy(),
             }
@@ -307,7 +308,7 @@ class StylePage(QWidget):
         if saved is None:
             raise ValueError("Nothing to undo.")
         self.personality_undo = None
-        self.window.config.set("page_style", saved["page_style"])
+        self.browser.config.set("page_style", saved["page_style"])
         self.styles.private = saved["private"]
         if saved["layout"].to_dict() != self.layout_base.to_dict():
             try:
@@ -316,7 +317,7 @@ class StylePage(QWidget):
                 )
             except LayoutConflict:
                 pass  # Another window's layout since: it stays.
-        self.layout_base = preferences_from_config(self.window.config)
+        self.layout_base = preferences_from_config(self.browser.config)
         self.styles.changed.emit()
         self.base = self.styles.get(self.manager.current_profile_name)
         self.personality_revision += 1
@@ -362,6 +363,11 @@ class StylePage(QWidget):
         if profile == "search":
             return "Incognito windows only, until they close."
         return f"{SCOPE_THIS}: {profile_named(profile)}."
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
@@ -411,12 +417,12 @@ class StylePage(QWidget):
                 # Settings → View, and styles for websites, which your own
                 # CSS here doesn't touch; a layout to or from a file.
                 opener = {
-                    "settings_view": lambda: self.window._open_settings("view"),
-                    "userscripts": lambda: self.window._new_tab(
+                    "settings_view": lambda: self.browser._open_settings("view"),
+                    "userscripts": lambda: self.browser._new_tab(
                         url="steed:userscripts"
                     ),
-                    "import_layout": self.window._import_layout,
-                    "export_layout": self.window._export_layout,
+                    "import_layout": self.browser._import_layout,
+                    "export_layout": self.browser._export_layout,
                 }.get(command.get("destination"))
                 if opener is None or set(command) != {
                     "context",
@@ -428,10 +434,10 @@ class StylePage(QWidget):
                 # After this command's turn: opening a page can replace this
                 # one (in the Settings tab, when this page is shown there).
                 tab = next(
-                    (t for t in self.window.tabs if t.workspace_controller is self),
+                    (t for t in self.browser.tabs if t.workspace_controller is self),
                     None,
                 )
-                QTimer.singleShot(0, lambda: self.window._open_from(tab, opener))
+                QTimer.singleShot(0, lambda: self.browser._open_from(tab, opener))
                 self.publish()
                 return
             fields = {"context", "sequence", "action", "values", "all_profiles"}
@@ -578,7 +584,7 @@ class StylePage(QWidget):
             "name",
         } or operation not in ("save", "use", "delete"):
             raise ValueError("Unsupported appearance request.")
-        base = preferences_from_config(self.window.config)
+        base = preferences_from_config(self.browser.config)
         edited = base.copy()
         done = {
             "save": edited.save_named,
@@ -597,7 +603,7 @@ class StylePage(QWidget):
         except LayoutConflict:
             self.error = "Another window changed the layout. Try again."
             return
-        self.layout_base = preferences_from_config(self.window.config)
+        self.layout_base = preferences_from_config(self.browser.config)
         self.notice = {
             "save": f"Saved the layout as {name.strip()}.",
             "use": f"Using {name.strip()}, in every window.",
@@ -615,7 +621,7 @@ class StylePage(QWidget):
                 "CSS changes shows what is saved now; then make your change again."
             )
             return
-        self.layout_base = preferences_from_config(self.window.config)
+        self.layout_base = preferences_from_config(self.browser.config)
         self.notice += " Tabs and layout changed in every window."
 
     def dispose(self):

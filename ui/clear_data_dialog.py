@@ -26,7 +26,7 @@ DEFAULT_KINDS = ("history", "cookies", "cache")
 class ClearDataDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Clear browsing data")
         self.resize(480, 440)
         layout = QVBoxLayout(self)
@@ -75,15 +75,15 @@ class ClearDataDialog(HtmlSettingsDialog):
 
     def clear(self):
         kinds = self.kinds()
-        self.window.config.set("clear_on_exit", kinds if self.exit.isChecked() else [])
+        self.browser.config.set("clear_on_exit", kinds if self.exit.isChecked() else [])
         if not kinds:
             self.status.setText("Choose something to clear.")
             return
         self.clear_button.setEnabled(False)
         self.status.setText("Clearing…")
-        self.window.clear_browsing_data(self.since(), kinds, self._done)
+        self.browser.clear_browsing_data(self.since(), kinds, self._done)
 
     def _done(self, summary):
-        self.window.status_bar.showMessage(summary, 8000)
+        self.browser.status_bar.showMessage(summary, 8000)
         self.status.setText(summary)
         self.accept()

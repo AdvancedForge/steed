@@ -326,20 +326,22 @@ class DataPanelTests(unittest.TestCase):
         for window in (first, second, other):
             window._toggle_data_panels(True)
         self.assertEqual(other.data_panels_dock.selector.count(), 0)
-        display = first.data_panels_dock.scroll.widget().displays["summary"]
+        display = first.data_panels_dock.scroll_area.widget().displays["summary"]
         self.assertIn("<b>plain</b>\\u202e", display.toPlainText())
         self.assertTrue(display.isReadOnly())
         new = self.artifact(task, "NEW_PROFILE_DRAFT")
         self.publish(task, new)
         self.wait_for(
             lambda: (
-                first.data_panels_dock.scroll.widget().displays["summary"].toPlainText()
+                first.data_panels_dock.scroll_area.widget()
+                .displays["summary"]
+                .toPlainText()
                 == "NEW_PROFILE_DRAFT"
             )
         )
         self.wait_for(
             lambda: (
-                second.data_panels_dock.scroll.widget()
+                second.data_panels_dock.scroll_area.widget()
                 .displays["summary"]
                 .toPlainText()
                 == "NEW_PROFILE_DRAFT"
@@ -348,7 +350,7 @@ class DataPanelTests(unittest.TestCase):
         first._switch_to_profile("search")
         self.assertFalse(first.data_panels_action.isEnabled())
         self.assertFalse(first.data_panels_dock.isVisible())
-        self.assertIsNone(first.data_panels_dock.scroll.widget())
+        self.assertIsNone(first.data_panels_dock.scroll_area.widget())
         self.assertFalse(
             any(
                 "NEW_PROFILE_DRAFT" in text.toPlainText()
@@ -358,7 +360,9 @@ class DataPanelTests(unittest.TestCase):
         first._switch_to_profile("work")
         first._toggle_data_panels(True)
         self.assertEqual(
-            first.data_panels_dock.scroll.widget().displays["summary"].toPlainText(),
+            first.data_panels_dock.scroll_area.widget()
+            .displays["summary"]
+            .toPlainText(),
             "NEW_PROFILE_DRAFT",
         )
         first.data_panels_dock.remove_button.click()
@@ -414,7 +418,7 @@ class DataPanelTests(unittest.TestCase):
         self.wait_for(lambda: dock.isVisible() and dock.selector.count() == 2)
         dock.selector.setCurrentIndex(1)
         selected = dock.selector.currentData()
-        display = dock.scroll.widget().displays["summary"]
+        display = dock.scroll_area.widget().displays["summary"]
         self.assertFalse(display.isVisible())
         self.assertTrue(dock.presentation.isVisible())
         cursor = display.textCursor()
@@ -422,7 +426,7 @@ class DataPanelTests(unittest.TestCase):
         display.setTextCursor(cursor)
         dock.refresh()
         self.assertEqual(dock.selector.currentData(), selected)
-        self.assertIs(dock.scroll.widget().displays["summary"], display)
+        self.assertIs(dock.scroll_area.widget().displays["summary"], display)
         self.assertEqual(display.textCursor().selectedText(), "SYNTHETIC_DRAFT")
         self.service.changed.emit()
         self.app.processEvents()
@@ -443,7 +447,9 @@ class DataPanelTests(unittest.TestCase):
         chat = window._open_agent_tab()
         self.assertIs(window.agent_tab, chat)
         self.assertEqual(
-            window.data_panels_dock.scroll.widget().displays["summary"].toPlainText(),
+            window.data_panels_dock.scroll_area.widget()
+            .displays["summary"]
+            .toPlainText(),
             "SYNTHETIC_DRAFT",
         )
         window._toggle_agent_sidebar(True)
@@ -558,13 +564,13 @@ class DataPanelTests(unittest.TestCase):
         )
         self.approve(receipt, "global")
         window._toggle_data_panels(True)
-        items = window.data_panels_dock.scroll.widget().displays["summary"]
+        items = window.data_panels_dock.scroll_area.widget().displays["summary"]
         self.assertEqual(items.item(0).text(), "<b>Literal item</b>")
         self.assertEqual(items.item(1).text(), "https://example.test/")
         self.assertEqual(self.service.data_panels.for_profile("work"), [])
         self.service.store.delete_artifact(task.task_id, artifact.artifact_id)
         self.service.changed.emit()
-        self.wait_for(lambda: window.data_panels_dock.scroll.widget() is None)
+        self.wait_for(lambda: window.data_panels_dock.scroll_area.widget() is None)
         self.assertIn("unavailable", window.data_panels_dock.status.text())
         self.assertTrue(window.data_panels_dock.remove_button.isEnabled())
         window.data_panels_dock.remove_button.click()
@@ -582,7 +588,9 @@ class DataPanelTests(unittest.TestCase):
             lambda: "updates stopped" in window.data_panels_dock.status.text()
         )
         self.assertEqual(
-            window.data_panels_dock.scroll.widget().displays["summary"].toPlainText(),
+            window.data_panels_dock.scroll_area.widget()
+            .displays["summary"]
+            .toPlainText(),
             "SYNTHETIC_DRAFT",
         )
         with self.assertRaises(TaskPermissionError):

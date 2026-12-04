@@ -97,7 +97,7 @@ class WritingHelpDialog(HtmlSettingsDialog):
         super().__init__(parent or window)
         from services.agent_once import agent_name
 
-        self.window, self.tab, self.field, self.command = window, tab, field, command
+        self.browser, self.tab, self.field, self.command = window, tab, field, command
         self.asking = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Help me write")
@@ -129,9 +129,9 @@ class WritingHelpDialog(HtmlSettingsDialog):
             lambda: self.ask(self.instruction.text())
         )
         layout.addWidget(self.instruction)
-        self.result = QPlainTextEdit()
-        self.result.setPlaceholderText("The new text appears here; you can edit it.")
-        layout.addWidget(self.result)
+        self.rewritten = QPlainTextEdit()
+        self.rewritten.setPlaceholderText("The new text appears here; you can edit it.")
+        layout.addWidget(self.rewritten)
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -169,13 +169,13 @@ class WritingHelpDialog(HtmlSettingsDialog):
         self.asking.failed.connect(self.status.setText)
 
     def _written(self, text):
-        self.result.setPlainText(text.strip())
+        self.rewritten.setPlainText(text.strip())
         self.status.setText("Check it, change it if you like, then Insert.")
         self.insert.setEnabled(bool(text.strip()))
 
     def put_in(self):
-        text = self.result.toPlainText()
-        if not text.strip() or self.tab not in self.window.tabs:
+        text = self.rewritten.toPlainText()
+        if not text.strip() or self.tab not in self.browser.tabs:
             return
         webengine.run_script(
             self.tab.page(),
