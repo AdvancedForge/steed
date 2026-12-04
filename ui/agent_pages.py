@@ -31,11 +31,13 @@ from PyQt6 import sip
 from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
+from browser.i18n import N_, fill, tr
+
 SHOW = "agent_pages"
 SHOW_CHOICES = (
-    ("offer", "Offer them in the chat"),
-    ("tabs", "Show them as tabs as it works"),
-    ("off", "Don't offer them"),
+    ("offer", N_("Offer them in the chat")),
+    ("tabs", N_("Show them as tabs as it works")),
+    ("off", N_("Don't offer them")),
 )
 MOST = "agent_pages_most"
 MOST_DEFAULT = 3
@@ -67,10 +69,12 @@ def most_state(config):
     chosen = most(config)
 
     def label(value):
-        words = "One at a time" if value == 1 else f"Up to {value}"
+        words = tr("One at a time") if value == 1 else fill(tr("Up to {n}"), n=value)
         if value == MOST_DEFAULT:
-            words += " (default)"
-        return words + ("" if value in MOST_CHOICES else " (yours)")
+            words = fill(tr("{choice} (default)"), choice=words)
+        if value not in MOST_CHOICES:
+            words = fill(tr("{choice} (yours)"), choice=words)
+        return words
 
     return {
         "value": str(chosen),

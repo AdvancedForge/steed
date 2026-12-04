@@ -1,8 +1,8 @@
 # Translation
 
-Steed can be shown in another language. Its menus, command palette, the
-headings of Settings and Welcome are translated into Canadian French today;
-everything else still shows in English until it is marked and translated.
+Steed can be shown in another language. Its menus, command palette, Settings
+and Welcome are translated into Canadian French today; everything else still
+shows in English until it is marked and translated.
 This page says how it works, how to add a language or a string, what is
 covered and what covering the rest would cost.
 
@@ -49,9 +49,15 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   give the same as HTML text or a quoted attribute, for pages Steed writes in
   Python (Welcome).
 - **Steed's HTML pages** (`ui/web/`): an element with `data-i18n` (text only,
-  no markup inside) has its text translated, and `data-i18n-attrs="title
-  placeholder aria-label"` translates those attributes, before the page is
-  shown (`ui/html_surface.py`, so a page never shows English first). A page's
+  no markup inside; the space around its words stays) has its text
+  translated, and `data-i18n-attrs="title placeholder aria-label"` translates
+  those attributes (`data-format` and `data-none` too, the words a shortcut
+  is said in), before the page is shown (`ui/html_surface.py`, so a page
+  never shows English first). Words beside markup (a `<code>` example, a
+  `<b>` button name) are each in a `<span data-i18n>`. What is never
+  translated (a brand, a language in its own words, an example address, a
+  User-Agent) is marked `translate="no"`, as HTML has it; Steed's choice
+  controls keep it on their copies of a list's names. A page's
   own script gets `steedT('Text', {values})`, `steedT.n(singular, plural,
   count)`, `steedT.number()` and `steedT.date()` (`ui/web/i18n.js`); Steed
   sends it only the translations its script uses, and the plural rule as a
@@ -103,7 +109,10 @@ menus show.
 3. Translate it in each `.po` you can.
 
 `tests/test_translation_guard.py` fails when text in a translated surface
-isn't marked, and when `steed.pot` is out of date.
+isn't marked (Settings is also opened in `en-XA`, so what Steed sends it is
+checked too), and when `steed.pot` is out of date;
+`tests/test_translation_slice.py` fails when a text Settings shows has no
+Canadian French.
 
 ## Adding a language
 
@@ -126,8 +135,8 @@ its own out of its settings).
 | Surface | Marked and in French |
 | --- | --- |
 | Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
-| Command palette (page and the plain one), its rows' kinds and paths | yes; a setting's own name (from Settings' body) stays English |
-| Settings: title, sections, their headings and intros, group and card headings, search box, the Language card | yes |
+| Command palette (page and the plain one), its rows' kinds and paths, and Settings' settings (found by their English names too) | yes |
+| Settings: every card's rows, descriptions, buttons, badges and notes, its dialogs, and what Steed sends it (choices, notes on local models and spending, what a profile can't do, what saving did) | yes; steed:config (every setting by name) is a developer page and stays English |
 | Welcome (every step, the questions and what each answer sets, the tour) | yes |
 | Everything else | not yet: English |
 
@@ -141,14 +150,15 @@ node or attribute in a page, a sentence in a page's script):
   in `browser/browser_window.py` (status bar, dialogs, the page, tab and site
   menus) and about 680 in `ui/*_dialog.py`.
 - Python text shown on pages and in messages: about 5,300 sentences, among
-  them Settings' descriptions in `browser/config_settings.py` (about 200),
+  them steed:config's descriptions in `browser/config_settings.py` (about 200),
   New Tab and Steed's pages in `services/start_pages.py` (about 120), the
   agent sidebar and task windows (about 270), error pages (about 20) and
   notifications and toasts (about 10). Many in `services/` are agent prompts
   and tool descriptions, which stay in English.
 - Steed's pages (`ui/web/`): about 830 text nodes and 140 attributes (about
-  6,100 words), 490 of them in `settings.html` alone; their scripts about 400
-  more sentences (`agents.js` the most).
+  6,100 words), 490 of them in `settings.html` (done since: about 590 texts,
+  4,500 words with its script and what Steed sends it); their scripts about
+  400 more sentences (`agents.js` the most).
 
 All told, about 6,000 to 8,000 strings, some 50,000 words. Marking is
 mechanical but touches most files: about two weeks of focused work, a

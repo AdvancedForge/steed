@@ -7,6 +7,7 @@ and model new chats start with, what Claude Code and Codex bring to them, the
 page you're on, and when an unused agent stops.
 """
 
+from browser.i18n import N_, fill, tr
 from services import agent_models
 
 # The agent new chats start with, as you last chose it (here, in the sidebar
@@ -20,9 +21,9 @@ OWN_TOOLS = "__own"
 # message), added (a chip you can remove), or neither.
 PAGE_OFFER = "agent_page_offer"
 PAGE_OFFERS = (
-    ("offer", "Offer to add it"),
-    ("attach", "Add it to my message"),
-    ("off", "Don't offer it"),
+    ("offer", N_("Offer to add it")),
+    ("attach", N_("Add it to my message")),
+    ("off", N_("Don't offer it")),
 )
 
 
@@ -59,11 +60,17 @@ def rest_state(config):
 
     def label(value):
         if not value:
-            return "Never"
-        words = "After an hour" if value == 60 else f"After {value:g} minutes"
+            return tr("Never")
+        words = (
+            tr("After an hour")
+            if value == 60
+            else fill(tr("After {n} minutes"), n=f"{value:g}")
+        )
         if value == REST_DEFAULT:
-            words += " (default)"
-        return words + ("" if value in REST_CHOICES else " (yours)")
+            words = fill(tr("{choice} (default)"), choice=words)
+        if value not in REST_CHOICES:
+            words = fill(tr("{choice} (yours)"), choice=words)
+        return words
 
     return {
         "value": f"{minutes:g}",
@@ -83,29 +90,49 @@ def keep_ready_state(config, providers):
 
     on = keep_ready(config)
     minutes = rest_minutes(config)
+    from browser.i18n import number
+
     stops = (
-        f"Unused, it stops after {minutes:g} minutes; the next reply starts another."
+        fill(
+            tr("Unused, it stops after {n} minutes; the next reply starts another."),
+            n=f"{minutes:g}",
+        )
         if minutes
-        else "It waits until Steed closes (Stop unused agents: Never)."
+        else tr("It waits until Steed closes (Stop unused agents: Never).")
     )
     held = getattr(providers, "ready_memory", lambda: None)() if on else None
     if held is not None:
-        note, more = f"One chat is ready, holding {held:,} MB of memory.", stops
+        note = fill(
+            tr("One chat is ready, holding {mb} MB of memory."), mb=number(held)
+        )
+        more = stops
     elif on:
-        note = (
-            f"Ready after your next reply, when there is room; it holds about "
-            f"{READY_MB} MB."
+        note = fill(
+            tr(
+                "Ready after your next reply, when there is room; it holds about {mb} MB."
+            ),
+            mb=number(READY_MB),
         )
         more = (
-            "There is room when fewer than two chats are going and "
-            f"{READY_ROOM_MB // 1024} GB of memory is free. " + stops
+            fill(
+                tr(
+                    "There is room when fewer than two chats are going and {gb} GB "
+                    "of memory is free."
+                ),
+                gb=READY_ROOM_MB // 1024,
+            )
+            + " "
+            + stops
         )
     else:
-        note = (
-            "A chat waits, connected, so the next one starts at once; it holds "
-            f"about {READY_MB} MB."
+        note = fill(
+            tr(
+                "A chat waits, connected, so the next one starts at once; it holds "
+                "about {mb} MB."
+            ),
+            mb=number(READY_MB),
         )
-        more = (
+        more = tr(
             "After a reply, one chat starts out of sight with the agent and model "
             "above, so your next new chat (Ask agent on another page) answers "
             "without a 1-3 second wait to connect. Unused, it stops like any chat."
@@ -118,11 +145,11 @@ def claude_tools_state(config):
     from services.claude_code_provider import TOOL_SETS, chosen_tools
 
     chosen = chosen_tools(config)
-    offered = [list(choice) for choice in TOOL_SETS]
+    offered = [[value, tr(label)] for value, label in TOOL_SETS]
     if isinstance(chosen, list):
         shown = ", ".join(chosen[:4]) + ("…" if len(chosen) > 4 else "")
-        offered.append(["own", f"Yours: {shown}"])
-    offered.append([OWN_TOOLS, "Your own list…"])
+        offered.append(["own", fill(tr("Yours: {names}"), names=shown)])
+    offered.append([OWN_TOOLS, tr("Your own list…")])
     return {"value": "own" if isinstance(chosen, list) else chosen, "choices": offered}
 
 
@@ -132,24 +159,26 @@ def codex_extras_state(config):
 
     return {
         "value": chosen_extras(config),
-        "choices": [list(choice) for choice in EXTRAS],
+        "choices": [[value, tr(label)] for value, label in EXTRAS],
     }
 
 
 def state(config, providers):
-    """Everything Settings → Agents → New chats shows."""
+    """Everything Settings → Agents → New chats shows, in the language Steed
+    is shown in."""
     choices = agent_choices(providers)
     agent = new_agent(config, providers)
     name = dict(choices).get(agent, "the agent")
     models = agent_models.options(config, agent, name) if agent else []
+    hints = agent_models.hints(config, agent) if agent else {}
     return {
         "agent": {"value": agent or "", "choices": [list(c) for c in choices]},
         "model": {
             "value": agent_models.chosen(config, agent) or "" if agent else "",
-            "choices": [[model or "", label] for model, label in models]
-            + ([[OTHER_MODEL, "Other model…"]] if models else []),
+            "choices": [[model or "", model_words(label)] for model, label in models]
+            + ([[OTHER_MODEL, tr("Other model…")]] if models else []),
             # What each is for, where Steed knows ("fastest, uses the least").
-            "hints": agent_models.hints(config, agent) if agent else {},
+            "hints": {model: tr(hint) for model, hint in hints.items()},
         },
         "claude_tools": claude_tools_state(config)
         if "claude" in dict(choices)
@@ -159,7 +188,7 @@ def state(config, providers):
         else None,
         "page_offer": {
             "value": page_offer(config),
-            "choices": [list(choice) for choice in PAGE_OFFERS],
+            "choices": [[value, tr(label)] for value, label in PAGE_OFFERS],
         },
         "rest": rest_state(config),
         "keep_ready": keep_ready_state(config, providers),
@@ -174,7 +203,7 @@ def agent_pages_state(config):
 
     return {
         "value": agent_pages.show_choice(config),
-        "choices": [list(choice) for choice in agent_pages.SHOW_CHOICES],
+        "choices": [[value, tr(label)] for value, label in agent_pages.SHOW_CHOICES],
     }
 
 
@@ -300,3 +329,15 @@ def choose(config, providers, key, value, parent=None):
         config.set("agent_keep_ready", value == "on")
     else:
         raise ValueError("Choose a setting for new chats.")
+
+
+def model_words(label):
+    """A model choice's label (agent_models.options) in the language Steed is
+    shown in: its default's words; a model's own name stays as it is."""
+    if label == "Claude Code's default":
+        return tr("Claude Code's default")
+    if label.endswith(" (default)"):
+        return fill(tr("{choice} (default)"), choice=label.removesuffix(" (default)"))
+    if label.endswith("'s default"):
+        return fill(tr("{name}'s default"), name=label.removesuffix("'s default"))
+    return label

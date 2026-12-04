@@ -157,8 +157,8 @@ PROFILES_EXPLAINED = (
 # Which profiles a setting is for, in the same words wherever it is said:
 # "this profile only" or "every profile" (Settings' Colours said "this
 # profile's windows" over a footer saying "every profile").
-SCOPE_THIS = "This profile only"
-SCOPE_EVERY = "Every profile"
+SCOPE_THIS = N_("This profile only")
+SCOPE_EVERY = N_("Every profile")
 
 
 def profile_named(profile):

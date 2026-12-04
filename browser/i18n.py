@@ -547,13 +547,17 @@ def translate_html(source):
     takes html_attributes() where the page is put together."""
 
     def element(match):
-        text = normalized(html.unescape(match.group("text")))
+        raw = match.group("text")
+        text = normalized(html.unescape(raw))
         if not text:
             return match.group(0)
         translated = tr(text, match.group("context") or None)
+        # The space around its words stays ("… others.<span> Brave…</span>").
+        lead = " " if raw[:1].isspace() else ""
+        trail = " " if raw[-1:].isspace() else ""
         return (
             f"<{match.group('tag')}{match.group('attrs')}>"
-            f"{_inert(translated)}</{match.group('tag')}>"
+            f"{lead}{_inert(translated)}{trail}</{match.group('tag')}>"
         )
 
     def attributes(match):

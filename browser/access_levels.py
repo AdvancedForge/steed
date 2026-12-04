@@ -5,6 +5,8 @@ Ask and Everything set every capability in an area at once; any later single
 change reports the area as "custom". Policies are stored in config.json.
 """
 
+from browser.i18n import N_
+
 POLICIES = ("never", "ask", "always")
 POLICY_LABELS = {"never": "Never", "ask": "Ask", "always": "Always"}
 PRESETS = {"nothing": "never", "ask": "ask", "everything": "always"}
@@ -161,21 +163,27 @@ def set_policy(config, area, capability, policy):
 # mode.
 MODE_KEY = "agent_mode"
 MODES = {
-    "ask": ("Always ask", "A popup before every site, tab, button and form."),
+    "ask": (N_("Always ask"), N_("A popup before every site, tab, button and form.")),
     "public": (
-        "Read public sites",
-        "Reading public sites in a private window doesn't ask; your tabs, buttons "
-        "and forms ask.",
+        N_("Read public sites"),
+        N_(
+            "Reading public sites in a private window doesn't ask; your tabs, "
+            "buttons and forms ask."
+        ),
     ),
     "read": (
-        "Read everything",
-        "Reading doesn't ask, your open tabs too; buttons, forms, sign-ins and "
-        "downloads ask.",
+        N_("Read everything"),
+        N_(
+            "Reading doesn't ask, your open tabs too; buttons, forms, sign-ins and "
+            "downloads ask."
+        ),
     ),
     "yolo": (
         "YOLO",
-        "Nothing asks. The tab banner with Take back tab stays; saved passwords are "
-        "never handed over.",
+        N_(
+            "Nothing asks. The tab banner with Take back tab stays; saved passwords "
+            "are never handed over."
+        ),
     ),
 }
 DEFAULT_MODE = "public"

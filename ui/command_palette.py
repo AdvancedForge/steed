@@ -384,7 +384,8 @@ class CommandPalette(QDialog):
                 "kind": "setting",
                 "title": tr(name),
                 "detail": fill(tr("Settings › {heading}"), heading=tr(heading)),
-                "keywords": words,
+                # Found by its English name too, as commands are.
+                "keywords": words if language() == ENGLISH else f"{words} {name}",
             }
             # One that is on or off shows which, and changes in place
             # (design review): Enter still opens Settings at it.

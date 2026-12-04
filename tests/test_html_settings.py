@@ -2348,7 +2348,7 @@ class HtmlSettingsTests(unittest.TestCase):
         other = BrowserWindow(profile_name="work")
         self.windows.append(other)
         self.click(dialog, "confirm-review")
-        self.wait_for(lambda: "Switch those windows" in dialog.state["error"])
+        self.wait_for(lambda: "Open in 1 window. Switch it" in dialog.state["error"])
         self.assertIn("work", self.manager.list_profiles())
 
     def test_stale_profile_and_startup_choice_do_not_retarget_recreated_name(self):

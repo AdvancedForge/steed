@@ -5,6 +5,8 @@ import re
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from browser.i18n import N_
+
 # How agents word a sign-in failure, where they give no structured sign:
 # Claude Code's "Not logged in · Please run /login" or "Invalid API key", its
 # model API's 401 ("API Error: 401 … authentication_error"), Codex's "401
@@ -125,14 +127,14 @@ PLAIN_WORDS = (
 CHAT_EFFORT = "chat_effort"
 CHAT_REPLIES = "chat_replies"
 EFFORTS = (
-    ("", "As each agent is set"),
-    ("low", "Briefly (low effort, costs less)"),
-    ("medium", "Medium effort"),
-    ("high", "Hard (high effort, costs more)"),
+    ("", N_("As each agent is set")),
+    ("low", N_("Briefly (low effort, costs less)")),
+    ("medium", N_("Medium effort")),
+    ("high", N_("Hard (high effort, costs more)")),
 )
 REPLIES = (
-    ("", "As each agent writes them"),
-    ("short", "Short (a few sentences, costs less)"),
+    ("", N_("As each agent writes them")),
+    ("short", N_("Short (a few sentences, costs less)")),
 )
 SHORT_REPLIES = (
     " Keep replies short: a few sentences or a short list, unless the person "

@@ -12,6 +12,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from browser.i18n import tr
+
 ENTRY = "steed.desktop"
 # Web links, and pages or documents opened from a file manager.
 MIME_TYPES = (
@@ -88,15 +90,17 @@ def make_default() -> str:
     if settings:
         done = _run([settings, "set", "default-web-browser", ENTRY])
         if done is not None and done.returncode == 0:
-            return "Steed is now your default browser."
+            return tr("Steed is now your default browser.")
     mime = shutil.which("xdg-mime")
     if mime:
         done = _run([mime, "default", ENTRY, *MIME_TYPES])
         if done is not None and done.returncode == 0:
-            return "Steed now opens web links and pages from other apps."
+            return tr("Steed now opens web links and pages from other apps.")
     raise OSError(
-        "Your desktop did not accept the change. Choose Steed in your system "
-        "settings under Default applications."
+        tr(
+            "Your desktop did not accept the change. Choose Steed in your system "
+            "settings under Default applications."
+        )
     )
 
 

@@ -1,6 +1,6 @@
-"""The first translated slice: Steed's menus, its command palette, Settings'
-headings and Welcome in Canadian French (browser/locale/fr_CA.po), and
-what isn't translated yet in English."""
+"""The translated slice: Steed's menus, its command palette, Settings and
+Welcome in Canadian French (browser/locale/fr_CA.po), and what isn't
+translated yet in English."""
 
 import json
 import tempfile
@@ -132,8 +132,10 @@ class CanadianFrenchTests(unittest.TestCase):
             if r["kind"] == "setting" and r["detail"].endswith("Général")
         )
         self.assertEqual(general["detail"], "Paramètres › Général")
-        # A setting's own name isn't translated yet: English, not nothing.
-        self.assertIn("Home page", [r["title"] for r in rows if r["kind"] == "setting"])
+        # A setting's own name too, found by its English name as well.
+        home = next(r for r in rows if r["title"] == "Page d'accueil")
+        self.assertEqual(home["kind"], "setting")
+        self.assertIn("Home page", home["keywords"])
         self.wait(
             lambda: (
                 self.js(
@@ -158,7 +160,10 @@ class CanadianFrenchTests(unittest.TestCase):
             ],
         )
 
-    def test_settings_headings_are_in_french_and_the_rest_in_english(self):
+    def test_settings_is_in_french_card_by_card(self):
+        # "Navigateur par défaut" sat over "Open links from other apps in
+        # Steed." and an English button; "Home page" and the "Every profile"
+        # badges stayed English (w18 walks). Every card is French now.
         window = self.window()
         window._open_settings("general")
         dialog = window.settings_dialog
@@ -171,7 +176,13 @@ class CanadianFrenchTests(unittest.TestCase):
             " document.querySelector('.settings-nav [data-section=privacy]').textContent,"
             " document.getElementById('settings-search').placeholder,"
             " document.querySelector('label[for=language]').textContent,"
-            " document.querySelector('label[for=home_page]').textContent]",
+            " document.querySelector('label[for=home_page]').textContent,"
+            " document.getElementById('default-status').textContent,"
+            " document.getElementById('make-default').textContent,"
+            " document.querySelector('label[for=home_page] .steed-scope').dataset.words,"
+            " document.querySelector('[data-keys=\"Command palette…\"]').dataset.format,"
+            " [...document.getElementById('agent_mode').options].map(o => o.text)[0],"
+            " document.getElementById('agent_mode_help').textContent]",
         )
         self.assertEqual(
             found,
@@ -182,9 +193,48 @@ class CanadianFrenchTests(unittest.TestCase):
                 "Confidentialité et sécurité",
                 "Rechercher",
                 "Langue",
-                "Home page",  # Not translated yet: English.
+                "Page d'accueil",
+                "Ouvrir dans Steed les liens des autres applications.",
+                "Faire de Steed votre navigateur par défaut",
+                "Tous les profils",
+                "{} ouvre la palette de commandes.",
+                "Toujours demander",
+                "Lire des sites publics dans une fenêtre privée ne demande rien; vos "
+                "onglets, boutons et formulaires demandent.",
             ],
         )
+
+    def test_every_word_settings_shows_has_its_french(self):
+        # Every text Settings marks (its page, its script, what Steed sends
+        # it) has a Canadian French translation that keeps its {placeholders}:
+        # no card falls back to English.
+        from browser import i18n_extract
+
+        settings = (
+            "ui/web/settings.html",
+            "ui/web/settings.js",
+            "ui/settings_dialog.py",
+            "ui/new_chat_settings.py",
+            "browser/default_browser.py",
+            "browser/access_levels.py",
+            "browser/tab_appearance.py",
+            "services/page_style.py",
+            "services/agent_models.py",
+            "services/agent_provider.py",
+            "services/agent_once.py",
+            "services/claude_code_provider.py",
+            "services/codex_provider.py",
+            "ui/agent_pages.py",
+        )
+        french = i18n.load("fr-CA").entries
+        missing = [
+            text
+            for (context, text), entry in i18n_extract.collect().items()
+            if set(entry["files"]) & set(settings)
+            and (f"{context}{i18n.CONTEXT}{text}" if context else text) not in french
+        ]
+        self.assertGreater(len(french), 1000)
+        self.assertEqual(missing, [])
 
     def test_welcome_is_in_french(self):
         from services.start_pages import welcome_steps
@@ -210,7 +260,10 @@ class CanadianFrenchTests(unittest.TestCase):
         )
         page = i18n.translate_html((WEB / "settings.html").read_text(encoding="utf-8"))
         self.assertIn("<h2 data-i18n>Général</h2>", page)
-        self.assertIn('<label for="home_page">Home page</label>', page)
+        self.assertIn('<label for="home_page" data-i18n>Page d\'accueil</label>', page)
+        # A page not marked yet (the tab map) shows in English.
+        page = i18n.translate_html((WEB / "tabmap.html").read_text(encoding="utf-8"))
+        self.assertIn("Arrows move · Enter goes to the tab", page)
         script = i18n.page_script((WEB / "palette.js").read_text(encoding="utf-8"), "n")
         strings = json.loads(
             script.split("window.STEED_I18N = ", 1)[1].split(";\n", 1)[0]

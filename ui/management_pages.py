@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.i18n import tr
 from ui.html_dialog import (
     HEADING_ROLE,
     HtmlSettingsDialog,
@@ -71,7 +72,11 @@ SETTINGS_SECTIONS = {
 
 
 def page_title(name):
-    """The name of one of Steed's own pages, as its tab shows it."""
+    """The name of one of Steed's own pages, as its tab shows it (Settings
+    in the language Steed is shown in, as its page is; the others are in
+    English until theirs are translated)."""
+    if name == "settings":
+        return tr("Settings")
     return PAGES.get(name) or TITLES.get(name) or name.replace("-", " ").capitalize()
 
 
