@@ -542,8 +542,9 @@ The menu bar has six categories, in this order:
   narrower than about 120 px show none, even under the pointer (a click
   there selects the tab; middle-click or Ctrl+W closes it); the current tab
   keeps its ×. **View → Tabs on the side** shows them as a
-  vertical list; there a group's name stands over its tabs as you typed it,
-  its tabs sit indented on a tint of its colour, and a gap after its last tab
+  vertical list; there a group's name stands over its tabs as you typed it
+  (a long one ends in an ellipsis, as along the top; the whole of it is in
+  its tooltip), its tabs sit indented on a tint of its colour, and a gap after its last tab
   shows where it ends. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.

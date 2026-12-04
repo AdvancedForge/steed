@@ -249,7 +249,10 @@ function groupChip(name, color, members, collapsed) {
   chevron.setAttribute("viewBox", "0 0 24 24"); chevron.setAttribute("aria-hidden", "true");
   chevron.setAttribute("class", "chevron");
   chevron.innerHTML = '<path d="M6 9l6 6 6-6"/>';
-  chip.append(chevron, document.createTextNode(name));
+  // The name in a block of its own, so a long one ends in an ellipsis (in
+  // the flex chip it was cut mid-letter down the side: design walk, round
+  // 18); the tooltip has the whole of it.
+  chip.append(chevron, element("span", "group-name", name));
   chip.type = "button";
   chip.style.setProperty("--group", color);
   chip.dataset.group = name;

@@ -340,6 +340,49 @@ class TabStripTests(unittest.TestCase):
         self.assertNotIn("3px 0px 0px 0px", below["rail"])
         self.assertEqual(member["fill"], below["fill"])
 
+    def test_a_long_group_name_ends_in_an_ellipsis_and_its_tip_has_it_all(self):
+        # Design walk, round 18: down the side a long group name was cut
+        # mid-letter ("Research for the long-distance equ") with nothing to
+        # say there was more. It ends in an ellipsis there and along the top
+        # (text-overflow works only in a block, never in the flex chip), and
+        # the chip's tooltip has the whole name.
+        window = self.window
+        name = "Research for the long-distance equestrian trip"
+        window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, name)
+        cut = """(() => {
+          const chip = document.querySelector('.group-chip');
+          const holder = [chip, ...chip.querySelectorAll('*')].find(el =>
+            [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.includes('Research')));
+          const s = getComputedStyle(holder);
+          return {block: ['block', 'inline-block', 'flow-root'].includes(s.display),
+            ellipsis: s.textOverflow, overflow: s.overflowX, wrap: s.whiteSpace,
+            cut: holder.scrollWidth > holder.clientWidth, tip: chip.title};
+        })()"""
+        for side in (False, True):
+            if side:
+                window.set_side_tabs(True)
+            self.wait(
+                lambda side=side: self.js(
+                    "!!document.querySelector('.strip.%s .group-chip')"
+                    % ("vertical" if side else "horizontal")
+                )
+            )
+            with self.subTest(side=side):
+                found = self.js(cut)
+                self.assertTrue(found.pop("tip").startswith(name))
+                self.assertEqual(
+                    found,
+                    {
+                        "block": True,
+                        "ellipsis": "ellipsis",
+                        "overflow": "hidden",
+                        "wrap": "nowrap",
+                        "cut": True,
+                    },
+                )
+
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
         self.window._new_tab(url="about:blank")
