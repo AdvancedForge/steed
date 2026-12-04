@@ -71,9 +71,10 @@ a New Tab or the agent sidebar, a small tip says one useful thing, once
 ("Got it", or it fades after a while; never twice, never over the tour). The
 agent sidebar's tip sits on the page beside the panel, by its message box,
 never over the chat. When so many tabs are open along the top that their
-titles are cut to a word or so (about ten in a 1280-pixel window), a tip
-offers **Put tabs on the side**, where titles fit, or groups (right-click a
-tab); **Not now** leaves the tabs as they are, and it is not offered again.
+titles are cut to a word or so (about ten in a 1280-pixel window), a bar
+above the page (which makes room for it, so it covers nothing) offers **Put
+tabs on the side**, where titles fit, or groups (right-click a tab); **Not
+now** leaves the tabs as they are, and it is not offered again.
 
 Steed starts calm: New Tab has one button in its corner, **Customize** (Steed's
 menus are the toolbar's ☰, the same on every page); Customize shows the
@@ -499,7 +500,9 @@ The menu bar has six categories, in this order:
   another click opens it; choosing one of its tabs another way (tab search,
   `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
   the side list) scrolls, a group's chip stays at its edge while the group's
-  tabs pass under it, and goes with its last tab. Right-click a tab for New tab to the
+  tabs pass under it, and goes with its last tab; once the row stops, it
+  moves a little so the chip ends between two tabs, never over part of one
+  (and keeps the current tab in sight). Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and
@@ -542,8 +545,9 @@ The menu bar has six categories, in this order:
   narrower than about 120 px show none, even under the pointer (a click
   there selects the tab; middle-click or Ctrl+W closes it); the current tab
   keeps its ×. **View → Tabs on the side** shows them as a
-  vertical list; there a group's name stands over its tabs as you typed it,
-  its tabs sit indented on a tint of its colour, and a gap after its last tab
+  vertical list; there a group's name stands over its tabs as you typed it
+  (a long one ends in an ellipsis, as along the top; the whole of it is in
+  its tooltip), its tabs sit indented on a tint of its colour, and a gap after its last tab
   shows where it ends. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
@@ -2752,9 +2756,10 @@ as the width (`vertical_width` 56); dragged out again they are the narrowest
 tabs with titles (160 px). Moving tabs between the top and the side draws them
 plainly in their new place until the strip has drawn them there, so the
 sidebar is never empty for that moment.
-Tips about the window's own controls (this one, and dictation's) sit in one
-row in the toolbar beside their control, never over the page; in a window too
-narrow for that they wait for another time.
+Dictation's tip sits in one row in the toolbar beside the address bar, never
+over the page (in a window too narrow for that it waits for another time);
+the tabs' tip is a bar above the page that covers nothing, and stays until
+you answer it or go to another tab.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot) lists every
 tab, with a search; its tooltip also names the whole command palette's key

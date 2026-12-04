@@ -16,7 +16,7 @@ the tab map. Websites are the websites' own.
 - **Moving around the window.** `F6` moves the keyboard to the next part of
   the window: the address bar, the page, the agent sidebar (when it is open)
   and the tab strip, then round again; `Shift+F6` goes back. In the tab
-  strip the keyboard lands on the tab you are on. `Ctrl+L` goes to the
+  strip the keyboard lands on the tab you are on, ringed in the accent. `Ctrl+L` goes to the
   address bar, `Ctrl+K` searches, `Ctrl+Shift+A` searches your tabs.
 - **In the tab strip.** The arrow keys move along the tabs, `Enter` opens
   one (the keyboard stays in the strip), `Delete` closes it and

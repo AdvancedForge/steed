@@ -64,7 +64,11 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .tab { flex: none; max-width: none; width: 100%; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); }
-.tab:focus-visible { box-shadow: inset 0 0 0 2px var(--tab-accent); }
+/* Where the keyboard is: an outline in the accent, which no look's own
+   shadows (a group's line, the raised current tab) draw over, as they did
+   the inset ring this was; after F6 too, which :focus-visible misses (Steed
+   gives the strip the keyboard from outside: tabs.js sets .keyed). */
+.strip .tab:focus-visible, :root.keyed .strip .tab:focus { outline: 2px solid var(--tab-accent); outline-offset: -2px; }
 .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .tab.active .title { font-weight: 600; }
@@ -179,8 +183,9 @@ button:hover:enabled { background: none; border-color: transparent; }
 .group-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: calc(var(--row) - 10px); margin: 0 3px 5px; padding: 0 10px 0 8px;
   border-radius: 999px; background: color-mix(in srgb, var(--group) 20%, transparent); color: var(--ink);
   border: 1px solid color-mix(in srgb, var(--group) 60%, transparent);
-  font-size: 11.5px; font-weight: 650; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  font-size: 11.5px; font-weight: 650; white-space: nowrap; max-width: 160px; overflow: hidden; }
 .group-chip::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--group); }
+.group-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Folded away: its tabs shown as a stack behind it, how many, and an arrow
    that says it opens (it was only a count). */
 .horizontal .group-chip[aria-expanded="false"] { margin-right: 9px; background: color-mix(in srgb, var(--group) 32%, transparent);
@@ -225,6 +230,9 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.dragging { opacity: .45; }
 /* Scrolled past its first tabs, a group's chip stays at the edge (tabs.js
    stickChips), drawn over the tabs passing under it on the strip's colour. */
+/* It moves with the row at once: Lumen's springy button transition left it
+   behind as the row scrolled, half out of sight (everyday walk, round 18). */
+.group-chip { transition: background-color var(--motion-micro, 120ms), border-color var(--motion-micro, 120ms); }
 .group-chip.stuck { position: relative; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--group) 20%, transparent),
   color-mix(in srgb, var(--group) 20%, transparent)), var(--strip-bg); }
 .vertical .group-chip.stuck { background: var(--strip-bg); }
