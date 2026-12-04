@@ -500,7 +500,9 @@ The menu bar has six categories, in this order:
   another click opens it; choosing one of its tabs another way (tab search,
   `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
   the side list) scrolls, a group's chip stays at its edge while the group's
-  tabs pass under it, and goes with its last tab. Right-click a tab for New tab to the
+  tabs pass under it, and goes with its last tab; once the row stops, it
+  moves a little so the chip ends between two tabs, never over part of one
+  (and keeps the current tab in sight). Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and

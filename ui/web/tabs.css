@@ -230,6 +230,9 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tab.dragging { opacity: .45; }
 /* Scrolled past its first tabs, a group's chip stays at the edge (tabs.js
    stickChips), drawn over the tabs passing under it on the strip's colour. */
+/* It moves with the row at once: Lumen's springy button transition left it
+   behind as the row scrolled, half out of sight (everyday walk, round 18). */
+.group-chip { transition: background-color var(--motion-micro, 120ms), border-color var(--motion-micro, 120ms); }
 .group-chip.stuck { position: relative; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--group) 20%, transparent),
   color-mix(in srgb, var(--group) 20%, transparent)), var(--strip-bg); }
 .vertical .group-chip.stuck { background: var(--strip-bg); }

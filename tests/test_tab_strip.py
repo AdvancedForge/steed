@@ -275,6 +275,101 @@ class TabStripTests(unittest.TestCase):
         )
         self.wait(lambda: json.loads(self.js(edges))[1] <= 0)
 
+    def test_a_stuck_groups_chip_comes_to_rest_between_tabs(self):
+        # Everyday walk, round 18: scrolled sideways, a group's chip stuck at
+        # the row's edge hid the start of the group's first tab (its icon
+        # and first letters), and at one place its own left was cut off.
+        # It still covers the tabs passing under it while the row moves;
+        # once the row is at rest, its edge falls between two tabs (one
+        # shown whole beside it, or wholly under it) and it shows whole.
+        for number in range(30):
+            self.strip.insert_tab(self.strip.count(), f"Page {number}")
+        for index in range(5, 20):
+            self.strip.set_tab_group(index, "Reading")
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.group-chip') && (() => {"
+                " const l = document.getElementById('tabs');"
+                " return l.scrollWidth > l.clientWidth * 2; })()"
+            )
+        )
+        # Along the row, or down the side list.
+        axis = (
+            "const v = !!document.querySelector('.strip.vertical');"
+            " const lo = v ? 'top' : 'left', hi = v ? 'bottom' : 'right';"
+            " const at = el => v ? el.offsetTop : el.offsetLeft;"
+            " const size = el => v ? el.offsetHeight : el.offsetWidth;"
+        )
+        rest = (
+            "JSON.stringify((() => { "
+            + axis
+            + """
+          const l = document.getElementById('tabs'), r = l.getBoundingClientRect();
+          const chip = document.querySelector('.group-chip');
+          const c = chip.getBoundingClientRect();
+          const part = [...document.querySelectorAll('.tab')].filter(t => {
+            const b = t.getBoundingClientRect();
+            return b[lo] < c[hi] - 1 && b[hi] > c[hi] + 1;
+          }).length;
+          return {part, shown: c[hi] > r[lo] + 1,
+            cut: c[lo] < r[lo] - 1 && c[hi] > r[lo] + 1,
+            at: [l.scrollLeft, l.scrollTop, Math.round(c[lo]), Math.round(c[hi])]};
+        })())"""
+        )
+
+        def resting():
+            # The same twice, a moment apart: still.
+            first = json.loads(self.js(rest))
+            deadline = time.monotonic() + 0.4
+            while time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            return first == json.loads(self.js(rest)) and first
+
+        # It moves with the row, at once: a transition of its own (Lumen's
+        # springy buttons) left it behind, over a tab or half out of sight.
+        self.assertNotRegex(
+            self.js(
+                "getComputedStyle(document.querySelector('.group-chip'))"
+                ".transitionProperty"
+            ),
+            r"\b(all|transform)\b",
+        )
+        # Just past the chip's own place, so it sticks over the group's first
+        # tab; on a tab in the middle of the group; and where the group's
+        # last tab pushes it half out of sight.
+        places = (
+            "at(chip) + size(chip) / 2",
+            "at(tabs[14])",
+            "at(tabs[19]) + size(tabs[19]) - size(chip) + size(chip) / 4",
+        )
+        for side in (False, True):
+            if side:
+                self.window.set_side_tabs(True)
+                self.wait(
+                    lambda: self.js(
+                        "!!document.querySelector('.strip.vertical') && (() => {"
+                        " const l = document.getElementById('tabs');"
+                        " return l.scrollHeight > l.clientHeight * 1.5; })()"
+                    )
+                )
+            for place in places:
+                with self.subTest(side=side, place=place):
+                    self.js(
+                        "(() => { "
+                        + axis
+                        + " const l = document.getElementById('tabs');"
+                        " const chip = document.querySelector('.group-chip');"
+                        " const tabs = document.querySelectorAll('.tab');"
+                        " l[v ? 'scrollTop' : 'scrollLeft'] = "
+                        + place
+                        + "; return true; })()"
+                    )
+                    self.wait(lambda: resting(), timeout=8)
+                    found = resting()
+                    del found["at"]
+                    self.assertEqual(found, {"part": 0, "shown": True, "cut": False})
+
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
         # before it drew the tabs there: its stand-in draws them meanwhile.

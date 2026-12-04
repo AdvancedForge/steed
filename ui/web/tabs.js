@@ -287,6 +287,60 @@ function stickChips() {
   }
 }
 
+// A stuck chip covers the tabs passing under it while the row moves; at
+// rest it never covers part of one, nor is it cut off itself (everyday walk,
+// round 18: it hid the start of a group's first tab, its icon and first
+// letters, and once showed half its name). Once the row stops, it moves on
+// the nearer way that keeps the current tab whole, until the chip's edge
+// falls between two tabs (one shown whole beside it, or wholly under it).
+let restTimer = null;
+function settleLater() {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(settle, 180);
+}
+function settle() {
+  if (!state || dragged || heldWidths || middleId) return;
+  const list = $("tabs"), side = vertical();
+  const chip = list.querySelector(".group-chip.stuck");
+  if (!chip) return;
+  const span = node => {
+    const box = node.getBoundingClientRect();
+    return side ? [box.top, box.bottom] : [box.left, box.right];
+  };
+  const [start, end] = span(list), [from, to] = span(chip);
+  const under = [...list.querySelectorAll(".tab")].find(tab => {
+    const [a, b] = span(tab);
+    return a < to - 1 && b > to + 1;
+  });
+  const look = getComputedStyle(chip), row = getComputedStyle(list);
+  const after = (parseFloat(side ? look.marginBottom : look.marginRight) || 0)
+    + (parseFloat(side ? row.rowGap : row.columnGap) || 0);
+  let moves;
+  if (under) {
+    // Back, so it shows whole after the chip; or on, so it passes under.
+    const [a, b] = span(under);
+    moves = [a - to - after, b - to];
+  } else if (from < start - 1) {
+    moves = [from - start, to - start];  // Cut off: back whole, or on out of sight.
+  } else {
+    return;
+  }
+  const active = list.querySelector(".tab.active");
+  const shown = active ? span(active) : null;
+  const whole = shown && shown[0] >= start - 1 && shown[1] <= end + 1;
+  const scroll = side ? list.scrollTop : list.scrollLeft;
+  const most = side ? list.scrollHeight - list.clientHeight : list.scrollWidth - list.clientWidth;
+  for (const move of moves.sort((x, y) => Math.abs(x) - Math.abs(y))) {
+    const at = Math.round(scroll + move);
+    if (at < -1 || at > most + 1) continue;
+    if (whole && (shown[0] - move < start - 1 || shown[1] - move > end + 1)) continue;
+    if (whole && under === active && move > 0) continue;  // Never under the chip.
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollTo({[side ? "top" : "left"]: at, behavior: smooth ? "smooth" : "auto"});
+    return;
+  }
+}
+
 // The glass bottom line opens under the current tab, between its side outlines.
 function placeGap() {
   const tab = document.querySelector(".tab.active");
@@ -412,6 +466,7 @@ function render(next) {
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
   overflow();
   stickChips();
+  settleLater();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged && active.dataset.id !== shownActive) {
@@ -564,6 +619,7 @@ $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
 $("tabs").addEventListener("scroll", stickChips);
+$("tabs").addEventListener("scroll", settleLater);
 addEventListener("resize", stickChips);
 // When the strip gets its size (it is first drawn before it has one, as on
 // a restart) and once new tabs have grown in (Lumen): measure again, the lit
