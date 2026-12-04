@@ -826,9 +826,17 @@ document.addEventListener("dragend", event => {
 new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
 window.steedUI = {letGo, focus() {
-  // F6 on the window: the keyboard to the tab you are on (arrows move on).
-  const here = document.querySelector('#tabs .tab[tabindex="0"]') || document.querySelector('#tabs .tab');
-  here?.focus();
+  // F6 on the window: the keyboard to the tab you are on, and the arrows
+  // move on from there. Not the tab the arrows reached last time (the one
+  // with tabindex 0 until the strip is drawn again): one arrow then seemed
+  // to skip a tab (ai walk, round 18). Held as focusedId, so a drawing
+  // meanwhile (a title loading) gives it back the keyboard.
+  const tabs = [...document.querySelectorAll("#tabs .tab")];
+  const here = tabs.find(tab => tab.classList.contains("active")) || tabs[0];
+  if (!here) return;
+  focusedId = here.dataset.id;
+  tabs.forEach(tab => { tab.tabIndex = tab === here ? 0 : -1; });
+  here.focus();
 }, render(next) {
   // The surface can publish before the strip's first state arrives.
   if (!next || !next.appearance || !Array.isArray(next.tabs)) return true;

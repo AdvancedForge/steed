@@ -408,6 +408,57 @@ class TabStripTests(unittest.TestCase):
         self.assertEqual(clicked, [0])
         native.deleteLater()
 
+    def _f6_to_the_tabs(self):
+        """F6 from the address bar the way back round: to the tab strip."""
+        from PyQt6.QtWidgets import QApplication
+
+        window, view = self.window, self.strip.surface.view
+        window.address_bar.focus_address()
+        self.wait(
+            lambda: QApplication.focusWidget() is window.address_bar.address_input
+        )
+        window.previous_pane_action.trigger()
+        self.wait(lambda: view.isAncestorOf(QApplication.focusWidget()))
+
+    def _press(self, key):
+        self.js(
+            "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+            f" {{key: '{key}', bubbles: true, cancelable: true}}))"
+        )
+
+    def test_f6_lands_on_the_current_tab_and_the_arrows_go_on_from_it(self):
+        # AI walk, round 18: once the arrows had moved along the tabs and the
+        # keyboard had left the strip, F6 took it back to the tab the arrows
+        # had reached, not the one you are on, so the next arrow seemed to
+        # skip a tab. F6 lands on the current tab, along the top and down
+        # the side, and the arrows move on from there.
+        window = self.window
+        window.activateWindow()
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._switch_tab(1)
+        self.wait(lambda: self.rendered()[1]["active"])
+        ids = [record["id"] for record in self.rendered()]
+        focused = "document.activeElement?.dataset?.id || ''"
+        for side in (False, True):
+            if side:
+                window.set_side_tabs(True)
+                self.wait(lambda: self.js("!!document.querySelector('.vertical')"))
+            forward = "ArrowDown" if side else "ArrowRight"
+            with self.subTest(side=side):
+                self._f6_to_the_tabs()
+                self.wait(lambda: self.js(focused) == ids[1])
+                self._press(forward)
+                self._press(forward)
+                self.assertEqual(self.js(focused), ids[3])
+                # The keyboard leaves the strip; F6 brings it back to the tab
+                # you are on, and one arrow goes to the next.
+                self._f6_to_the_tabs()
+                self.assertEqual(self.js(focused), ids[1])
+                self._press(forward)
+                self.assertEqual(self.js(focused), ids[2])
+
     def test_drag_reorder_moves_the_window_tab(self):
         self.window._new_tab(url="about:blank", title="Second")
         self.window._new_tab(url="about:blank", title="Third")
