@@ -94,27 +94,46 @@ class Notifications(QObject):
         self.timer.timeout.connect(self.flush)
 
     def notify(
-        self, summary, body="", on_click=None, replaces=0, *, kind="news", about=None
+        self,
+        summary,
+        body="",
+        on_click=None,
+        replaces=0,
+        *,
+        kind="news",
+        about=None,
+        window=None,
+        private=False,
     ):
         """Show (or hold, or drop) one notification, as the settings say.
         Agents write Markdown; a notification shows it as plain text. about:
         what it is about (a chat), so a note inside Steed can go once that is
-        in view or answered (dismiss_toasts)."""
+        in view or answered (dismiss_toasts). window: where a note inside
+        Steed goes (else the window you used last). private: an incognito
+        window's (a website's there): only inside that window, never on the
+        desktop nor gathered with others. Returns what was shown (a desktop
+        notification's id, a note), else 0."""
         summary, body = plain_text(summary), plain_text(body)
         where, often = settings(self.config)
         if where == "off" or (often == "needs_me" and kind != "needs_me"):
             return 0
+        if private:
+            return self._deliver(
+                "steed", summary, body, on_click, 0, kind, about, window, True
+            )
         gap = GAPS.get(often)
         if kind != "needs_me" and gap:
             now = self.clock()
             if self.last_sent is not None and now - self.last_sent < gap:
-                self.held.append((summary, body, on_click, about))
+                self.held.append((summary, body, on_click, about, window))
                 if not self.timer.isActive():
                     wait = gap - (now - self.last_sent)
                     self.timer.start(max(1000, int(wait * 1000)))
                 return 0
             self.last_sent = now
-        return self._deliver(where, summary, body, on_click, replaces, kind, about)
+        return self._deliver(
+            where, summary, body, on_click, replaces, kind, about, window
+        )
 
     def flush(self):
         """At the end of a quiet spell: what was held, as one notification."""
@@ -124,8 +143,8 @@ class Notifications(QObject):
             return
         self.last_sent = self.clock()
         if len(held) == 1:
-            summary, body, on_click, about = held[0]
-            self._deliver(where, summary, body, on_click, 0, about=about)
+            summary, body, on_click, about, window = held[0]
+            self._deliver(where, summary, body, on_click, 0, about=about, window=window)
             return
         titles = [summary for summary, *_ in held]
         shown = "; ".join(titles[:SUMMARY_TITLES])
@@ -134,17 +153,26 @@ class Notifications(QObject):
         self._deliver(where, f"{len(held)} updates from Steed", shown, self._front, 0)
 
     def _deliver(
-        self, where, summary, body, on_click, replaces, kind="news", about=None
+        self,
+        where,
+        summary,
+        body,
+        on_click,
+        replaces,
+        kind="news",
+        about=None,
+        window=None,
+        private=False,
     ):
         if where == "steed":
-            window = self._window()
+            if not _open(window):
+                window = None if private else self._window()
             if window is None:
                 return 0
             # A note that needs you (an approval…) stays until you see to it.
-            show_toast(
+            return show_toast(
                 window, summary, body, on_click, stays=kind == "needs_me", about=about
             )
-            return 1
         if self.desktop is None:
             from ui.desktop_notify import DesktopNotifier
 
@@ -162,6 +190,15 @@ class Notifications(QObject):
             window.showNormal()
             window.raise_()
             window.activateWindow()
+
+
+def _open(window):
+    return (
+        window is not None
+        and not sip.isdeleted(window)
+        and not getattr(window, "_closing", False)
+        and window.isVisible()
+    )
 
 
 class Toast(QFrame):

@@ -659,7 +659,8 @@ When a site asks to use something, a small bubble opens under the address bar
   does not inherit its choices.
 
 Notifications offer **Block** and **Allow** (both remembered), since allowing
-them once means nothing. Closing the bubble (its ×) refuses this time only.
+them once means nothing. A site you allowed notifies you as Steed does
+([Notifications](#notifications)). Closing the bubble (its ×) refuses this time only.
 **Details** says how to change a choice and that it is for the website only.
 Approvals made earlier for every regular profile still apply.
 
@@ -1109,6 +1110,15 @@ it is about), or **None**. **How often**: **Every time**, **At most one every 15
 updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
 needs you to sign in, agents past their cost limit) always comes at once.
+
+Websites you allowed to notify you (Website permissions) follow the same
+choices: on your desktop, or a note in the window of their profile that shows
+the site, with the site's name above its message. Clicking it brings that tab
+forward (and the page hears the click, as in Chrome); a site that closes its
+notification, or sends a newer one in its place ("3 new messages"), takes the
+old one down. An incognito window's sites never notify on your desktop, which
+keeps notifications after they show: their notes appear only inside that
+incognito window, as they come, and go with it.
 
 ### Clearing browsing data
 
