@@ -452,6 +452,43 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertTrue(preview.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
         preview.deleteLater()
 
+    def test_a_dialog_that_hands_the_keyboard_on_leaves_it_there(self):
+        # Round 18 (ai): Compare tabs put "Compare these tabs:" in the chat's
+        # message box and gave it the keyboard; the dialog, closing, gave it
+        # back to ☰, so typing was lost and Enter opened the menu again.
+        from types import SimpleNamespace
+
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.compare_tabs import CompareDialog
+
+        window = self.window()
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        box = QLineEdit(window)  # Stands in for the chat's message box.
+        box.show()
+        source = CompareDialog(window)
+        host = self.present(source, window)
+        host.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is host)
+
+        def message(text, **_):
+            box.setFocus()
+            return "task"
+
+        tabs = [SimpleNamespace(), SimpleNamespace()]
+        with (
+            patch.object(source, "chosen", return_value=tabs),
+            patch.object(window, "agent_message", side_effect=message),
+            patch.object(window, "agent_sidebar", None),
+        ):
+            source.compare()
+        self.wait_for(lambda: host.closed)
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.assertIs(QApplication.focusWidget(), box)
+
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 

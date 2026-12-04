@@ -289,6 +289,14 @@ class HtmlDialog(QDialog):
         self.source, self.owner = source, owner
         # Where the keyboard was, to give it back when this closes.
         self._return_focus = QApplication.focusWidget()
+        # And where its window kept it: something given the keyboard in that
+        # window meanwhile keeps it (_give_back_keyboard).
+        window = (
+            QWidget.window(owner)
+            if isinstance(owner, QWidget) and not sip.isdeleted(owner)
+            else None
+        )
+        self._owner_focus = window.focusWidget() if window is not None else None
         source.hide()
         self._source_close = source.close
         source.close = self.close
@@ -1386,6 +1394,19 @@ class HtmlDialog(QDialog):
         if active not in (None, self, owner) and QWidget.isVisible(active):
             return  # You went on to another window meanwhile.
         owner.activateWindow()
+        moved = owner.focusWidget()
+        if (
+            moved is not None
+            and moved is not self._owner_focus
+            and moved.isVisible()
+            and not self.isAncestorOf(moved)
+        ):
+            # The keyboard was handed on in the window while this was open
+            # (Compare tabs: to the chat's message box, its question started):
+            # it stays there. Round 18 (ai): it went back to ☰, so what you
+            # typed was lost and Enter opened the menu again.
+            moved.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
+            return
         back = self._return_focus
         if (
             back is not None
