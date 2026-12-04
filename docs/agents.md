@@ -904,7 +904,9 @@ box. That row is gone: **Give tab control…** and **Stop chat** are in the
 **/**), and the empty message box says "Message Codex… (@ adds a tab)". While
 a reply is under way and nothing new is typed, Send is **Stop** (a square): it
 stops the reply and the chat stays (round 13, ai: no visible way to stop a
-running answer); typing makes it Send again, and the message waits its turn.
+running answer), with a quiet line under what it had said, "You stopped
+Codex's reply." (round 18: cut off mid-word, it looked finished); typing makes
+it Send again, and the message waits its turn.
 Replies stream in as the agent writes them (Codex's and Claude Code's text
 deltas, drawn about ten times a second). It shows **Sending**,
 **Thinking**, **Working**, **Replying**, **Needs your input** or **Ready** for

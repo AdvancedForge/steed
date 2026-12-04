@@ -129,6 +129,8 @@ PASSING_REFUSALS = frozenset(
 )
 # The journal's record of a reply stopped by the guard: {"command", "code"}.
 RUNAWAY_EVENT = "reply.stopped_refused"
+# And of one you stopped (Stop beside the message box), once it has stopped.
+STOPPED_EVENT = "reply.stopped"
 
 # Chats Steed runs at once. One nothing was sent in yet does not hold a place.
 CHAT_LIMIT = 2
@@ -1259,18 +1261,24 @@ class AgentProviders(QObject):
         if not any(chat["current"] for chat in self.chats.values()):
             self.quiet_timer.stop()
 
-    def stop_reply(self, task_id):
+    def stop_reply(self, task_id, *, by_you=True):
         """Trusted UI only: stop the reply under way, keeping the chat (its
         turn ends as interrupted, as Pause All Agents stops it). True once
-        asked."""
+        asked. by_you: you pressed Stop, and the chat says so under what it
+        had said (round 18, ai: a stopped reply, cut off mid-word, looked
+        finished); the runaway guard and Retry say why in words of their
+        own."""
         require_owner_thread(self)
         chat = self.chats.get(task_id)
         if chat is None or chat["current"] is None:
             return False
         try:
-            return bool(chat["driver"].interrupt())
+            asked = bool(chat["driver"].interrupt())
         except (RuntimeError, ValueError, OSError):
             return False
+        if asked and by_you:
+            chat["stopped_by_you"] = True
+        return asked
 
     def _call_answered(self, task_id, command, code):
         """A Steed call of a chat's agent was answered (code "": done). The
@@ -1293,7 +1301,7 @@ class AgentProviders(QObject):
             )
         except (sqlite3.Error, KeyError, ValueError):
             pass
-        self.stop_reply(task_id)
+        self.stop_reply(task_id, by_you=False)
         self.service.changed.emit()
         self.changed.emit()
 
@@ -1307,7 +1315,7 @@ class AgentProviders(QObject):
         if chat is None or chat["current"] is None or chat.get("retry") is not None:
             return False
         chat["retry"], chat["retry_at"] = chat["current"], time.time()
-        if not self.stop_reply(task_id):
+        if not self.stop_reply(task_id, by_you=False):
             chat["retry"] = chat["retry_at"] = None
             return False
         self._noted(
@@ -1747,6 +1755,9 @@ class AgentProviders(QObject):
             for item in chat["items"].values():
                 item["final"] = True
             self._flush_task(task_id)
+            if chat.pop("stopped_by_you", False):
+                # After what it said: the chat's line comes under it.
+                self.service.store.record_event(task_id, STOPPED_EVENT, {})
             chat["current"] = None
             chat["activity"] = "ready"
             chat["discard_reply"] = False

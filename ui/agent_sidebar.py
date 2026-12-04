@@ -1931,15 +1931,26 @@ class AgentSidebar(QDockWidget):
 
     def _stopped_replies(self, task_id, name):
         """A line where Steed stopped a reply whose agent kept being refused
-        the same thing (the runaway guard): what it kept asking for."""
-        from services.agent_providers import RUNAWAY_EVENT
+        the same thing (the runaway guard): what it kept asking for. And one
+        under a reply you stopped, which otherwise looked finished, cut off
+        mid-word (round 18, ai)."""
+        from services.agent_providers import RUNAWAY_EVENT, STOPPED_EVENT
         from services.conversation_health import runaway_line
 
         events = self.service.store.recent_events(
-            task_id, limit=20, kinds=(RUNAWAY_EVENT,)
+            task_id, limit=20, kinds=(RUNAWAY_EVENT, STOPPED_EVENT)
         )
         return [
             {
+                "id": f"you-stopped-{event.sequence}",
+                "role": "note",
+                "text": f"You stopped {name}'s reply.",
+                "state": "complete",
+                "delivery": "",
+                "sequence": event.sequence,
+            }
+            if event.kind == STOPPED_EVENT
+            else {
                 "id": f"stopped-{event.sequence}",
                 "role": "note",
                 "text": runaway_line(
