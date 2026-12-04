@@ -107,6 +107,14 @@ session restore:
 | `steed:agent-setup` | External-client setup and explicit local-access toggle |
 | `steed:adblock` | Filter-list updates, blocking preference and exceptions |
 
+Each page also opens by the name its tab and Settings → All pages show,
+lowercase with dashes for spaces: `steed:approvals` opens `steed:tasks`,
+`steed:files` the file library, `steed:start-pages` the start pages,
+`steed:agent-permissions` `steed:access` (`ALIASES` in
+`services/start_pages.py`). The address bar then shows the page's own
+address. A page of your own can't take one of these names (one made before
+keeps its name, but the Steed page opens at it).
+
 The navigation rail groups browsing, customization and agent tools. Below 780 CSS
 pixels, a **Browser page** dropdown replaces the rail to keep content usable.
 Tabbed editors support Left/Right arrows and Home/End, skip unavailable sections,

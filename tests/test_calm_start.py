@@ -190,6 +190,40 @@ class PieceTests(unittest.TestCase):
         listed = {page for page in WORKSPACES if f'data-page="{page}"' in html}
         self.assertEqual(set(WORKSPACES) - listed, {"settings", "everything"})
 
+    def test_the_names_people_see_are_addresses_too(self):
+        # Settings → All pages and the page's tab call steed:tasks
+        # "Approvals", but steed:approvals was "There is no steed:approvals
+        # page" (design, round 18): each page's names, as its tab and All
+        # pages show them, open it too.
+        import html
+        import re
+
+        from services.start_pages import FOLDED, internal_url, workspace_name
+        from ui.management_pages import page_title
+
+        def address(text):
+            words = text.lower().replace("&", " and ")
+            return "steed:" + re.sub(r"[^a-z0-9]+", "-", words).strip("-")
+
+        source = (
+            Path(__file__).parents[1] / "ui" / "web" / "settings.html"
+        ).read_text()
+        names = [(page, page_title(page)) for page in WORKSPACES if page not in FOLDED]
+        names += [
+            (page, html.unescape(text))
+            for page, text in re.findall(
+                r'data-page="([^"]+)"[^>]*><strong>([^<]+)</strong>', source
+            )
+            if page in WORKSPACES and page not in FOLDED
+        ]
+        for page, name in names:
+            with self.subTest(name):
+                typed = address(name)
+                self.assertEqual(workspace_name(typed), page)
+                self.assertEqual(internal_url(typed).toString(), f"steed://{page}/")
+        self.assertEqual(workspace_name("steed://approvals/"), "tasks")
+        self.assertIsNone(workspace_name("steed:approval"))
+
 
 class TipTests(unittest.TestCase):
     @classmethod
