@@ -127,7 +127,7 @@ class HtmlMenu(QDialog):
             "general",
         )
         self.context = token_hex(16)
-        self.actions = {}
+        self.entries = {}
         self.images = {}  # Actions' own icons as PNGs, by the icon's cache key.
         self.sequence = 0
         self.stack = [menu]
@@ -370,7 +370,7 @@ class HtmlMenu(QDialog):
             return
         old = {
             id(action): token
-            for token, action in self.actions.items()
+            for token, action in self.entries.items()
             if not sip.isdeleted(action)
         }
         actions, rows = {}, []
@@ -414,7 +414,7 @@ class HtmlMenu(QDialog):
                     "image": self._image(action) if images else "",
                 }
             )
-        self.actions = actions
+        self.entries = actions
         self.surface.publish(
             {
                 "context": self.context,
@@ -509,7 +509,7 @@ class HtmlMenu(QDialog):
                 self._fit()
                 self.reload()
             return
-        action = self.actions.get(command.get("id"))
+        action = self.entries.get(command.get("id"))
         if (
             action is None
             or sip.isdeleted(action)

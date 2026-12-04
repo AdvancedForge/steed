@@ -248,7 +248,7 @@ class PanelInputTests(unittest.TestCase):
         self.service.external_connection(task.task_id, True)
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
-        form = dock.scroll.widget().displays["preferences"]
+        form = dock.scroll_area.widget().displays["preferences"]
         form.inputs["focus"].setText("UNSENT_PRIVATE_VALUE")
         form.inputs["focus"].setFocus()
         form.review()
@@ -264,7 +264,7 @@ class PanelInputTests(unittest.TestCase):
             bindings=[{"id": "summary", "artifact_id": replacement.artifact_id}],
         )
         self.app.processEvents()
-        self.assertIs(dock.scroll.widget().displays["preferences"], form)
+        self.assertIs(dock.scroll_area.widget().displays["preferences"], form)
         self.assertIs(form.preview, preview)
         self.assertEqual(form.inputs["focus"].text(), "UNSENT_PRIVATE_VALUE")
         self.service.external_connection(task.task_id, False)
@@ -281,7 +281,7 @@ class PanelInputTests(unittest.TestCase):
         window = self.window()
         task, key = self.enabled()
         window._toggle_data_panels(True)
-        form = window.data_panels_dock.scroll.widget().displays["preferences"]
+        form = window.data_panels_dock.scroll_area.widget().displays["preferences"]
         form.send.click()
         self.assertIsNone(form.preview)
         self.assertIn("Focus:", form.notice.text())
@@ -317,7 +317,7 @@ class PanelInputTests(unittest.TestCase):
         window = self.window()
         task, key = self.enabled()
         window._toggle_data_panels(True)
-        form = window.data_panels_dock.scroll.widget().displays["preferences"]
+        form = window.data_panels_dock.scroll_area.widget().displays["preferences"]
         form.inputs["focus"].setText("PRIVATE_UNSENT")
         form.review()
         preview = form.preview
@@ -362,7 +362,7 @@ class PanelInputTests(unittest.TestCase):
         )
         self.approve(receipt)
         window._toggle_data_panels(True)
-        table = window.data_panels_dock.scroll.widget().displays["comparison"]
+        table = window.data_panels_dock.scroll_area.widget().displays["comparison"]
         self.assertEqual(table.item(0, 1).text(), "<b>Plain</b>")
         self.assertEqual(table.rowCount(), 2)
         self.assertFalse(table.editTriggers())
@@ -375,7 +375,7 @@ class PanelInputTests(unittest.TestCase):
         window = self.window()
         task, key = self.enabled()
         window._toggle_data_panels(True)
-        form = window.data_panels_dock.scroll.widget().displays["preferences"]
+        form = window.data_panels_dock.scroll_area.widget().displays["preferences"]
         form.inputs["focus"].setText("UNSENT_AT_CLOSE")
         form.review()
         preview = form.preview

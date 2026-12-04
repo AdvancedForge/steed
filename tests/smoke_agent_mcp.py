@@ -2190,7 +2190,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                         if dock.selector.itemData(i)[1] == request_id
                     )
                     dock.selector.setCurrentIndex(index)
-                    form = dock.scroll.widget().displays["preferences"]
+                    form = dock.scroll_area.widget().displays["preferences"]
                     form.inputs["focus"].setText(label + " explicit native form input")
                     assert form.send.isEnabled()
                     form.send.click()  # Trusted synthetic user's payload preview.
@@ -2242,7 +2242,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                             shared.pop("account_panel_ui_owner", None)
                             continue
                         assert json.loads(view["content"])["notes"] == [{"id": "n1"}]
-                        display = dock.scroll.widget().displays["report"]
+                        display = dock.scroll_area.widget().displays["report"]
                         case.service.set_connector_access(
                             selected["connector"], "read", False
                         )
@@ -2265,7 +2265,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                             if dock.selector.itemData(i) == key
                         )
                     )
-                    control = dock.scroll.widget().displays["research"]
+                    control = dock.scroll_area.widget().displays["research"]
                     control.send.click()
                     assert (
                         control.preview is not None

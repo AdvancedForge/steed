@@ -23,7 +23,7 @@ def plural(count, noun):
 class MemoryPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.config = window.config
         self.registry = window.profile_manager.registry
         self.context = token_hex(16)
@@ -114,8 +114,8 @@ class MemoryPage(QWidget):
                     else round(memory_modes.monitor().share * 100),
                     "saver_active": memory_modes.monitor().low and values["auto_saver"],
                 },
-                "dark": self.window.profile_manager.registry.page_style.dark(
-                    self.window.profile_manager.current_profile_name
+                "dark": self.browser.profile_manager.registry.page_style.dark(
+                    self.browser.profile_manager.current_profile_name
                 ),
                 "notice": self.notice,
                 "error": self.error,
@@ -146,7 +146,7 @@ class MemoryPage(QWidget):
         how many profiles besides Global there are. Its hidden helpers run
         for the cookie list too, so their count alone said "Copying Global's
         sign-ins" with sharing off and no other profile."""
-        manager = self.window.profile_manager
+        manager = self.browser.profile_manager
         registry = manager.registry
         sites = any(state.get("opt_in") for state in registry.sharing.states.values())
         others = [name for name in manager.list_profiles() if name != "global"]

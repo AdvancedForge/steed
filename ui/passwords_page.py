@@ -33,7 +33,7 @@ SETTINGS = {
 class PasswordsPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.service = window.profile_manager.registry.passwords
         self.context = token_hex(16)
         self.sequence = 0
@@ -55,12 +55,12 @@ class PasswordsPage(QWidget):
         self.surface.command.connect(self.command)
         self.surface.restarted.connect(self._page_restarted)
         self.service.changed.connect(self._changed)
-        self.window.profile_manager.profile_changed.connect(self._changed)
+        self.browser.profile_manager.profile_changed.connect(self._changed)
         self.publish()
 
     @property
     def profile(self):
-        return self.window.profile_manager.current_profile_name
+        return self.browser.profile_manager.current_profile_name
 
     def _changed(self, *_):
         self.revealed.clear()
@@ -152,11 +152,11 @@ class PasswordsPage(QWidget):
                     {
                         "key": key,
                         "label": label,
-                        "value": bool(self.window.config.get(key, True)),
+                        "value": bool(self.browser.config.get(key, True)),
                     }
                     for key, label in SETTINGS.items()
                 ],
-                "dark": self.window.profile_manager.registry.page_style.dark(
+                "dark": self.browser.profile_manager.registry.page_style.dark(
                     self.profile
                 ),
                 "notice": self.notice,
@@ -217,7 +217,7 @@ class PasswordsPage(QWidget):
                 or type(command.get("value")) is not bool
             ):
                 raise VaultError("Unknown setting.")
-            self.window.config.set(command["key"], command["value"])
+            self.browser.config.set(command["key"], command["value"])
             self.notice = "Saved."
             return
         if action == "unlock":
@@ -273,7 +273,7 @@ class PasswordsPage(QWidget):
         elif action == "delete":
             login = vault.get(command.get("id"))
             reply = MessageBox.question(
-                self.window,
+                self.browser,
                 "Delete login",
                 f"Delete the saved login for {login.site}"
                 f"{' (' + login.username + ')' if login.username else ''}?",
@@ -289,7 +289,7 @@ class PasswordsPage(QWidget):
             if passkey is None:
                 raise VaultError("That passkey no longer exists.")
             reply = MessageBox.question(
-                self.window,
+                self.browser,
                 "Delete passkey",
                 f"Delete the passkey for {passkey['rp_id']}"
                 f"{' (' + passkey['user_name'] + ')' if passkey['user_name'] else ''}?"
@@ -322,7 +322,7 @@ class PasswordsPage(QWidget):
             item = vault.autofill_item(kind, command.get("id"))
             name = card_label(item) if kind == "cards" else address_label(item)
             reply = MessageBox.question(
-                self.window,
+                self.browser,
                 "Delete card" if kind == "cards" else "Delete address",
                 f"Delete {name}?",
             )
@@ -349,7 +349,7 @@ class PasswordsPage(QWidget):
             self.notice = "That site can offer to save passwords again."
         elif action == "import":
             path, _ = QFileDialog.getOpenFileName(
-                self.window, "Import passwords", "", "CSV files (*.csv)"
+                self.browser, "Import passwords", "", "CSV files (*.csv)"
             )
             if path:
                 with open(path, encoding="utf-8-sig") as stream:
@@ -362,7 +362,7 @@ class PasswordsPage(QWidget):
                 self.service.notify(self.profile)
         elif action == "export":
             reply = MessageBox.question(
-                self.window,
+                self.browser,
                 "Export passwords",
                 "The exported file contains every password in plain text. Anyone "
                 "who can read it can use your accounts. Export anyway?",
@@ -370,7 +370,7 @@ class PasswordsPage(QWidget):
             if reply != MessageBox.StandardButton.Yes:
                 return
             path, _ = QFileDialog.getSaveFileName(
-                self.window,
+                self.browser,
                 "Export passwords",
                 "steed-passwords.csv",
                 "CSV files (*.csv)",
@@ -412,5 +412,5 @@ class PasswordsPage(QWidget):
         self.expiry.stop()
         self.revealed.clear()
         self.service.changed.disconnect(self._changed)
-        self.window.profile_manager.profile_changed.disconnect(self._changed)
+        self.browser.profile_manager.profile_changed.disconnect(self._changed)
         self.surface.dispose()

@@ -711,8 +711,8 @@ class RunTests(unittest.TestCase):
         history = dialog.history()
         # Shown to read (ordinary text, not a box of log lines), then each step.
         self.assertEqual(history.gave.title(), "What it gave")
-        self.assertEqual(history.result.text(), headlines)
-        self.assertEqual(history.result.property("role"), "result")
+        self.assertEqual(history.outcome.text(), headlines)
+        self.assertEqual(history.outcome.property("role"), "result")
         self.assertIn("1. Go on only if it contains", history.detail.text())
         history.reject()
 

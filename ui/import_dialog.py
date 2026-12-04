@@ -17,7 +17,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class ImportDialog(HtmlSettingsDialog):
     def __init__(self, window, sources=None):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Import from another browser")
         self.resize(560, 320)
         self.sources = browser_import.discover() if sources is None else sources
@@ -67,7 +67,7 @@ class ImportDialog(HtmlSettingsDialog):
         row.addWidget(from_file)
         open_passwords = QPushButton("Open passwords")
         open_passwords.clicked.connect(
-            lambda: (self.window._new_tab(url="steed:passwords"), self.accept())
+            lambda: (self.browser._new_tab(url="steed:passwords"), self.accept())
         )
         row.addWidget(open_passwords)
         self.import_button = QPushButton("Import")
@@ -90,7 +90,7 @@ class ImportDialog(HtmlSettingsDialog):
             self.tabs.setChecked(False)
 
     def import_file(self):
-        summary = self.window.import_bookmarks_file()
+        summary = self.browser.import_bookmarks_file()
         if summary:
             self.status.setText(summary)
         return summary
@@ -103,7 +103,7 @@ class ImportDialog(HtmlSettingsDialog):
         source = self.selected()
         if source is None:
             return None
-        summary = self.window.import_from_browser(
+        summary = self.browser.import_from_browser(
             source,
             bookmarks=self.bookmarks.isChecked(),
             history=self.history.isChecked(),

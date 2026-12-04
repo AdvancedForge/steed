@@ -259,7 +259,7 @@ class ReaderPanel(QWidget):
 
     def __init__(self, window, tab, content, url, notes_url=None):
         super().__init__(tab)
-        self.window = window
+        self.browser = window
         self.tab = tab
         # Highlights belong to the article's address (also when read offline).
         self.notes_url = (notes_url or url.toString()) if url is not None else ""
@@ -288,7 +288,7 @@ class ReaderPanel(QWidget):
         self.show()
         self.raise_()
         self.publish()
-        if self.window.config.get("reader_images", True):
+        if self.browser.config.get("reader_images", True):
             self.fetch_images()
 
     def fetch_images(self):
@@ -332,7 +332,7 @@ class ReaderPanel(QWidget):
         self.flush.start()
 
     def options(self):
-        config = self.window.config
+        config = self.browser.config
         theme = config.get("reader_theme", "photo")
         size = config.get("reader_font_size", 19)
         return (
@@ -343,7 +343,7 @@ class ReaderPanel(QWidget):
     def type_choices(self):
         """The typeface and the line length (in characters). (Not layout():
         that is QWidget's, and the panel has one.)"""
-        config = self.window.config
+        config = self.browser.config
         font, width = config.get("reader_font", "serif"), config.get("reader_width", 68)
         return (
             font if font in FONTS else "serif",
@@ -351,7 +351,7 @@ class ReaderPanel(QWidget):
         )
 
     def _dark(self):
-        manager = self.window.profile_manager
+        manager = self.browser.profile_manager
         return manager.registry.page_style.dark(manager.current_profile_name)
 
     def photo_look(self):
@@ -359,7 +359,7 @@ class ReaderPanel(QWidget):
         and a soft blur of the photo behind the text (cached per photo)."""
         from ui.chrome_style import mix
 
-        manager = self.window.profile_manager
+        manager = self.browser.profile_manager
         profile = manager.current_profile_name
         pages = manager.registry.start_pages
         dark = self._dark()
@@ -398,7 +398,7 @@ class ReaderPanel(QWidget):
             return
         theme, size = self.options()
         font, width = self.type_choices()
-        show = bool(self.window.config.get("reader_images", True))
+        show = bool(self.browser.config.get("reader_images", True))
         self.surface.publish(
             {
                 "context": self.context,
@@ -416,7 +416,9 @@ class ReaderPanel(QWidget):
                 **(self.photo_look() if theme == "photo" else {}),
                 "highlights": self.notes.highlights(self.notes_url),
                 # Reader View's shortcut now (it may have been changed).
-                "exit_key": getattr(self.window, "shortcut_keys", {}).get("reader", ""),
+                "exit_key": getattr(self.browser, "shortcut_keys", {}).get(
+                    "reader", ""
+                ),
             },
             force=True,
         )
@@ -434,7 +436,7 @@ class ReaderPanel(QWidget):
             return
         self.sequence = sequence
         action = command.get("action")
-        config = self.window.config
+        config = self.browser.config
         if action == "close":
             self.close_reader()
             return

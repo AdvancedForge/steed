@@ -1586,9 +1586,9 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.ready(menu)
         action = next(
-            a for a in menu.actions.values() if a.text().startswith("Downloads")
+            a for a in menu.entries.values() if a.text().startswith("Downloads")
         )
-        token = next(key for key, a in menu.actions.items() if a is action)
+        token = next(key for key, a in menu.entries.items() if a is action)
         self.value(
             menu,
             f'document.querySelector({selector("data-action", token)}).dispatchEvent(new PointerEvent("pointerenter")); true',
@@ -1610,8 +1610,8 @@ class HtmlMenuTests(unittest.TestCase):
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )
         self.ready(menu)
-        action = next(a for a in menu.actions.values() if a.text() == "Close tab")
-        token = next(key for key, a in menu.actions.items() if a is action)
+        action = next(a for a in menu.entries.values() if a.text() == "Close tab")
+        token = next(key for key, a in menu.entries.items() if a is action)
         count = len(window.tabs)
         menu.command(
             {
@@ -1646,7 +1646,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.ready(popup)
 
         def token(host, text):
-            return next(k for k, a in host.actions.items() if a.text() == text)
+            return next(k for k, a in host.entries.items() if a.text() == text)
 
         def middle(host, text):
             found = self.value(

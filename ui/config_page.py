@@ -40,7 +40,7 @@ DIALOGS = {
 class ConfigPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.registry = window.profile_manager.registry
         self.config = window.config
         self.context = token_hex(16)
@@ -62,7 +62,7 @@ class ConfigPage(QWidget):
         self.publish()
 
     def state(self):
-        manager = self.window.profile_manager
+        manager = self.browser.profile_manager
         return {
             "context": self.context,
             "ack": self.sequence,
@@ -122,7 +122,7 @@ class ConfigPage(QWidget):
         """Check a value as Settings would, then save and apply it."""
         cleaned = config_settings.validate(self.config, {key: value})
         self.errors.pop(key, None)
-        config_settings.apply(self.registry, cleaned, self.window)
+        config_settings.apply(self.registry, cleaned, self.browser)
         setting = config_settings.described(key)
         self.notice = (
             f"{key} is back to its default."
@@ -140,15 +140,15 @@ class ConfigPage(QWidget):
             raise ValueError("That setting is changed only here.")
         if found["kind"] == "settings":
             section, element = found["target"].split(":", 1)
-            self.window._open_settings(section, intent="find:" + element)
+            self.browser._open_settings(section, intent="find:" + element)
         else:
             self.open_page(found["target"])
 
     def open_page(self, page):
         if page in DIALOGS:
-            getattr(self.window, DIALOGS[page])()
+            getattr(self.browser, DIALOGS[page])()
         elif page in PAGES:
-            self.window._new_tab(url="steed:" + page)
+            self.browser._new_tab(url="steed:" + page)
         else:
             raise ValueError("That is not one of Steed's pages.")
 

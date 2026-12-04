@@ -112,7 +112,7 @@ class LibraryPanelTests(unittest.TestCase):
                 if dock.selector.itemData(i)[0] == self.owner.task_id
             )
             dock.selector.setCurrentIndex(index)
-            display = dock.scroll.widget().displays["notes"]
+            display = dock.scroll_area.widget().displays["notes"]
             self.assertEqual(
                 display.count() if kind == "list" else display.rowCount(), 2
             )
@@ -214,7 +214,7 @@ class LibraryPanelTests(unittest.TestCase):
         window = self.window()
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
-        display = dock.scroll.widget().displays["notes"]
+        display = dock.scroll_area.widget().displays["notes"]
         dialog = DataPanelReviewDialog(self.service, pending, window)
         self.addCleanup(lambda: None if sip.isdeleted(dialog) else dialog.close())
         preview = dialog.preview.widget().displays["notes"]
@@ -224,7 +224,9 @@ class LibraryPanelTests(unittest.TestCase):
         # Deliberately no processEvents: revocation must erase native copies now.
         self.assertEqual(display.toPlainText(), "")
         self.assertEqual(preview.toPlainText(), "")
-        self.assertNotIn("SYNTHETIC_LINKED_NOTES", str(dock.scroll.widget()._widgets))
+        self.assertNotIn(
+            "SYNTHETIC_LINKED_NOTES", str(dock.scroll_area.widget()._widgets)
+        )
         self.service.library.enable(self.folder, True)
         self.assertEqual(display.toPlainText(), "SYNTHETIC_LINKED_NOTES")
         self.assertEqual(preview.toPlainText(), "SYNTHETIC_LINKED_NOTES")
@@ -238,7 +240,7 @@ class LibraryPanelTests(unittest.TestCase):
         window = self.window()
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
-        display = dock.scroll.widget().displays["notes"]
+        display = dock.scroll_area.widget().displays["notes"]
         dock.change_source_access()
         self.assertEqual(display.toPlainText(), "")
         self.assertTrue(self.service.library.folder(self.folder)["enabled"])
@@ -274,7 +276,7 @@ class LibraryPanelTests(unittest.TestCase):
         window = self.window()
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
-        display = dock.scroll.widget().displays["notes"]
+        display = dock.scroll_area.widget().displays["notes"]
         with patch.object(
             self.service.store,
             "_append",
@@ -284,7 +286,7 @@ class LibraryPanelTests(unittest.TestCase):
                 self.access(False)
         self.assertTrue(self.service.failure)
         self.assertEqual(display.toPlainText(), "")
-        self.assertIsNone(dock.scroll.widget())
+        self.assertIsNone(dock.scroll_area.widget())
         with self.assertRaises(RuntimeError):
             self.view()
 

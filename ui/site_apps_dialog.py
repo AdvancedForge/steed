@@ -17,7 +17,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class SiteAppsDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.apps = SiteApps(window.config.config_dir)
         self.setWindowTitle("Site apps")
         layout = QVBoxLayout(self)
@@ -61,7 +61,7 @@ class SiteAppsDialog(HtmlSettingsDialog):
     def open_selected(self):
         app = self.selected()
         if app is not None:
-            self.window.open_site_app(app["url"])
+            self.browser.open_site_app(app["url"])
 
     def remove_selected(self):
         app = self.selected()

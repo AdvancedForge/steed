@@ -29,7 +29,7 @@ BUILDER = (
 class SkillEditor(HtmlSettingsDialog):
     def __init__(self, window, skill=None, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.skills = window.profile_manager.registry.skills
         self.skill = skill
         self.asking = None
@@ -128,7 +128,7 @@ class SkillEditor(HtmlSettingsDialog):
         if not description:
             self.write_status.setText("Describe what the skill should do first.")
             return
-        ensure(self.window, lambda command: self._write(description, command))
+        ensure(self.browser, lambda command: self._write(description, command))
 
     def _write(self, description, command):
         from PyQt6 import sip
@@ -177,7 +177,7 @@ class SkillEditor(HtmlSettingsDialog):
 class SkillsDialog(HtmlSettingsDialog):
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.skills = window.profile_manager.registry.skills
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Skills")
@@ -240,26 +240,26 @@ class SkillsDialog(HtmlSettingsDialog):
         return self.skills.get(item.data(Qt.ItemDataRole.UserRole)) if item else None
 
     def new(self):
-        editor = SkillEditor(self.window)
+        editor = SkillEditor(self.browser)
         # Answered before the window goes on: it dims the window behind it
         # (it floated loose over a page you could still use: design review).
         editor.setWindowModality(Qt.WindowModality.WindowModal)
-        self.window._present_dialog(editor, modal=False)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def edit(self):
         skill = self.selected()
         if skill is not None:
-            editor = SkillEditor(self.window, skill)
+            editor = SkillEditor(self.browser, skill)
             editor.setWindowModality(Qt.WindowModality.WindowModal)
-            self.window._present_dialog(editor, modal=False)
+            self.browser._present_dialog(editor, modal=False)
             return editor
         return None
 
     def run(self):
         skill = self.selected()
         if skill is not None:
-            self.window.run_skill(skill["id"])
+            self.browser.run_skill(skill["id"])
             self.accept()
 
     def remove(self):

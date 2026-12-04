@@ -17,7 +17,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class ExtensionSitesDialog(HtmlSettingsDialog):
     def __init__(self, entry, window, parent=None):
         super().__init__(parent)
-        self.window = window
+        self.browser = window
         self.setWindowTitle(f"Site access: {entry['name']}")
         self.resize(480, 400)
         layout = QVBoxLayout(self)
@@ -54,7 +54,7 @@ class ExtensionSitesDialog(HtmlSettingsDialog):
         self.list.setEnabled(limited)
 
     def add_current(self):
-        window = self.window
+        window = self.browser
         if not (0 <= window.current_tab_index < len(window.tabs)):
             return
         site = clean_site(window.tabs[window.current_tab_index].url().host())

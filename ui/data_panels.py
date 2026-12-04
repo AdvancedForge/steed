@@ -274,9 +274,9 @@ class DataPanelController(HtmlSettingsDialog):
         body.addLayout(controls)
         self.status = label("")
         body.addWidget(self.status)
-        self.scroll = QScrollArea()
-        self.scroll.setWidgetResizable(True)
-        body.addWidget(self.scroll, 1)
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        body.addWidget(self.scroll_area, 1)
         QVBoxLayout(self).addWidget(content)
         service.changed.connect(self.schedule)
         self.refresh()
@@ -291,7 +291,7 @@ class DataPanelController(HtmlSettingsDialog):
             QTimer.singleShot(0, self.refresh)
 
     def _clear(self):
-        widget = self.scroll.takeWidget()
+        widget = self.scroll_area.takeWidget()
         if widget is not None:
             # Erase old profile content immediately, including deferred Qt children.
             for form in widget.findChildren(PanelForm):
@@ -424,7 +424,7 @@ class DataPanelController(HtmlSettingsDialog):
                     f"Revision {receipt.revision} • Linked reads {'allowed' if access else 'disabled'} in this profile"
                     + " • reusable after task end"
                 )
-            content = self.scroll.widget()
+            content = self.scroll_area.widget()
             if (
                 self._signature is not None
                 and self._signature[0] == key
@@ -446,7 +446,7 @@ class DataPanelController(HtmlSettingsDialog):
                     raise ValueError("The browser is closing")
                 return self.service, key[0], key[1], profile_key, profile
 
-            self.scroll.setWidget(
+            self.scroll_area.setWidget(
                 PanelContent(task, widgets, form_context=form_context)
             )
             from ui.layout_panel import apply_chrome_font
@@ -559,8 +559,8 @@ class DataPanelDock(QDockWidget):
         self.setObjectName("steedDataPanels")
         self.setMinimumWidth(300)
         self.controller = DataPanelController(service, browser)
-        # Preserve the controller interface, including QWidget.scroll's name.
-        self.scroll = self.controller.scroll
+        # The controller's scroll area, under the same name.
+        self.scroll_area = self.controller.scroll_area
         self.controller.setParent(self)
         self.open_page = QPushButton("Open full page")
         self.open_page.clicked.connect(lambda: browser._new_tab(url="steed:panels"))

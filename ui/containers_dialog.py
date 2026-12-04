@@ -89,7 +89,7 @@ class ContainersDialog(HtmlSettingsDialog):
 
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.store = window.profile_manager.registry.containers
         self.profile = window.profile_manager.current_profile_name
         self.setWindowTitle("Containers")
@@ -176,4 +176,4 @@ class ContainersDialog(HtmlSettingsDialog):
         elif operation == "delete":
             from ui import container_tabs
 
-            container_tabs.confirm_delete(self.window, key, parent=self)
+            container_tabs.confirm_delete(self.browser, key, parent=self)

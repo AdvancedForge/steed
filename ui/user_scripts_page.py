@@ -18,7 +18,7 @@ console.log("Hello from Steed on", location.hostname);
 class UserScriptsPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.registry = window.profile_manager.registry
         self.context = token_hex(16)
         self.sequence = 0
@@ -36,7 +36,7 @@ class UserScriptsPage(QWidget):
 
     @property
     def profile(self):
-        return self.window.profile_manager.current_profile_name
+        return self.browser.profile_manager.current_profile_name
 
     def _profile_changed(self, *_):
         if self.store is not None:
@@ -107,7 +107,7 @@ class UserScriptsPage(QWidget):
                 if entry is None:
                     raise ValueError("That entry no longer exists.")
                 reply = MessageBox.question(
-                    self.window, "Delete", f"Delete “{entry['name']}”?"
+                    self.browser, "Delete", f"Delete “{entry['name']}”?"
                 )
                 if reply == MessageBox.StandardButton.Yes:
                     self.store.remove(entry["id"])
@@ -124,5 +124,5 @@ class UserScriptsPage(QWidget):
         self.disposed = True
         if self.store is not None:
             self.store.changed.disconnect(self.publish)
-        self.window.profile_manager.profile_changed.disconnect(self._profile_changed)
+        self.browser.profile_manager.profile_changed.disconnect(self._profile_changed)
         self.surface.dispose()

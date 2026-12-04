@@ -70,7 +70,7 @@ class PacksDialog(HtmlSettingsDialog):
 
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Packs")
         self.resize(600, 520)
@@ -174,8 +174,8 @@ class PacksDialog(HtmlSettingsDialog):
         except (OSError, ValueError) as error:
             self.status.setText(str(error))
             return None
-        review = PackReviewDialog(self.window, found, self)
-        self.window._present_dialog(review, modal=False)
+        review = PackReviewDialog(self.browser, found, self)
+        self.browser._present_dialog(review, modal=False)
         return review
 
 
@@ -184,7 +184,7 @@ class PackReviewDialog(HtmlSettingsDialog):
 
     def __init__(self, window, found, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.found = found
         self.result_text = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -248,7 +248,7 @@ class PackReviewDialog(HtmlSettingsDialog):
         if not any(chosen.values()):
             self.status.setText("Tick what to add.")
             return None
-        manager = self.window.profile_manager
+        manager = self.browser.profile_manager
         try:
             outcome = packs.install(
                 manager.registry, manager.current_profile_name, self.found, chosen
@@ -259,6 +259,6 @@ class PackReviewDialog(HtmlSettingsDialog):
         self.result_text = "Added: " + (", ".join(outcome["added"]) or "nothing")
         if outcome["skipped"]:
             self.result_text += ". Skipped: " + " ".join(outcome["skipped"])
-        self.window.status_bar.showMessage(self.result_text, 8000)
+        self.browser.status_bar.showMessage(self.result_text, 8000)
         self.accept()
         return outcome

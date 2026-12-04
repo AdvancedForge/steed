@@ -110,11 +110,11 @@ class NativePanelTests(unittest.TestCase):
         self.panel.resize(360, 120)
         self.panel.show()
         self.app.processEvents()
-        self.assertGreater(self.panel.scroll.horizontalScrollBar().maximum(), 0)
+        self.assertGreater(self.panel.scroll_area.horizontalScrollBar().maximum(), 0)
         last = self.panel.buttons[definition["actions"][-1]]
         last.setFocus()
         self.app.processEvents()
-        self.assertGreater(self.panel.scroll.horizontalScrollBar().value(), 0)
+        self.assertGreater(self.panel.scroll_area.horizontalScrollBar().value(), 0)
         self.assertEqual(
             last.accessibleName(), PANEL_ACTIONS[definition["actions"][-1]]
         )

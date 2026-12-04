@@ -55,7 +55,7 @@ class AppPanelDock(QDockWidget):
     def __init__(self, window):
         super().__init__("Apps", window)
         self.setObjectName("AppPanelDock")
-        self.window = window
+        self.browser = window
         self.pages = window.profile_manager.registry.start_pages
         self.page = None
         self.profile = None
@@ -73,7 +73,7 @@ class AppPanelDock(QDockWidget):
         manage.setText("Manage…")
         manage.setToolTip("Add or edit panel apps (steed:apps)")
         manage.clicked.connect(
-            lambda: self.window._new_tab(url="steed:apps", return_tab=True)
+            lambda: self.browser._new_tab(url="steed:apps", return_tab=True)
         )
         header.addWidget(manage)
         layout.addLayout(header)
@@ -90,11 +90,11 @@ class AppPanelDock(QDockWidget):
         self.refresh()
 
     def open_link(self, url):
-        if not self.window._closing:
-            self.window._new_tab(url=url.toString())
+        if not self.browser._closing:
+            self.browser._new_tab(url=url.toString())
 
     def _apps(self):
-        name = self.window.profile_manager.current_profile_name
+        name = self.browser.profile_manager.current_profile_name
         if name == "search":
             return []
         return self.pages.state(name).get("apps", [])
@@ -103,13 +103,13 @@ class AppPanelDock(QDockWidget):
         """Rebuild the chooser for the current profile and load the app."""
         if sip.isdeleted(self):
             return
-        profile = self.window.profile_manager.current_profile_name
+        profile = self.browser.profile_manager.current_profile_name
         if profile != self.profile:
             # A page belongs to one profile; never keep it across a switch.
             self._drop_page()
             self.profile = profile
         apps = self._apps()
-        wanted = select or self.window.config.get("panel_app", "")
+        wanted = select or self.browser.config.get("panel_app", "")
         self.chooser.blockSignals(True)
         self.chooser.clear()
         for app in apps:
@@ -127,7 +127,7 @@ class AppPanelDock(QDockWidget):
             )
         else:
             if select:
-                self.window.config.set("panel_app", apps[index]["id"])
+                self.browser.config.set("panel_app", apps[index]["id"])
             self._load(apps[index]["id"])
 
     def _message(self, text):
@@ -139,13 +139,13 @@ class AppPanelDock(QDockWidget):
     def _chosen(self, index):
         identity = self.chooser.itemData(index)
         if identity:
-            self.window.config.set("panel_app", identity)
+            self.browser.config.set("panel_app", identity)
             self._load(identity)
 
     def _load(self, identity, *, force=False):
         url = QUrl(f"steed://app-{identity}/")
         if self.page is None:
-            self.page = AppPage(self.window.profile_manager.current_profile, self)
+            self.page = AppPage(self.browser.profile_manager.current_profile, self)
             self.view.setPage(self.page)
         if force or self.page.url() != url:
             self.page.setUrl(url)

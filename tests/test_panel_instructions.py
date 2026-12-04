@@ -268,7 +268,7 @@ class PanelInstructionTests(unittest.TestCase):
         )
         window = self.window()
         window._toggle_data_panels(True)
-        control = window.data_panels_dock.scroll.widget().displays["research"]
+        control = window.data_panels_dock.scroll_area.widget().displays["research"]
         control.send.click()
         dialog, send = control.preview, control.preview_send
         self.assertFalse(send.isEnabled())
@@ -309,7 +309,7 @@ class PanelInstructionTests(unittest.TestCase):
         self.setup_panel()
         window = self.window()
         window._toggle_data_panels(True)
-        control = window.data_panels_dock.scroll.widget().displays["research"]
+        control = window.data_panels_dock.scroll_area.widget().displays["research"]
         control.send.click()
         control.recipient.setCurrentIndex(
             control.recipient.findData(self.target.task_id)

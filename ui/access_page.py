@@ -27,7 +27,7 @@ AREA_TEXT = {
 class AccessPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.config = window.config
         self.registry = window.profile_manager.registry
         self.context = token_hex(16)
@@ -105,7 +105,7 @@ class AccessPage(QWidget):
                     for key, label in access_levels.SITE_RULES.items()
                 ],
                 "dark": self.registry.page_style.dark(
-                    self.window.profile_manager.current_profile_name
+                    self.browser.profile_manager.current_profile_name
                 ),
                 "notice": self.notice,
                 "error": self.error,
@@ -171,7 +171,7 @@ class AccessPage(QWidget):
     def set_mode(self, mode):
         if self.disposed:
             return
-        if self.window.set_agent_mode(mode):
+        if self.browser.set_agent_mode(mode):
             self.notice = "Saved: " + access_levels.MODES[mode][0] + "."
         self.publish()
 
