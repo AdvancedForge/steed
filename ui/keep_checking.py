@@ -113,6 +113,13 @@ class KeepChecking(QWidget):
         self.choice.blockSignals(True)
         self.choice.setCurrentIndex(max(0, self.choice.findData(chosen)))
         self.choice.blockSignals(False)
+        # No timer can be added here (no systemd session…): its choice is
+        # greyed out, saying why, as the note under it does; unless it is
+        # the one in use.
+        why = background.available() if chosen != "timer" else ""
+        timer = self.choice.model().item(self.choice.findData("timer"))
+        timer.setEnabled(not why)
+        timer.setToolTip(why)
         own = chosen == "own"
         self.command.setVisible(own)
         self.copy.setVisible(own)

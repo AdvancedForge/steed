@@ -118,10 +118,16 @@ function update(entry, node) {
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
     if (node.maximum !== undefined) { if (node.kind === 'number') { element.min = node.minimum; element.max = node.maximum; element.step = node.step; } else element.maxLength = node.maximum; }
   } else if (node.kind === 'combo') {
-    const key = JSON.stringify(node.options);
+    const key = JSON.stringify([node.options, node.unavailable, node.option_tips]);
     if (entry.options !== key) {
       const target = entry.list || element; target.replaceChildren();
-      node.options.forEach((text, index) => { const option = document.createElement('option'); option.value = node.editable ? text : index; option.textContent = text; target.append(option); });
+      node.options.forEach((text, index) => {
+        const option = document.createElement('option'); option.value = node.editable ? text : index; option.textContent = text;
+        // A choice that can't be made here is greyed out, and says why.
+        option.disabled = (node.unavailable || []).includes(index);
+        if (node.option_tips?.[index]) option.title = node.option_tips[index];
+        target.append(option);
+      });
       entry.options = key;
     }
     if (document.activeElement !== element) element.value = node.editable ? node.value : node.selected;

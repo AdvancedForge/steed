@@ -768,10 +768,21 @@ class HtmlDialog(QDialog):
                 kind="text", value=widget.toPlainText(), readonly=widget.isReadOnly()
             )
         elif isinstance(widget, QComboBox):
+            model = widget.model()
             node.update(
                 kind="combo",
                 selected=widget.currentIndex(),
                 options=[widget.itemText(i) for i in range(widget.count())],
+                # Choices that can't be made here: greyed out, with why.
+                unavailable=[
+                    i
+                    for i in range(widget.count())
+                    if not model.flags(model.index(i, 0)) & Qt.ItemFlag.ItemIsEnabled
+                ],
+                option_tips=[
+                    str(widget.itemData(i, Qt.ItemDataRole.ToolTipRole) or "")
+                    for i in range(widget.count())
+                ],
                 editable=widget.isEditable(),
                 placeholder=widget.lineEdit().placeholderText()
                 if widget.isEditable() and widget.lineEdit() is not None

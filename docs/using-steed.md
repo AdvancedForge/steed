@@ -2438,7 +2438,8 @@ started, with *Start without asking me first*), those automations run, and
 the Watches page marks those looks "(Steed was closed)". **Only while Steed is open** removes the timer (`systemctl --user
 disable --now`, both files deleted); **From my own scheduler** adds nothing
 and shows the command to run from cron or a unit of your own (without
-systemd, that is the choice offered). When the checkout moves, Steed points
+systemd, that is the choice offered: the timer is greyed out, and the line
+under the choice says why, such as no systemd session running for you). When the checkout moves, Steed points
 the timer at its new place as it starts. A check's last run is kept in
 `watch_check.json`.
 
