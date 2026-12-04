@@ -90,6 +90,12 @@ msgstr "Extensions"
 msgid "Reset zoom ({percent}%)"
 msgstr "Réinitialiser le zoom ({percent} %)"
 
+#: browser/browser_window.py
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] "{name} ({n} onglet)"
+msgstr[1] "{name} ({n} onglets)"
+
 #: browser/browser_window.py ui/commands.py
 msgid "New tab"
 msgstr "Nouvel onglet"
@@ -159,12 +165,6 @@ msgstr "Supprimer cet espace de travail…"
 #: browser/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
-
-#: browser/browser_window.py
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] "{name} ({n} onglet)"
-msgstr[1] "{name} ({n} onglets)"
 
 #: browser/browser_window.py
 msgid "Open"

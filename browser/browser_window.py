@@ -11529,8 +11529,13 @@ class BrowserWindow(QMainWindow):
         for other in others:
             current = other.tabs[other.current_tab_index] if other.tabs else None
             label = (current.title() if current else "") or "Window"
+            count = len(other.tabs)
             move.addAction(
-                f"{label[:40]} ({len(other.tabs)} tabs)",
+                fill(
+                    trn("{name} ({n} tab)", "{name} ({n} tabs)", count),
+                    name=label[:40],
+                    n=count,
+                ),
                 lambda other=other: self._move_tab(tab, other),
             )
         if self.split_pair and tab in self.split_pair:
