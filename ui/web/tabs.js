@@ -308,6 +308,9 @@ function settle() {
     return side ? [box.top, box.bottom] : [box.left, box.right];
   };
   const [start, end] = span(list), [from, to] = span(chip);
+  // Gone with its group's last tab, out of sight: nothing to settle (the
+  // row went back to the group's end, wherever past it you had scrolled).
+  if (to <= start + 1) return;
   const under = [...list.querySelectorAll(".tab")].find(tab => {
     const [a, b] = span(tab);
     return a < to - 1 && b > to + 1;

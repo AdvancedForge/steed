@@ -241,10 +241,14 @@ class TabStripTests(unittest.TestCase):
     def test_a_groups_chip_stays_at_the_rows_edge_while_its_tabs_scroll(self):
         # The chip scrolled away with the row, leaving its tabs unnamed: it
         # stays at the row's edge while they pass under it, as in Chrome, and
-        # goes with the group's last tab.
+        # goes with the group's last tab; the row stays where it was put
+        # past the group (round 18: it went back to the group's end). The
+        # group ends early enough for the row to scroll past it (ending at
+        # the 25th of 31 tabs it couldn't, and this passed only while the
+        # chip's own transition lagged behind the row).
         for number in range(30):
             self.strip.insert_tab(self.strip.count(), f"Page {number}")
-        for index in range(5, 25):
+        for index in range(5, 20):
             self.strip.set_tab_group(index, "Reading")
         self.wait(
             lambda: self.js(
@@ -266,14 +270,27 @@ class TabStripTests(unittest.TestCase):
             " return true; })()"
         )
         self.wait(lambda: abs(json.loads(self.js(edges))[0]) <= 1)
-        # Scrolled past the group's last tab: the chip went with it.
-        self.js(
+        # Scrolled past the group's last tab: the chip went with it, and the
+        # row stays there once at rest.
+        past = self.js(
             "(() => { const l = document.getElementById('tabs');"
-            " const last = document.querySelectorAll('.tab')[24];"
+            " const last = document.querySelectorAll('.tab')[19];"
             " l.scrollLeft = last.offsetLeft + last.offsetWidth + 40;"
-            " return true; })()"
+            " return l.scrollLeft; })()"
+        )
+        self.assertLess(
+            past,
+            self.js(
+                "(l => l.scrollWidth - l.clientWidth)(document.getElementById('tabs'))"
+            ),
         )
         self.wait(lambda: json.loads(self.js(edges))[1] <= 0)
+        deadline = time.monotonic() + 0.6  # Past the moment it comes to rest.
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(self.js("document.getElementById('tabs').scrollLeft"), past)
+        self.assertLessEqual(json.loads(self.js(edges))[1], 0)
 
     def test_a_stuck_groups_chip_comes_to_rest_between_tabs(self):
         # Everyday walk, round 18: scrolled sideways, a group's chip stuck at
