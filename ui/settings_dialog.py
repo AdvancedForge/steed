@@ -114,10 +114,21 @@ DIRECTORY = frozenset(
     )
 )  # fmt: skip
 # Settings → All pages: what it shows first until you have opened some (then
-# the ones you open most from Settings); its other cards (Import, Keyboard
-# shortcuts) open dialogs.
+# the ones you open most from Settings); its other cards (Import, Sync,
+# Export and Import settings, Sessions, Session history, Keyboard shortcuts)
+# open dialogs, as their menu entries do (Settings search found none of them:
+# power, round 18).
 MOST_USED = ("history", "bookmarks", "downloads", "passwords", "style", "adblock")
-ALL_PAGES = DIRECTORY | {"import", "shortcuts"}
+DIALOGS = {
+    "import": "_open_import",
+    "sync": "_open_sync",
+    "export_settings": "export_settings",
+    "import_settings": "import_settings",
+    "sessions": "open_sessions",
+    "session_history": "_open_session_history",
+    "shortcuts": "edit_shortcuts",
+}
+ALL_PAGES = DIRECTORY | set(DIALOGS)
 
 
 class SettingsDialog(QDialog):
@@ -1366,9 +1377,8 @@ class SettingsDialog(QDialog):
                         "add_assistant": "_add_assistant",
                         "style": "_open_page_style",
                         "clear_data": "_open_clear_data",
-                        "import": "_open_import",
-                        "shortcuts": "edit_shortcuts",
                         "search_keywords": "_open_search_keywords",
+                        **DIALOGS,
                     }.get(command["destination"])
                     if isinstance(command["destination"], str)
                     else None

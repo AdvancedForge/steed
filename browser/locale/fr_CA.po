@@ -352,7 +352,7 @@ msgstr "Raccourcis clavier…"
 msgid "Search keywords…"
 msgstr "Mots-clés de recherche…"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Import and sync"
 msgstr "Importer et synchroniser"
 

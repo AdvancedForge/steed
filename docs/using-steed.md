@@ -86,9 +86,11 @@ never changes the page, so nothing moves under the pointer); rarely used
 fields wait behind a grey **More options** disclosure. **Settings → All pages** lists every
 Steed page as a site map: the six you open most from Settings first (**Most
 used**: History, Bookmarks, Downloads, Passwords, Style and Ad blocking until
-you have opened some), then every page grouped (browsing, privacy and
-security, look, agents, more), each with an icon in its group's colour, a
-click away.
+you have opened some), then every page grouped (browsing, import and sync,
+privacy and security, look, agents, more), each with an icon in its group's
+colour, a click away. Import and sync holds Import, Sync, Export settings and
+Import settings, and Browsing holds Sessions and Session history, so searching
+Settings for "sync", "export" or "sessions" finds them.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon

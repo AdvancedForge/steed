@@ -25,7 +25,8 @@ existing profile/isolation rules.
 **Search settings**, above the sections, finds settings by their words (and a
 few they go by, such as "dark mode" or "adblock") in every section at once:
 matching settings show in their sections and work there, a card of many
-switches shows just the matching ones, and the pages under All pages are found too.
+switches shows just the matching ones, and the pages under All pages are found too
+(Sync, Export settings, Import settings, Sessions and Session history among them).
 Enter, or a section's name in the results, opens that section at the match.
 Each setting says what it does in one plain line; the details (what is sent
 where, the exceptions) open from the quiet **ⓘ** at the end of the line, and

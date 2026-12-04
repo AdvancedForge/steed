@@ -363,7 +363,7 @@ msgstr ""
 msgid "Search keywords…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Import and sync"
 msgstr ""
 

@@ -384,6 +384,53 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(self.config.get("settings_pages_opened"), {"memory": 2})
         self.wait_for(lambda: self.value(dialog, most)[:2] == ["memory", "history"])
 
+    def test_search_finds_import_export_sync_and_sessions(self):
+        # Searching Settings for "sync" or "export" found nothing, though the
+        # palette found Sync… and Export settings… (power, round 18): All
+        # pages lists them, and each opens what its menu entry opens.
+        window, dialog = self.loaded(section="general")
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('.directory-item')]"
+            ".filter(i => i.getClientRects().length)"
+            ".map(i => i.dataset.destination || i.dataset.page)"
+        )
+        for words, found in (
+            ("sync", "sync"),
+            ("export", "export_settings"),
+            ("export", "passwords"),
+            ("import settings", "import_settings"),
+            ("import", "import"),
+            ("sessions", "sessions"),
+            ("session history", "session_history"),
+        ):
+            self.value(
+                dialog,
+                f"{box}.value = {json.dumps(words)};"
+                f" {box}.dispatchEvent(new Event('input')); true",
+            )
+            self.assertIn(found, self.value(dialog, shown), words)
+        self.value(
+            dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
+        )
+        dialog.open_section("everything")
+        self.wait_for(lambda: dialog.state["section"] == "everything")
+        for destination, method in (
+            ("sync", "_open_sync"),
+            ("export_settings", "export_settings"),
+            ("import_settings", "import_settings"),
+            ("sessions", "open_sessions"),
+            ("session_history", "_open_session_history"),
+        ):
+            with patch.object(window, method) as opened:
+                self.value(
+                    dialog,
+                    "document.querySelector('[data-panel=everything]"
+                    f" .directory:not(.most-used) [data-destination={destination}]')"
+                    ".click(); true",
+                )
+                self.wait_for(lambda opened=opened: opened.called)
+
     def test_settings_has_one_button_style(self):
         # Design reviews (2026-12-02): "Make Steed your default browser",
         # "Import…" and "Keyboard shortcuts…" each looked different. Every
