@@ -85,6 +85,36 @@ class TabWindowTests(unittest.TestCase):
             root._child_windows[-1].profile_manager.current_profile_name, "Work"
         )
 
+    def test_a_new_profiles_window_comes_in_front_of_this_one(self):
+        # Ctrl+Alt+N left the new window behind this one (power walk, round
+        # 18): the dialog naming the profile gave this window the keyboard
+        # back as it closed, after the new window had shown.
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.html_dialog import HtmlDialog
+
+        root = self.root()
+        root.activateWindow()
+        self.wait(lambda: QApplication.activeWindow() is root)
+
+        def name_it():
+            for widget in QApplication.topLevelWidgets():
+                if isinstance(widget, HtmlDialog) and widget.isVisible():
+                    if not widget.closed:
+                        widget.source.setTextValue("Work")
+                        widget.source.accept()
+                        return
+            QTimer.singleShot(50, name_it)
+
+        QTimer.singleShot(0, name_it)
+        root._new_profile_window()
+        child = root._child_windows[-1]
+        self.windows.append(child)
+        self.assertEqual(child.profile_manager.current_profile_name, "Work")
+        self.settle()
+        self.assertIs(QApplication.activeWindow(), child)
+
     def test_workspaces_put_tabs_away_and_bring_them_back(self):
         root = self.root()
         root._new_tab(url="https://work.example/doc")

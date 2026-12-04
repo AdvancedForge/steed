@@ -5599,6 +5599,8 @@ class BrowserWindow(QMainWindow):
         added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
+        if window is not None:
+            window.come_forward()
         self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
@@ -6133,6 +6135,23 @@ class BrowserWindow(QMainWindow):
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win
+
+    def come_forward(self):
+        """In front of Steed's other windows and active, as a window you just
+        opened is in Chrome; again once what was closing meanwhile (the
+        dialog that asked for it, giving its own window the keyboard back) is
+        gone, so the window you came from never ends up in front of it."""
+
+        def forward():
+            if sip.isdeleted(self) or self._closing or not self.isVisible():
+                return
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        forward()
+        QTimer.singleShot(0, forward)
 
     def focus_opened(self):
         """A window just shown: the keyboard goes to the address bar on a New
