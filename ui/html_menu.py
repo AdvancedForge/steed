@@ -141,6 +141,7 @@ class HtmlMenu(QDialog):
         self.context_menu = context
         self.surface = HtmlSurface("menu", self, label="browser menu")
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.surface.reloading.connect(self.reload)
         body = QVBoxLayout(self)
         chrome = getattr(getattr(owner, "address_bar", None), "colors", {})
@@ -470,6 +471,11 @@ class HtmlMenu(QDialog):
                 bytes(data.data())
             ).decode("ascii")
         return self.images[key]
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.closed or command.get("context") != self.context:

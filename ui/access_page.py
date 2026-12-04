@@ -39,6 +39,7 @@ class AccessPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         self.registry.settings_changed.connect(self.publish)
         self.publish()
 
@@ -111,6 +112,11 @@ class AccessPage(QWidget):
             },
             force=True,
         )
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
