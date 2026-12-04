@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
     QApplication,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -34,6 +35,7 @@ from PyQt6.QtWidgets import (
     QListWidgetItem,
     QPlainTextEdit,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSlider,
     QSpinBox,
@@ -666,6 +668,9 @@ class HtmlDialog(QDialog):
                 .replace("\0", "&"),
                 checkable=widget.isCheckable(),
                 checked=widget.isChecked(),
+                # A check box or a round choice: a switch, whatever its words
+                # end with (a checkable button ending in "…" opens something).
+                box=isinstance(widget, (QCheckBox, QRadioButton)),
                 primary=bool(widget.property("primary")),
                 # The button Enter presses (a native dialog's default).
                 default=isinstance(widget, QPushButton) and widget.isDefault(),
