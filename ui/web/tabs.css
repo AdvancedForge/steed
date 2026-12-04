@@ -64,7 +64,11 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .tab { flex: none; max-width: none; width: 100%; }
 .tab:hover { color: var(--ink); }
 .tab.active { color: var(--ink); }
-.tab:focus-visible { box-shadow: inset 0 0 0 2px var(--tab-accent); }
+/* Where the keyboard is: an outline in the accent, which no look's own
+   shadows (a group's line, the raised current tab) draw over, as they did
+   the inset ring this was; after F6 too, which :focus-visible misses (Steed
+   gives the strip the keyboard from outside: tabs.js sets .keyed). */
+.strip .tab:focus-visible, :root.keyed .strip .tab:focus { outline: 2px solid var(--tab-accent); outline-offset: -2px; }
 .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .tab.active .title { font-weight: 600; }

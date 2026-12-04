@@ -746,6 +746,13 @@ document.addEventListener("keydown", event => {
   }
 });
 document.addEventListener("focusout", event => { if (!event.relatedTarget?.closest?.(".tab")) focusedId = null; });
+// The tab the keyboard is on shows its ring once the keyboard came here by
+// the keyboard: F6, or a key in the strip; a click, or the keyboard going
+// elsewhere, and it hides (design and ai walks, round 18: none showed).
+const keyboardShown = on => document.documentElement.classList.toggle("keyed", on);
+document.addEventListener("keydown", () => keyboardShown(true), true);
+document.addEventListener("mousedown", () => keyboardShown(false), true);
+addEventListener("blur", () => keyboardShown(false));
 
 const TAB_TYPE = "application/x-steed-tab";
 const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -836,6 +843,7 @@ window.steedUI = {letGo, focus() {
   if (!here) return;
   focusedId = here.dataset.id;
   tabs.forEach(tab => { tab.tabIndex = tab === here ? 0 : -1; });
+  keyboardShown(true);
   here.focus();
 }, render(next) {
   // The surface can publish before the strip's first state arrives.

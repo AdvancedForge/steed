@@ -459,6 +459,70 @@ class TabStripTests(unittest.TestCase):
                 self._press(forward)
                 self.assertEqual(self.js(focused), ids[2])
 
+    def test_the_tab_the_keyboard_is_on_shows_a_ring_in_every_look(self):
+        # AI and design walks, round 18: F6 to the tabs showed no focus at
+        # all. :focus-visible doesn't count a focus Steed gives the strip
+        # from outside it (F6), and where it did show, a group's line or the
+        # current tab's raised look (shadows too) drew over it. The tab the
+        # keyboard is on wears an outline in the accent, after F6 and after
+        # the arrows, grouped or not, in every style, along the top and down
+        # the side; the others none.
+        window = self.window
+        window.activateWindow()
+        for _ in range(2):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "Reading")
+        window._switch_tab(1)
+        self.wait(lambda: self.js("!!document.querySelector('.tab.active.grouped')"))
+        ringed = """(looks => {
+          if (!document.getElementById('still')) {
+            const s = document.createElement('style'); s.id = 'still';
+            s.nonce = document.querySelector('style[nonce]').nonce;
+            s.textContent = '* { transition: none !important; }';
+            document.head.append(s);
+          }
+          for (const look of ['glass', 'frost', 'lumen'])
+            document.documentElement.classList.toggle(look, looks.includes(look));
+          const ring = el => {
+            const s = getComputedStyle(el);
+            return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
+          };
+          const here = document.activeElement;
+          return [here.classList.contains('tab') && ring(here),
+            [...document.querySelectorAll('.tab')].filter(t => t !== here && ring(t)).length];
+        })(%s)"""
+        for position in ("top", "left"):
+            for style in ("rounded", "pill", "underline", "boxed", "minimal"):
+                preferences = LayoutPreferences()
+                preferences.set_tabs({"position": position, "style": style})
+                window.apply_layout(preferences)
+                self.wait(
+                    lambda style=style: (
+                        f"style-{style}"
+                        in self.js("document.getElementById('strip').className")
+                    )
+                )
+                self._f6_to_the_tabs()
+                self.wait(
+                    lambda: self.js("!!document.activeElement?.matches('.active')")
+                )
+                for moved in (False, True):
+                    if moved:  # On to the next tab, outside the group.
+                        self._press("ArrowDown" if position == "left" else "ArrowRight")
+                    for looks in (
+                        [],
+                        ["lumen"],
+                        ["glass", "lumen"],
+                        ["glass", "frost"],
+                    ):
+                        with self.subTest(
+                            position=position, style=style, moved=moved, looks=looks
+                        ):
+                            self.assertEqual(
+                                self.js(ringed % json.dumps(looks)), [True, 0]
+                            )
+
     def test_drag_reorder_moves_the_window_tab(self):
         self.window._new_tab(url="about:blank", title="Second")
         self.window._new_tab(url="about:blank", title="Third")
