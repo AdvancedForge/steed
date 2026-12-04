@@ -20,6 +20,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QColor, QPainter, QPainterPath
 from PyQt6.QtWidgets import (
+    QFrame,
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
@@ -258,12 +259,77 @@ class TipBubble(QWidget):
         self.deleteLater()
 
 
-def offer(window, key, anchor=None, when=None, text=None, action=None, chrome=False):
+class TipBar(QFrame):
+    """A tip as a bar above the page, in the look of the page bars (Allow,
+    passwords), which the page makes room for, as Chrome's offers do: it
+    covers nothing. For a tip that would have to cover something you need
+    anywhere else: over the toolbar, the crowded tab strip's hid the address
+    bar's reader and star buttons (everyday walk, round 18), and over the
+    page, a site's header (round 13). It stays until answered, or until you
+    go to another tab, as a tip about a page does."""
+
+    bar = True
+
+    def __init__(self, window, key, text=None, action=None):
+        super().__init__(window)
+        self.window_, self.key = window, key
+        self.setObjectName("PasswordBar")  # The page bars' look.
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        colors = getattr(getattr(window, "address_bar", None), "colors", None)
+        if colors:
+            from ui.chrome_style import page_bar_stylesheet
+
+            self.setStyleSheet(page_bar_stylesheet(colors))
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 6, 8, 6)
+        row.setSpacing(8)
+        words = QLabel(text or TIPS[key])
+        words.setWordWrap(True)
+        row.addWidget(words, 1)
+        self.action_button = None
+        if action is not None:
+            label, run = action
+            do = QPushButton(label)
+            do.setProperty("primary", True)
+            do.setAutoDefault(False)
+            do.clicked.connect(lambda: (self.dismiss(), run()))
+            row.addWidget(do)
+            self.action_button = do
+        ok = QPushButton("Not now" if action is not None else "Got it")
+        ok.setAutoDefault(False)
+        ok.clicked.connect(self.dismiss)
+        row.addWidget(ok)
+        self.ok_button = ok
+        # Just above the page, under any other page bar.
+        layout = getattr(window, "chrome_layout", None)
+        page = getattr(window, "dock_host", None) or getattr(
+            window, "content_area", None
+        )
+        place = layout.indexOf(page) if layout is not None and page else -1
+        self.fits = place >= 0
+        if self.fits:
+            layout.insertWidget(place, self)
+            self.show()
+
+    dismiss = TipBubble.dismiss
+
+
+def offer(
+    window,
+    key,
+    anchor=None,
+    when=None,
+    text=None,
+    action=None,
+    chrome=False,
+    bar=False,
+):
     """Show this tip if it has not been shown yet and none is showing (and,
     for a tip about a page, ``when()`` says that page is still in front);
     action: (label, callable) for a button that does what it suggests;
     chrome: about a control of the window's (anchor), in its bars beside it,
-    never over the page (none now if it can't fit there)."""
+    never over the page (none now if it can't fit there); bar: a bar above
+    the page, covering nothing (TipBar)."""
     if getattr(window, "_closing", False) or not window.isVisible():
         return None
     if when is not None and not when():
@@ -276,7 +342,10 @@ def offer(window, key, anchor=None, when=None, text=None, action=None, chrome=Fa
     tab = window._current_browser_tab()
     if tab is not None and tab.url().host() == "welcome":
         return None  # The tour is talking.
-    bubble = TipBubble(window, key, anchor, text, action, chrome=chrome)
+    if bar:
+        bubble = TipBar(window, key, text, action)
+    else:
+        bubble = TipBubble(window, key, anchor, text, action, chrome=chrome)
     if not bubble.fits:
         bubble.deleteLater()
         return None

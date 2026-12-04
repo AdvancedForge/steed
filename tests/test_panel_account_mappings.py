@@ -157,7 +157,7 @@ class AccountMappingTests(unittest.TestCase):
         self.finished()
         window = self.window()
         window._toggle_data_panels(True)
-        content = window.data_panels_dock.scroll.widget()
+        content = window.data_panels_dock.scroll_area.widget()
         table = content.displays["note"]
         self.assertIsInstance(table, QTableWidget)
         self.assertEqual(table.item(0, 0).text(), "One")
@@ -191,7 +191,7 @@ class AccountMappingTests(unittest.TestCase):
         self.finished()
         window = self.window()
         window._toggle_data_panels(True)
-        content = window.data_panels_dock.scroll.widget()
+        content = window.data_panels_dock.scroll_area.widget()
         listing = content.displays["note"]
         self.assertIsInstance(listing, QListWidget)
         self.assertEqual(listing.count(), 64)
@@ -214,7 +214,7 @@ class AccountMappingTests(unittest.TestCase):
         self.wait_for(lambda: not self.service.data_panels.account_reads.jobs)
         self.assertFalse(self.view()["available"])
         self.assertEqual(self.view()["content"]["rows"], ())
-        table = window.data_panels_dock.scroll.widget().displays["note"]
+        table = window.data_panels_dock.scroll_area.widget().displays["note"]
         self.assertEqual(table.rowCount(), 0)
         self.service.data_panels.set_source_access(
             self.owner.task_id, "account-panel", profile_key=self.key, enabled=False

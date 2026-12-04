@@ -16,7 +16,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class ReadingListDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Reading list")
         self.resize(680, 460)
         layout = QVBoxLayout(self)
@@ -51,7 +51,7 @@ class ReadingListDialog(HtmlSettingsDialog):
         self.refresh()
 
     def store(self):
-        return self.window._reading_list()
+        return self.browser._reading_list()
 
     def refresh(self):
         self.entries = self.store().entries()
@@ -95,14 +95,14 @@ class ReadingListDialog(HtmlSettingsDialog):
         entry = self.selected()
         if entry is not None:
             self.store().set_read(entry["id"], True)
-            self.window._new_tab(url=entry["url"])
+            self.browser._new_tab(url=entry["url"])
             self.refresh()
 
     def read_offline(self):
         entry = self.selected()
         if entry is not None and entry["article"] is not None:
             self.store().set_read(entry["id"], True)
-            self.window.read_offline(entry)
+            self.browser.read_offline(entry)
             self.refresh()
 
     def toggle_read(self):
@@ -132,7 +132,9 @@ class ReadingListDialog(HtmlSettingsDialog):
 
             MessageBox.warning(self, "Export as e-book", str(error))
             return None
-        self.window.status_bar.showMessage(f"Saved {count} article(s) to {path}.", 6000)
+        self.browser.status_bar.showMessage(
+            f"Saved {count} article(s) to {path}.", 6000
+        )
         return path
 
     def remove(self):

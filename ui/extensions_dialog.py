@@ -20,7 +20,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class ExtensionsDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.extensions = window.profile_manager.registry.extensions
         self.profile = window.profile_manager.current_profile_name
         self.setWindowTitle("Extensions")
@@ -182,18 +182,18 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self.about.setText("<br>".join(lines))
 
     def browse(self):
-        self.window._new_tab(url=STORE)
+        self.browser._new_tab(url=STORE)
         self.accept()
 
     def add_link(self):
-        self.window._add_extension_link()
+        self.browser._add_extension_link()
 
     def install(self, path):
         """Ask, then add; problems show in the status line."""
-        if self.window.extension_installer.add_path(path):
+        if self.browser.extension_installer.add_path(path):
             self.status.setText("Adding…")
         else:
-            self.status.setText(self.window.status_bar.currentMessage())
+            self.status.setText(self.browser.status_bar.currentMessage())
 
     def add_folder(self):
         folder = QFileDialog.getExistingDirectory(self, "Extension folder")
@@ -225,7 +225,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
         entry = self.selected()
         if entry is None:
             return
-        dialog = ExtensionSitesDialog(entry, self.window, self)
+        dialog = ExtensionSitesDialog(entry, self.browser, self)
         if dialog.exec():
             self.extensions.set_sites(self.profile, entry["id"], dialog.sites())
             self.status.setText("Changing where it runs…")
@@ -242,14 +242,14 @@ class ExtensionsDialog(HtmlSettingsDialog):
         waiting = entry and self.extensions.waiting_update(self.profile, entry["store"])
         if not waiting:
             return
-        if confirm(self.window, inspect(waiting)):
+        if confirm(self.browser, inspect(waiting)):
             self.extensions.apply_update(self.profile, entry["store"])
             self.status.setText("Updating…")
 
     def options(self):
         entry = self.selected()
         if entry and entry.get("options"):
-            self.window._new_tab(url=entry["options"])
+            self.browser._new_tab(url=entry["options"])
 
     def show_errors(self):
         from ui.prompts import MessageBox

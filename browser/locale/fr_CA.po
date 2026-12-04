@@ -87,6 +87,10 @@ msgid "Incognito"
 msgstr "Navigation privée"
 
 #: browser/browser_window.py
+msgid "Turn off local agent access"
+msgstr "Désactiver l'accès local des agents"
+
+#: browser/browser_window.py
 msgid "Incognito windows have no extensions"
 msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
 
@@ -117,6 +121,12 @@ msgstr "Extensions"
 #: browser/browser_window.py
 msgid "Reset zoom ({percent}%)"
 msgstr "Réinitialiser le zoom ({percent} %)"
+
+#: browser/browser_window.py
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] "{name} ({n} onglet)"
+msgstr[1] "{name} ({n} onglets)"
 
 #: browser/browser_window.py ui/commands.py
 msgid "New tab"
@@ -187,12 +197,6 @@ msgstr "Supprimer cet espace de travail…"
 #: browser/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
-
-#: browser/browser_window.py
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] "{name} ({n} onglet)"
-msgstr[1] "{name} ({n} onglets)"
 
 #: browser/browser_window.py
 msgid "Open"
@@ -436,7 +440,7 @@ msgstr "Raccourcis clavier…"
 msgid "Search keywords…"
 msgstr "Mots-clés de recherche…"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Import and sync"
 msgstr "Importer et synchroniser"
 
@@ -525,7 +529,7 @@ msgid "New window"
 msgstr "Nouvelle fenêtre"
 
 #: ui/commands.py
-msgid "Restore closed tab"
+msgid "Reopen closed tab"
 msgstr "Rouvrir l'onglet fermé"
 
 #: ui/commands.py
@@ -2670,12 +2674,12 @@ msgid "Only when something needs me"
 msgstr "Seulement quand quelque chose a besoin de moi"
 
 #: ui/web/settings.html
-msgid "For agent replies, watches, routines, automations and your pages."
-msgstr "Pour les réponses des agents, les surveillances, les routines, les automatisations et vos pages."
+msgid "For agent replies, watches, routines, automations, your pages and websites you allowed."
+msgstr ""
 
 #: ui/web/settings.html
-msgid "Inside Steed, a note waits in the corner of your window until you've seen it. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
-msgstr "Dans Steed, une note attend dans le coin de votre fenêtre jusqu'à ce que vous l'ayez vue. Avec une limite, ce qui arrive entre-temps est regroupé en une seule. Ce qui a besoin de vous, comme une approbation, arrive toujours tout de suite."
+msgid "Inside Steed, a note waits in the corner of your window until you've seen it. An incognito window's websites notify only inside that window. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
+msgstr ""
 
 #: ui/web/settings.html
 msgid "When Steed is opened again"
@@ -3826,16 +3830,24 @@ msgid "Files you downloaded"
 msgstr "Les fichiers que vous avez téléchargés"
 
 #: ui/web/settings.html
-msgid "Import"
-msgstr "Importer"
-
-#: ui/web/settings.html
-msgid "From another browser or a file"
-msgstr "D'un autre navigateur ou d'un fichier"
-
-#: ui/web/settings.html
 msgid "Tabs you keep together"
 msgstr "Les onglets que vous gardez ensemble"
+
+#: ui/web/settings.html
+msgid "Sessions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sets of tabs you saved, to open again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Session history"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your earlier sessions, to reopen"
+msgstr ""
 
 #: ui/web/settings.html
 msgid "Files"
@@ -3844,6 +3856,38 @@ msgstr "Fichiers"
 #: ui/web/settings.html
 msgid "Files your agent can use"
 msgstr "Les fichiers que votre agent peut utiliser"
+
+#: ui/web/settings.html
+msgid "Import"
+msgstr "Importer"
+
+#: ui/web/settings.html
+msgid "From another browser or a file"
+msgstr "D'un autre navigateur ou d'un fichier"
+
+#: ui/web/settings.html
+msgid "Sync"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your computers in step, through a folder of yours"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Export settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "This profile's settings in one file"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Settings from a file you exported"
+msgstr ""
 
 #: ui/web/settings.html
 msgid "Privacy and security"

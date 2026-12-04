@@ -40,9 +40,9 @@ def apply_chrome_font(widget, text_size):
             font.setPixelSize(target.pixelSize())
         child.setFont(font)
     if isinstance(widget, QuickActionsPanel):
-        widget.scroll.setFixedHeight(
-            widget.scroll.widget().sizeHint().height()
-            + widget.scroll.horizontalScrollBar().sizeHint().height()
+        widget.scroll_area.setFixedHeight(
+            widget.scroll_area.widget().sizeHint().height()
+            + widget.scroll_area.horizontalScrollBar().sizeHint().height()
             + 2
         )
 
@@ -66,7 +66,7 @@ class QuickActionsPanel(QFrame):
         buttons.setSpacing(4)
         buttons.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
         self.buttons = {}
-        self.actions = {}
+        self.panel_actions = {}
         for name in definition["actions"]:
             if name not in actions or name not in PANEL_ACTIONS:
                 continue
@@ -76,21 +76,23 @@ class QuickActionsPanel(QFrame):
             button.installEventFilter(self)
             actions[name].changed.connect(self.refresh_actions)
             self.buttons[name] = button
-            self.actions[name] = actions[name]
+            self.panel_actions[name] = actions[name]
             buttons.addWidget(button)
         buttons.addStretch(1)
-        self.scroll = QScrollArea(self)
-        self.scroll.setWidgetResizable(True)
-        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.scroll.setWidget(row)
-        self.scroll.setMinimumWidth(0)
-        self.scroll.setFixedHeight(
+        self.scroll_area = QScrollArea(self)
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.scroll_area.setVerticalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        self.scroll_area.setWidget(row)
+        self.scroll_area.setMinimumWidth(0)
+        self.scroll_area.setFixedHeight(
             row.sizeHint().height()
-            + self.scroll.horizontalScrollBar().sizeHint().height()
+            + self.scroll_area.horizontalScrollBar().sizeHint().height()
             + 2
         )
-        body.addWidget(self.scroll)
+        body.addWidget(self.scroll_area)
         if definition["emphasis"] == "accent":
             self.setStyleSheet(
                 "QFrame#quickActions { border-left: 3px solid palette(highlight); }"
@@ -103,11 +105,11 @@ class QuickActionsPanel(QFrame):
 
     def eventFilter(self, watched, event):
         if event.type() == QEvent.Type.FocusIn and watched in self.buttons.values():
-            self.scroll.ensureWidgetVisible(watched, 8, 0)
+            self.scroll_area.ensureWidgetVisible(watched, 8, 0)
         return super().eventFilter(watched, event)
 
     def refresh_actions(self):
-        for name, action in self.actions.items():
+        for name, action in self.panel_actions.items():
             button = self.buttons[name]
             button.setEnabled(action.isEnabled())
             button.setCheckable(action.isCheckable())

@@ -209,7 +209,7 @@ class CaptureDialog(QDialog):
 class ShortcutsDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Keyboard shortcuts")
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
@@ -242,7 +242,7 @@ class ShortcutsDialog(HtmlSettingsDialog):
         words = self.search.text().lower().split()
         rows = [
             (name, action.shortcut().toString(QKeySequence.SequenceFormat.NativeText))
-            for name, action in shortcuts.commands(self.window)
+            for name, action in shortcuts.commands(self.browser)
         ]
         rows = [r for r in rows if all(w in (r[0] + " " + r[1]).lower() for w in words)]
         # What an empty list says: a search that found nothing isn't "yet".
@@ -266,7 +266,7 @@ class ShortcutsDialog(HtmlSettingsDialog):
         return item.data(Qt.ItemDataRole.UserRole) if item else None
 
     def _set(self, name, sequence):
-        taken = shortcuts.change(self.window, name, sequence)
+        taken = shortcuts.change(self.browser, name, sequence)
         self.status.setText(
             f"“{taken}” no longer has a shortcut; it went to “{name}”." if taken else ""
         )
@@ -277,7 +277,7 @@ class ShortcutsDialog(HtmlSettingsDialog):
         if name is None:
             return
         current = (
-            dict(shortcuts.commands(self.window))[name]
+            dict(shortcuts.commands(self.browser))[name]
             .shortcut()
             .toString(QKeySequence.SequenceFormat.PortableText)
         )
@@ -286,8 +286,10 @@ class ShortcutsDialog(HtmlSettingsDialog):
         capture = CaptureDialog(
             name,
             current,
-            self.window,
-            owner=lambda sequence: shortcuts.owner(self.window, sequence, besides=name),
+            self.browser,
+            owner=lambda sequence: shortcuts.owner(
+                self.browser, sequence, besides=name
+            ),
         )
         if capture.exec() == QDialog.DialogCode.Accepted:
             self._set(name, capture.sequence())
@@ -300,11 +302,11 @@ class ShortcutsDialog(HtmlSettingsDialog):
     def reset_selected(self):
         name = self.selected()
         if name is not None:
-            shortcuts.reset(self.window, name)
+            shortcuts.reset(self.browser, name)
             self.status.setText("")
             self.refresh()
 
     def reset_all(self):
-        shortcuts.reset(self.window)
+        shortcuts.reset(self.browser)
         self.status.setText("Every command has Steed's own shortcut again.")
         self.refresh()

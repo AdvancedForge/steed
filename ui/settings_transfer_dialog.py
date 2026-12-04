@@ -42,7 +42,7 @@ class ExportSettingsDialog(HtmlSettingsDialog):
 
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.registry = window.profile_manager.registry
         self.profile = window.profile_manager.current_profile_name
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -120,7 +120,7 @@ class ImportSettingsDialog(HtmlSettingsDialog):
 
     def __init__(self, window, found, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.found = found
         self.registry = window.profile_manager.registry
         self.profile = window.profile_manager.current_profile_name
@@ -213,7 +213,7 @@ class ImportSettingsDialog(HtmlSettingsDialog):
             self.status.setText(f"Nothing changed: {error}")
             return None
         count = len(done)
-        self.window.status_bar.showMessage(
+        self.browser.status_bar.showMessage(
             f"Imported {count} change{'s' * (count != 1)}.", 8000
         )
         self.accept()

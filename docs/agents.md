@@ -91,7 +91,8 @@ with `--disallowedTools WebSearch WebFetch`), so lookups go through Steed); **Ap
 approvals you gave each chat or task while it ran, with its steps and
 receipts, and takes them back; **Enable local agent access** lets agent
 programs outside Steed (in an editor or terminal) connect for this run, still
-under those permissions.
+under those permissions (while it is on, the same item reads **Turn off local
+agent access**).
 
 The agent sidebar's picker lists every assistant you have set up, grouped by
 where it runs: **On this computer**, **With your API key**, **Coding agents**
@@ -661,8 +662,9 @@ process. Local access is off when the browser starts.
 5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
-6. Revoke/cancel through **Agents → Approvals**, or disable local agent
-   access to cancel connected tasks. Revoking one of a chat's grants ends that
+6. Revoke/cancel through **Agents → Approvals**, or turn local agent access
+   off to cancel outside agents' tasks (the chats in Steed's sidebar keep
+   going: they never used it). Revoking one of a chat's grants ends that
    one and its pages only; revoking the last cancels the task. Closing the adapter cancels its unfinished
    task. Use `steed_task_finish` after completing a workflow.
    The same connection can then start another task; it receives a new identity
@@ -673,7 +675,8 @@ process. Local access is off when the browser starts.
 **Agents → Agent connection setup…**, also available from the sidebar's
 **Connect another agent** button (or **Settings → Agents → Connection
 setup**), opens a nonmodal setup screen. It enables local
-access only when you click **Enable local agent access**, then offers **Copy
+access only when you click **Enable local agent access** (while access is on,
+the same button reads **Turn off local agent access**), then offers **Copy
 connection settings** and **Copy starter prompt**. The settings use the running
 Python interpreter, repository and browser data directory, including paths with
 spaces. Add the Steed server entry to your client's existing configuration;
@@ -901,7 +904,9 @@ box. That row is gone: **Give tab control…** and **Stop chat** are in the
 **/**), and the empty message box says "Message Codex… (@ adds a tab)". While
 a reply is under way and nothing new is typed, Send is **Stop** (a square): it
 stops the reply and the chat stays (round 13, ai: no visible way to stop a
-running answer); typing makes it Send again, and the message waits its turn.
+running answer), with a quiet line under what it had said, "You stopped
+Codex's reply." (round 18: cut off mid-word, it looked finished); typing makes
+it Send again, and the message waits its turn.
 Replies stream in as the agent writes them (Codex's and Claude Code's text
 deltas, drawn about ten times a second). It shows **Sending**,
 **Thinking**, **Working**, **Replying**, **Needs your input** or **Ready** for
@@ -921,8 +926,8 @@ menu button, **⏸ Agents paused · Resume**, says so and resumes in one click,
 as does **Resume agents** in the sidebar.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
-it: it quit, agent access was turned off, or nothing was sent in it and it made
-room for another), **Stopped after an error**,
+it: it quit, or nothing was sent in it and it made room for another; turning
+local agent access off leaves the sidebar's chats alone), **Stopped after an error**,
 **Chat ended** or **Chat stopped** (you stopped it). Instead of a message box,
 the chat then offers **Continue this chat** (when its conversation was saved,
 see below), **Start a new chat** and **Carry on in another chat…**. Nothing
@@ -1296,7 +1301,7 @@ Claude Code or Codex chat runs in its own folder,
 `~/.custom_browser/agent_chats/<task>`, and the agent saves it in its own
 history as usual: Claude Code as a session, Codex as a thread (started without
 `ephemeral`). Steed records the session or thread id the agent reports. When the
-chat is closed (Steed quit, or agent access was turned off), its card offers
+chat is closed (Steed quit, say), its card offers
 **Continue this chat** while the agent still has it saved: Steed runs
 `claude --resume <id>`, or asks Codex for `thread/resume`, in that folder, so the
 same conversation carries on with its memory, as a new chat that shows the
@@ -1605,8 +1610,9 @@ the pointer nor covers a site's header; Steed's own notes show above it.
    done the bar says so ("Codex is done · Take back tab, or ask it something
    else"), and goes back to "using this tab" when you ask it something else.
    Whenever a tab you handed over becomes yours again, the chat's panel says
-   why in one quiet line with × ("Your tab is yours again · You took it
-   back…", the whole of it on hover): you took it back, the agent gave it back,
+   why in a quiet notice with × ("Your tab is yours again · You took it
+   back.", one line where there is room, its words wrapped whole in the
+   narrow sidebar): you took it back, the agent gave it back,
    the tab was closed or went to a site it wasn't given, its time or actions
    ran out, it was given other access, or agents were paused. Having nothing
    for you to do, it goes by itself once it has been in view 20 seconds (a

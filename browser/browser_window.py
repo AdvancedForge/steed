@@ -1180,8 +1180,12 @@ class BrowserWindow(QMainWindow):
         switch_space.triggered.connect(self.choose_workspace)
         self.addAction(switch_space)
         self.saved_groups_menu.aboutToShow.connect(self._fill_saved_groups_menu)
-        reopen_window = QAction("Reopen closed window", self)
+        reopen_window = self.reopen_window_action = QAction(
+            "Reopen closed window", self
+        )
         reopen_window.triggered.connect(self.reopen_closed_window)
+        # Greyed out with no window to bring back, as Reopen closed tab is.
+        reopen_window.setEnabled(False)
         tabs_menu.addAction(reopen_window)
         # This profile's windows shown nowhere: closed, switched to another
         # profile, or from the last session; any can come back.
@@ -1207,7 +1211,7 @@ class BrowserWindow(QMainWindow):
         save_all = QAction("Save all tabs as group…", self)
         save_all.triggered.connect(lambda: self.save_all_tabs_as_group())
         tabs_menu.addAction(save_all)
-        restore_tab_action = QAction("Restore closed tab", self)
+        restore_tab_action = QAction("Reopen closed tab", self)
         restore_tab_action.setShortcut(QKeySequence("Ctrl+Shift+T"))
         restore_tab_action.triggered.connect(self._restore_closed_tab)
         self.restore_tab_action = restore_tab_action
@@ -1665,12 +1669,15 @@ class BrowserWindow(QMainWindow):
             not self.profile_manager.is_search_profile()
         )
         agents_menu.addAction(self.file_library_action)
+        # Says what it does, as access is now (_show_agent_access).
         self.agent_access_action = QAction("Enable local agent access", self)
-        self.agent_access_action.setCheckable(True)
         registry = self.profile_manager.registry
-        self.agent_access_action.setChecked(registry.outside_agent_access)
-        registry.agent_access_changed.connect(self.agent_access_action.setChecked)
-        self.agent_access_action.triggered.connect(self._set_agent_access)
+        registry.agent_access_changed.connect(self._show_agent_access)
+        self.agent_access_action.triggered.connect(
+            lambda: self._set_agent_access(
+                not self.profile_manager.registry.outside_agent_access
+            )
+        )
         agents_menu.addAction(self.agent_access_action)
         setup_agent_action = QAction("Agent connection setup…", self)
         setup_agent_action.triggered.connect(self._open_agent_setup)
@@ -2008,6 +2015,7 @@ class BrowserWindow(QMainWindow):
         # Each command by its id from here on (its label is display text).
         commands.name(self.zoom_reset_action, "reset_zoom")
         commands.assign(self._layout_menus)
+        self._show_agent_access()
         # Put in Workspaces as it fills.
         commands.adopt(self.switch_workspace_action, "switch_workspace")
         arrange(self._layout_menus)
@@ -2905,12 +2913,16 @@ class BrowserWindow(QMainWindow):
 
         sheet = page_bar_stylesheet(colors)
         assistant = getattr(self, "password_assistant", None)
+        tip = getattr(self, "_tip", None)  # A tip shown as a bar (TipBar).
+        if tip is not None and (sip.isdeleted(tip) or not getattr(tip, "bar", False)):
+            tip = None
         for bar in (
             getattr(assistant, "bar", None),
             getattr(self, "passkey_bar", None),
             getattr(self, "store_bar", None),
             getattr(self, "page_access_bar", None),
             getattr(self, "keyword_bar", None),
+            tip,
         ):
             if bar is not None:
                 bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
@@ -3138,6 +3150,14 @@ class BrowserWindow(QMainWindow):
 
     def _place_tab_strip(self, position):
         """Move the tab strip to an edge without recreating it."""
+        tip = getattr(self, "_tip", None)
+        if (
+            position in ("left", "right")
+            and tip is not None
+            and not sip.isdeleted(tip)
+            and tip.key == "side_tabs"
+        ):
+            tip.dismiss()  # Tabs on the side another way: its offer is answered.
         for layout in (self.chrome_layout, self.chrome_row):
             if layout.indexOf(self.tab_bar) >= 0:
                 layout.removeWidget(self.tab_bar)
@@ -5596,6 +5616,8 @@ class BrowserWindow(QMainWindow):
         added = self.profile_manager.copy_extensions(clean, here)
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
+        if window is not None:
+            window.come_forward()
         self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
@@ -6085,6 +6107,17 @@ class BrowserWindow(QMainWindow):
         dialog.setWindowTitle(f"Print {tab.title() or 'page'}")
         if dialog.exec() != QPrintDialog.DialogCode.Accepted or tab not in self.tabs:
             return
+        if (
+            printer.outputFormat() == QPrinter.OutputFormat.PdfFormat
+            and printer.outputFileName()
+        ):
+            # Print to File (PDF): the engine's own PDF, as Chrome's Save as
+            # PDF writes it (text stays text, pictures go in as they came).
+            # Through the printer every page became a 1200 dpi picture: an
+            # 83 MB PDF of a long recipe, and about half a gigabyte of memory
+            # a page while it was made (everyday walk, round 18).
+            self._print_to_pdf_file(tab, printer)
+            return
         # The printer must outlive the job, which finishes later.
         tab._printer = printer
 
@@ -6096,6 +6129,25 @@ class BrowserWindow(QMainWindow):
 
         tab.printFinished.connect(finished)
         tab.print(printer)
+
+    def _print_to_pdf_file(self, tab, printer):
+        """The page as a PDF file, with the paper, margins, orientation and
+        pages chosen in the print dialog."""
+        path = printer.outputFileName()
+
+        def finished(_path, ok):
+            if self._closing:
+                return
+            self.status_bar.showMessage(
+                f"Saved {Path(path).name}." if ok else "The page could not be printed.",
+                6000,
+            )
+
+        page = tab.page()
+        page.pdfPrintingFinished.connect(
+            finished, Qt.ConnectionType.SingleShotConnection
+        )
+        page.printToPdf(path, printer.pageLayout(), printer.pageRanges())
 
     def _open_window(self, profile, states=None, app_url=None, frame=None):
         """Open a window this one owns; states restores specific tabs, and
@@ -6130,6 +6182,23 @@ class BrowserWindow(QMainWindow):
         self._child_windows = [w for w in self._child_windows if not sip.isdeleted(w)]
         self._child_windows.append(win)
         return win
+
+    def come_forward(self):
+        """In front of Steed's other windows and active, as a window you just
+        opened is in Chrome; again once what was closing meanwhile (the
+        dialog that asked for it, giving its own window the keyboard back) is
+        gone, so the window you came from never ends up in front of it."""
+
+        def forward():
+            if sip.isdeleted(self) or self._closing or not self.isVisible():
+                return
+            if self.isMinimized():
+                self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+        forward()
+        QTimer.singleShot(0, forward)
 
     def focus_opened(self):
         """A window just shown: the keyboard goes to the address bar on a New
@@ -6572,12 +6641,16 @@ class BrowserWindow(QMainWindow):
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
         and windows in each of its windows: a tab closed in one can be
-        reopened from any, and a closed window when no tab closed since."""
-        available = self.closed_tabs.available(
-            self.profile_manager.current_profile_name
-        ) or (self._window_to_reopen() is not None)
+        reopened from any, and a closed window when no tab closed since.
+        Reopen Closed Window is on only while there is a window to reopen."""
+        window_back = self._window_to_reopen() is not None
+        available = (
+            self.closed_tabs.available(self.profile_manager.current_profile_name)
+            or window_back
+        )
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+            window.reopen_window_action.setEnabled(window_back)
         # Extensions asking for recently closed tabs hear of it (onChanged).
         extensions = getattr(self.profile_manager.registry, "extensions", None)
         if extensions is not None:
@@ -7826,13 +7899,27 @@ class BrowserWindow(QMainWindow):
         if frame is not None and frame != self.tab_manager.frame():
             self._schedule_tab_save()
 
+    def _show_agent_access(self, _on=None):
+        """Local agent access's menu item says what choosing it does: Enable
+        local agent access while it is off, Turn off local agent access while
+        it is on (round 18, ai: it said Enable while on, and turned it off;
+        the palette showed no tick)."""
+        from ui import commands
+
+        on = self.profile_manager.registry.outside_agent_access
+        self.agent_access_action.setText(
+            tr("Turn off local agent access")
+            if on
+            else commands.text("enable_local_agent_access")
+        )
+
     def _set_agent_access(self, enabled):
         try:
             self.profile_manager.registry.set_agent_access(enabled)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
             from services.task_store import plain_failure
 
-            self.agent_access_action.setChecked(False)
+            self._show_agent_access()
             QMessageBox.warning(
                 self,
                 "Agent access",
@@ -7842,7 +7929,9 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(
             "Local agent access enabled; tasks still require approval."
             if enabled
-            else "Local agent access disabled; connected tasks were cancelled.",
+            # The sidebar's chats are Steed's own: they keep going.
+            else "Local agent access turned off: outside agents' tasks were "
+            "cancelled. Chats in the agent sidebar keep going.",
             8000,
         )
 
@@ -11530,8 +11619,13 @@ class BrowserWindow(QMainWindow):
         for other in others:
             current = other.tabs[other.current_tab_index] if other.tabs else None
             label = (current.title() if current else "") or "Window"
+            count = len(other.tabs)
             move.addAction(
-                f"{label[:40]} ({len(other.tabs)} tabs)",
+                fill(
+                    trn("{name} ({n} tab)", "{name} ({n} tabs)", count),
+                    name=label[:40],
+                    n=count,
+                ),
                 lambda other=other: self._move_tab(tab, other),
             )
         if self.split_pair and tab in self.split_pair:
@@ -11668,7 +11762,7 @@ class BrowserWindow(QMainWindow):
             "side_tabs",
             bar,
             action=("Put tabs on the side", lambda: self.set_side_tabs(True)),
-            chrome=True,
+            bar=True,
         )
 
     def set_side_tabs(self, side):

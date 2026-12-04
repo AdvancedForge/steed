@@ -62,6 +62,40 @@ class HtmlMenuTests(unittest.TestCase):
             f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
         )
 
+    def test_a_check_box_is_a_switch_whatever_its_words_end_with(self):
+        # Export settings drew "Site permissions: … per-site zoom, JavaScript…"
+        # as a plain button, its on/off state unseen, as its words end with
+        # "…" (power, round 18). A check box is a switch whatever its words
+        # end with; a checkable button that opens something stays a button.
+        from ui.settings_transfer_dialog import ExportSettingsDialog
+
+        window = self.window()
+        source = ExportSettingsDialog(window)
+        opens = QPushButton("Set up app access…")
+        opens.setCheckable(True)
+        source.layout().addWidget(opens)
+        source.boxes["site_permissions"].setChecked(False)
+        self.assertTrue(source.boxes["site_permissions"].text().endswith("…"))
+        host = self.present(source, window)
+
+        def drawn(widget):
+            found = selector("data-control", self.control(host, widget))
+            return self.value(
+                host,
+                f"(b => [b.classList.contains('toggle'),"
+                f" b.getAttribute('aria-pressed')])(document.querySelector({found}))",
+            )
+
+        for group, box in source.boxes.items():
+            self.assertEqual(
+                drawn(box), [True, "true" if box.isChecked() else "false"], group
+            )
+        self.assertEqual(drawn(opens), [False, None])
+        # Ticked from the page, it says so.
+        self.click(host, source.boxes["site_permissions"])
+        self.wait_for(lambda: source.boxes["site_permissions"].isChecked())
+        self.wait_for(lambda: drawn(source.boxes["site_permissions"]) == [True, "true"])
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its
@@ -451,6 +485,74 @@ class HtmlMenuTests(unittest.TestCase):
         preview = TabPreview(window)
         self.assertTrue(preview.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus)
         preview.deleteLater()
+
+    def test_a_dialog_that_hands_the_keyboard_on_leaves_it_there(self):
+        # Round 18 (ai): Compare tabs put "Compare these tabs:" in the chat's
+        # message box and gave it the keyboard; the dialog, closing, gave it
+        # back to ☰, so typing was lost and Enter opened the menu again.
+        from types import SimpleNamespace
+
+        from PyQt6.QtWidgets import QApplication
+
+        from ui.compare_tabs import CompareDialog
+
+        window = self.window()
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        box = QLineEdit(window)  # Stands in for the chat's message box.
+        box.show()
+        source = CompareDialog(window)
+        host = self.present(source, window)
+        host.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is host)
+
+        def message(text, **_):
+            box.setFocus()
+            return "task"
+
+        tabs = [SimpleNamespace(), SimpleNamespace()]
+        with (
+            patch.object(source, "chosen", return_value=tabs),
+            patch.object(window, "agent_message", side_effect=message),
+            patch.object(window, "agent_sidebar", None),
+        ):
+            source.compare()
+        self.wait_for(lambda: host.closed)
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.assertIs(QApplication.focusWidget(), box)
+
+    def test_a_dialog_has_its_words_in_its_first_frame(self):
+        # Round 18 (ai): "Let Claude Code use this tab?" first showed as an
+        # empty white box with only its × for about two seconds: the title
+        # and body rose in (opacity 0 at first) while the × didn't, and the
+        # page was slow to draw on a busy machine.
+        from ui.prompts import InputDialog
+
+        window = self.window()
+        source = InputDialog(window)
+        source.setWindowTitle("Let the agent use this tab?")
+        source.setLabelText("Name:")
+        host = self.present(source, window)
+        animated = (
+            "(() => { document.documentElement.dataset.effects = 'full';"
+            " return [...document.querySelectorAll("
+            "'.dialog-main > main, .dialog-header > div, #controls > .form-group')]"
+            ".map(e => getComputedStyle(e).animationName)"
+            ".filter(name => name !== 'none'); })()"
+        )
+        self.assertEqual(self.value(host, animated), [])
+        # Steed's pages in tabs keep their entrance.
+        self.assertIn(
+            "page-in",
+            self.value(
+                host,
+                "document.body.classList.add('workspace-page'),"
+                " getComputedStyle(document.querySelector('main')).animationName",
+            ),
+        )
+        host.reject()
 
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
@@ -1552,9 +1654,9 @@ class HtmlMenuTests(unittest.TestCase):
         )
         self.ready(menu)
         action = next(
-            a for a in menu.actions.values() if a.text().startswith("Downloads")
+            a for a in menu.entries.values() if a.text().startswith("Downloads")
         )
-        token = next(key for key, a in menu.actions.items() if a is action)
+        token = next(key for key, a in menu.entries.items() if a is action)
         self.value(
             menu,
             f'document.querySelector({selector("data-action", token)}).dispatchEvent(new PointerEvent("pointerenter")); true',
@@ -1576,8 +1678,8 @@ class HtmlMenuTests(unittest.TestCase):
             window._layout_menus["tabs"], window.mapToGlobal(QPoint(24, 24))
         )
         self.ready(menu)
-        action = next(a for a in menu.actions.values() if a.text() == "Close tab")
-        token = next(key for key, a in menu.actions.items() if a is action)
+        action = next(a for a in menu.entries.values() if a.text() == "Close tab")
+        token = next(key for key, a in menu.entries.items() if a is action)
         count = len(window.tabs)
         menu.command(
             {
@@ -1612,7 +1714,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.ready(popup)
 
         def token(host, text):
-            return next(k for k, a in host.actions.items() if a.text() == text)
+            return next(k for k, a in host.entries.items() if a.text() == text)
 
         def middle(host, text):
             found = self.value(

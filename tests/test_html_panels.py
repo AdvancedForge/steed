@@ -149,7 +149,7 @@ class HtmlPanelFormTests(unittest.TestCase):
         window._toggle_data_panels(True)
         host = window.data_panels_dock.presentation
         self.ready(host)
-        form = host.source.scroll.widget().displays["preferences"]
+        form = host.source.scroll_area.widget().displays["preferences"]
         token = self.control(host, form.inputs["focus"])
         self.value(
             host,
@@ -170,7 +170,7 @@ class HtmlPanelFormTests(unittest.TestCase):
         self.assertEqual(
             self.value(host, "document.activeElement.value"), "UNSENT_HTML_VALUE"
         )
-        self.assertIs(host.source.scroll.widget().displays["preferences"], form)
+        self.assertIs(host.source.scroll_area.widget().displays["preferences"], form)
         self.assertEqual(self.service.messages.read(task.task_id)["messages"], [])
 
     def test_html_form_requires_preview_and_explicit_send_and_does_not_replay(self):
@@ -179,7 +179,7 @@ class HtmlPanelFormTests(unittest.TestCase):
         tab = window._new_tab(url="steed:panels", return_tab=True)
         host = tab.workspace_controller
         self.ready(host)
-        form = host.source.scroll.widget().displays["preferences"]
+        form = host.source.scroll_area.widget().displays["preferences"]
         token = self.control(host, form.inputs["focus"])
         self.value(
             host,

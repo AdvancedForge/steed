@@ -249,7 +249,10 @@ function groupChip(name, color, members, collapsed) {
   chevron.setAttribute("viewBox", "0 0 24 24"); chevron.setAttribute("aria-hidden", "true");
   chevron.setAttribute("class", "chevron");
   chevron.innerHTML = '<path d="M6 9l6 6 6-6"/>';
-  chip.append(chevron, document.createTextNode(name));
+  // The name in a block of its own, so a long one ends in an ellipsis (in
+  // the flex chip it was cut mid-letter down the side: design walk, round
+  // 18); the tooltip has the whole of it.
+  chip.append(chevron, element("span", "group-name", name));
   chip.type = "button";
   chip.style.setProperty("--group", color);
   chip.dataset.group = name;
@@ -281,6 +284,63 @@ function stickChips() {
     chip.classList.toggle("stuck", shift > 0);
     const moved = shift > 0 ? `translate${side ? "Y" : "X"}(${Math.round(shift)}px)` : "";
     if (chip.style.transform !== moved) chip.style.transform = moved;
+  }
+}
+
+// A stuck chip covers the tabs passing under it while the row moves; at
+// rest it never covers part of one, nor is it cut off itself (everyday walk,
+// round 18: it hid the start of a group's first tab, its icon and first
+// letters, and once showed half its name). Once the row stops, it moves on
+// the nearer way that keeps the current tab whole, until the chip's edge
+// falls between two tabs (one shown whole beside it, or wholly under it).
+let restTimer = null;
+function settleLater() {
+  clearTimeout(restTimer);
+  restTimer = setTimeout(settle, 180);
+}
+function settle() {
+  if (!state || dragged || heldWidths || middleId) return;
+  const list = $("tabs"), side = vertical();
+  const chip = list.querySelector(".group-chip.stuck");
+  if (!chip) return;
+  const span = node => {
+    const box = node.getBoundingClientRect();
+    return side ? [box.top, box.bottom] : [box.left, box.right];
+  };
+  const [start, end] = span(list), [from, to] = span(chip);
+  // Gone with its group's last tab, out of sight: nothing to settle (the
+  // row went back to the group's end, wherever past it you had scrolled).
+  if (to <= start + 1) return;
+  const under = [...list.querySelectorAll(".tab")].find(tab => {
+    const [a, b] = span(tab);
+    return a < to - 1 && b > to + 1;
+  });
+  const look = getComputedStyle(chip), row = getComputedStyle(list);
+  const after = (parseFloat(side ? look.marginBottom : look.marginRight) || 0)
+    + (parseFloat(side ? row.rowGap : row.columnGap) || 0);
+  let moves;
+  if (under) {
+    // Back, so it shows whole after the chip; or on, so it passes under.
+    const [a, b] = span(under);
+    moves = [a - to - after, b - to];
+  } else if (from < start - 1) {
+    moves = [from - start, to - start];  // Cut off: back whole, or on out of sight.
+  } else {
+    return;
+  }
+  const active = list.querySelector(".tab.active");
+  const shown = active ? span(active) : null;
+  const whole = shown && shown[0] >= start - 1 && shown[1] <= end + 1;
+  const scroll = side ? list.scrollTop : list.scrollLeft;
+  const most = side ? list.scrollHeight - list.clientHeight : list.scrollWidth - list.clientWidth;
+  for (const move of moves.sort((x, y) => Math.abs(x) - Math.abs(y))) {
+    const at = Math.round(scroll + move);
+    if (at < -1 || at > most + 1) continue;
+    if (whole && (shown[0] - move < start - 1 || shown[1] - move > end + 1)) continue;
+    if (whole && under === active && move > 0) continue;  // Never under the chip.
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollTo({[side ? "top" : "left"]: at, behavior: smooth ? "smooth" : "auto"});
+    return;
   }
 }
 
@@ -409,6 +469,7 @@ function render(next) {
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
   overflow();
   stickChips();
+  settleLater();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged && active.dataset.id !== shownActive) {
@@ -561,6 +622,7 @@ $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
 $("tabs").addEventListener("scroll", stickChips);
+$("tabs").addEventListener("scroll", settleLater);
 addEventListener("resize", stickChips);
 // When the strip gets its size (it is first drawn before it has one, as on
 // a restart) and once new tabs have grown in (Lumen): measure again, the lit
@@ -746,6 +808,13 @@ document.addEventListener("keydown", event => {
   }
 });
 document.addEventListener("focusout", event => { if (!event.relatedTarget?.closest?.(".tab")) focusedId = null; });
+// The tab the keyboard is on shows its ring once the keyboard came here by
+// the keyboard: F6, or a key in the strip; a click, or the keyboard going
+// elsewhere, and it hides (design and ai walks, round 18: none showed).
+const keyboardShown = on => document.documentElement.classList.toggle("keyed", on);
+document.addEventListener("keydown", () => keyboardShown(true), true);
+document.addEventListener("mousedown", () => keyboardShown(false), true);
+addEventListener("blur", () => keyboardShown(false));
 
 const TAB_TYPE = "application/x-steed-tab";
 const token = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -826,9 +895,18 @@ document.addEventListener("dragend", event => {
 new ResizeObserver(() => { reportHeight(); overflow(); }).observe($("tabs"));
 
 window.steedUI = {letGo, focus() {
-  // F6 on the window: the keyboard to the tab you are on (arrows move on).
-  const here = document.querySelector('#tabs .tab[tabindex="0"]') || document.querySelector('#tabs .tab');
-  here?.focus();
+  // F6 on the window: the keyboard to the tab you are on, and the arrows
+  // move on from there. Not the tab the arrows reached last time (the one
+  // with tabindex 0 until the strip is drawn again): one arrow then seemed
+  // to skip a tab (ai walk, round 18). Held as focusedId, so a drawing
+  // meanwhile (a title loading) gives it back the keyboard.
+  const tabs = [...document.querySelectorAll("#tabs .tab")];
+  const here = tabs.find(tab => tab.classList.contains("active")) || tabs[0];
+  if (!here) return;
+  focusedId = here.dataset.id;
+  tabs.forEach(tab => { tab.tabIndex = tab === here ? 0 : -1; });
+  keyboardShown(true);
+  here.focus();
 }, render(next) {
   // The surface can publish before the strip's first state arrives.
   if (!next || !next.appearance || !Array.isArray(next.tabs)) return true;

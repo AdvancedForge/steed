@@ -241,10 +241,14 @@ class TabStripTests(unittest.TestCase):
     def test_a_groups_chip_stays_at_the_rows_edge_while_its_tabs_scroll(self):
         # The chip scrolled away with the row, leaving its tabs unnamed: it
         # stays at the row's edge while they pass under it, as in Chrome, and
-        # goes with the group's last tab.
+        # goes with the group's last tab; the row stays where it was put
+        # past the group (round 18: it went back to the group's end). The
+        # group ends early enough for the row to scroll past it (ending at
+        # the 25th of 31 tabs it couldn't, and this passed only while the
+        # chip's own transition lagged behind the row).
         for number in range(30):
             self.strip.insert_tab(self.strip.count(), f"Page {number}")
-        for index in range(5, 25):
+        for index in range(5, 20):
             self.strip.set_tab_group(index, "Reading")
         self.wait(
             lambda: self.js(
@@ -266,14 +270,122 @@ class TabStripTests(unittest.TestCase):
             " return true; })()"
         )
         self.wait(lambda: abs(json.loads(self.js(edges))[0]) <= 1)
-        # Scrolled past the group's last tab: the chip went with it.
-        self.js(
+        # Scrolled past the group's last tab: the chip went with it, and the
+        # row stays there once at rest.
+        past = self.js(
             "(() => { const l = document.getElementById('tabs');"
-            " const last = document.querySelectorAll('.tab')[24];"
+            " const last = document.querySelectorAll('.tab')[19];"
             " l.scrollLeft = last.offsetLeft + last.offsetWidth + 40;"
-            " return true; })()"
+            " return l.scrollLeft; })()"
+        )
+        self.assertLess(
+            past,
+            self.js(
+                "(l => l.scrollWidth - l.clientWidth)(document.getElementById('tabs'))"
+            ),
         )
         self.wait(lambda: json.loads(self.js(edges))[1] <= 0)
+        deadline = time.monotonic() + 0.6  # Past the moment it comes to rest.
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(self.js("document.getElementById('tabs').scrollLeft"), past)
+        self.assertLessEqual(json.loads(self.js(edges))[1], 0)
+
+    def test_a_stuck_groups_chip_comes_to_rest_between_tabs(self):
+        # Everyday walk, round 18: scrolled sideways, a group's chip stuck at
+        # the row's edge hid the start of the group's first tab (its icon
+        # and first letters), and at one place its own left was cut off.
+        # It still covers the tabs passing under it while the row moves;
+        # once the row is at rest, its edge falls between two tabs (one
+        # shown whole beside it, or wholly under it) and it shows whole.
+        for number in range(30):
+            self.strip.insert_tab(self.strip.count(), f"Page {number}")
+        for index in range(5, 20):
+            self.strip.set_tab_group(index, "Reading")
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.group-chip') && (() => {"
+                " const l = document.getElementById('tabs');"
+                " return l.scrollWidth > l.clientWidth * 2; })()"
+            )
+        )
+        # Along the row, or down the side list.
+        axis = (
+            "const v = !!document.querySelector('.strip.vertical');"
+            " const lo = v ? 'top' : 'left', hi = v ? 'bottom' : 'right';"
+            " const at = el => v ? el.offsetTop : el.offsetLeft;"
+            " const size = el => v ? el.offsetHeight : el.offsetWidth;"
+        )
+        rest = (
+            "JSON.stringify((() => { "
+            + axis
+            + """
+          const l = document.getElementById('tabs'), r = l.getBoundingClientRect();
+          const chip = document.querySelector('.group-chip');
+          const c = chip.getBoundingClientRect();
+          const part = [...document.querySelectorAll('.tab')].filter(t => {
+            const b = t.getBoundingClientRect();
+            return b[lo] < c[hi] - 1 && b[hi] > c[hi] + 1;
+          }).length;
+          return {part, shown: c[hi] > r[lo] + 1,
+            cut: c[lo] < r[lo] - 1 && c[hi] > r[lo] + 1,
+            at: [l.scrollLeft, l.scrollTop, Math.round(c[lo]), Math.round(c[hi])]};
+        })())"""
+        )
+
+        def resting():
+            # The same twice, a moment apart: still.
+            first = json.loads(self.js(rest))
+            deadline = time.monotonic() + 0.4
+            while time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            return first == json.loads(self.js(rest)) and first
+
+        # It moves with the row, at once: a transition of its own (Lumen's
+        # springy buttons) left it behind, over a tab or half out of sight.
+        self.assertNotRegex(
+            self.js(
+                "getComputedStyle(document.querySelector('.group-chip'))"
+                ".transitionProperty"
+            ),
+            r"\b(all|transform)\b",
+        )
+        # Just past the chip's own place, so it sticks over the group's first
+        # tab; on a tab in the middle of the group; and where the group's
+        # last tab pushes it half out of sight.
+        places = (
+            "at(chip) + size(chip) / 2",
+            "at(tabs[14])",
+            "at(tabs[19]) + size(tabs[19]) - size(chip) + size(chip) / 4",
+        )
+        for side in (False, True):
+            if side:
+                self.window.set_side_tabs(True)
+                self.wait(
+                    lambda: self.js(
+                        "!!document.querySelector('.strip.vertical') && (() => {"
+                        " const l = document.getElementById('tabs');"
+                        " return l.scrollHeight > l.clientHeight * 1.5; })()"
+                    )
+                )
+            for place in places:
+                with self.subTest(side=side, place=place):
+                    self.js(
+                        "(() => { "
+                        + axis
+                        + " const l = document.getElementById('tabs');"
+                        " const chip = document.querySelector('.group-chip');"
+                        " const tabs = document.querySelectorAll('.tab');"
+                        " l[v ? 'scrollTop' : 'scrollLeft'] = "
+                        + place
+                        + "; return true; })()"
+                    )
+                    self.wait(lambda: resting(), timeout=8)
+                    found = resting()
+                    del found["at"]
+                    self.assertEqual(found, {"part": 0, "shown": True, "cut": False})
 
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
@@ -339,6 +451,49 @@ class TabStripTests(unittest.TestCase):
         self.assertIn("3px 0px 0px 0px", member["rail"])
         self.assertNotIn("3px 0px 0px 0px", below["rail"])
         self.assertEqual(member["fill"], below["fill"])
+
+    def test_a_long_group_name_ends_in_an_ellipsis_and_its_tip_has_it_all(self):
+        # Design walk, round 18: down the side a long group name was cut
+        # mid-letter ("Research for the long-distance equ") with nothing to
+        # say there was more. It ends in an ellipsis there and along the top
+        # (text-overflow works only in a block, never in the flex chip), and
+        # the chip's tooltip has the whole name.
+        window = self.window
+        name = "Research for the long-distance equestrian trip"
+        window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, name)
+        cut = """(() => {
+          const chip = document.querySelector('.group-chip');
+          const holder = [chip, ...chip.querySelectorAll('*')].find(el =>
+            [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.includes('Research')));
+          const s = getComputedStyle(holder);
+          return {block: ['block', 'inline-block', 'flow-root'].includes(s.display),
+            ellipsis: s.textOverflow, overflow: s.overflowX, wrap: s.whiteSpace,
+            cut: holder.scrollWidth > holder.clientWidth, tip: chip.title};
+        })()"""
+        for side in (False, True):
+            if side:
+                window.set_side_tabs(True)
+            self.wait(
+                lambda side=side: self.js(
+                    "!!document.querySelector('.strip.%s .group-chip')"
+                    % ("vertical" if side else "horizontal")
+                )
+            )
+            with self.subTest(side=side):
+                found = self.js(cut)
+                self.assertTrue(found.pop("tip").startswith(name))
+                self.assertEqual(
+                    found,
+                    {
+                        "block": True,
+                        "ellipsis": "ellipsis",
+                        "overflow": "hidden",
+                        "wrap": "nowrap",
+                        "cut": True,
+                    },
+                )
 
     def test_clicks_select_and_close_real_tabs(self):
         self.window._new_tab(url="about:blank")
@@ -407,6 +562,121 @@ class TabStripTests(unittest.TestCase):
         native.bar.tabBarClicked.emit(0)
         self.assertEqual(clicked, [0])
         native.deleteLater()
+
+    def _f6_to_the_tabs(self):
+        """F6 from the address bar the way back round: to the tab strip."""
+        from PyQt6.QtWidgets import QApplication
+
+        window, view = self.window, self.strip.surface.view
+        window.address_bar.focus_address()
+        self.wait(
+            lambda: QApplication.focusWidget() is window.address_bar.address_input
+        )
+        window.previous_pane_action.trigger()
+        self.wait(lambda: view.isAncestorOf(QApplication.focusWidget()))
+
+    def _press(self, key):
+        self.js(
+            "document.activeElement.dispatchEvent(new KeyboardEvent('keydown',"
+            f" {{key: '{key}', bubbles: true, cancelable: true}}))"
+        )
+
+    def test_f6_lands_on_the_current_tab_and_the_arrows_go_on_from_it(self):
+        # AI walk, round 18: once the arrows had moved along the tabs and the
+        # keyboard had left the strip, F6 took it back to the tab the arrows
+        # had reached, not the one you are on, so the next arrow seemed to
+        # skip a tab. F6 lands on the current tab, along the top and down
+        # the side, and the arrows move on from there.
+        window = self.window
+        window.activateWindow()
+        for _ in range(3):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._switch_tab(1)
+        self.wait(lambda: self.rendered()[1]["active"])
+        ids = [record["id"] for record in self.rendered()]
+        focused = "document.activeElement?.dataset?.id || ''"
+        for side in (False, True):
+            if side:
+                window.set_side_tabs(True)
+                self.wait(lambda: self.js("!!document.querySelector('.vertical')"))
+            forward = "ArrowDown" if side else "ArrowRight"
+            with self.subTest(side=side):
+                self._f6_to_the_tabs()
+                self.wait(lambda: self.js(focused) == ids[1])
+                self._press(forward)
+                self._press(forward)
+                self.assertEqual(self.js(focused), ids[3])
+                # The keyboard leaves the strip; F6 brings it back to the tab
+                # you are on, and one arrow goes to the next.
+                self._f6_to_the_tabs()
+                self.assertEqual(self.js(focused), ids[1])
+                self._press(forward)
+                self.assertEqual(self.js(focused), ids[2])
+
+    def test_the_tab_the_keyboard_is_on_shows_a_ring_in_every_look(self):
+        # AI and design walks, round 18: F6 to the tabs showed no focus at
+        # all. :focus-visible doesn't count a focus Steed gives the strip
+        # from outside it (F6), and where it did show, a group's line or the
+        # current tab's raised look (shadows too) drew over it. The tab the
+        # keyboard is on wears an outline in the accent, after F6 and after
+        # the arrows, grouped or not, in every style, along the top and down
+        # the side; the others none.
+        window = self.window
+        window.activateWindow()
+        for _ in range(2):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        window._set_tab_group_existing(1, "Reading")
+        window._switch_tab(1)
+        self.wait(lambda: self.js("!!document.querySelector('.tab.active.grouped')"))
+        ringed = """(looks => {
+          if (!document.getElementById('still')) {
+            const s = document.createElement('style'); s.id = 'still';
+            s.nonce = document.querySelector('style[nonce]').nonce;
+            s.textContent = '* { transition: none !important; }';
+            document.head.append(s);
+          }
+          for (const look of ['glass', 'frost', 'lumen'])
+            document.documentElement.classList.toggle(look, looks.includes(look));
+          const ring = el => {
+            const s = getComputedStyle(el);
+            return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
+          };
+          const here = document.activeElement;
+          return [here.classList.contains('tab') && ring(here),
+            [...document.querySelectorAll('.tab')].filter(t => t !== here && ring(t)).length];
+        })(%s)"""
+        for position in ("top", "left"):
+            for style in ("rounded", "pill", "underline", "boxed", "minimal"):
+                preferences = LayoutPreferences()
+                preferences.set_tabs({"position": position, "style": style})
+                window.apply_layout(preferences)
+                self.wait(
+                    lambda style=style: (
+                        f"style-{style}"
+                        in self.js("document.getElementById('strip').className")
+                    )
+                )
+                self._f6_to_the_tabs()
+                self.wait(
+                    lambda: self.js("!!document.activeElement?.matches('.active')")
+                )
+                for moved in (False, True):
+                    if moved:  # On to the next tab, outside the group.
+                        self._press("ArrowDown" if position == "left" else "ArrowRight")
+                    for looks in (
+                        [],
+                        ["lumen"],
+                        ["glass", "lumen"],
+                        ["glass", "frost"],
+                    ):
+                        with self.subTest(
+                            position=position, style=style, moved=moved, looks=looks
+                        ):
+                            self.assertEqual(
+                                self.js(ringed % json.dumps(looks)), [True, 0]
+                            )
 
     def test_drag_reorder_moves_the_window_tab(self):
         self.window._new_tab(url="about:blank", title="Second")
@@ -1265,8 +1535,8 @@ class TabStripTests(unittest.TestCase):
         popup = window._html_menu
         self.assertIsNotNone(popup)
         self.assertTrue(popup.context_menu)
-        self.wait(lambda: popup.surface.ready and popup.actions)
-        labels = {action.text(): token for token, action in popup.actions.items()}
+        self.wait(lambda: popup.surface.ready and popup.entries)
+        labels = {action.text(): token for token, action in popup.entries.items()}
         self.assertIn("Duplicate", labels)
         self.assertIn("Pin tab", labels)
         self.assertTrue(
@@ -1319,8 +1589,8 @@ class TabStripTests(unittest.TestCase):
             )
             self.wait(lambda: self.window._html_menu is not None)
             popup = self.window._html_menu
-            self.wait(lambda: popup.surface.ready and popup.actions)
-            names = {a.text().replace("&", ""): t for t, a in popup.actions.items()}
+            self.wait(lambda: popup.surface.ready and popup.entries)
+            names = {a.text().replace("&", ""): t for t, a in popup.entries.items()}
             self.assertIn("Inspect", names)
             popup.command(
                 {
@@ -1373,7 +1643,7 @@ class TabStripTests(unittest.TestCase):
             )
             self.wait(lambda: self.window._html_menu is not None)
             popup = self.window._html_menu
-            self.wait(lambda: popup.surface.ready and popup.actions)
+            self.wait(lambda: popup.surface.ready and popup.entries)
             shown = self.js_in(
                 popup.surface,
                 "[...document.querySelectorAll('nav > *')].map(n => n.tagName === 'HR'"
@@ -1381,7 +1651,7 @@ class TabStripTests(unittest.TestCase):
             )
             submenus = {
                 a.text(): [b.text() for b in a.menu().actions() if not b.isSeparator()]
-                for a in popup.actions.values()
+                for a in popup.entries.values()
                 if a.menu() is not None
             }
             popup.close()
@@ -1471,10 +1741,10 @@ class TabStripTests(unittest.TestCase):
         )
         self.wait(lambda: self.window._html_menu is not None)
         popup = self.window._html_menu
-        self.wait(lambda: popup.surface.ready and popup.actions)
+        self.wait(lambda: popup.surface.ready and popup.entries)
         item = next(
             a
-            for a in popup.actions.values()
+            for a in popup.entries.values()
             if a.text() == "Open link in incognito window"
         )
         popup.close()

@@ -37,7 +37,7 @@ class WebChatDock(QDockWidget):
 
     def __init__(self, window):
         super().__init__("Website chat", window)
-        self.window = window
+        self.browser = window
         self.view = None
         self.setObjectName("websiteChatSidebar")
         self.setAllowedAreas(
@@ -74,7 +74,7 @@ class WebChatDock(QDockWidget):
         self.prompt.clicked.connect(self.share)
         buttons.addWidget(self.prompt)
         self.relay = QPushButton("Use as agent…")
-        self.relay.clicked.connect(lambda: self.window._open_chatbot_relay(self.view))
+        self.relay.clicked.connect(lambda: self.browser._open_chatbot_relay(self.view))
         buttons.addWidget(self.relay)
         self.restore = QPushButton("Back to tab")
         self.restore.clicked.connect(self.back_to_tab)
@@ -95,10 +95,10 @@ class WebChatDock(QDockWidget):
 
     def adopt(self, view):
         self.release()
-        self.window._take_back_tab(view)
+        self.browser._take_back_tab(view)
         self.view = view
         self.presentation.reload()
-        self.window.tab_layout.removeWidget(view)
+        self.browser.tab_layout.removeWidget(view)
         self.body_layout.addWidget(view, 1)
         view.urlChanged.connect(self.update_address)
         view.loadStarted.connect(self._loading)
@@ -132,7 +132,7 @@ class WebChatDock(QDockWidget):
     def _loaded(self, ok):
         from services.start_pages import profile_title
 
-        profile = self.window.profile_manager.current_profile_name
+        profile = self.browser.profile_manager.current_profile_name
         profile = (
             "Incognito" if profile == "search" else "Profile: " + profile_title(profile)
         )
@@ -151,11 +151,11 @@ class WebChatDock(QDockWidget):
             view.loadProgress.disconnect(self._progress)
             view.loadFinished.disconnect(self._loaded)
             self.body_layout.removeWidget(view)
-            view.setParent(self.window.tab_container)
-            self.window.tab_layout.addWidget(view)
+            view.setParent(self.browser.tab_container)
+            self.browser.tab_layout.addWidget(view)
             view.setVisible(
-                0 <= self.window.current_tab_index < len(self.window.tabs)
-                and view is self.window.tabs[self.window.current_tab_index]
+                0 <= self.browser.current_tab_index < len(self.browser.tabs)
+                and view is self.browser.tabs[self.browser.current_tab_index]
             )
         self.address.clear()
         self.status.setText("Open a website chat tab to begin.")
@@ -168,12 +168,12 @@ class WebChatDock(QDockWidget):
 
     def back_to_tab(self):
         view = self.release()
-        if view in self.window.tabs:
-            self.window._switch_tab(self.window.tabs.index(view))
+        if view in self.browser.tabs:
+            self.browser._switch_tab(self.browser.tabs.index(view))
 
     def share(self):
         if self.view is not None:
-            self.window._share_web_chat(self.view)
+            self.browser._share_web_chat(self.view)
 
     def closeEvent(self, event):
         self.release()
@@ -189,7 +189,7 @@ class WebChatPromptDialog(HtmlSettingsDialog):
 
     def __init__(self, window, target):
         super().__init__(window)
-        self.window, self.target = window, target
+        self.browser, self.target = window, target
         self._handoff_pending = False
         self._target_loaded = False
         self._connections_closed = False
@@ -281,7 +281,7 @@ class WebChatPromptDialog(HtmlSettingsDialog):
             self._connections_closed = True
             if not sip.isdeleted(self.target):
                 self.target.loadStarted.disconnect(self._navigation_started)
-            self.window.profile_manager.profile_changed.disconnect(
+            self.browser.profile_manager.profile_changed.disconnect(
                 self._profile_changed
             )
         super().done(result)
@@ -310,12 +310,12 @@ class WebChatPromptDialog(HtmlSettingsDialog):
         if not self.paste.isEnabled() or not self.valid_target():
             self.error.setText("The destination changed. Open a fresh preview.")
             return
-        self.window._take_back_tab(self.target)
+        self.browser._take_back_tab(self.target)
         if (
-            self.window.web_chat_dock is None
-            or self.window.web_chat_dock.view is not self.target
+            self.browser.web_chat_dock is None
+            or self.browser.web_chat_dock.view is not self.target
         ):
-            self.window._switch_tab(self.window.tabs.index(self.target))
+            self.browser._switch_tab(self.browser.tabs.index(self.target))
         self.hide()
         self._handoff_pending = True
         self.target.setFocus()
@@ -328,12 +328,12 @@ class WebChatPromptDialog(HtmlSettingsDialog):
 
     def valid_target(self):
         return (
-            not self.window._closing
+            not self.browser._closing
             and not self._target_loaded
             and not self._connections_closed
-            and self.window.profile_manager.current_profile_name == self.profile_name
+            and self.browser.profile_manager.current_profile_name == self.profile_name
             and not sip.isdeleted(self.target)
-            and self.target in self.window.tabs
+            and self.target in self.browser.tabs
             and self.target.page() is self.target_page
             and self.target.url().toString() == self.destination
             and self.target.url().scheme() == "https"

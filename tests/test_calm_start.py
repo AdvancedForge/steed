@@ -190,6 +190,40 @@ class PieceTests(unittest.TestCase):
         listed = {page for page in WORKSPACES if f'data-page="{page}"' in html}
         self.assertEqual(set(WORKSPACES) - listed, {"settings", "everything"})
 
+    def test_the_names_people_see_are_addresses_too(self):
+        # Settings → All pages and the page's tab call steed:tasks
+        # "Approvals", but steed:approvals was "There is no steed:approvals
+        # page" (design, round 18): each page's names, as its tab and All
+        # pages show them, open it too.
+        import html
+        import re
+
+        from services.start_pages import FOLDED, internal_url, workspace_name
+        from ui.management_pages import page_title
+
+        def address(text):
+            words = text.lower().replace("&", " and ")
+            return "steed:" + re.sub(r"[^a-z0-9]+", "-", words).strip("-")
+
+        source = (
+            Path(__file__).parents[1] / "ui" / "web" / "settings.html"
+        ).read_text()
+        names = [(page, page_title(page)) for page in WORKSPACES if page not in FOLDED]
+        names += [
+            (page, html.unescape(text))
+            for page, text in re.findall(
+                r'data-page="([^"]+)"[^>]*><strong>([^<]+)</strong>', source
+            )
+            if page in WORKSPACES and page not in FOLDED
+        ]
+        for page, name in names:
+            with self.subTest(name):
+                typed = address(name)
+                self.assertEqual(workspace_name(typed), page)
+                self.assertEqual(internal_url(typed).toString(), f"steed://{page}/")
+        self.assertEqual(workspace_name("steed://approvals/"), "tasks")
+        self.assertIsNone(workspace_name("steed:approval"))
+
 
 class TipTests(unittest.TestCase):
     @classmethod
@@ -266,40 +300,62 @@ class TipTests(unittest.TestCase):
         window._new_tab(url="about:blank")
         self.assertIsNone(getattr(window, "_tip", None))
 
-    def test_the_side_tabs_tip_sits_in_the_bars_never_over_the_page(self):
+    def test_the_side_tabs_tip_is_a_bar_above_the_page_covering_nothing(self):
         # Everyday and ai reviews, round 13: "Lots of tabs?" covered a weather
-        # site's header and the Downloads heading. It sits under the tab strip
-        # in the window's bars, in one row, and where it can't fit there it
-        # waits for later rather than cover the page.
+        # site's header and the Downloads heading; everyday walk, round 18:
+        # moved over the toolbar, it hid the right half of the address bar,
+        # its reader and star buttons. It is a bar above the page, as
+        # Chrome's offers are, which the page makes room for: it covers
+        # neither the tabs, the toolbar nor the page, in a narrow window too.
         from PyQt6.QtCore import QPoint, QRect
 
         from ui import tips
 
         window = self.window
+
+        def box(widget):
+            return QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
+
+        def crowd():
+            window._new_tab(url="about:blank")
+            while getattr(window, "_tip", None) is None and len(window.tabs) < 14:
+                window._new_tab(url="about:blank")
+            tip = window._tip
+            self.assertEqual(tip.key, "side_tabs")
+            # Laid out: the page below it.
+            self.wait(lambda: box(window.tab_container).top() > box(tip).bottom())
+            for part in (window.tab_bar, window.address_bar, window.tab_container):
+                self.assertFalse(box(tip).intersects(box(part)), part)
+            return tip
+
         window.resize(1280, 800)
         window._new_tab(url="about:blank")
         self.wait(lambda: window.tab_bar.width() > 1000)
-        while getattr(window, "_tip", None) is None and len(window.tabs) < 14:
-            window._new_tab(url="about:blank")
-        tip = window._tip
-        self.assertEqual(tip.key, "side_tabs")
-        page_top = window.tab_container.mapTo(window, QPoint(0, 0)).y()
-        strip = QRect(window.tab_bar.mapTo(window, QPoint(0, 0)), window.tab_bar.size())
-        self.assertLess(tip.geometry().bottom(), page_top)
-        self.assertGreater(tip.geometry().top(), strip.bottom())
-        # About under the tab just opened, at the strip's right.
-        self.assertGreater(tip.geometry().right(), strip.center().x())
+        page_top = box(window.tab_container).top()
+        tip = crowd()
+        self.assertGreater(box(window.tab_container).top(), page_top)
         tip.ok_button.click()
-        # Too narrow a window for it in one row: not shown, and not used up.
+        self.app.processEvents()
+        self.assertIsNone(window._tip)
+        self.assertIn("side_tabs", window.config.get("tips_seen"))
+        # The page has its room back.
+        self.wait(lambda: box(window.tab_container).top() == page_top)
+        # A narrow window: its words wrap, and it still covers nothing.
         window.config.set("tips_seen", [])
+        for tab in list(window.tabs[1:]):
+            window._close_tab(window.tabs.index(tab))
         window.resize(560, 700)
         self.wait(lambda: window.width() <= 600)
-        self.assertIsNone(window._offer_side_tabs())
-        self.assertIsNone(getattr(window, "_tip", None))
-        self.assertNotIn("side_tabs", window.config.get("tips_seen"))
+        crowd()
+        # Tabs put on the side another way (View → Tabs on the side): the
+        # offer is answered, and goes.
+        window.set_side_tabs(True)
+        self.wait(lambda: window._tip is None)
+        window.set_side_tabs(False)
         # A tip about the address bar sits over its bar, not the page.
         window.resize(1280, 800)
         self.wait(lambda: window.width() >= 1200)
+        page_top = box(window.tab_container).top()
         bubble = tips.offer(window, "dictation", window.address_bar, chrome=True)
         self.assertLess(bubble.geometry().bottom(), page_top)
 

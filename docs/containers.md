@@ -45,7 +45,8 @@ A profile starts with Firefox's four, **Personal** (blue), **Work**
 (orange), **Banking** (green) and **Shopping** (pink); none of them costs
 anything until a tab uses it. **Tabs → Containers → New container…** asks
 for a name and a colour: Firefox's nine (blue, turquoise, green, yellow,
-orange, red, pink, purple, grey) or **your own colour** as `#rrggbb`. The new
+orange, red, pink, purple, grey) or **your own colour** as `#rrggbb` (typing
+one chooses it; picking from the list after that wins). The new
 container opens a tab at once. **Manage containers…** lists them, to
 **rename or recolour**, **forget its sites** (its *always open* rules) or
 **delete** one. Deleting asks first, closes its open tabs (a window left

@@ -110,7 +110,7 @@ class HistoryTopicsDialog(HtmlSettingsDialog):
         super().__init__(parent or window)
         from services.agent_once import AgentOnce, agent_name
 
-        self.window = window
+        self.browser = window
         self.pages = recent_pages(window.history.entries() if window.history else [])
         self.topics = []
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -183,7 +183,7 @@ class HistoryTopicsDialog(HtmlSettingsDialog):
         if chosen is None:
             return
         for index in chosen[1][:20]:
-            self.window._new_tab(url=self.pages[index][1], defer=True)
+            self.browser._new_tab(url=self.pages[index][1], defer=True)
         self.accept()
 
     def ask_agent(self):
@@ -194,7 +194,7 @@ class HistoryTopicsDialog(HtmlSettingsDialog):
         lines = "\n".join(
             f"- {self.pages[i][0]} ({self.pages[i][1]})" for i in indexes[:20]
         )
-        self.window.agent_message(
+        self.browser.agent_message(
             f"Help me pick up where I left off on “{topic}”. Pages I looked at:\n{lines}",
             send=False,
         )

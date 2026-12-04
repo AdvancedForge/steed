@@ -71,9 +71,10 @@ a New Tab or the agent sidebar, a small tip says one useful thing, once
 ("Got it", or it fades after a while; never twice, never over the tour). The
 agent sidebar's tip sits on the page beside the panel, by its message box,
 never over the chat. When so many tabs are open along the top that their
-titles are cut to a word or so (about ten in a 1280-pixel window), a tip
-offers **Put tabs on the side**, where titles fit, or groups (right-click a
-tab); **Not now** leaves the tabs as they are, and it is not offered again.
+titles are cut to a word or so (about ten in a 1280-pixel window), a bar
+above the page (which makes room for it, so it covers nothing) offers **Put
+tabs on the side**, where titles fit, or groups (right-click a tab); **Not
+now** leaves the tabs as they are, and it is not offered again.
 
 Steed starts calm: New Tab has one button in its corner, **Customize** (Steed's
 menus are the toolbar's ☰, the same on every page); Customize shows the
@@ -86,9 +87,11 @@ never changes the page, so nothing moves under the pointer); rarely used
 fields wait behind a grey **More options** disclosure. **Settings → All pages** lists every
 Steed page as a site map: the six you open most from Settings first (**Most
 used**: History, Bookmarks, Downloads, Passwords, Style and Ad blocking until
-you have opened some), then every page grouped (browsing, privacy and
-security, look, agents, more), each with an icon in its group's colour, a
-click away.
+you have opened some), then every page grouped (browsing, import and sync,
+privacy and security, look, agents, more), each with an icon in its group's
+colour, a click away. Import and sync holds Import, Sync, Export settings and
+Import settings, and Browsing holds Sessions and Session history, so searching
+Settings for "sync", "export" or "sessions" finds them.
 `steed:newtab` is both the initial Home and New Tab address. Change them separately
 in **Tools → Settings**; Home uses the first setting, while Ctrl+T uses the
 second. Saved sessions continue to restore normally. The earlier double-colon
@@ -439,7 +442,7 @@ The menu bar has six categories, in this order:
   window of its own while this one keeps its profile, and **New profile in new
   window…** (`Ctrl+Alt+N`) makes a profile and opens it there. Hovering each
   says which it does.
-- **Tabs:** New tab, Restore closed tab, Close tab and Reload. New tab (`Ctrl+T`
+- **Tabs:** New tab, Reopen closed tab, Close tab and Reload. New tab (`Ctrl+T`
   or **+**) opens at the end of the strip with the cursor in the (empty) address bar;
   links you open in new tabs go next to their page. Steed's own pages (History,
   Bookmarks, Downloads, Passwords…) open with the cursor in their search box,
@@ -499,7 +502,9 @@ The menu bar has six categories, in this order:
   another click opens it; choosing one of its tabs another way (tab search,
   `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
   the side list) scrolls, a group's chip stays at its edge while the group's
-  tabs pass under it, and goes with its last tab. Right-click a tab for New tab to the
+  tabs pass under it, and goes with its last tab; once the row stops, it
+  moves a little so the chip ends between two tabs, never over part of one
+  (and keeps the current tab in sight). Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and
@@ -542,8 +547,9 @@ The menu bar has six categories, in this order:
   narrower than about 120 px show none, even under the pointer (a click
   there selects the tab; middle-click or Ctrl+W closes it); the current tab
   keeps its ×. **View → Tabs on the side** shows them as a
-  vertical list; there a group's name stands over its tabs as you typed it,
-  its tabs sit indented on a tint of its colour, and a gap after its last tab
+  vertical list; there a group's name stands over its tabs as you typed it
+  (a long one ends in an ellipsis, as along the top; the whole of it is in
+  its tooltip), its tabs sit indented on a tint of its colour, and a gap after its last tab
   shows where it ends. Pinned tabs show only their site icon, stay together at
   the start of the strip (a row at the top of side tabs), never join a group,
   and are saved with the session; new tabs never open inside the pinned block.
@@ -659,7 +665,8 @@ When a site asks to use something, a small bubble opens under the address bar
   does not inherit its choices.
 
 Notifications offer **Block** and **Allow** (both remembered), since allowing
-them once means nothing. Closing the bubble (its ×) refuses this time only.
+them once means nothing. A site you allowed notifies you as Steed does
+([Notifications](#notifications)). Closing the bubble (its ×) refuses this time only.
 **Details** says how to change a choice and that it is for the website only.
 Approvals made earlier for every regular profile still apply.
 
@@ -1110,6 +1117,15 @@ updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
 needs you to sign in, agents past their cost limit) always comes at once.
 
+Websites you allowed to notify you (Website permissions) follow the same
+choices: on your desktop, or a note in the window of their profile that shows
+the site, with the site's name above its message. Clicking it brings that tab
+forward (and the page hears the click, as in Chrome); a site that closes its
+notification, or sends a newer one in its place ("3 new messages"), takes the
+old one down. An incognito window's sites never notify on your desktop, which
+keeps notifications after they show: their notes appear only inside that
+incognito window, as they come, and go with it.
+
 ### Clearing browsing data
 
 **Tools → Clear browsing data…** (Ctrl+Shift+Delete) clears, for a time range
@@ -1195,7 +1211,10 @@ read in the window you used last, not counting incognito windows.
 
 **Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
-dialog. Right-click a selection → **Search … for "…"** searches it with your
+dialog. Print to File writes the engine's own PDF, as Chrome's Save as PDF
+does (with the paper, margins and pages you chose): its text stays text you
+can search and copy, and pictures go in as the page had them, so a long
+recipe is a few megabytes rather than a picture of every page. Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open link in new window** opens a real
 window.
 
@@ -1270,7 +1289,8 @@ and a capsule address field rest on the light.
 - **Steed's pages.** Settings, the management pages, Welcome and the New Tab
   share the type, lit cards that catch a soft light under the pointer, round
   buttons and springy switches, titles that settle as you scroll, and one
-  entrance as a page opens.
+  entrance as a page opens. A dialog of its own (a prompt, an agent's
+  question) arrives as a window and has its words from its first frame.
 
 **Style → Light and page** changes the look itself: the light's strength
 and whether it follows sites, the page's corners, the space around it and
@@ -2438,7 +2458,8 @@ started, with *Start without asking me first*), those automations run, and
 the Watches page marks those looks "(Steed was closed)". **Only while Steed is open** removes the timer (`systemctl --user
 disable --now`, both files deleted); **From my own scheduler** adds nothing
 and shows the command to run from cron or a unit of your own (without
-systemd, that is the choice offered). When the checkout moves, Steed points
+systemd, that is the choice offered: the timer is greyed out, and the line
+under the choice says why, such as no systemd session running for you). When the checkout moves, Steed points
 the timer at its new place as it starts. A check's last run is kept in
 `watch_check.json`.
 
@@ -2752,9 +2773,10 @@ as the width (`vertical_width` 56); dragged out again they are the narrowest
 tabs with titles (160 px). Moving tabs between the top and the side draws them
 plainly in their new place until the strip has drawn them there, so the
 sidebar is never empty for that moment.
-Tips about the window's own controls (this one, and dictation's) sit in one
-row in the toolbar beside their control, never over the page; in a window too
-narrow for that they wait for another time.
+Dictation's tip sits in one row in the toolbar beside the address bar, never
+over the page (in a window too narrow for that it waits for another time);
+the tabs' tip is a bar above the page that covers nothing, and stays until
+you answer it or go to another tab.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot) lists every
 tab, with a search; its tooltip also names the whole command palette's key

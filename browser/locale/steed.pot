@@ -87,6 +87,10 @@ msgid "Incognito"
 msgstr ""
 
 #: browser/browser_window.py
+msgid "Turn off local agent access"
+msgstr ""
+
+#: browser/browser_window.py
 msgid "Incognito windows have no extensions"
 msgstr ""
 
@@ -119,6 +123,13 @@ msgstr ""
 #, python-brace-format
 msgid "Reset zoom ({percent}%)"
 msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] ""
+msgstr[1] ""
 
 #: browser/browser_window.py ui/commands.py
 msgid "New tab"
@@ -192,13 +203,6 @@ msgstr ""
 #: browser/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr ""
-
-#: browser/browser_window.py
-#, python-brace-format
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] ""
-msgstr[1] ""
 
 #: browser/browser_window.py
 msgid "Open"
@@ -450,7 +454,7 @@ msgstr ""
 msgid "Search keywords…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Import and sync"
 msgstr ""
 
@@ -539,7 +543,7 @@ msgid "New window"
 msgstr ""
 
 #: ui/commands.py
-msgid "Restore closed tab"
+msgid "Reopen closed tab"
 msgstr ""
 
 #: ui/commands.py
@@ -2730,11 +2734,11 @@ msgid "Only when something needs me"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "For agent replies, watches, routines, automations and your pages."
+msgid "For agent replies, watches, routines, automations, your pages and websites you allowed."
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Inside Steed, a note waits in the corner of your window until you've seen it. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
+msgid "Inside Steed, a note waits in the corner of your window until you've seen it. An incognito window's websites notify only inside that window. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
 msgstr ""
 
 #: ui/web/settings.html
@@ -3886,15 +3890,23 @@ msgid "Files you downloaded"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Import"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "From another browser or a file"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Tabs you keep together"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sessions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sets of tabs you saved, to open again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Session history"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your earlier sessions, to reopen"
 msgstr ""
 
 #: ui/web/settings.html
@@ -3903,6 +3915,38 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Files your agent can use"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "From another browser or a file"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sync"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your computers in step, through a folder of yours"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Export settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "This profile's settings in one file"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Settings from a file you exported"
 msgstr ""
 
 #: ui/web/settings.html

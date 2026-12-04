@@ -247,6 +247,10 @@ same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
 `HtmlSurface.sleep` and `wake`): the page and its process go, with the
 empty page under it, but the page's controller stays, so shown again it comes
 back at its section, with a draft and Back to Settings, scrolled where it was.
+A page that starts afresh (Reload, or brought back from sleep) counts its
+commands from 1 again, and its controller starts counting with it
+(`HtmlSurface.restarted`); it kept the last number it had taken and dropped
+the first clicks after a Reload or a wake (power, round 18).
 They can't freeze, so where a mode freezes background tabs (Memory saver, after
 2 minutes) they sleep then instead of at the unload time: frozen, a web tab
 saves CPU but keeps its memory, and a sleeping Steed page frees about 80 MB

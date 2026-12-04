@@ -68,9 +68,9 @@ def look_now(page):
     for key in look.APPEARANCE:
         setting = config_settings.described(key)
         found["preferences." + key] = config_settings.current(
-            page.window.config, setting
+            page.browser.config, setting
         )
-    layout = preferences_from_config(page.window.config)
+    layout = preferences_from_config(page.browser.config)
     for path in look.LAYOUT:
         value = layout.tabs[path[1]] if path[0] == "tabs" else getattr(layout, path[0])
         found["layout." + ".".join(path)] = value
@@ -184,7 +184,7 @@ class StyleTalk(QObject):
             raise ValueError(f"Describe it in at most {MOST_WORDS} characters.")
         if self.state in ("thinking", "applying"):
             raise ValueError("Your agent is still on the last one.")
-        config = self.page.window.config
+        config = self.page.browser.config
         command = agent_once.agent_command(config)
         if command is None:
             raise ValueError(
@@ -285,11 +285,11 @@ class StyleTalk(QObject):
             look.apply(registry, profile, changes, all_profiles=self.all_profiles)
             page.base = page.styles.get(profile)
         elif area == "preferences":
-            config_settings.apply(registry, changes, page.window)
+            config_settings.apply(registry, changes, page.browser)
         else:
             from browser.layout_preferences import preferences_from_config
 
-            base = preferences_from_config(page.window.config)
+            base = preferences_from_config(page.browser.config)
             edited = base.copy()
             for path, value in changes.items():
                 if path == ("density",):
@@ -299,7 +299,7 @@ class StyleTalk(QObject):
                 else:
                     edited.set_tabs({**edited.tabs, path[1]: value})
             registry.commit_layout(edited, base=base)
-            page.layout_base = preferences_from_config(page.window.config)
+            page.layout_base = preferences_from_config(page.browser.config)
 
     def undo(self):
         """Every value the change moved back as it was, at once, each

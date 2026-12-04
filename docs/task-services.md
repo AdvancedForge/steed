@@ -998,8 +998,10 @@ available. Custom integrations can compose existing approved adapters; adding
 new external services still needs a trusted adapter/credential policy.
 
 Cancellation, task completion, revocation, expiry, source deletion and shutdown
-stop the worker. Queued broker operations recheck authority immediately before
-dispatch. Scratch and materialized source are removed after termination; abrupt
+stop the worker. Stopping kills the whole sandbox, even in bwrap's first
+milliseconds (before `--die-with-parent` holds it): bwrap is paused, its
+sandbox's first process killed, then bwrap. Queued broker operations recheck
+authority immediately before dispatch. Scratch and materialized source are removed after termination; abrupt
 host crashes can leave private temporary directories. Retained outputs stay in
 Workspace until user deletion. User code's stdout is reserved for the bounded
 broker protocol; stderr is bounded and discarded. Receipts/events omit code,

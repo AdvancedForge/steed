@@ -51,6 +51,8 @@ def launch_config(config_dir, *, executable=None, repository=None):
 
 class AgentSetupDialog(HtmlSettingsDialog):
     enable_requested = pyqtSignal()
+    # Its button turns access off again while it is on.
+    disable_requested = pyqtSignal()
 
     def __init__(self, registry, parent=None):
         super().__init__(parent)
@@ -80,7 +82,7 @@ class AgentSetupDialog(HtmlSettingsDialog):
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self.enable = QPushButton("Enable local agent access")
-        self.enable.clicked.connect(lambda: self.enable_requested.emit())
+        self.enable.clicked.connect(self._choose_access)
         layout.addWidget(self.enable)
         # The settings themselves are for copying, not reading: shown on request.
         self.show_config = QCheckBox("Show the settings")
@@ -144,14 +146,26 @@ class AgentSetupDialog(HtmlSettingsDialog):
         registry.agent_access_changed.connect(self.refresh)
         self.refresh()
 
+    def _choose_access(self):
+        if self.registry.outside_agent_access:
+            self.disable_requested.emit()
+        else:
+            self.enable_requested.emit()
+
     def refresh(self, enabled=None):
+        """Its button does what access needs next: on, it turns it off
+        (round 18, ai: once on, this page had no way to turn it off)."""
         enabled = self.registry.outside_agent_access
         self.status.setText(
-            "Local access is enabled for this browser run."
+            "Local access is on for this browser run. Turning it off disconnects "
+            "agent programs you set up and cancels their tasks; chats in the "
+            "agent sidebar keep going."
             if enabled
-            else "Local access is disabled."
+            else "Local access is off."
         )
-        self.enable.setEnabled(not enabled)
+        self.enable.setText(
+            "Turn off local agent access" if enabled else "Enable local agent access"
+        )
 
     def copy(self, text, feedback):
         QApplication.clipboard().setText(text)

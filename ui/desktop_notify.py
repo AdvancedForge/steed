@@ -64,6 +64,17 @@ class DesktopNotifier(QObject):
                 self.callbacks.pop(next(iter(self.callbacks)))
         return identity
 
+    def close(self, identity):
+        """Take down a notification shown before (its page closed it)."""
+        self.callbacks.pop(int(identity), None)
+        if not self.available or not identity:
+            return
+        message = QDBusMessage.createMethodCall(
+            SERVICE, PATH, INTERFACE, "CloseNotification"
+        )
+        message.setArguments([_typed(int(identity), QMetaType.Type.UInt)])
+        self.bus.call(message)
+
     @pyqtSlot("uint", "QString")
     def _invoked(self, identity, action):
         callback = self.callbacks.pop(int(identity), None)

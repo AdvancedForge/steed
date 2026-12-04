@@ -274,10 +274,10 @@ class WorkspacePanelTests(unittest.TestCase):
         window._toggle_data_panels(True)
         dock = window.data_panels_dock
         dock.refresh()
-        content = dock.scroll.widget()
+        content = dock.scroll_area.widget()
         display = content.displays["output"]
         self.assertFalse(display._image.isNull())
         window._switch_to_profile("search")
         self.assertTrue(display._image.isNull())
         self.assertEqual(content._widgets, {})
-        self.assertIsNone(dock.scroll.widget())
+        self.assertIsNone(dock.scroll_area.widget())

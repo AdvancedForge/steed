@@ -178,6 +178,12 @@ class HtmlSurface(QWidget):
     settings_requested = pyqtSignal()
     # The page has drawn in place of its "Loading…" placeholder.
     drawn = pyqtSignal()
+    # A new page has started in it: its first, a Reload, or one Memory saver
+    # brought back (wake). Its script counts its commands from 1 again, so a
+    # controller that drops a command at or below the last one it took
+    # counts afresh too; else the first clicks after a Reload or a wake did
+    # nothing (power, round 18).
+    restarted = pyqtSignal()
 
     def __init__(
         self,
@@ -500,6 +506,9 @@ class HtmlSurface(QWidget):
             return
         self.ready = True
         self.timeout.stop()
+        self.restarted.emit()
+        if self.disposed:
+            return
         webengine.run_in(self.page, TYPING_WATCH)
         if self.settings_link:
             webengine.run_in(self.page, SETTINGS_LINK)

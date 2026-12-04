@@ -237,6 +237,70 @@ class AgentGatewayTests(unittest.TestCase):
             finally:
                 manager.close()
 
+    def test_turning_local_agent_access_off_keeps_the_sidebars_chats(self):
+        # Round 18 (ai): turning local agent access off closed the open Codex
+        # chat in the sidebar ("Chat closed"), though the setup page says
+        # sidebar chats are connected by Steed itself. Outside agents go;
+        # the chats stay.
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+
+        from browser.config import Config
+        from browser.profile_manager import ProfileManager
+
+        with patch.object(Path, "home", return_value=Path(self.directory.name)):
+            config = Config()
+            manager = ProfileManager(config)
+            registry = manager.registry
+            seen = []
+            registry.agent_access_changed.connect(seen.append)
+            providers = SimpleNamespace(chats={"chat": {}}, close=Mock())
+            registry._agent_providers = providers
+            try:
+                registry.set_agent_access(True)
+                gateway = registry.agent_gateway
+                registry.set_agent_access(False)
+                providers.close.assert_not_called()
+                self.assertIs(registry.agent_gateway, gateway)
+                self.assertFalse(registry.outside_agent_access)
+                self.assertFalse(gateway.discovery.exists())
+                # On again: outside agents may connect again.
+                registry.set_agent_access(True)
+                self.assertTrue(gateway.discovery.exists())
+                # No chat going: off closes the private socket, as before.
+                providers.chats.clear()
+                registry.set_agent_access(False)
+                self.assertIsNone(registry.agent_gateway)
+                self.assertEqual(seen, [True, False, True, False])
+            finally:
+                registry._agent_providers = None
+                manager.close()
+
+    def test_outside_agents_go_and_chats_stay_when_outside_access_ends(self):
+        chat = self.service._create("Sidebar chat")
+        chat_socket = self.chat_connection(self.gateway.bind_task(chat.task_id))
+        outside = self.connect()
+        task_id = self.start(outside)
+        token = self.gateway.token
+        self.gateway.disallow_outside()
+        self.wait_for(
+            lambda: outside.state() == QLocalSocket.LocalSocketState.UnconnectedState
+        )
+        self.assertEqual(self.service.store.get(task_id).status, "cancelled")
+        self.assertFalse(self.gateway.outside)
+        self.assertFalse(self.gateway.discovery.exists())
+        # The token an outside agent read before opens nothing now.
+        stale = self.connect(token=token)
+        self.wait_for(
+            lambda: stale.state() == QLocalSocket.LocalSocketState.UnconnectedState
+        )
+        # The chat goes on.
+        self.assertEqual(
+            self.call(chat_socket, "task.status")["result"]["task_id"], chat.task_id
+        )
+        self.assertIn(chat.task_id, self.service.external_tasks)
+
     def test_expired_revoked_and_cancelled_bindings_fail_without_new_authority(self):
         for mode in ("expired", "revoked", "cancelled"):
             with self.subTest(mode=mode):

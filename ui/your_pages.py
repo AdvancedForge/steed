@@ -204,7 +204,7 @@ WRITER = (
 class YourPageEditor(HtmlSettingsDialog):
     def __init__(self, window, page=None, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.page = page
         self.asking = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -278,7 +278,7 @@ class YourPageEditor(HtmlSettingsDialog):
         if not description:
             self.write_status.setText("Describe the page first.")
             return
-        ensure(self.window, lambda command: self._write(description, command))
+        ensure(self.browser, lambda command: self._write(description, command))
 
     def _write(self, description, command):
         from PyQt6 import sip
@@ -307,8 +307,8 @@ class YourPageEditor(HtmlSettingsDialog):
         self.write_status.setText("Check it, then Save and open.")
 
     def save(self):
-        pages = self.window.profile_manager.registry.start_pages
-        profile = self.window.profile_manager.current_profile_name
+        pages = self.browser.profile_manager.registry.start_pages
+        profile = self.browser.profile_manager.current_profile_name
         try:
             name = pages.save_your_page(
                 profile,
@@ -321,13 +321,13 @@ class YourPageEditor(HtmlSettingsDialog):
             self.status.setText(str(error))
             return
         self.accept()
-        self.window._new_tab(url="steed:" + name)
+        self.browser._new_tab(url="steed:" + name)
 
 
 class YourPagesDialog(HtmlSettingsDialog):
     def __init__(self, window, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Your pages")
         layout = QVBoxLayout(self)
@@ -368,10 +368,10 @@ class YourPagesDialog(HtmlSettingsDialog):
         self.refresh()
 
     def _pages(self):
-        return self.window.profile_manager.registry.start_pages
+        return self.browser.profile_manager.registry.start_pages
 
     def _profile(self):
-        return self.window.profile_manager.current_profile_name
+        return self.browser.profile_manager.current_profile_name
 
     def refresh(self):
         self.list.clear()
@@ -400,23 +400,23 @@ class YourPagesDialog(HtmlSettingsDialog):
         )
 
     def new(self):
-        editor = YourPageEditor(self.window)
+        editor = YourPageEditor(self.browser)
         editor.finished.connect(lambda _: self.refresh())
-        self.window._present_dialog(editor, modal=False)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def open(self):
         page = self.selected()
         if page is not None:
-            self.window._new_tab(url="steed:" + page["name"])
+            self.browser._new_tab(url="steed:" + page["name"])
 
     def edit(self):
         page = self.selected()
         if page is None:
             return None
-        editor = YourPageEditor(self.window, page)
+        editor = YourPageEditor(self.browser, page)
         editor.finished.connect(lambda _: self.refresh())
-        self.window._present_dialog(editor, modal=False)
+        self.browser._present_dialog(editor, modal=False)
         return editor
 
     def take_back(self):

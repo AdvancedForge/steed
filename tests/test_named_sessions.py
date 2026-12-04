@@ -174,6 +174,30 @@ class WindowTests(unittest.TestCase):
             "https://example.org/current", [s.url for s in history[0]["windows"][0]]
         )
 
+    def test_open_closes_sessions_and_its_windows_come_in_front(self):
+        # After Open, Sessions stayed over the windows it had opened, and
+        # closing it brought this window back in front of them (everyday
+        # walk, round 18).
+        from PyQt6.QtWidgets import QApplication
+
+        self.window._new_tab(url="https://example.org/kept")
+        named_sessions.save(self.window, "Kept", "window")
+        self.window.activateWindow()
+        self.wait(lambda: QApplication.activeWindow() is self.window)
+        host = self.window.open_sessions()
+        self.wait(host.isVisible)
+        host.activateWindow()
+        self.wait(lambda: QApplication.activeWindow() is host)
+        opened = host.source.open_selected()
+        self.windows.extend(opened)
+        (window,) = opened
+        end = time.monotonic() + 0.5
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertFalse(host.isVisible())
+        self.assertIs(QApplication.activeWindow(), window)
+
     def test_update_takes_what_is_open_now(self):
         self.window._new_tab(url="https://example.org/first")
         entry = named_sessions.save(self.window, "Growing", "window")

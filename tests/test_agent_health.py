@@ -115,10 +115,14 @@ class AgentHealthTests(unittest.TestCase):
         self.assertEqual(
             self.value(
                 sidebar,
+                # Its words and nothing else: no buttons, no blank lines (its
+                # words wrap where the sidebar is narrow, round 18).
                 f"""(() => {{ const box = {notice}, title = $('failure-title');
+                  const words = $('failure-guidance');
                   return [box.classList.contains('quiet'), !$('failure-close').hidden,
                     getComputedStyle(box.querySelector('.failure-actions')).display,
-                    box.getBoundingClientRect().height < 2.2 * title.getBoundingClientRect().height + 16,
+                    box.getBoundingClientRect().height <= title.getBoundingClientRect().height
+                      + words.getBoundingClientRect().height + 16,
                     box.title]; }})()""",
             ),
             [
@@ -146,6 +150,65 @@ class AgentHealthTests(unittest.TestCase):
         until = time.monotonic() + 0.8
         self.wait_for(lambda: time.monotonic() > until)
         self.assertIsNotNone(sidebar.state["failure"])
+
+    def test_notices_fit_the_narrow_sidebar_whole(self):
+        # Round 18 (ai): in the sidebar, "The agent no longer has your tab"
+        # was cut to "You to…", its hover said "Tab control (tab_returned)",
+        # and "Page session is no longer available" took about 200px of the
+        # chat, a third of it blank lines from the page's own source.
+        from PyQt6.QtCore import Qt
+
+        window, sidebar = self.loaded()
+        task = self.connect_task(sidebar, "Fill")
+        sidebar.select_task(task)
+        window.resizeDocks([sidebar], [300], Qt.Orientation.Horizontal)
+        self.wait_for(lambda: self.value(sidebar, "innerWidth <= 320"))
+        self.value(sidebar, "quietNoticeMs = 600000; true")
+        self.service.store.record_event(
+            task, "session.live_returned", {"reason": "revoked"}
+        )
+        self.service.changed.emit()
+        notice = "document.getElementById('tool-failure')"
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                f"!{notice}.hidden && $('failure-guidance').textContent"
+                " === 'You took back its access.'",
+            )
+        )
+        self.assertEqual(
+            self.value(
+                sidebar,
+                """(() => { const words = $('failure-guidance'), title = $('failure-title');
+                  return [words.scrollWidth <= words.clientWidth,
+                    title.scrollWidth <= title.clientWidth, title.title]; })()""",
+            ),
+            [True, True, ""],
+        )
+        # A card to act on: its words and buttons, and no blank lines.
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "page.inspect", "code": "session_not_owned"},
+        )
+        self.service.changed.emit()
+        self.wait_for(
+            lambda: self.value(
+                sidebar,
+                "$('failure-title').textContent === 'Page session is no longer"
+                f" available' && !{notice}.classList.contains('quiet')",
+            )
+        )
+        tall, parts = self.value(
+            sidebar,
+            f"""(() => {{ const box = {notice}, style = getComputedStyle(box);
+              const shown = [...box.children].filter(part => part.offsetParent);
+              return [box.getBoundingClientRect().height,
+                shown.reduce((sum, part) => sum + part.getBoundingClientRect().height, 0)
+                + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom)]; }})()""",
+        )
+        self.assertLessEqual(tall, parts + 14)
+        self.assertEqual(self.value(sidebar, "$('failure-title').title"), "")
 
     def test_refusals_the_agent_recovers_from_show_no_card(self):
         # A page that changed under the agent (it looks again) isn't yours

@@ -367,7 +367,7 @@ class StoreBar(QFrame):
 
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setObjectName("PasswordBar")  # Same look as the password bar.
         self.extension_id = None
         self.url = QUrl()
@@ -422,13 +422,13 @@ class StoreBar(QFrame):
     def update_for(self, url: QUrl):
         self.url = QUrl(url)
         extension_id = store_id(url.toString())
-        extensions = self.window.profile_manager.registry.extensions
-        profile = self.window.profile_manager.current_profile_name
-        current = self.window._current_browser_tab()
+        extensions = self.browser.profile_manager.registry.extensions
+        profile = self.browser.profile_manager.current_profile_name
+        current = self.browser._current_browser_tab()
         tab = self.offer_tab
         if tab is not None and (
             sip.isdeleted(tab)
-            or tab not in self.window.tabs
+            or tab not in self.browser.tabs
             or (tab is current and extension_id != self.offer_id)
         ):
             self._forget_offer()
@@ -472,8 +472,8 @@ class StoreBar(QFrame):
         self.show()
 
     def _pin(self):
-        extensions = self.window.profile_manager.registry.extensions
-        profile = self.window.profile_manager.current_profile_name
+        extensions = self.browser.profile_manager.registry.extensions
+        profile = self.browser.profile_manager.current_profile_name
         entry = (
             extensions.from_store(profile, self.extension_id)
             if self.extension_id
@@ -486,24 +486,24 @@ class StoreBar(QFrame):
         self.update_for(self.url)
 
     def _add(self):
-        if self.extension_id and self.window.extension_installer.add_store(
+        if self.extension_id and self.browser.extension_installer.add_store(
             self.extension_id
         ):
             self.add.setEnabled(False)
             self.label.setText("Downloading…")
-            self.window.profile_manager.registry.extensions.changed.connect(
+            self.browser.profile_manager.registry.extensions.changed.connect(
                 self._refresh, Qt.ConnectionType.SingleShotConnection
             )
 
     def _refresh(self, *_):
         self.add.setEnabled(True)
         wanted, self.extension_id = self.extension_id, None
-        extensions = self.window.profile_manager.registry.extensions
-        profile = self.window.profile_manager.current_profile_name
+        extensions = self.browser.profile_manager.registry.extensions
+        profile = self.browser.profile_manager.current_profile_name
         entry = extensions.from_store(profile, wanted) if wanted else None
         # Added just now: the open pages it runs on, to reload.
-        self.stale = tabs_it_runs_on(self.window, entry) if entry else []
-        self.offer_tab = self.window._current_browser_tab() if self.stale else None
+        self.stale = tabs_it_runs_on(self.browser, entry) if entry else []
+        self.offer_tab = self.browser._current_browser_tab() if self.stale else None
         self.offer_id = wanted if self.stale else None
         self.update_for(self.url)
 
@@ -522,7 +522,7 @@ class StoreBar(QFrame):
         tabs = [t for t in tabs if not sip.isdeleted(t)]
         chosen = [t for t in tabs if t not in busy]
         if busy:
-            answer = ask_busy(self.window, busy, len(chosen))
+            answer = ask_busy(self.browser, busy, len(chosen))
             if answer is None:
                 return  # The offer stays.
             if answer == "all":
@@ -530,7 +530,7 @@ class StoreBar(QFrame):
         for tab in chosen:
             tab.reload()
         left = [t for t in tabs if t not in chosen]
-        self.window.status_bar.showMessage(
+        self.browser.status_bar.showMessage(
             f"Reloaded {len(chosen)} tab{'s' if len(chosen) != 1 else ''}."
             + (
                 f" {named(left)} left as {'it was' if len(left) == 1 else 'they were'}: reload when ready."
@@ -549,7 +549,7 @@ class StoreBar(QFrame):
         if self.add.isEnabled() or extension_id not in ("", self.extension_id):
             return
         try:
-            self.window.profile_manager.registry.extensions.changed.disconnect(
+            self.browser.profile_manager.registry.extensions.changed.disconnect(
                 self._refresh
             )
         except TypeError:

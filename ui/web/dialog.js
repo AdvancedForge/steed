@@ -110,18 +110,27 @@ function update(entry, node) {
       element.replaceChildren(title, detail);
     }
     if (node.status) { element.setAttribute('role', 'status'); element.setAttribute('aria-live', 'polite'); }
-    // A checkable button that opens something ("…") is a button, not a switch.
-    if (node.checkable && !node.text.endsWith('…')) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
+    // A checkable button that opens something ("…") is a button, not a
+    // switch; a check box is a switch whatever its words end with ("Site
+    // permissions: … per-site zoom, JavaScript…": power, round 18).
+    if (node.checkable && (node.box || !node.text.endsWith('…'))) { element.setAttribute('aria-pressed', node.checked); element.classList.add('toggle'); }
+    else element.removeAttribute('aria-pressed');
     if (node.kind === 'button') { element.dataset.tone = node.tone === 'neutral' ? '' : node.tone || tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
     element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
     if (node.maximum !== undefined) { if (node.kind === 'number') { element.min = node.minimum; element.max = node.maximum; element.step = node.step; } else element.maxLength = node.maximum; }
   } else if (node.kind === 'combo') {
-    const key = JSON.stringify(node.options);
+    const key = JSON.stringify([node.options, node.unavailable, node.option_tips]);
     if (entry.options !== key) {
       const target = entry.list || element; target.replaceChildren();
-      node.options.forEach((text, index) => { const option = document.createElement('option'); option.value = node.editable ? text : index; option.textContent = text; target.append(option); });
+      node.options.forEach((text, index) => {
+        const option = document.createElement('option'); option.value = node.editable ? text : index; option.textContent = text;
+        // A choice that can't be made here is greyed out, and says why.
+        option.disabled = (node.unavailable || []).includes(index);
+        if (node.option_tips?.[index]) option.title = node.option_tips[index];
+        target.append(option);
+      });
       entry.options = key;
     }
     if (document.activeElement !== element) element.value = node.editable ? node.value : node.selected;

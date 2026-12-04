@@ -18,7 +18,7 @@ console.log("Hello from Steed on", location.hostname);
 class UserScriptsPage(QWidget):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.registry = window.profile_manager.registry
         self.context = token_hex(16)
         self.sequence = 0
@@ -30,12 +30,13 @@ class UserScriptsPage(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.surface)
         self.surface.command.connect(self.command)
+        self.surface.restarted.connect(self._page_restarted)
         window.profile_manager.profile_changed.connect(self._profile_changed)
         self._profile_changed()
 
     @property
     def profile(self):
-        return self.window.profile_manager.current_profile_name
+        return self.browser.profile_manager.current_profile_name
 
     def _profile_changed(self, *_):
         if self.store is not None:
@@ -62,6 +63,11 @@ class UserScriptsPage(QWidget):
             },
             force=True,
         )
+
+    def _page_restarted(self):
+        """Its page started afresh (HtmlSurface.restarted): its commands
+        count from 1 again."""
+        self.sequence = 0
 
     def command(self, command):
         if self.disposed or command.get("context") != self.context:
@@ -101,7 +107,7 @@ class UserScriptsPage(QWidget):
                 if entry is None:
                     raise ValueError("That entry no longer exists.")
                 reply = MessageBox.question(
-                    self.window, "Delete", f"Delete “{entry['name']}”?"
+                    self.browser, "Delete", f"Delete “{entry['name']}”?"
                 )
                 if reply == MessageBox.StandardButton.Yes:
                     self.store.remove(entry["id"])
@@ -118,5 +124,5 @@ class UserScriptsPage(QWidget):
         self.disposed = True
         if self.store is not None:
             self.store.changed.disconnect(self.publish)
-        self.window.profile_manager.profile_changed.disconnect(self._profile_changed)
+        self.browser.profile_manager.profile_changed.disconnect(self._profile_changed)
         self.surface.dispose()

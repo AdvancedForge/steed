@@ -120,12 +120,42 @@ WORKSPACES = (
 FOLDED = {"layout": ("style", "layout"), "everything": ("settings", "everything")}
 
 
+# Each page by the names people see where its address says otherwise (its
+# tab's title, Settings → All pages): typed, steed:approvals opens Approvals
+# (steed:tasks); it was "There is no steed:approvals page" (design, round
+# 18). Lowercase, with dashes for spaces and "and" for "&".
+ALIASES = {
+    "agent-permissions": "access",
+    "agent-activity": "activity",
+    "ad-blocking": "adblock",
+    "connect-an-agent": "agent-setup",
+    "panel-apps": "apps",
+    "every-setting": "config",
+    "every-setting-by-name": "config",
+    "app-connections": "connections",
+    "engine-and-features": "features",
+    "files": "library",
+    "file-library": "library",
+    "agent-files": "library",
+    "memory-and-performance": "memory",
+    "start-pages": "newtab-settings",
+    "customize-start-pages": "newtab-settings",
+    "your-pages": "pages",
+    "agent-dashboards": "panels",
+    "website-permissions": "permissions",
+    "add-a-service": "services",
+    "approvals": "tasks",
+    "user-scripts": "userscripts",
+}
+
+
 def workspace_name(text):
     """Resolve maintained workspaces separately from authored start pages."""
     if not isinstance(text, str):
         return None
-    for name in WORKSPACES:
+    for name in (*WORKSPACES, *ALIASES):
         if text in ("steed:" + name, "steed://" + name, "steed://" + name + "/"):
+            name = ALIASES.get(name, name)
             return FOLDED.get(name, (name,))[0]
     return None
 
@@ -322,6 +352,9 @@ def internal_url(text):
         "steed::welcome": "steed://welcome/",
     }
     aliases.update({"steed:" + name: "steed://" + name + "/" for name in WORKSPACES})
+    aliases.update(
+        {"steed:" + name: "steed://" + page + "/" for name, page in ALIASES.items()}
+    )
     if text in aliases:
         return QUrl(aliases[text])
     # steed:welcome#tour: the same page, at a place in it.
@@ -877,6 +910,12 @@ class StartPages(QObject):
             list(old.get("allowed", [])) if old and old["name"] == page["name"] else []
         )
         pages = [p for p in state["pages"] if p["name"] != replacing]
+        if page["name"] in ALIASES and page["name"] != replacing:
+            # A page of yours by one of these names would never open (one
+            # kept from before stays, though).
+            raise ValueError(
+                f"steed:{page['name']} is one of Steed's own pages; choose another name."
+            )
         if any(p["name"] == page["name"] for p in pages):
             raise ValueError(
                 f"steed:{page['name']} exists already; choose another name."

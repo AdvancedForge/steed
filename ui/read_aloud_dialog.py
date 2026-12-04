@@ -36,7 +36,7 @@ def system_voices(engine_name=None):
 class ReadAloudVoiceDialog(QDialog):
     def __init__(self, window, engine_name=None, parent=None):
         super().__init__(parent or window)
-        self.window = window
+        self.browser = window
         self.config = window.config
         self.setWindowTitle("Read aloud voice")
         layout = QVBoxLayout(self)
@@ -174,7 +174,7 @@ class ReadAloudVoiceDialog(QDialog):
                 self.key.clear()
         for name, value in values.items():
             self.config.set(name, value)
-        reader = getattr(self.window, "_read_aloud", None)
+        reader = getattr(self.browser, "_read_aloud", None)
         if reader is not None:
             reader.voice_changed()
         self.status.setText("Saved.")
@@ -191,5 +191,5 @@ class ReadAloudVoiceDialog(QDialog):
     def listen(self):
         if not self.save():
             return
-        self.window.read_aloud_reader().speak(SAMPLE)
+        self.browser.read_aloud_reader().speak(SAMPLE)
         self.status.setText("Listening…")

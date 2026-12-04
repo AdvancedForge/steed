@@ -98,6 +98,24 @@ class AgentGateway(QObject):
         )
         self.outside = True
 
+    def disallow_outside(self):
+        """Outside agents off again; Steed's own chats keep their connections.
+        The shared token is withdrawn (a new one, never published, so one read
+        before opens nothing), outside agents' connections close and their
+        tasks are cancelled, and tasks held for one to resume end too."""
+        require_owner_thread(self)
+        if self.closed or not self.outside:
+            return
+        self.outside = False
+        self.discovery.unlink(missing_ok=True)
+        self.token = secrets.token_urlsafe(32)
+        for connection in tuple(self.connections):
+            if connection.authenticated and not connection.managed:
+                connection.cancel_on_close = True
+                connection.close()
+        for task_id in list(self.held):
+            self._abandon(task_id)
+
     def bind_task(self, task_id):
         """A chat's own credential, for the adapter Steed starts for it: one
         connection within 60 seconds, bound to this task and its grants, with

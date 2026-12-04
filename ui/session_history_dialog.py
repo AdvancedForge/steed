@@ -17,7 +17,7 @@ from ui.html_dialog import HtmlSettingsDialog
 class SessionHistoryDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.setWindowTitle("Session history")
         self.resize(720, 460)
         layout = QVBoxLayout(self)
@@ -53,7 +53,7 @@ class SessionHistoryDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self):
-        self.entries = self.window._session_history().entries()
+        self.entries = self.browser._session_history().entries()
         self.list.clear()
         for entry in self.entries:
             item = QListWidgetItem(describe(entry))
@@ -90,11 +90,11 @@ class SessionHistoryDialog(HtmlSettingsDialog):
     def open_selected(self):
         entry = self.selected()
         if entry is not None:
-            self.window.restore_session_entry(entry["id"])
+            self.browser.restore_session_entry(entry["id"])
             self.refresh()
 
     def delete_selected(self):
         entry = self.selected()
         if entry is not None:
-            self.window._session_history().remove(entry["id"])
+            self.browser._session_history().remove(entry["id"])
             self.refresh()

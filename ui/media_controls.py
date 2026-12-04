@@ -297,7 +297,7 @@ class MiniPlayer(QWidget):
             | Qt.WindowType.WindowStaysOnTopHint
             | Qt.WindowType.FramelessWindowHint,
         )
-        self.window = window
+        self.browser = window
         self.tab = tab
         self.setWindowTitle(f"Mini player · {tab.title() or 'Steed'}")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -324,7 +324,7 @@ class MiniPlayer(QWidget):
         QTimer.singleShot(3000, lambda: sip.isdeleted(self) or self._float(None))
 
     def _float(self, box):
-        tab, window = self.tab, self.window
+        tab, window = self.tab, self.browser
         if sip.isdeleted(self) or self.floated:
             return
         self.floated = True
@@ -478,7 +478,7 @@ class MiniPlayer(QWidget):
 
     def back_to_tab(self):
         """Back in its window, selected; it keeps playing."""
-        tab, window = self.tab, self.window
+        tab, window = self.tab, self.browser
         if tab is not None and not window._closing and tab in window.tabs:
             if window.tabs[window.current_tab_index] is tab:
                 self.close()
@@ -505,12 +505,12 @@ class MiniPlayer(QWidget):
             return None
         tab.mini_player = None
         run(tab, MINI_OFF)
-        if not self.window._closing and tab in self.window.tabs:
+        if not self.browser._closing and tab in self.browser.tabs:
             if tab.parent() is self:
                 self.layout().removeWidget(tab)
-                tab.setParent(self.window.tab_container)
-                self.window.tab_layout.addWidget(tab)
-            current = self.window.tabs[self.window.current_tab_index]
+                tab.setParent(self.browser.tab_container)
+                self.browser.tab_layout.addWidget(tab)
+            current = self.browser.tabs[self.browser.current_tab_index]
             tab.setVisible(tab is current)
         return tab
 

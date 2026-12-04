@@ -27,7 +27,7 @@ from ui.web_chat import FOCUS_COMPOSER
 class ChatbotRelayDialog(HtmlSettingsDialog):
     def __init__(self, window, target=None):
         super().__init__(window)
-        self.window = window
+        self.browser = window
         self.profile = window.profile_manager.current_profile_name
         self.runner = self.target = self.target_page = None
         self.destination = ""
@@ -151,8 +151,8 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
     def _guard(self):
         if (
             self._closed
-            or self.window._closing
-            or self.window.profile_manager.current_profile_name != self.profile
+            or self.browser._closing
+            or self.browser.profile_manager.current_profile_name != self.profile
             or self.profile == "search"
         ):
             raise RelayError(
@@ -160,7 +160,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             )
         if self.target is not None and (
             sip.isdeleted(self.target)
-            or self.target not in self.window.tabs
+            or self.target not in self.browser.tabs
             or self.target.page() is not self.target_page
             or self._paused
             or self._address(self.target.url()) != self.destination
@@ -173,7 +173,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         try:
             action()
         except sqlite3.Error:
-            self.window.profile_manager.registry.tasks._fatal()
+            self.browser.profile_manager.registry.tasks._fatal()
             self.status.setText(
                 "Task storage failed. No relay request will be retried."
             )
@@ -221,7 +221,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
                 view.urlChanged.connect(self._url_changed)
                 view.destroyed.connect(self._target_destroyed)
             self.runner = ChatbotRelay(
-                self.window.profile_manager.registry.tasks,
+                self.browser.profile_manager.registry.tasks,
                 self.goal.toPlainText(),
                 self._guard,
                 mode="tab" if self.target else "manual",
@@ -297,12 +297,12 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             self._sharing()
             if self.target is None or self._pasting:
                 return
-            self.window._take_back_tab(self.target)
+            self.browser._take_back_tab(self.target)
             if (
-                not self.window.web_chat_dock
-                or self.window.web_chat_dock.view is not self.target
+                not self.browser.web_chat_dock
+                or self.browser.web_chat_dock.view is not self.target
             ):
-                self.window._switch_tab(self.window.tabs.index(self.target))
+                self.browser._switch_tab(self.browser.tabs.index(self.target))
             self._pasting = True
             self.hide()
             self.target.setFocus()
@@ -469,12 +469,12 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             if (
                 view is None
                 or sip.isdeleted(view)
-                or view not in self.window.tabs
+                or view not in self.browser.tabs
                 or view.page() is not self.target_page
                 or view.is_loading
                 or view.url().scheme() != "https"
                 or view.url().authority() != QUrl(self.destination).authority()
-                or self.window.profile_manager.current_profile_name != self.profile
+                or self.browser.profile_manager.current_profile_name != self.profile
             ):
                 raise RelayError(
                     "destination_changed",
@@ -519,7 +519,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
     def task_details(self):
         from ui.task_dialog import TaskDialog
 
-        dialog = TaskDialog(self.window.profile_manager.registry.tasks, self.window)
+        dialog = TaskDialog(self.browser.profile_manager.registry.tasks, self.browser)
         for row, (task, _) in enumerate(dialog._rows):
             if task.task_id == self.runner.task_id:
                 dialog.table.selectRow(row)
@@ -541,7 +541,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
                 self.runner.stop()
                 self.runner.goal = ""
             self._unbind()
-            self.window.profile_manager.profile_changed.disconnect(
+            self.browser.profile_manager.profile_changed.disconnect(
                 self._profile_changed
             )
         super().done(result)

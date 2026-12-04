@@ -268,7 +268,7 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertEqual(titles(">print")[0], "Print…")
         self.assertEqual(titles(">settings")[0], "Settings…")
         # A word's start anywhere in the name still finds it.
-        self.assertIn("Reopen closed window", titles(">closed"))
+        self.assertIn("New profile in new window…", titles(">window"))
         from ui.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)

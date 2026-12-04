@@ -102,14 +102,23 @@ class ApprovalsPageTests(unittest.TestCase):
             )
             return tabs["children"]
 
-        for name, text in (("Activity", "Grant requested"), ("Permissions", "")):
-            with self.subTest(tab=name):
-                dialog.show_panel(name)
-                dialog.refresh_activity()
-                (box,) = shown_tab()
-                self.assertEqual(box["kind"], "text")
-                self.assertTrue(box["value"])
-                self.assertIn(text, box["value"])
+        dialog.show_panel("Activity")
+        dialog.refresh_activity()
+        (box,) = shown_tab()
+        self.assertEqual(box["kind"], "text")
+        self.assertIn("Grant requested", box["value"])
+        # Nothing asked yet: said in plain words, not in a monospace box
+        # ("Task permission requests from internal clients appear here.":
+        # design, round 18).
+        dialog.show_panel("Permissions")
+        dialog.refresh_activity()
+        (note,) = shown_tab()
+        self.assertEqual(note["kind"], "label")
+        self.assertEqual(
+            note["text"],
+            "This chat hasn't asked to use any website or app. When it asks, "
+            "what it asked for shows here, to approve or deny.",
+        )
 
     def test_chats_are_named_by_what_they_were_about_with_a_date(self):
         # Round 10 (ai): three rows read "Claude Code conversation" and one
