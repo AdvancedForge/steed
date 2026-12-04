@@ -834,6 +834,7 @@ def controller(window, name, source_tab=None):
 
         result = AgentSetupDialog(registry, window)
         result.enable_requested.connect(lambda: window._set_agent_access(True))
+        result.disable_requested.connect(lambda: window._set_agent_access(False))
         window.agent_setup_dialog = result
         result.finished.connect(lambda _: setattr(window, "agent_setup_dialog", None))
         return result

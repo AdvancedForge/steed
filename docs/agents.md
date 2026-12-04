@@ -675,7 +675,8 @@ process. Local access is off when the browser starts.
 **Agents → Agent connection setup…**, also available from the sidebar's
 **Connect another agent** button (or **Settings → Agents → Connection
 setup**), opens a nonmodal setup screen. It enables local
-access only when you click **Enable local agent access**, then offers **Copy
+access only when you click **Enable local agent access** (while access is on,
+the same button reads **Turn off local agent access**), then offers **Copy
 connection settings** and **Copy starter prompt**. The settings use the running
 Python interpreter, repository and browser data directory, including paths with
 spaces. Add the Steed server entry to your client's existing configuration;
