@@ -138,8 +138,19 @@ class TaskDialog(HtmlSettingsDialog):
         layout.addWidget(self.table)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
+        # Said in plain words while there is nothing to show (it was "Task
+        # permission requests from internal clients appear here." in a
+        # monospace box: design, round 18).
+        self.details_note = QLabel()
+        self.details_note.setWordWrap(True)
+        self.details_note.hide()
+        permissions = QWidget()
+        permissions_layout = QVBoxLayout(permissions)
+        permissions_layout.setContentsMargins(0, 0, 0, 0)
+        permissions_layout.addWidget(self.details_note)
+        permissions_layout.addWidget(self.details)
         self.panels = QTabWidget()
-        self.panels.addTab(self.details, "Permissions")
+        self.panels.addTab(permissions, "Permissions")
         self.activity = QPlainTextEdit()
         self.activity.setReadOnly(True)
         self.panels.addTab(self.activity, "Activity")
@@ -692,6 +703,7 @@ class TaskDialog(HtmlSettingsDialog):
                 and self.sessions.count()
             )
         )
+        note = ""
         if self.service.failure:
             self.details.setPlainText(self.service.failure)
         elif grant:
@@ -786,9 +798,14 @@ class TaskDialog(HtmlSettingsDialog):
                 + json.dumps(task.objective[:256], ensure_ascii=False)
             )
         else:
-            self.details.setPlainText(
-                "Task permission requests from internal clients appear here."
+            # (The tabs show only while a chat or task is chosen.)
+            note = (
+                "This chat hasn't asked to use any website or app. When it "
+                "asks, what it asked for shows here, to approve or deny."
             )
+        self.details_note.setText(note)
+        self.details_note.setVisible(bool(note))
+        self.details.setVisible(not note)
         self.refresh_activity()
 
     def choose_recovery(self):
