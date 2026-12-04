@@ -326,7 +326,7 @@ class ProfileRegistry(QObject):
             from ui.handoff_prompt import HandoffPrompt
 
             self.handoff_prompt = HandoffPrompt(self, self._tasks)
-            self._tasks.failed.connect(lambda _: self.set_agent_access(False))
+            self._tasks.failed.connect(lambda _: self.end_agent_access())
             for owner in self.owners:
                 window = owner.parent()
                 if window is not None and hasattr(window, "auto_approval_action"):
@@ -460,7 +460,9 @@ class ProfileRegistry(QObject):
         """Opt in for this browser run; each connection still needs user grants.
         Steed's own chats ask with outside=False: they connect with their own
         credentials, and the shared token stays unpublished until you let
-        outside agents connect."""
+        outside agents connect. Turned off, outside agents are disconnected
+        and their tasks cancelled; the chats in the sidebar keep going (round
+        18, ai: turning it off closed them). end_agent_access ends both."""
         require_owner_thread(self)
         if enabled:
             if self.agent_gateway is None:
@@ -476,6 +478,19 @@ class ProfileRegistry(QObject):
             if outside:
                 self.agent_access_changed.emit(True)
             return
+        gateway = self.agent_gateway
+        if gateway is None or not gateway.outside:
+            return
+        if self._agent_providers is not None and self._agent_providers.chats:
+            gateway.disallow_outside()
+            self.agent_access_changed.emit(False)
+            return
+        self.end_agent_access()
+
+    def end_agent_access(self):
+        """No more agent connections at all: outside agents' and Steed's own
+        chats' (the task journal failed, or the last window closed)."""
+        require_owner_thread(self)
         if self.agent_gateway is None:
             return
         if self._agent_providers is not None:
@@ -930,7 +945,7 @@ class ProfileRegistry(QObject):
             if owner.current_profile_name == "search":
                 self.schedule_search_reset()
             return
-        self.set_agent_access(False)
+        self.end_agent_access()
         self.sharing.closed = True
         if self._watches is not None:
             self._watches.close()  # Its page goes before the profiles.

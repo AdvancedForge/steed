@@ -661,8 +661,9 @@ process. Local access is off when the browser starts.
 5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
-6. Revoke/cancel through **Agents → Approvals**, or disable local agent
-   access to cancel connected tasks. Revoking one of a chat's grants ends that
+6. Revoke/cancel through **Agents → Approvals**, or turn local agent access
+   off to cancel outside agents' tasks (the chats in Steed's sidebar keep
+   going: they never used it). Revoking one of a chat's grants ends that
    one and its pages only; revoking the last cancels the task. Closing the adapter cancels its unfinished
    task. Use `steed_task_finish` after completing a workflow.
    The same connection can then start another task; it receives a new identity
@@ -921,8 +922,8 @@ menu button, **⏸ Agents paused · Resume**, says so and resumes in one click,
 as does **Resume agents** in the sidebar.
 
 When a chat is no longer live, the card says why: **Chat closed** (Steed closed
-it: it quit, agent access was turned off, or nothing was sent in it and it made
-room for another), **Stopped after an error**,
+it: it quit, or nothing was sent in it and it made room for another; turning
+local agent access off leaves the sidebar's chats alone), **Stopped after an error**,
 **Chat ended** or **Chat stopped** (you stopped it). Instead of a message box,
 the chat then offers **Continue this chat** (when its conversation was saved,
 see below), **Start a new chat** and **Carry on in another chat…**. Nothing
@@ -1296,7 +1297,7 @@ Claude Code or Codex chat runs in its own folder,
 `~/.custom_browser/agent_chats/<task>`, and the agent saves it in its own
 history as usual: Claude Code as a session, Codex as a thread (started without
 `ephemeral`). Steed records the session or thread id the agent reports. When the
-chat is closed (Steed quit, or agent access was turned off), its card offers
+chat is closed (Steed quit, say), its card offers
 **Continue this chat** while the agent still has it saved: Steed runs
 `claude --resume <id>`, or asks Codex for `thread/resume`, in that folder, so the
 same conversation carries on with its memory, as a new chat that shows the
