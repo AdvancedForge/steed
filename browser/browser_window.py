@@ -1179,8 +1179,12 @@ class BrowserWindow(QMainWindow):
         switch_space.triggered.connect(self.choose_workspace)
         self.addAction(switch_space)
         self.saved_groups_menu.aboutToShow.connect(self._fill_saved_groups_menu)
-        reopen_window = QAction("Reopen closed window", self)
+        reopen_window = self.reopen_window_action = QAction(
+            "Reopen closed window", self
+        )
         reopen_window.triggered.connect(self.reopen_closed_window)
+        # Greyed out with no window to bring back, as Reopen closed tab is.
+        reopen_window.setEnabled(False)
         tabs_menu.addAction(reopen_window)
         # This profile's windows shown nowhere: closed, switched to another
         # profile, or from the last session; any can come back.
@@ -6571,12 +6575,16 @@ class BrowserWindow(QMainWindow):
     def _closed_tabs_changed(self):
         """Reopen Closed Tab (Ctrl+Shift+T) follows the profile's closed tabs
         and windows in each of its windows: a tab closed in one can be
-        reopened from any, and a closed window when no tab closed since."""
-        available = self.closed_tabs.available(
-            self.profile_manager.current_profile_name
-        ) or (self._window_to_reopen() is not None)
+        reopened from any, and a closed window when no tab closed since.
+        Reopen Closed Window is on only while there is a window to reopen."""
+        window_back = self._window_to_reopen() is not None
+        available = (
+            self.closed_tabs.available(self.profile_manager.current_profile_name)
+            or window_back
+        )
         for window in (self, *self._same_profile_windows()):
             window.restore_tab_action.setEnabled(available)
+            window.reopen_window_action.setEnabled(window_back)
         # Extensions asking for recently closed tabs hear of it (onChanged).
         extensions = getattr(self.profile_manager.registry, "extensions", None)
         if extensions is not None:

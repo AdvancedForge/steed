@@ -149,6 +149,29 @@ class WindowTests(unittest.TestCase):
         )
         self.assertEqual(self.window.reopen_closed_window(), [])
 
+    def test_reopen_closed_window_is_greyed_out_with_nothing_to_reopen(self):
+        # It stayed on beside a greyed-out Reopen closed tab, and only said
+        # "No closed windows to reopen." (design walk, round 18).
+        from ui import commands
+
+        def reopen_window(window):
+            return next(
+                action
+                for action in commands.actions(window._layout_menus)
+                if commands.id_of(action) == "reopen_closed_window"
+            )
+
+        self.assertFalse(reopen_window(self.window).isEnabled())
+        other = self.second_window(["https://example.org/one"])
+        self.assertFalse(reopen_window(other).isEnabled())
+        other.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertTrue(reopen_window(self.window).isEnabled())
+        (reopened,) = self.window.reopen_closed_window()
+        self.windows.append(reopened)
+        self.assertFalse(reopen_window(self.window).isEnabled())
+        self.assertFalse(reopen_window(reopened).isEnabled())
+
     def test_a_session_brings_back_its_windows_and_groups(self):
         tab = self.window._new_tab(url="https://example.org/grouped", return_tab=True)
         self.window._set_tab_group_existing(self.window.tabs.index(tab), "Trip")
