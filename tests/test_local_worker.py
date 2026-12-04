@@ -1,8 +1,12 @@
 """Real namespace/seccomp checks against deliberately hostile generated code."""
 
 import os
+import signal
+import subprocess
+import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -11,6 +15,34 @@ from services.local_worker import run_worker, worker_command
 
 # The real home folder, read before tests patch Path.home.
 REAL_HOME = Path(os.path.expanduser("~"))
+
+
+def gone(pid, wait=3):
+    """pid has ended (or only waits to be collected) within wait seconds."""
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            state = Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()[0]
+        except (OSError, IndexError):
+            return True
+        if state in ("Z", "X"):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.02)
+
+
+def sandboxes(folders):
+    """Processes whose command names one of these worker folders."""
+    found = []
+    for entry in Path("/proc").iterdir():
+        try:
+            command = (entry / "cmdline").read_bytes().decode(errors="replace")
+        except OSError:
+            continue
+        if entry.name.isdigit() and any(folder in command for folder in folders):
+            found.append(int(entry.name))
+    return found
 
 
 class LocalWorkerTests(unittest.TestCase):
@@ -141,6 +173,87 @@ else:
         cancel.set()
         result = self.execute("import time; time.sleep(10)", cancel=cancel)
         self.assertEqual(result.state, "cancelled")
+
+    def test_a_worker_stopped_as_it_starts_leaves_nothing_running(self):
+        # Round 18: 11 worker sandboxes from test runs weeks before were still
+        # running, orphaned under systemd. bwrap killed in its first
+        # milliseconds (a worker cancelled or timed out as it started) left
+        # its sandbox's first process behind, in a session of its own, before
+        # --die-with-parent held it. Here a stand-in for bwrap: a process
+        # whose child has a session of its own.
+        stand_in = (
+            "import os, sys, time\n"
+            "child = os.fork()\n"
+            "if child == 0:\n"
+            "    os.setsid()\n"
+            "    time.sleep(60)\n"
+            "    os._exit(0)\n"
+            "with open(sys.argv[1] + '.part', 'w') as named:\n"
+            "    named.write(str(child))\n"
+            "os.rename(sys.argv[1] + '.part', sys.argv[1])\n"
+            "time.sleep(60)\n"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            named = Path(directory) / "child"
+            cancel = threading.Event()
+
+            def cancel_once_started():
+                deadline = time.monotonic() + 10
+                while not named.exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                cancel.set()
+
+            watcher = threading.Thread(target=cancel_once_started)
+            watcher.start()
+            command = [sys.executable, "-c", stand_in, str(named)]
+            with patch("services.local_worker.worker_command", return_value=command):
+                result = self.execute("pass", cancel=cancel, timeout=15)
+            watcher.join()
+            child = int(named.read_text())
+            try:
+                self.assertEqual(result.state, "cancelled")
+                self.assertTrue(gone(child), "the sandbox's process outlived bwrap")
+            finally:
+                if not gone(child, wait=0):
+                    os.kill(child, signal.SIGKILL)
+
+    def test_bwrap_stopped_in_its_first_milliseconds_leaves_no_sandbox(self):
+        # The same with bwrap itself, stopped at moments that left a sandbox
+        # behind 9 to 44 times in 60 before.
+        created, original = [], tempfile.TemporaryDirectory
+
+        def directory(*args, **kwargs):
+            result = original(*args, **kwargs)
+            created.append(result.name)
+            return result
+
+        spawn, moment = subprocess.Popen, [0.0]
+
+        def started(*args, **kwargs):
+            process = spawn(*args, **kwargs)
+            time.sleep(moment[0])
+            self.cancel.set()
+            return process
+
+        try:
+            with (
+                patch("services.local_worker.tempfile.TemporaryDirectory", directory),
+                patch("services.local_worker.subprocess.Popen", started),
+            ):
+                for index in range(24):
+                    moment[0] = (0.0005, 0.001, 0.002, 0.003)[index % 4]
+                    self.cancel = threading.Event()
+                    result = self.execute(
+                        "import time; time.sleep(10)", cancel=self.cancel
+                    )
+                    self.assertEqual(result.state, "cancelled")
+            deadline = time.monotonic() + 3
+            while sandboxes(created) and time.monotonic() < deadline:
+                time.sleep(0.05)
+            self.assertEqual(sandboxes(created), [])
+        finally:
+            for pid in sandboxes(created):
+                os.kill(pid, signal.SIGKILL)
 
     def test_malformed_duplicate_oversized_and_incomplete_protocol(self):
         for source in (

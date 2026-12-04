@@ -3,6 +3,7 @@
 import json
 import os
 import selectors
+import signal
 import subprocess
 import sys
 import tempfile
@@ -117,6 +118,65 @@ def worker_command(package, sdk, entrypoint, dependencies=None):
         entrypoint,
     ]
     return args
+
+
+def _children(pid):
+    """The processes pid started that are still its children."""
+    try:
+        return [
+            int(child)
+            for child in Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+        ]
+    except (OSError, ValueError):
+        pass
+    found = []  # A kernel without the children list: each process's parent.
+    for entry in Path("/proc").iterdir():
+        try:
+            stat = (entry / "stat").read_text()
+            if int(stat.rpartition(")")[2].split()[1]) == pid:
+                found.append(int(entry.name))
+        except (OSError, ValueError, IndexError):
+            continue
+    return found
+
+
+def stop_sandbox(process):
+    """Kill a worker's bwrap and the sandbox it made, whenever it is stopped.
+
+    bwrap holds its sandbox with --die-with-parent only once it has set it
+    up. Killed in its first milliseconds (a worker cancelled or timed out as
+    it started, as tests do), its sandbox's first process lived on, orphaned
+    and in a session of its own, for good: 11 were found weeks later. So
+    bwrap is stopped where it is (it starts nothing more), its children are
+    killed (the sandbox's first process: the rest of the sandbox goes with
+    it), then bwrap itself."""
+    pid = process.pid
+    try:
+        os.kill(pid, signal.SIGSTOP)
+    except ProcessLookupError:
+        return
+    deadline = time.monotonic() + 1
+    while time.monotonic() < deadline:
+        try:
+            # Stopped (or ended), and left for process.wait to collect.
+            if os.waitid(
+                os.P_PID, pid, os.WSTOPPED | os.WEXITED | os.WNOHANG | os.WNOWAIT
+            ):
+                break
+        except ChildProcessError:
+            break
+        time.sleep(0.001)
+    # Its children can't be collected while it is stopped: their numbers
+    # stay theirs until it is killed.
+    for child in _children(pid):
+        try:
+            os.kill(child, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def run_worker(
@@ -255,7 +315,7 @@ def run_worker(
             return WorkerOutcome("failed", "worker_transport_failed", count)
         finally:
             if process.poll() is None:
-                process.kill()
+                stop_sandbox(process)
             process.wait(timeout=3)
             for stream in (process.stdin, process.stdout, process.stderr):
                 stream.close()
