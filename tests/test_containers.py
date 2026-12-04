@@ -404,6 +404,27 @@ class ContainerManagementTests(WindowHarness):
         box.name.setText("  Two   words ")
         self.assertEqual(box.values(), ("Two words", "red"))
 
+    def test_a_typed_colour_chooses_your_own_colour(self):
+        # A colour typed in New container was ignored unless the list was
+        # first set to "Your own colour" (power, round 18): typing one
+        # chooses it; a colour picked from the list after that wins again.
+        from PyQt6.QtTest import QTest
+
+        from ui.containers_dialog import OWN, ContainerBox
+
+        box = ContainerBox(self.window, "Clients")
+        self.addCleanup(box.deleteLater)
+        self.assertEqual(box.color.currentData(), "blue")
+        QTest.keyClicks(box.own, "#336699")
+        self.assertEqual(box.color.currentData(), OWN)
+        self.assertEqual(box.values(), ("Clients", "#336699"))
+        box.color.setCurrentIndex(box.color.findData("red"))
+        self.assertEqual(box.values(), ("Clients", "red"))
+        # Emptied, it chooses nothing of its own.
+        box.own.clear()
+        QTest.keyClicks(box.own, " ")
+        self.assertEqual(box.values(), ("Clients", "red"))
+
     def test_the_tabs_menu_and_palette_offer_them_but_not_in_incognito(self):
         from ui.command_palette import menu_commands
 

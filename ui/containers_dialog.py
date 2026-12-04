@@ -42,6 +42,9 @@ class ContainerBox(HtmlSettingsDialog):
         layout.addWidget(self.color)
         self.own = QLineEdit()
         self.own.setPlaceholderText("Your own colour, as #rrggbb")
+        # Typing a colour chooses it (it was ignored unless the list was set
+        # to your own first: power, round 18).
+        self.own.textEdited.connect(self._typed)
         layout.addWidget(self.own)
         color = color_value(color)
         if color.startswith("#"):
@@ -56,6 +59,10 @@ class ContainerBox(HtmlSettingsDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def _typed(self, text):
+        if text.strip():
+            self.color.setCurrentIndex(self.color.findData(OWN))
 
     def values(self):
         """(name, colour) as chosen; the colour "" when your own is not one."""
