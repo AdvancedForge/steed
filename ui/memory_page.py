@@ -15,6 +15,9 @@ FREED_SETTLE_MS = 1500
 # A tab has unloaded: its process ends within moments, and the figures
 # follow then rather than at the next refresh.
 UNLOADED_SETTLE_MS = 500
+# How long its message stays (it goes at the next action too): "Unloaded 22
+# background tabs: …" stayed up for good (round 18's walk).
+NOTICE_MS = 10000
 
 
 def background_tabs(count):
@@ -57,7 +60,16 @@ class MemoryPage(QWidget):
         self.soon.setInterval(UNLOADED_SETTLE_MS)
         self.soon.timeout.connect(self.publish)
         memory_modes.events().tab_unloaded.connect(self.soon.start)
+        self.said = ""
+        self.unsay = QTimer(self)
+        self.unsay.setSingleShot(True)
+        self.unsay.timeout.connect(self._unsay)
         self.publish()
+
+    def _unsay(self):
+        if not self.disposed:
+            self.notice = ""
+            self.publish()
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -77,6 +89,10 @@ class MemoryPage(QWidget):
         ]
 
     def publish(self):
+        if not self.disposed and self.notice != self.said:
+            self.said = self.notice
+            if self.notice:
+                self.unsay.start(NOTICE_MS)
         if (
             self.disposed
             or not self.isVisible()

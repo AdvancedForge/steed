@@ -10,7 +10,7 @@ a small dark box in a dark corner (everyday review, round 8).
 
 import re
 
-from PyQt6.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QLabel
 
 # Long enough to read; the status bar (View menu) keeps messages longer.
@@ -87,15 +87,23 @@ class StatusOverlay(QObject):
             QApplication.instance().installEventFilter(self)
 
     def _place(self):
+        x = max(8, (self.window.width() - self.label.width()) // 2)
+        tabs = getattr(self.window, "tabs", None) or []
+        index = getattr(self.window, "current_tab_index", -1)
+        area = getattr(self.window, "tab_container", None)
+        if 0 <= index < len(tabs) and tabs[index].workspace_name and area is not None:
+            # Over one of Steed's pages, whose own messages show at its foot
+            # (Free memory now's), at the top of the page instead: it landed
+            # on such a message and covered its words (round 18's walk).
+            top = area.mapTo(self.window, QPoint(0, 0)).y() + 16
+            self.label.move(x, top)
+            return
         bottom = self.window.height() - 16
         # Above the pill of an agent using the tab, never over its Take Back.
         live = getattr(self.window, "live_bar", None)
         if live is not None and not live.isHidden():
             bottom = min(bottom, live.geometry().top() - 8)
-        self.label.move(
-            max(8, (self.window.width() - self.label.width()) // 2),
-            bottom - self.label.height(),
-        )
+        self.label.move(x, bottom - self.label.height())
 
     def eventFilter(self, watched, event):
         if watched is self.window and event.type() == QEvent.Type.Resize:

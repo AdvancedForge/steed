@@ -579,6 +579,65 @@ class MemoryModeTests(unittest.TestCase):
             QTest.keyClick(widget, Qt.Key.Key_Escape, Qt.KeyboardModifier.ShiftModifier)
             self.wait(shown)
 
+    def test_free_memory_nows_message_goes_and_steeds_note_leaves_it_be(self):
+        # Its result ("Unloaded 22 background tabs: …") stayed up for over 40
+        # s, and Steed's own note ("Local agent access enabled…") landed on
+        # it, covering its words (round 18's walk): it goes after a while (or
+        # at the next action), and over Steed's pages, whose own messages sit
+        # at their foot, Steed's note shows at the top.
+        from PyQt6.QtCore import QPoint, QRect
+
+        from ui import memory_page
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def js(source):
+            out = []
+            page.surface.page.runJavaScript(source, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        freed = {"unloaded": 22, "inspectors": 0}
+        with (
+            patch.object(memory_modes, "free_now", return_value=freed),
+            patch.object(memory_modes, "usage", return_value={"total_mb": 500}),
+            patch("ui.memory_page.QTimer.singleShot"),
+            patch.object(memory_page, "NOTICE_MS", 1500, create=True),
+        ):
+            page.command(
+                {
+                    "context": page.context,
+                    "sequence": page.sequence + 1,
+                    "action": "free",
+                }
+            )
+            page._freed(800, freed)
+        self.assertIn("Unloaded 22 background tabs", page.notice)
+        self.wait(lambda: js("!document.getElementById('notice').hidden"))
+        self.wait(lambda: js("!document.getAnimations().length"))  # Come in.
+        # Steed's note, meanwhile: not over the page's message.
+        self.window.status_bar.showMessage(
+            "Local agent access enabled; tasks still require approval.", 5000
+        )
+        note = self.window.status_overlay.label
+        self.assertTrue(note.isVisible())
+        box = js(
+            "(r => [r.left, r.top, r.width, r.height])"
+            "(document.getElementById('notice').getBoundingClientRect())"
+        )
+        at = page.surface.view.mapTo(self.window, QPoint(0, 0))
+        message = QRect(
+            at.x() + round(box[0]), at.y() + round(box[1]), round(box[2]), round(box[3])
+        )
+        self.assertFalse(
+            note.geometry().intersects(message), (note.geometry(), message)
+        )
+        # And the page's message goes after a while.
+        self.wait(lambda: page.notice == "")
+        self.wait(lambda: js("document.getElementById('notice').hidden"))
+
     def test_free_memory_now_says_only_what_it_did_in_words_that_count(self):
         # "Unloading 14 background tabs and resting sign-in sharing in 0
         # profiles…" (round 18's walk): a part that is none is left out, one

@@ -1476,7 +1476,10 @@ top menu bar (Ctrl+Shift+M) or Show bottom status bar brings them back. With
 the status bar hidden, its messages (not loading progress, nor which tab of how
 many is selected; "Declined the cookie banner", "Saved…") show for a few
 seconds as a note at the bottom middle of the window, in the toolbar's
-colours the other way round, so they stand out in light and dark. A click
+colours the other way round, so they stand out in light and dark. Over one of
+Steed's own pages, whose messages show at their foot (Memory's Free memory
+now), the note shows at the top of the page instead, never over them; those
+messages go after ten seconds, or at your next action there. A click
 anywhere takes the note away; "Saved to your bookmarks" shows for two
 seconds.
 
