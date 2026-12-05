@@ -507,7 +507,9 @@ The menu bar has six categories, in this order:
   its colour dot in a narrow pill (down the side, a sliver of its colour),
   with its whole name in its tooltip, so it hides as little as it can; it
   never reaches past its group's last tab and is never drawn cut off. The row
-  moves only as you scroll it. Right-click a tab for New tab to the
+  moves only as you scroll it, except that the tab you are on, wholly in
+  sight, stays so when the row changes around it (a group made before it, a
+  tab opened or closed). Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and

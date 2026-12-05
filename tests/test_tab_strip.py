@@ -497,6 +497,55 @@ class TabStripTests(unittest.TestCase):
         for notches, found in moves.items():
             self.assertEqual(len(found), 1, (notches, found))
 
+    def test_the_current_tab_stays_in_sight_when_a_group_is_made_before_it(self):
+        # Fourth walk, round 18: with the current tab whole at the end of a
+        # scrolled row, a tab before it was added to a new group (right-click,
+        # Add tab to new group…, a name, Enter); the group's name pushed the
+        # current tab half behind the right scroll arrow ("Ne…"), still so
+        # 1.5 s later. A tab in sight before the strip is drawn again stays
+        # wholly in sight after.
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        window.resize(1280, 800)
+        for _ in range(26):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        sight = """(() => {
+          const l = document.getElementById('tabs').getBoundingClientRect();
+          const t = document.querySelector('.tab.active').getBoundingClientRect();
+          const back = document.getElementById('scroll-back');
+          const on = document.getElementById('scroll-forward');
+          const left = back.hidden ? l.left : Math.max(l.left, back.getBoundingClientRect().right);
+          const right = on.hidden ? l.right : Math.min(l.right, on.getBoundingClientRect().left);
+          return t.left >= left - 1 && t.right <= right + 1;
+        })()"""
+        self.wait(
+            lambda: self.js(
+                "document.getElementById('strip').classList.contains('overflowing')"
+            )
+        )
+        # Scrolled to the row's end, as in the walk: the current tab, last,
+        # wholly in sight.
+        self.js("(l => l.scrollLeft = l.scrollWidth)(document.getElementById('tabs'))")
+        self.wait(lambda: self.js(sight))
+        self.assertEqual(window.current_tab_index, len(window.tabs) - 1)
+
+        def answer(host):
+            host.source.name.setText("Trip")
+            return QDialog.DialogCode.Accepted
+
+        with patch.object(HtmlDialog, "exec", answer):
+            window._handle_group_rename_request(len(window.tabs) - 5, new=True)
+        self.wait(lambda: self.js("!!document.querySelector('.group-chip')"))
+        deadline = time.monotonic() + 1.5
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertTrue(self.js(sight))
+
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
         # before it drew the tabs there: its stand-in draws them meanwhile.

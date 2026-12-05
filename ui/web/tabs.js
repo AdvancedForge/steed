@@ -8,6 +8,32 @@ let shownActive = null, middleId = null, waiting = null, heldWidths = null;
 // The new current tab still growing in, to show whole once grown.
 let growing = null;
 const showWhole = tab => { if (!dragged) tab.scrollIntoView({block: "nearest", inline: "nearest"}); };
+// The part of the row a tab can be seen in: between the scroll arrows, along
+// the top (the row runs a little under them); the list's own, down the side.
+function sightOf(list) {
+  const box = list.getBoundingClientRect();
+  if (vertical()) return [box.top, box.bottom];
+  const back = $("scroll-back"), on = $("scroll-forward");
+  return [back.hidden ? box.left : Math.max(box.left, back.getBoundingClientRect().right),
+    on.hidden ? box.right : Math.min(box.right, on.getBoundingClientRect().left)];
+}
+// Where a tab is laid out, not where it is drawn: a tab sliding to its new
+// place is drawn where it was until its slide ends.
+function spanOf(tab) {
+  const list = $("tabs"), box = list.getBoundingClientRect();
+  const start = vertical() ? box.top + list.clientTop + tab.offsetTop - list.scrollTop
+    : box.left + list.clientLeft + tab.offsetLeft - list.scrollLeft;
+  return [start, start + (vertical() ? tab.offsetHeight : tab.offsetWidth)];
+}
+function inSight(tab) {
+  const [from, to] = sightOf($("tabs")), [start, end] = spanOf(tab);
+  return start >= from - 1 && end <= to + 1;
+}
+function bringIntoSight(tab) {
+  const list = $("tabs"), [from, to] = sightOf(list), [start, end] = spanOf(tab);
+  const by = end > to ? Math.min(end - to, start - from) : start < from ? start - from : 0;
+  if (vertical()) list.scrollTop += by; else list.scrollLeft += by;
+}
 // Lumen: tabs seen in the last render (new ones grow in) and the light that
 // slides behind the current tab.
 let knownTabs = null, litFrom = null;
@@ -436,6 +462,11 @@ function render(next) {
   for (const id of keptNodes.keys()) if (!knownTabs.has(id)) keptNodes.delete(id);
   for (const [look, chip] of keptChips) if (!nodes.includes(chip)) keptChips.delete(look);
   const before = moving() ? positions(list) : null;
+  // The current tab wholly in sight before the strip is drawn again stays
+  // so after (fourth walk, round 18: a group made before it pushed it half
+  // behind the right scroll arrow, and it stayed there).
+  const shown = list.querySelector(".tab.active");
+  const wasInSight = !!shown && shown.dataset.id === shownActive && shown.isConnected && inSight(shown);
   placeChildren(list, lumen ? [...nodes, lit] : nodes);
   if (before) slide(list, before);
   list.setAttribute("aria-orientation", vertical() ? "vertical" : "horizontal");
@@ -452,6 +483,8 @@ function render(next) {
   } else if (active && growing === active.dataset.id && !active.classList.contains("entering")) {
     growing = null;  // Drawn again at its full width before its growth ended.
     showWhole(active);
+  } else if (active && wasInSight && !dragged && !heldWidths && !middleId && !inSight(active)) {
+    bringIntoSight(active);
   }
   shownActive = active ? active.dataset.id : null;
   if (focusedId) list.querySelector(`[data-id="${focusedId}"]`)?.focus();
