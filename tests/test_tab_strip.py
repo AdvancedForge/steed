@@ -892,6 +892,59 @@ class TabStripTests(unittest.TestCase):
         )
         self.assertFalse([p for p in hovered if p.x() - origin.x() < left - 1], hovered)
 
+    def test_a_tab_card_shows_only_with_the_pointer_on_a_tab_and_on_screen(self):
+        # Third walk, round 18: after a tab's menu and the new group box, a
+        # card ("New tab · steed:newta…") showed at the window's right edge,
+        # cut off by the screen, with the pointer over the page: the strip's
+        # page never saw the pointer leave while the menu held it, took it
+        # to be on the tab still and asked for the card. A card shows only
+        # while the pointer is really on the strip, and stays on the screen.
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtGui import QCursor
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window
+        screen = QApplication.primaryScreen().availableGeometry()
+        window.move(screen.topLeft())
+        window.resize(screen.width(), 600)
+        for _ in range(8):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        view = self.strip.surface.view
+        self.wait(lambda: self.js("innerWidth") == view.width())
+        # The pointer on the last tab wholly in sight, near the screen's edge.
+        x, y, ident = self.js(
+            "(t => { const b = t.getBoundingClientRect();"
+            " return [Math.round(b.left + 20), Math.round(b.top + b.height / 2),"
+            " t.dataset.id]; })([...document.querySelectorAll('.tab')]"
+            ".filter(t => t.getBoundingClientRect().right < innerWidth - 30).at(-1))"
+        )
+        QCursor.setPos(view.mapToGlobal(QPoint(x, y)))
+        self.wait(
+            lambda: (
+                getattr(window, "tab_preview", None) is not None
+                and window.tab_preview.isVisible()
+            )
+        )
+        card = window.tab_preview.geometry()
+        self.assertTrue(screen.contains(card), (screen, card))
+        # The pointer over the page; the strip's page asks for a card all
+        # the same, as it did in the walk: none shows.
+        QCursor.setPos(window.tab_container.mapToGlobal(QPoint(200, 200)))
+        self.wait(lambda: not self.js("!!document.querySelector('.tab:hover')"))
+        self.wait(lambda: not window.tab_preview.isVisible())  # It left.
+        end = time.monotonic() + 0.3
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.strip._command({"action": "hover", "id": ident, "x": x - 20, "y": 40})
+        self.assertFalse(window.tab_preview.isVisible())
+        end = time.monotonic() + 0.3
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertFalse(window.tab_preview.isVisible())
+
     def test_many_tabs_keep_a_readable_width_scroll_and_can_be_searched(self):
         from ui.native_tab_strip import NativeTabStrip
 

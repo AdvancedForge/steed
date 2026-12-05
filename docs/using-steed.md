@@ -1488,7 +1488,9 @@ Hovering a tab shows one card: its title and site, its state (frozen,
 unloaded, kept loaded, pinned) and, with previews on, a snapshot: live for
 the tab you are on, and for others as they were last shown (taken when you
 leave a tab and when a page finishes loading while shown). With Liquid glass
-the card is frosted over what is behind it. When a new photo changes the
+the card is frosted over what is behind it. The card stays on the screen
+(at the strip's right end it moves left), and shows only while the pointer
+is really on a tab (not after a tab's menu or a box took it elsewhere). When a new photo changes the
 browser's colours, they fade into the new ones instead of jumping. Cards are all one width, as in Chrome; Settings → **Same width for
 every tab card** off makes each as wide as its title.
 

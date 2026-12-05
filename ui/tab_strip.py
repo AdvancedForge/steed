@@ -746,6 +746,23 @@ class TabStrip(QWidget):
             (i for i, record in enumerate(self.records) if record["id"] == tab_id), -1
         )
 
+    def _pointer_here(self):
+        """Whether the pointer is really on the strip, with no menu or box
+        holding it: the strip's page can go on taking it to be on a tab
+        after a tab's menu held the pointer (it never saw it leave), and
+        asked for a card with the pointer over the page (third walk, round
+        18)."""
+        from PyQt6.QtGui import QCursor
+        from PyQt6.QtWidgets import QApplication
+
+        view = self.surface.view
+        return (
+            view.isVisible()
+            and view.rect().contains(view.mapFromGlobal(QCursor.pos()))
+            and QApplication.activePopupWidget() is None
+            and QApplication.activeModalWidget() is None
+        )
+
     def _point(self, command):
         x, y = command.get("x"), command.get("y")
         if not all(isinstance(v, (int, float)) for v in (x, y)):
@@ -834,7 +851,7 @@ class TabStrip(QWidget):
             self.group_set_requested.emit(index, command["group"])
         elif action == "context" and index >= 0:
             self.context_requested.emit(index, self._point(command))
-        elif action == "hover" and index >= 0:
+        elif action == "hover" and index >= 0 and self._pointer_here():
             self.tab_hovered.emit(index, self._point(command))
         elif action == "unhover":
             self.hover_ended.emit()
