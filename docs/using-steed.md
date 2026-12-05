@@ -503,10 +503,12 @@ The menu bar has six categories, in this order:
   `Ctrl`+1…) opens it too. When more tabs are open than fit and the row (or
   the side list) scrolls, a group's chip stays at its edge while the group's
   tabs pass under it, and goes with its last tab; once the row stops, it
-  moves a little so the chip ends between two tabs, never over part of one,
-  and while the group's first tab still shows, never over a tab at all (a
-  long name's chip, wider than a tab, goes back to its own place beside it);
-  the current tab stays in sight. Right-click a tab for New tab to the
+  carries on a little the way you scrolled (never back against it, so every
+  wheel notch moves the row) until the chip ends between two tabs, never over
+  part of one, and while the group's first tab still shows, never over a tab
+  at all (a long name's chip, wider than a tab, goes on past its tab or back
+  to its own place beside it, whichever way you scrolled); the current tab
+  stays in sight. Right-click a tab for New tab to the
   right, Reload, Duplicate, Pin/Unpin, Mute, Copy link address, Add to new
   group / Add to group (once there are groups) / Remove from
   group, Move tab to window, Close, Close other tabs, Close tabs to the right and

@@ -303,7 +303,8 @@ class TabStripTests(unittest.TestCase):
         # tab that starts in sight is never under it while the group's first
         # tab still shows (verification walk, round 18: a long name's chip,
         # wider than a tab, rested over the group's own tab), with a short
-        # name or a long one.
+        # name or a long one. Coming to rest only carries the row on the way
+        # it was scrolled (second walk: it undid small scrolls).
         for number in range(30):
             self.strip.insert_tab(self.strip.count(), f"Page {number}")
         for index in range(5, 20):
@@ -392,22 +393,23 @@ class TabStripTests(unittest.TestCase):
             )
             for place in places:
                 with self.subTest(side=side, name=name, place=place):
-                    self.js(
+                    was, put = self.js(
                         "(() => { "
                         + axis
                         + " const l = document.getElementById('tabs');"
                         " const chip = document.querySelector('.group-chip');"
                         " const tabs = document.querySelectorAll('.tab');"
+                        " const was = l[v ? 'scrollTop' : 'scrollLeft'];"
                         " l[v ? 'scrollTop' : 'scrollLeft'] = "
                         + place
-                        + "; return true; })()"
+                        + "; return [was, l[v ? 'scrollTop' : 'scrollLeft']]; })()"
                     )
                     self.wait(lambda: resting(), timeout=8)
                     found = resting()
-                    del found["at"]
-                    self.assertEqual(
-                        found, {"part": 0, "hidden": 0, "shown": True, "cut": False}
-                    )
+                    landed = found.pop("at")[1 if side else 0]
+                    del found["shown"]  # Whole in sight, or gone on with its group.
+                    self.assertEqual(found, {"part": 0, "hidden": 0, "cut": False})
+                    self.assertGreaterEqual((landed - put) * (put - was), 0)
 
     def test_wheeled_along_a_long_names_chip_rests_beside_its_tab(self):
         # Verification walk, round 18: fifteen tabs, a group of one tab
@@ -479,6 +481,99 @@ class TabStripTests(unittest.TestCase):
                 found = resting()
                 del found["at"]
                 self.assertEqual(found, {"covered": False, "cut": False})
+
+    def test_every_wheel_notch_moves_the_strip_its_way_past_a_group(self):
+        # Second verification walk, round 18: 23 tabs and a long-named group
+        # of one tab. With its chip at the left edge, wheel notches of 1, 1
+        # and 2 along the row didn't move the strip at all, nor did 1 and 1
+        # back with the group just out of sight: the step that brings a
+        # stuck chip to rest pulled the row back against the wheel. Each
+        # notch moves the strip the way it was turned; coming to rest may
+        # only carry it on that way. Real wheel events, as a person's.
+        from PyQt6.QtCore import QPoint, QPointF, Qt
+        from PyQt6.QtGui import QWheelEvent
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window
+        window.resize(1280, 800)
+        for _ in range(2):
+            window._new_tab(url="about:blank")
+        window._set_tab_group_existing(
+            2, "Research for the long-distance equestrian expedition across Mongolia"
+        )
+        for _ in range(20):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.group-chip') &&"
+                " (l => l.scrollWidth > l.clientWidth * 1.5)"
+                "(document.getElementById('tabs'))"
+            )
+        )
+        view = self.strip.surface.view
+        target = view.focusProxy() or view
+        look = """JSON.stringify((() => {
+          const l = document.getElementById('tabs'), r = l.getBoundingClientRect();
+          const c = document.querySelector('.group-chip').getBoundingClientRect();
+          const t = document.querySelector('.tab.grouped').getBoundingClientRect();
+          return {covered: t.left >= r.left - 1 && t.left < c.right - 1
+              && t.right > c.left + 1,
+            cut: c.left < r.left - 1 && c.right > r.left + 1,
+            at: l.scrollLeft};
+        })())"""
+
+        def resting():
+            first = json.loads(self.js(look))
+            deadline = time.monotonic() + 0.5
+            while time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            return first == json.loads(self.js(look)) and first
+
+        def wheel(notches):  # Positive: along the row (the wheel turned down).
+            where = QPointF(640, 20)
+            QApplication.sendEvent(
+                target,
+                QWheelEvent(
+                    where,
+                    QPointF(view.mapToGlobal(where.toPoint())),
+                    QPoint(0, 0),
+                    QPoint(0, -120 * notches),
+                    Qt.MouseButton.NoButton,
+                    Qt.KeyboardModifier.NoModifier,
+                    Qt.ScrollPhase.NoScrollPhase,
+                    False,
+                ),
+            )
+
+        # The chip in its own place at the left edge; the group just gone
+        # past the left edge.
+        starts = {
+            "chip at the edge": "c => c.offsetLeft",
+            "group just gone": "c => { const t = c.nextElementSibling;"
+            " return t.offsetLeft + t.offsetWidth; }",
+        }
+        for (where, start), notches in itertools.product(
+            starts.items(), (1, 2, -1, -2)
+        ):
+            with self.subTest(where=where, notches=notches):
+                self.js(
+                    "document.getElementById('tabs').scrollLeft = ("
+                    + start
+                    + ")(document.querySelector('.group-chip'))"
+                )
+                self.wait(lambda: resting(), timeout=8)
+                before = resting()
+                self.assertEqual((before["covered"], before["cut"]), (False, False))
+                wheel(notches)
+                self.wait(lambda was=before["at"]: resting() and resting()["at"] != was)
+                after = resting()
+                # It moved the way the wheel turned, and stays there at rest.
+                self.assertEqual(
+                    (after["at"] > before["at"]) == (notches > 0), True, after
+                )
+                self.assertEqual((after["covered"], after["cut"]), (False, False))
 
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
