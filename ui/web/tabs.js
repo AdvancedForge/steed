@@ -288,11 +288,14 @@ function stickChips() {
 }
 
 // A stuck chip covers the tabs passing under it while the row moves; at
-// rest it never covers part of one, nor is it cut off itself (everyday walk,
-// round 18: it hid the start of a group's first tab, its icon and first
-// letters, and once showed half its name). Once the row stops, it moves on
-// the nearer way that keeps the current tab whole, until the chip's edge
-// falls between two tabs (one shown whole beside it, or wholly under it).
+// rest it never covers part of one, nor is it cut off itself, nor does it
+// hide a tab that starts in sight while its group's first tab still shows
+// (everyday walk, round 18: it hid the start of a group's first tab, its icon
+// and first letters, and once showed half its name; verification walk: a
+// long name's chip, wider than its group's one tab, rested on that tab).
+// Once the row stops, it moves to the nearest place where all that holds
+// (worked out from the tabs' places, as stickChips places the chips), and
+// where the current tab, if it showed whole, still does.
 let restTimer = null;
 function settleLater() {
   clearTimeout(restTimer);
@@ -301,47 +304,60 @@ function settleLater() {
 function settle() {
   if (!state || dragged || heldWidths || middleId) return;
   const list = $("tabs"), side = vertical();
-  const chip = list.querySelector(".group-chip.stuck");
-  if (!chip) return;
-  const span = node => {
-    const box = node.getBoundingClientRect();
-    return side ? [box.top, box.bottom] : [box.left, box.right];
-  };
-  const [start, end] = span(list), [from, to] = span(chip);
-  // Gone with its group's last tab, out of sight: nothing to settle (the
-  // row went back to the group's end, wherever past it you had scrolled).
-  if (to <= start + 1) return;
-  const under = [...list.querySelectorAll(".tab")].find(tab => {
-    const [a, b] = span(tab);
-    return a < to - 1 && b > to + 1;
+  if (!list.querySelector(".group-chip.stuck")) return;
+  const at = node => side ? node.offsetTop : node.offsetLeft;
+  const size = node => side ? node.offsetHeight : node.offsetWidth;
+  const row = getComputedStyle(list);
+  const gap = parseFloat(side ? row.rowGap : row.columnGap) || 0;
+  const tabs = [...list.querySelectorAll(".tab")].map(tab => [at(tab), at(tab) + size(tab)]);
+  const groups = [...list.querySelectorAll(".group-chip")].map(chip => {
+    const members = [];
+    for (let node = chip.nextElementSibling; node?.classList.contains("tab")
+      && node.dataset.group === chip.dataset.group; node = node.nextElementSibling) members.push(node);
+    const last = members.at(-1) || chip;
+    const next = last.nextElementSibling?.classList.contains("tab") ? last.nextElementSibling : null;
+    const look = getComputedStyle(chip);
+    return {from: at(chip), size: size(chip), end: at(last) + size(last), members, next,
+      after: (parseFloat(side ? look.marginBottom : look.marginRight) || 0) + gap};
   });
-  const look = getComputedStyle(chip), row = getComputedStyle(list);
-  const after = (parseFloat(side ? look.marginBottom : look.marginRight) || 0)
-    + (parseFloat(side ? row.rowGap : row.columnGap) || 0);
-  let moves;
-  if (under) {
-    // Back, so it shows whole after the chip; or on, so it passes under.
-    const [a, b] = span(under);
-    moves = [a - to - after, b - to];
-  } else if (from < start - 1) {
-    moves = [from - start, to - start];  // Cut off: back whole, or on out of sight.
-  } else {
-    return;
+  // Where a group's chip ends when the row is scrolled to s (s itself when
+  // it is in its own place or gone), and whether that place is a rest.
+  const chipEnd = (g, s) => {
+    const shift = Math.max(0, Math.min(s - g.from, g.end - g.from - g.size));
+    return shift > 0 ? g.from + shift + g.size : s;
+  };
+  const rests = s => groups.every(g => {
+    const to = chipEnd(g, s), from = to - g.size;
+    if (to <= s + 1) return true;  // In its own place, or gone with its last tab.
+    if (from < s - 1) return false;  // Cut off.
+    const first = g.members[0];
+    const begun = !!first && at(first) + size(first) > s + 1;  // Its first tab shows.
+    return tabs.every(([a, b]) => !(a < to - 1 && b > to + 1) && !(begun && a >= s - 1 && a < to - 1));
+  });
+  const scroll = side ? list.scrollTop : list.scrollLeft;
+  if (rests(scroll)) return;
+  const view = side ? list.clientHeight : list.clientWidth;
+  const most = (side ? list.scrollHeight : list.scrollWidth) - view;
+  const places = new Set([0, most]);
+  for (const g of groups) {
+    places.add(g.from).add(g.end);  // Its chip in its own place; its group gone.
+    for (const tab of [...g.members, g.next].filter(Boolean)) {
+      const a = at(tab), b = a + size(tab);
+      places.add(b - g.size).add(a - g.after - g.size).add(b);  // Under it, after it, gone.
+    }
   }
   const active = list.querySelector(".tab.active");
-  const shown = active ? span(active) : null;
-  const whole = shown && shown[0] >= start - 1 && shown[1] <= end + 1;
-  const scroll = side ? list.scrollTop : list.scrollLeft;
-  const most = side ? list.scrollHeight - list.clientHeight : list.scrollWidth - list.clientWidth;
-  for (const move of moves.sort((x, y) => Math.abs(x) - Math.abs(y))) {
-    const at = Math.round(scroll + move);
-    if (at < -1 || at > most + 1) continue;
-    if (whole && (shown[0] - move < start - 1 || shown[1] - move > end + 1)) continue;
-    if (whole && under === active && move > 0) continue;  // Never under the chip.
-    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    list.scrollTo({[side ? "top" : "left"]: at, behavior: smooth ? "smooth" : "auto"});
-    return;
-  }
+  const shows = s => {
+    const a = at(active), b = a + size(active);
+    return a >= Math.max(s, ...groups.map(g => chipEnd(g, s))) - 1 && b <= s + view + 1;
+  };
+  const keep = !!active && shows(scroll);
+  const near = [...places].map(Math.round)
+    .filter(s => s >= 0 && s <= most && Math.abs(s - scroll) <= view / 2 && rests(s) && (!keep || shows(s)))
+    .sort((x, y) => Math.abs(x - scroll) - Math.abs(y - scroll))[0];
+  if (near === undefined) return;
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  list.scrollTo({[side ? "top" : "left"]: near, behavior: smooth ? "smooth" : "auto"});
 }
 
 // The glass bottom line opens under the current tab, between its side outlines.
