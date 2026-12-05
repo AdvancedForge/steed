@@ -345,9 +345,11 @@ when windows of more than one profile are open), each with **Unload**,
 and **Free memory now**. The page never moves under the pointer as it
 refreshes: every figure's card is there every time (at 0 MB too) with room for
 two lines of label, every row of the list is a button's height, and while you
-point at the list (or use it from the keyboard) its rows keep their order, a
-tab being unloaded saying **Unloading…** and then **Unloaded** in its row, until
-you leave it; what a button did is said at the foot of the window, not above the
+point at the list or its card's **Free memory now** (or use them from the
+keyboard) its rows keep their order, a tab being unloaded saying
+**Unloading…** and then **Unloaded** in its row, until you leave it (Free
+memory now emptied the list and the page jumped up from under the pointer:
+round 18); what a button did is said at the foot of the window, not above the
 page. That unloads every background tab except those that
 must keep running (above), including tabs that opened another or were opened by
 one, which the engine's advice (and so the timed unloading and low memory)

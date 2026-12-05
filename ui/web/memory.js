@@ -86,9 +86,15 @@ function sharingStat(sharing, helpers) {
 // ones wait, until you leave the list, when the heaviest come first again.
 let lastUsage = null, shownRows = [], pointerInside = false;
 const asked = new Set();
+// Free memory now too: while you point at its card (the list or the button)
+// or the button has the keyboard, the list keeps its rows, each saying it was
+// unloaded, so the button stays under the pointer as the tabs go (the list
+// emptied and the page jumped up 400 px: round 18's walk).
+let pointerOnCard = false;
 function held() {
   const list = $('heavy');
-  return shownRows.length > 0 && (pointerInside || list.contains(document.activeElement));
+  return shownRows.length > 0 && (pointerInside || pointerOnCard
+    || list.contains(document.activeElement) || document.activeElement === $('free'));
 }
 function heavy(data) {
   lastUsage = data;
@@ -138,6 +144,10 @@ function release() { if (!held() && lastUsage) heavy(lastUsage); }
 $('heavy').addEventListener('pointerenter', () => { pointerInside = true; });
 $('heavy').addEventListener('pointerleave', () => { pointerInside = false; release(); });
 $('heavy').addEventListener('focusout', () => setTimeout(release));
+const usageCard = $('free').closest('section');
+usageCard.addEventListener('pointerenter', () => { pointerOnCard = true; });
+usageCard.addEventListener('pointerleave', () => { pointerOnCard = false; release(); });
+$('free').addEventListener('blur', () => setTimeout(release));
 function label(option, value) {
   const choice = option.choices.find(c => JSON.stringify(c.value) === JSON.stringify(value));
   return choice ? choice.label : String(value);
@@ -205,5 +215,9 @@ window.steedUI = {render(next) {
   $('free').disabled = busy;
   return true;
 }};
-$('free').onclick = () => command('free');
+$('free').onclick = () => {
+  // The rows it unloads say so (held()), as Unload's row does.
+  if (!busy) for (const row of shownRows) if (row.unload) asked.add(row.pid);
+  command('free');
+};
 new QWebChannel(qt.webChannelTransport, channel => { bridge = channel.objects.interface; bridge.ready(STEED_GENERATION); });

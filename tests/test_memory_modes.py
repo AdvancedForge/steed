@@ -1139,6 +1139,72 @@ class MemoryModeTests(unittest.TestCase):
             )
             self.wait(lambda: [r[0] for r in js(rows)] == ["Delta", "Beta"])
 
+    def test_free_memory_now_stays_under_the_pointer_as_the_list_empties(self):
+        # Clicked, Free memory now unloaded every tab in "Tabs using the
+        # most"; the list emptied and the page jumped up about 400 px, the
+        # button gone from under the pointer (round 18's walk). While you
+        # point at the button (or it has the keyboard) the list keeps its
+        # rows, each saying it was unloaded, until you move on.
+        from PyQt6.QtCore import QPoint, Qt
+        from PyQt6.QtTest import QTest
+
+        def row(pid, name, mb):
+            return {
+                "pid": pid,
+                "mb": mb,
+                "names": [name],
+                "profile": "Global",
+                "unload": True,
+                "unloading": False,
+            }
+
+        real = memory_modes.usage([self.window])
+        now = {"heavy": [row(200 + n, f"Page {n}", 90 - n) for n in range(8)]}
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.timer.stop()
+
+        def js(source):
+            out = []
+            page.surface.page.runJavaScript(source, out.append)
+            self.wait(lambda: out)
+            return out[0]
+
+        button = "document.getElementById('free').getBoundingClientRect()"
+        freed = {"unloaded": 8, "inspectors": 0}
+        with (
+            patch.object(
+                memory_modes, "usage", lambda windows: {**real, "heavy": now["heavy"]}
+            ),
+            patch.object(memory_modes, "free_now", return_value=freed),
+        ):
+            page.publish()
+            self.wait(lambda: js("document.querySelectorAll('#heavy li').length") == 8)
+            self.wait(lambda: js("!document.getAnimations().length"))
+            # Scrolled down to it, as in the walk; then clicked with the mouse.
+            js("document.getElementById('free').scrollIntoView({block: 'center'}); 1")
+            self.settle(0.3)
+            top = js(f"{button}.top")
+            x, y = js(f"(r => [r.left + r.width / 2, r.top + r.height / 2])({button})")
+            view = page.surface.view.focusProxy() or page.surface.view
+            where = QPoint(round(x), round(y))
+            QTest.mouseMove(view, where)
+            QTest.mouseClick(view, Qt.MouseButton.LeftButton, pos=where)
+            self.wait(lambda: "Unloading 8 background tabs" in page.notice)
+            # Every tab unloaded: none left to list.
+            now["heavy"] = []
+            page.publish()
+            self.wait(
+                lambda: "Unloaded" in js("document.getElementById('heavy').textContent")
+            )
+            self.settle(0.5)
+            self.assertEqual(js(f"{button}.top"), top)
+            # Moved on, the list follows memory use again.
+            QTest.mouseMove(view, QPoint(5, 5))
+            js("document.getElementById('free').blur(); 1")
+            self.wait(lambda: js("document.querySelectorAll('#heavy li').length") == 0)
+
     def test_memory_figures_add_up_and_name_what_steed_started(self):
         # The page showed Steed's own process and the pages' processes only:
         # the engine's other helpers and the programs Steed started (an
