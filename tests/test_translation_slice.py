@@ -204,38 +204,6 @@ class CanadianFrenchTests(unittest.TestCase):
             ],
         )
 
-    def test_every_word_settings_shows_has_its_french(self):
-        # Every text Settings marks (its page, its script, what Steed sends
-        # it) has a Canadian French translation that keeps its {placeholders}:
-        # no card falls back to English.
-        from browser import i18n_extract
-
-        settings = (
-            "ui/web/settings.html",
-            "ui/web/settings.js",
-            "ui/settings_dialog.py",
-            "ui/new_chat_settings.py",
-            "browser/default_browser.py",
-            "browser/access_levels.py",
-            "browser/tab_appearance.py",
-            "services/page_style.py",
-            "services/agent_models.py",
-            "services/agent_provider.py",
-            "services/agent_once.py",
-            "services/claude_code_provider.py",
-            "services/codex_provider.py",
-            "ui/agent_pages.py",
-        )
-        french = i18n.load("fr-CA").entries
-        missing = [
-            text
-            for (context, text), entry in i18n_extract.collect().items()
-            if set(entry["files"]) & set(settings)
-            and (f"{context}{i18n.CONTEXT}{text}" if context else text) not in french
-        ]
-        self.assertGreater(len(french), 1000)
-        self.assertEqual(missing, [])
-
     def test_welcome_is_in_french(self):
         from services.start_pages import welcome_steps
 

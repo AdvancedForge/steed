@@ -110,9 +110,8 @@ menus show.
 
 `tests/test_translation_guard.py` fails when text in a translated surface
 isn't marked (Settings is also opened in `en-XA`, so what Steed sends it is
-checked too), and when `steed.pot` is out of date;
-`tests/test_translation_slice.py` fails when a text Settings shows has no
-Canadian French.
+checked too), and when `steed.pot` is out of date. Nothing requires a
+language to be complete: a text its catalog lacks shows in English.
 
 ## Adding a language
 
