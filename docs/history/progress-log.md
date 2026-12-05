@@ -7,6 +7,43 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What four walkthroughs found — December 5, 2026.** Round 18 walked Steed
+the way four kinds of reviewer would (everyday, AI, power user and designer,
+about 1,000 actions in the reviewers' sandbox) to catch what was plainly
+broken rather than what was a matter of taste. Nothing crashed. What was
+broken, each fixed with a test, then walked again four times:
+- *Steed's pages*: clicks are no longer lost after a page reloads or Memory
+  saver wakes it; every name a page goes by works as its address
+  (steed:approvals); Settings search finds sync, export and sessions; Export
+  settings' rows are all switches; a typed container colour is kept; Back then
+  Forward at once no longer leaves a blank tab; Free memory now says only what
+  it did and stays under the pointer; widgets no longer hide Qt's window().
+- *Agents*: turning off local agent access ends only outside agents' tasks
+  (sidebar chats go on), the menu follows the state and setup can turn it off;
+  Compare tabs leaves the keyboard in the message box; a stopped reply says so;
+  sidebar notices wrap; dialogs show their words from the first frame; worker
+  sandboxes can no longer be left running.
+- *Tab strip*: F6 lands on the current tab with a visible ring; a group's
+  stuck label shrinks to its colour dot instead of covering tabs, and the strip
+  moves exactly as the wheel says; long group names end in "…"; tab cards stay
+  on screen and only show over a tab; the Lots of tabs tip is a bar above the
+  page.
+- *Browsing*: website notifications show, following the Notifications
+  setting; Print to File writes the engine's own PDF (53 MB and 18 s became
+  2.3 MB and 0.1 s on a test page); a new profile's window and an opened
+  session come to the front; one name for Reopen closed tab, and Reopen closed
+  window greyed out with nothing to reopen.
+- *Dialogs*: every dialog of its own dims and blurs the window behind it (the
+  window waits until it closes, as in Chrome), grows to fit, and keeps the
+  keyboard when the backdrop is clicked; long status notes wrap; the palette
+  fits its results and writes Steed's pages as the address bar does.
+- *Languages*: Settings reads fully in French; keys are named one way per
+  language; French is now a best-effort sample, and anyone can start a
+  language of their own (python -m browser.i18n_extract --yours de, --stats)
+  and choose it in Settings without changing Steed.
+The reviewers' sandbox no longer reaches the host's printers. Full suite
+265/265 and the five smokes after each pass.
+
 **Limits nobody had hit yet — December 3, 2026.** Round 17 took on the
 limits found by reading Steed's own docs, roadmap and security notes:
 - *Windows*: every window of every open profile comes back after a restart
