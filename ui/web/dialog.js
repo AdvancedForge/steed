@@ -23,6 +23,11 @@ function children(container, definitions) {
     let entry = nodes.get(node.id);
     if (!entry || entry.kind !== node.kind) { entry = build(node); nodes.set(node.id, entry); }
     update(entry, node); wanted.push(entry.element);
+    // A select's own choice control (controls.js) stays beside it: dropped
+    // on the page's next drawing, the desktop's list showed in its place,
+    // 4 px taller, moving what was below (round 18).
+    const control = entry.element.tagName === 'SELECT' && window.steedControls?.controlOf(entry.element);
+    if (control) wanted.push(control);
   }
   for (const element of [...container.children]) if (!wanted.includes(element)) element.remove();
   wanted.forEach((element, index) => { if (container.children[index] !== element) container.insertBefore(element, container.children[index] || null); });
@@ -77,7 +82,10 @@ function tone(text) {
 function update(entry, node) {
   const element = entry.element;
   element.dataset.footer = !!node.footer;
+  // (Keeping the mark controls.js puts on a select it shows as its own.)
+  const enhanced = element.classList.contains('steed-enhanced');
   element.className = 'control ' + (node.kind === 'group' ? 'form-group' : node.kind === 'label' ? 'form-label' : node.kind === 'table' ? 'table-wrap' : node.kind);
+  if (enhanced) element.classList.add('steed-enhanced');
   if (node.kind === 'table') { element.classList.toggle('empty', !node.count); element.classList.toggle('drop-zone', !!node.drop_files); }
   element.disabled = !node.enabled;
   // What a field is called (its form row's label, or its Qt accessible

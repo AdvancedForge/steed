@@ -165,6 +165,41 @@ def _woken(tab) -> None:
         step()
 
 
+def step_sent(tab, index) -> None:
+    """A Back or Forward has gone to the engine: until it lands (the page
+    there loads, or the address changes), the next one waits for it
+    (landing, after_landing)."""
+    tab.step_sent = index
+
+    def landed(*_):
+        if not sip.isdeleted(tab) and getattr(tab, "step_sent", None) == index:
+            tab.step_sent = None
+
+    page = tab.page()
+    page.loadFinished.connect(landed, Qt.ConnectionType.SingleShotConnection)
+    page.urlChanged.connect(landed, Qt.ConnectionType.SingleShotConnection)
+
+
+def landing(tab) -> bool:
+    """Whether a Back or Forward sent to the engine is still on its way."""
+    sent = getattr(tab, "step_sent", None)
+    return (
+        sent is not None
+        and tab.page().isLoading()
+        and tab.history().currentItemIndex() == sent
+    )
+
+
+def after_landing(tab, step, place) -> None:
+    """Send the tab on (step) once the Back or Forward on its way has landed
+    (landing): sent at once, the engine let the earlier one land after it
+    (an empty page under a Steed page commits too soon to be stopped). Back
+    and Forward meanwhile count from place, as when_awake's do."""
+    if not getattr(tab, "waking", False):
+        _wake_first(tab)
+    when_awake(tab, step, place)
+
+
 def not_waiting(tab) -> None:
     """The tab goes on at once after all (Back or Forward to a Steed page
     kept in its history): nothing waits for its empty page."""

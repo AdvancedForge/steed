@@ -96,6 +96,46 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: source.boxes["site_permissions"].isChecked())
         self.wait_for(lambda: drawn(source.boxes["site_permissions"]) == [True, "true"])
 
+    def test_a_dialogs_choices_stay_steeds_when_it_draws_again(self):
+        # Drawn again (its size fitted, a change), a dialog reset its
+        # selects' classes and dropped the choice control beside each, so
+        # the desktop's own list showed, 4 px taller: the Watch button moved
+        # under the pointer a moment after the dialog opened (round 18).
+        from PyQt6.QtWidgets import QComboBox, QLabel
+
+        window = self.window()
+        source = QDialog(window)
+        source.setWindowTitle("Choices")
+        layout = QVBoxLayout(source)
+        few = QComboBox()
+        few.addItems(["One", "Two", "Three"])
+        many = QComboBox()
+        many.addItems([f"Choice number {n}" for n in range(8)])
+        note = QLabel("Before")
+        for widget in (few, many, note):
+            layout.addWidget(widget)
+        host = self.present(source, window)
+
+        def drawn(widget):
+            found = selector("data-control", self.control(host, widget))
+            return self.value(
+                host,
+                "(s => [s.classList.contains('steed-enhanced'),"
+                " s.nextElementSibling === window.steedControls.controlOf(s),"
+                " s.nextElementSibling?.className])"
+                f"(document.querySelector({found}))",
+            )
+
+        self.wait_for(lambda: drawn(few)[0] and drawn(many)[0])
+        before = [drawn(few), drawn(many)]
+        self.assertEqual(
+            [kind for _, _, kind in before], ["steed-segmented", "steed-select"]
+        )
+        note.setText("After")
+        host.publish(force=True)
+        self.wait_for(lambda: "After" in self.value(host, "document.body.innerText"))
+        self.assertEqual([drawn(few), drawn(many)], before)
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its

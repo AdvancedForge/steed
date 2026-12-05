@@ -281,6 +281,11 @@ Forward counts from where it goes (`page_sleep.waiting_place`,
 `steed_history.step`'s `start`), so Back and then Forward at once leave the
 tab where it was (`drop_step`) and Back twice goes two places; Back or
 Forward to a Steed page kept in the history goes at once (`not_waiting`).
+A Back or Forward sent to the engine is minded until it lands
+(`page_sleep.step_sent`, `landing`): the next one waits for it
+(`after_landing`), as the empty page under a Steed page commits too soon to
+be stopped, and a Forward sent at once to the page the tab was still on let
+that Back land after it, leaving the tab blank (round 18).
 Kept loaded instead, each such tab held about 19 MB more (measured
 offscreen, round 14). A web page under it (Settings opened in place of a
 page, which Back returns to) stays. That empty page keeps the Steed page's
