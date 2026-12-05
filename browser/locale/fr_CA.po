@@ -1655,14 +1655,6 @@ msgid "Created {name} and switched this window to it, with this window's look."
 msgstr "{name} créé, avec l'apparence de cette fenêtre, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with its extensions."
-msgstr "{name} créé, avec les extensions de cette fenêtre, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with this window's look and its extensions."
-msgstr "{name} créé, avec l'apparence et les extensions de cette fenêtre, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
 msgid "Created {name} and opened it in a new window."
 msgstr "{name} créé et ouvert dans une nouvelle fenêtre."
 
@@ -1671,12 +1663,28 @@ msgid "Created {name} and opened it in a new window, with this window's look."
 msgstr "{name} créé avec l'apparence de cette fenêtre et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with its extensions."
-msgstr "{name} créé avec les extensions de cette fenêtre et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and switched this window to it, with this window's look and its {n} extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look and its {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre et son extension, et cette fenêtre y est passée."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre et ses {n} extensions, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with this window's look and its extensions."
-msgstr "{name} créé avec l'apparence et les extensions de cette fenêtre, et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and switched this window to it, with its {n} extension."
+msgid_plural "Created {name} and switched this window to it, with its {n} extensions."
+msgstr[0] "{name} créé avec l'extension de cette fenêtre, et cette fenêtre y est passée."
+msgstr[1] "{name} créé avec les {n} extensions de cette fenêtre, et cette fenêtre y est passée."
+
+#: ui/settings_dialog.py
+msgid "Created {name} and opened it in a new window, with this window's look and its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look and its {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre et son extension, et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre et ses {n} extensions, et ouvert dans une nouvelle fenêtre."
+
+#: ui/settings_dialog.py
+msgid "Created {name} and opened it in a new window, with its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, with its {n} extensions."
+msgstr[0] "{name} créé avec l'extension de cette fenêtre et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé avec les {n} extensions de cette fenêtre et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
 msgid "Other amount…"

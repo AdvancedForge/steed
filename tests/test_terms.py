@@ -39,8 +39,12 @@ class TermTests(unittest.TestCase):
         settings = (WEB / "settings.html").read_text(encoding="utf-8")
         for key in ("packs", "pages", "apps", "watches", "panels"):
             name = terms.TERMS[key][0]
-            self.assertIn(
-                f"<strong>{name}</strong><small>{terms.card(key)}</small>", settings
+            # Each card's name and example, whatever marks them for
+            # translation (data-i18n).
+            self.assertRegex(
+                settings,
+                rf"<strong[^>]*>{re.escape(name)}</strong>"
+                rf"<small[^>]*>{re.escape(terms.card(key))}</small>",
             )
         self.assertEqual(TIPS["your_pages"], terms.tip("pages"))
         self.assertEqual(TIPS["packs"], terms.tip("packs"))
