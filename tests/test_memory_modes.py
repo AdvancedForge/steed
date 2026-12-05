@@ -694,6 +694,55 @@ class MemoryModeTests(unittest.TestCase):
                     self.assertTrue(text.startswith("["), text)
                     self.assertNotIn("Unload", text)
 
+    def test_free_memory_nows_result_follows_as_soon_as_the_tabs_are_unloaded(self):
+        # "Unloading 26 background tabs…" was still up 2.5 s after the rows
+        # said Unloaded (round 18's walk): its result waited a fixed 6.5 s
+        # (as long as a site may take to save itself, and more) whatever
+        # the tabs took. It follows as soon as they are unloaded.
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        from browser import webengine
+
+        class Pages(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = f"<title>Page {self.path}</title><p>{self.path}".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Pages)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        base = f"http://127.0.0.1:{server.server_port}"
+        background = []
+        for name in ("alpha", "bravo", "charlie"):
+            tab = self.window._new_tab(url=f"{base}/{name}", return_tab=True)
+            self.wait(lambda tab=tab, name=name: tab.title() == f"Page /{name}")
+            background.append(tab)
+        self.wait(lambda: not any(t.is_loading for t in background))
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+        page.command(
+            {"context": page.context, "sequence": page.sequence + 1, "action": "free"}
+        )
+        self.assertIn("Unloading", page.notice)
+        self.wait(
+            lambda: all(
+                webengine.tab_state(t.page()) == webengine.UNLOADED for t in background
+            )
+        )
+        unloaded = time.monotonic()
+        self.wait(lambda: page.notice.startswith("Unloaded"), timeout=6)
+        self.assertLess(time.monotonic() - unloaded, 1.5)
+
     def test_free_memory_now_unloads_every_background_tab_and_says_how_much(self):
         import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
