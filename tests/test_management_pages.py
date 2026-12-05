@@ -388,6 +388,33 @@ class ManagementPageTests(unittest.TestCase):
             window._go_back()
             self.assertEqual(tab.url().toString(), "steed:" + name)
 
+    def test_back_to_a_steed_page_then_forward_at_once_stays_forward(self):
+        # Back to a Steed page left for a website, then Forward at once: the
+        # Back's empty page landed after the Forward, leaving the tab blank,
+        # on neither page (round 18: the Back and Forward test below failed
+        # one run in two).
+        window, tab, host = self.opened("watches")
+        self.wait_for(lambda: tab.page_released)
+        first = self.origin + "/first"
+        window._navigate_tab_to_url(tab, first)
+
+        def at_first():
+            return (
+                tab.url().toString() == first
+                and not tab.is_loading
+                and tab.history().currentItemIndex() == 1
+                and not tab.workspace_name
+            )
+
+        self.wait_for(at_first)
+        for _ in range(5):
+            window._go_back()
+            self.assertEqual(tab.workspace_name, "watches")
+            window._go_forward()
+            self.wait_for(at_first)
+            self.settle(0.3)
+            self.assertTrue(at_first(), tab.history().currentItemIndex())
+
     def test_back_and_forward_find_a_steed_page_left_for_a_website(self):
         # Everyday review, round 12: Wikipedia from the bookmarks bar in a tab
         # showing Watches, then Back twice, went to about:blank, not Watches.

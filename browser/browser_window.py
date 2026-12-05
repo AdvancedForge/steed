@@ -7588,6 +7588,13 @@ class BrowserWindow(QMainWindow):
             # Back and then Forward before the Back had gone (it waited for
             # the empty page, below): the tab is still where it leads.
             page_sleep.drop_step(tab)
+        elif page_sleep.landing(tab):
+            # The step before is still landing (Back to a Steed page: its
+            # empty page commits too soon to be stopped): this one goes once
+            # it has. Sent at once, the engine let the Back land after it,
+            # leaving the tab on the empty page under the Steed page it had
+            # left (round 18).
+            page_sleep.after_landing(tab, lambda: self._send_step(tab, target), target)
         elif shown is None and tab.waking:
             # Into a website from a Steed page whose empty page had gone:
             # once that page has loaded again (about 20 ms). Sent at once,
@@ -7602,7 +7609,7 @@ class BrowserWindow(QMainWindow):
             # A Steed page kept there goes at once, through an empty page
             # coming back too.
             page_sleep.not_waiting(tab)
-            history.goToItem(history.itemAt(target))
+            self._send_step(tab, target)
         if shown is not None:
             # The Steed page kept there, at once: never the empty page.
             self._show_place(tab, shown)
@@ -7610,6 +7617,18 @@ class BrowserWindow(QMainWindow):
         self._update_page_actions()
         self._update_zoom()
         self._update_history_buttons()
+
+    def _send_step(self, tab, target):
+        """Send tab to the place target in its Back and Forward, minding it
+        until it lands (page_sleep.landing)."""
+        from ui import page_sleep
+
+        if sip.isdeleted(tab) or tab not in self.tabs:
+            return
+        history = tab.history()
+        if 0 <= target < history.count():
+            history.goToItem(history.itemAt(target))
+            page_sleep.step_sent(tab, target)
 
     def _history_step(self, tab, direction):
         """Where Back (-1) or Forward (1) leads in tab's own history (an
