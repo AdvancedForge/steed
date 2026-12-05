@@ -97,6 +97,40 @@ class CommandPaletteTests(unittest.TestCase):
         )
         palette.hide()
 
+    def test_the_palette_is_as_tall_as_its_results(self):
+        # "Export settings" found one command, under which the palette stood
+        # 440 px tall, empty down to its footer (round 18's walk): it fits
+        # its results, up to its full height, where the rest scroll.
+        palette = self.opened()
+        full = palette.height()
+        gap = (
+            "document.querySelector('footer').getBoundingClientRect().top"
+            " - [...document.querySelectorAll('#results li')].at(-1)"
+            ".getBoundingClientRect().bottom"
+        )
+        self.js(
+            palette,
+            "(q => { q.value = 'Export settings';"
+            " q.dispatchEvent(new Event('input')); })(document.getElementById('query'));"
+            " true",
+        )
+        self.wait(
+            lambda: (
+                self.js(palette, "document.querySelectorAll('#results li').length") == 1
+            )
+        )
+        self.wait(lambda: palette.height() < full - 100)
+        self.wait(lambda: self.js(palette, gap) < 24)
+        self.assertGreaterEqual(self.js(palette, gap), 0)
+        # Many: its full height, scrolling.
+        self.js(
+            palette,
+            "(q => { q.value = '>'; q.dispatchEvent(new Event('input')); })"
+            "(document.getElementById('query')); true",
+        )
+        self.wait(lambda: palette.height() == full)
+        palette.hide()
+
     def test_menu_commands_include_nested_actions_with_their_path(self):
         commands = {
             text: path for path, text, _ in menu_commands(self.window._layout_menus)

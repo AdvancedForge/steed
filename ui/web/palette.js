@@ -219,6 +219,19 @@ function draw() {
   $('search-web').hidden = !web;
   $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed}) : '';
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
+  fit();
+}
+// As tall as what it shows, up to the height it opened at, where the rest
+// scroll: one result stood over 400 px of nothing (round 18's walk).
+let fitted = 0;
+function fit() {
+  requestAnimationFrame(() => {
+    const list = $('results'), last = list.lastElementChild, box = list.getBoundingClientRect();
+    const used = last ? last.getBoundingClientRect().bottom - box.top + list.scrollTop
+      + parseFloat(getComputedStyle(list).paddingBottom) : 0;
+    const height = Math.ceil(document.body.getBoundingClientRect().height - box.height + used);
+    if (Math.abs(height - fitted) > 1) { fitted = height; command('fit', {height}); }
+  });
 }
 
 // Backspace at the start of the box takes the scope chip away (and a prefix

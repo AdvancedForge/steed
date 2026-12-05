@@ -424,6 +424,7 @@ class HtmlDialog(QDialog):
         if self.popover and self.isWindow():
             self._snapshot()
         self._dim(True)
+        self._hold_keyboard(True)
         super().showEvent(event)
         if hasattr(self, "surface") and not self.closed:
             self.publish()
@@ -456,6 +457,7 @@ class HtmlDialog(QDialog):
                 open_window(self)
 
     def hideEvent(self, event):
+        self._hold_keyboard(False)
         self._dim(False)
         super().hideEvent(event)
 
@@ -481,6 +483,34 @@ class HtmlDialog(QDialog):
         it, while Tab group and New container dimmed it (round 18's walk)."""
         if not self.isVisible() and not self.beside_page():
             self.setWindowModality(Qt.WindowModality.WindowModal)
+
+    def _hold_keyboard(self, on):
+        """While it holds its window (modal), the keyboard stays with it: a
+        click on the dimmed window behind made that window active, so what
+        you typed went nowhere and Enter pressed nothing until you clicked
+        the dialog's field again (Tab group, round 18's walk). That window
+        made active, it comes back here, its field as it was."""
+        held = getattr(self, "_held", None)
+        if held is not None and not sip.isdeleted(held):
+            held.removeEventFilter(self)
+        self._held = None
+        window = QWidget.window(self.owner) if isinstance(self.owner, QWidget) else None
+        if (
+            on
+            and self.isWindow()
+            and self.isModal()
+            and getattr(self.source, "takes_keyboard", True)
+            and window is not None
+            and not sip.isdeleted(window)
+            and window is not self
+        ):
+            self._held = window
+            window.installEventFilter(self)
+
+    def _keyboard_back(self):
+        if not self.closed and self.isVisible() and self._held is not None:
+            self.raise_()
+            self.activateWindow()
 
     def _dim(self, on):
         """A modal dialog of its own dims the window behind it (Scrim)."""
@@ -548,6 +578,12 @@ class HtmlDialog(QDialog):
 
     def eventFilter(self, watched, event):
         kind = event.type()
+        if kind == QEvent.Type.WindowActivate and watched is getattr(
+            self, "_held", None
+        ):
+            # After the activation is done, or it is undone at once.
+            QTimer.singleShot(0, self._keyboard_back)
+            return super().eventFilter(watched, event)
         if kind in (QEvent.Type.DragEnter, QEvent.Type.DragMove, QEvent.Type.Drop):
             paths = dropped_files(event.mimeData())
             if paths and not self.closed and not sip.isdeleted(self.source):

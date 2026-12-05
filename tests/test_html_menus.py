@@ -159,6 +159,45 @@ class HtmlMenuTests(unittest.TestCase):
                 self.wait_for(lambda host=host: self.value(host, fits))
                 host.reject()
 
+    def test_a_click_on_the_dimmed_window_leaves_the_keyboard_in_the_dialog(self):
+        # Tab group: a click on the dimmed window behind it made that window
+        # active, so the name typed went nowhere and Enter pressed nothing
+        # until the field was clicked again (round 18's walk). The keyboard
+        # comes back to the dialog, its field as it was.
+        import traceback
+
+        from PyQt6.QtCore import QTimer
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window()
+        tab = window.tabs[window.current_tab_index]
+        seen = {}
+
+        def open_host():
+            return next((h for h in window._html_dialogs if not h.closed), None)
+
+        def step():
+            host = open_host()
+            if host is None or not host.surface.ready:
+                QTimer.singleShot(50, step)
+                return
+            try:
+                field = "document.activeElement.tagName"
+                self.wait_for(lambda: self.value(host, field) == "INPUT")
+                window.activateWindow()  # The click on the window behind.
+                self.wait_for(lambda: QApplication.activeWindow() is host)
+                QTest.keyClicks(QApplication.focusWidget(), "Trip")
+                self.wait_for(lambda: host.source.name.text() == "Trip")
+                QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Return)
+            except Exception:  # Seen below; the dialog must close.
+                seen["error"] = traceback.format_exc()
+                host.reject()
+
+        QTimer.singleShot(0, step)
+        answer = window._ask_group(tab, None)
+        self.assertNotIn("error", seen, seen.get("error"))
+        self.assertEqual(answer, ("Trip", ""))
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its
