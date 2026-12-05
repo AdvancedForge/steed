@@ -201,7 +201,13 @@ class Scrim(QWidget):
         self.setObjectName("SteedScrim")
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.backdrop = None
-        if window.isVisible():
+        # The window is dimmed once: a dialog opened from another (an editor
+        # from its list) casts only its shadow on the scrim already there.
+        self.dims = not any(
+            other is not self and other.isVisible() and other.dims
+            for other in window.findChildren(Scrim)
+        )
+        if self.dims and window.isVisible():
             from ui.chrome_style import blurred
 
             # What the window shows, blurred a little, taken before the
@@ -225,9 +231,10 @@ class Scrim(QWidget):
 
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if self.backdrop is not None and self.backdrop.size() == self.size():
-            painter.drawPixmap(0, 0, self.backdrop)
-        painter.fillRect(self.rect(), QColor(0, 0, 0, self.ALPHA))
+        if self.dims:
+            if self.backdrop is not None and self.backdrop.size() == self.size():
+                painter.drawPixmap(0, 0, self.backdrop)
+            painter.fillRect(self.rect(), QColor(0, 0, 0, self.ALPHA))
         dialog = self.dialog
         if dialog is not None and not sip.isdeleted(dialog) and dialog.isVisible():
             box = QRectF(
@@ -253,6 +260,16 @@ class Scrim(QWidget):
             parent = self.parentWidget()
             if parent is not None:
                 parent.removeEventFilter(self)
+                if self.dims:
+                    # A dialog still open over the window keeps it dimmed.
+                    rest = [
+                        other
+                        for other in parent.findChildren(Scrim)
+                        if other is not self and other.isVisible()
+                    ]
+                    if rest:
+                        rest[0].dims, rest[0].backdrop = True, self.backdrop
+                        rest[0].update()
             self.hide()
             self.deleteLater()
 
@@ -441,6 +458,29 @@ class HtmlDialog(QDialog):
     def hideEvent(self, event):
         self._dim(False)
         super().hideEvent(event)
+
+    def beside_page(self):
+        """Whether it stays beside what you are doing, the window behind it
+        still yours: a page in a tab, a popover under its control (the
+        bookmark star), a bubble that never takes the keyboard (a website's
+        question), or a question an agent asks while you browse (its
+        source's beside_page)."""
+        return (
+            not self.isWindow()
+            or self.popover
+            or not getattr(self.source, "takes_keyboard", True)
+            or bool(getattr(self.source, "beside_page", False))
+        )
+
+    def hold_window(self):
+        """Shown without waiting for its answer, a dialog of its own (not
+        beside the page) still holds the window, as every Steed dialog does:
+        dimmed and blurred behind it, with its shadow (Scrim), and not used
+        meanwhile (window-modal). Sessions, Export settings and Watch with
+        agent sat over a live page with no backdrop or shadow, blending into
+        it, while Tab group and New container dimmed it (round 18's walk)."""
+        if not self.isVisible() and not self.beside_page():
+            self.setWindowModality(Qt.WindowModality.WindowModal)
 
     def _dim(self, on):
         """A modal dialog of its own dims the window behind it (Scrim)."""

@@ -123,6 +123,10 @@ class TaskApprovalDialog(HtmlSettingsDialog):
     terms behind Show details (open from the start when there is no plain
     sentence for them), then Allow and Deny (ui.permission_prompt)."""
 
+    # Asked while you browse: it stays beside the page, which stays yours
+    # (no backdrop, not modal: HtmlDialog.beside_page).
+    beside_page = True
+
     def __init__(self, service, task, grant, parent=None):
         super().__init__(parent)
         self.service, self.task_id, self.grant_id = (

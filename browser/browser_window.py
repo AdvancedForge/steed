@@ -13716,6 +13716,7 @@ class BrowserWindow(QMainWindow):
             host.finished.connect(host.deleteLater)
         if modal:
             return host.exec()
+        host.hold_window()
         host.show()
         host.raise_()
         host.activateWindow()
