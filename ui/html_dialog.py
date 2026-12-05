@@ -1132,7 +1132,8 @@ class HtmlDialog(QDialog):
         return bool(tab is not None and getattr(tab, "workspace_back", None))
 
     def _fit(self, height):
-        """Shrink a popup dialog to its content (never taller than it opened)."""
+        """Fit a popup dialog to its content: shorter, or taller as far as
+        the screen has room below it."""
         if (
             type(height) is not int
             or not 120 <= height <= 4000
@@ -1142,6 +1143,13 @@ class HtmlDialog(QDialog):
             return
         tallest = getattr(self, "_opened_height", None) or self.height()
         self._opened_height = tallest
+        # Taller than it opened, where the screen has room below it: Tab
+        # group and New container open a few pixels shorter than what they
+        # hold, and showed a scroll bar for those pixels (round 18's walk).
+        screen = self.screen()
+        if screen is not None:
+            room = screen.availableGeometry().bottom() - self.geometry().top() - 8
+            tallest = max(tallest, room)
         target = max(120 if self.popover else 220, min(height, tallest))
         # Exactly: a few pixels short and the page scrolls inside the dialog.
         if target != self.height():

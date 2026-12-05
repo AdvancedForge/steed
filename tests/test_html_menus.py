@@ -136,6 +136,29 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: "After" in self.value(host, "document.body.innerText"))
         self.assertEqual([drawn(few), drawn(many)], before)
 
+    def test_a_small_dialog_grows_to_hold_what_it_holds(self):
+        # Tab group and New container open at a set size (420 by 300 and
+        # 340) a few pixels shorter than what they hold, and showed a scroll
+        # bar for those pixels (round 18's walk): a dialog grows to its
+        # content where the screen has room, as it shrinks to it.
+        from ui.containers_dialog import ContainerBox
+        from ui.group_dialog import GroupNameDialog
+
+        window = self.window()
+        tab_group = GroupNameDialog(window, ["blue", "red"])
+        tab_group.popup_size = (420, 300)
+        container = ContainerBox(window, "", "", "New container")
+        container.popup_size = (420, 340)
+        fits = (
+            "document.scrollingElement.scrollHeight <= innerHeight"
+            " && !!window.steedFitted"
+        )
+        for source in (tab_group, container):
+            with self.subTest(source.windowTitle()):
+                host = self.present(source, window)
+                self.wait_for(lambda host=host: self.value(host, fits))
+                host.reject()
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its
