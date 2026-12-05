@@ -546,6 +546,41 @@ class TabStripTests(unittest.TestCase):
             time.sleep(0.01)
         self.assertTrue(self.js(sight))
 
+    def test_side_tabs_new_tab_button_fits_when_the_list_scrolls(self):
+        # Fourth walk, round 18: with more tabs down the side than fit, the
+        # New tab button moves out of the list to the foot, beside Search
+        # tabs, where it showed "+ Ne", cut at the panel's edge. It fits
+        # there whole.
+        window = self.window
+        for _ in range(26):
+            window._new_tab(url="about:blank")
+        window.set_side_tabs(True)
+        self.settle(len(window.tabs))
+        self.wait(
+            lambda: self.js(
+                "(s => s.classList.contains('vertical')"
+                " && s.classList.contains('overflowing'))"
+                "(document.getElementById('strip'))"
+            )
+        )
+        self.wait(lambda: self.js("!document.getElementById('new-end').hidden"))
+        fits = self.js(
+            """JSON.stringify((() => {
+          const panel = document.getElementById('strip').getBoundingClientRect();
+          const button = document.getElementById('new-end');
+          const b = button.getBoundingClientRect();
+          const label = button.querySelector('.label');
+          return {inside: b.left >= panel.left - 1 && b.right <= panel.right + 1,
+            whole: button.scrollWidth <= button.clientWidth
+              && (getComputedStyle(label).display === 'none'
+                || label.scrollWidth <= label.clientWidth + 1),
+            named: !!button.title || !!button.getAttribute('aria-label')};
+        })())"""
+        )
+        self.assertEqual(
+            json.loads(fits), {"inside": True, "whole": True, "named": True}
+        )
+
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
         # before it drew the tabs there: its stand-in draws them meanwhile.

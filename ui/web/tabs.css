@@ -39,7 +39,11 @@ button:hover:enabled { background: none; border-color: transparent; }
 .scroll:hover:enabled, .all-tabs:hover:enabled { background: var(--soft); color: var(--ink); }
 .scroll:disabled { opacity: .35; }
 .overflowing #new-inline { visibility: hidden; }
-.vertical .tail { justify-content: space-between; height: auto; }
+.vertical .tail { justify-content: space-between; height: auto; flex-wrap: wrap; }
+/* Side tabs, more than fit: the New tab row leaves the list for the foot, on
+   a row of its own above Search tabs (beside it, cut at the panel's edge, it
+   showed "+ Ne": fourth walk, round 18). */
+.vertical #new-end { order: -1; flex: none; width: 100%; }
 .count { color: var(--muted); font-size: 11px; white-space: nowrap; padding: 0 4px; }
 
 /* ---- Tab ---- */
