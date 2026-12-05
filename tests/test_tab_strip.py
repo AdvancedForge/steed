@@ -1,5 +1,6 @@
 """The HTML tab strip drives real window tabs and follows the saved appearance."""
 
+import itertools
 import json
 import tempfile
 import time
@@ -298,7 +299,11 @@ class TabStripTests(unittest.TestCase):
         # and first letters), and at one place its own left was cut off.
         # It still covers the tabs passing under it while the row moves;
         # once the row is at rest, its edge falls between two tabs (one
-        # shown whole beside it, or wholly under it) and it shows whole.
+        # shown whole beside it, or wholly under it) and it shows whole. A
+        # tab that starts in sight is never under it while the group's first
+        # tab still shows (verification walk, round 18: a long name's chip,
+        # wider than a tab, rested over the group's own tab), with a short
+        # name or a long one.
         for number in range(30):
             self.strip.insert_tab(self.strip.count(), f"Page {number}")
         for index in range(5, 20):
@@ -328,7 +333,13 @@ class TabStripTests(unittest.TestCase):
             const b = t.getBoundingClientRect();
             return b[lo] < c[hi] - 1 && b[hi] > c[hi] + 1;
           }).length;
-          return {part, shown: c[hi] > r[lo] + 1,
+          const first = document.querySelector('.tab.grouped').getBoundingClientRect();
+          const begun = chip.classList.contains('stuck') && first[hi] > r[lo] + 1;
+          const hidden = [...document.querySelectorAll('.tab')].filter(t => {
+            const b = t.getBoundingClientRect();
+            return begun && b[lo] >= r[lo] - 1 && b[lo] < c[hi] - 1;
+          }).length;
+          return {part, hidden, shown: c[hi] > r[lo] + 1,
             cut: c[lo] < r[lo] - 1 && c[hi] > r[lo] + 1,
             at: [l.scrollLeft, l.scrollTop, Math.round(c[lo]), Math.round(c[hi])]};
         })())"""
@@ -360,8 +371,9 @@ class TabStripTests(unittest.TestCase):
             "at(tabs[14])",
             "at(tabs[19]) + size(tabs[19]) - size(chip) + size(chip) / 4",
         )
-        for side in (False, True):
-            if side:
+        long = "Research for the long-distance equestrian expedition across Mongolia"
+        for side, name in itertools.product((False, True), ("Reading", long)):
+            if side and not self.strip.vertical:
                 self.window.set_side_tabs(True)
                 self.wait(
                     lambda: self.js(
@@ -370,8 +382,16 @@ class TabStripTests(unittest.TestCase):
                         " return l.scrollHeight > l.clientHeight * 1.5; })()"
                     )
                 )
+            for index in range(5, 20):
+                self.strip.set_tab_group(index, name)
+            self.wait(
+                lambda name=name: (
+                    self.js("document.querySelector('.group-chip').dataset.group")
+                    == name
+                )
+            )
             for place in places:
-                with self.subTest(side=side, place=place):
+                with self.subTest(side=side, name=name, place=place):
                     self.js(
                         "(() => { "
                         + axis
@@ -385,7 +405,80 @@ class TabStripTests(unittest.TestCase):
                     self.wait(lambda: resting(), timeout=8)
                     found = resting()
                     del found["at"]
-                    self.assertEqual(found, {"part": 0, "shown": True, "cut": False})
+                    self.assertEqual(
+                        found, {"part": 0, "hidden": 0, "shown": True, "cut": False}
+                    )
+
+    def test_wheeled_along_a_long_names_chip_rests_beside_its_tab(self):
+        # Verification walk, round 18: fifteen tabs, a group of one tab
+        # under a long name (its chip wider than the tab), the strip scrolled
+        # with the mouse wheel: after two seconds the chip sat on the group's
+        # own tab, its underline showing beneath. Real wheel events here, as
+        # a person's: at rest the chip never covers a tab that starts in
+        # sight, nor is it cut off.
+        from PyQt6.QtCore import QPoint, QPointF, Qt
+        from PyQt6.QtGui import QWheelEvent
+        from PyQt6.QtWidgets import QApplication
+
+        window = self.window
+        window.resize(1280, 800)
+        for _ in range(2):
+            window._new_tab(url="about:blank")
+        window._set_tab_group_existing(
+            1, "Research for the long-distance equestrian expedition across Mongolia"
+        )
+        for _ in range(12):
+            window._new_tab(url="about:blank")
+        self.settle(len(window.tabs))
+        self.wait(
+            lambda: self.js(
+                "!!document.querySelector('.group-chip') &&"
+                " (l => l.scrollWidth > l.clientWidth + 200)"
+                "(document.getElementById('tabs'))"
+            )
+        )
+        view = self.strip.surface.view
+        target = view.focusProxy() or view
+        look = """JSON.stringify((() => {
+          const l = document.getElementById('tabs'), r = l.getBoundingClientRect();
+          const c = document.querySelector('.group-chip').getBoundingClientRect();
+          const t = document.querySelector('.tab.grouped').getBoundingClientRect();
+          return {covered: t.left >= r.left - 1 && t.left < c.right - 1
+              && t.right > c.left + 1,
+            cut: c.left < r.left - 1 && c.right > r.left + 1,
+            at: [l.scrollLeft, Math.round(c.left), Math.round(t.left)]};
+        })())"""
+
+        def resting():
+            first = json.loads(self.js(look))
+            deadline = time.monotonic() + 0.5
+            while time.monotonic() < deadline:
+                self.app.processEvents()
+                time.sleep(0.01)
+            return first == json.loads(self.js(look)) and first
+
+        for notches in (1, 2, 3, 4, 5):
+            with self.subTest(notches=notches):
+                self.js("document.getElementById('tabs').scrollLeft = 0")
+                self.wait(lambda: resting() and resting()["at"][0] == 0)
+                where = QPointF(600, 20)
+                QApplication.sendEvent(
+                    target,
+                    QWheelEvent(
+                        where,
+                        QPointF(view.mapToGlobal(where.toPoint())),
+                        QPoint(0, 0),
+                        QPoint(0, -120 * notches),  # Down: along the row.
+                        Qt.MouseButton.NoButton,
+                        Qt.KeyboardModifier.NoModifier,
+                        Qt.ScrollPhase.NoScrollPhase,
+                        False,
+                    ),
+                )
+                self.wait(lambda: resting() and resting()["at"][0] > 0)
+                found = resting()
+                del found["at"]
+                self.assertEqual(found, {"covered": False, "cut": False})
 
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
