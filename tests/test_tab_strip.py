@@ -1768,6 +1768,10 @@ class TabStripTests(unittest.TestCase):
                 f"!!{button} && {button}.isConnected && !!document.querySelector"
                 "('.strip.vertical') && getComputedStyle("
                 f"{button}.querySelector('.label')).display === 'block'"
+                # Laid out down the side: while the strip moves there it is
+                # briefly a short column, too short for the tabs, where the
+                # button is hidden (the New tab at the foot stands in).
+                f" && getComputedStyle({button}).visibility === 'visible'"
             )
         )
         self.assertTrue(self.js(f"!!{button}.querySelector('svg.plus path')"))
