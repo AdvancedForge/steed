@@ -63,6 +63,19 @@ KEYWORDS = {
 SCOPES = ">%#*@"
 
 
+def written(address):
+    """An address as the address bar writes it: Steed's pages as steed:name
+    (the palette listed New Tab and Welcome as steed://newtab/ beside the
+    address bar's steed:memory: round 18's walk)."""
+    if not isinstance(address, str) or not address.startswith("steed://"):
+        return address
+    from PyQt6.QtCore import QUrl
+
+    from services.start_pages import display_url
+
+    return display_url(QUrl(address))
+
+
 def scope_end(text):
     """Where the query after a scope prefix ("% ", ">") starts; 0 without one."""
     found = re.match(r"[>%#*@]\s*", text or "")
@@ -333,6 +346,7 @@ class CommandPalette(QDialog):
         self.context = token_hex(16)
         self.items = {}
         rows = []
+        opened = set()  # The open tabs' addresses: not listed again as places.
         window = self.browser
         for owner in [window, *window._same_profile_windows()]:
             for tab in owner.tabs:
@@ -340,18 +354,20 @@ class CommandPalette(QDialog):
                     continue
                 token = token_hex(8)
                 self.items[token] = ("tab", owner, tab)
+                address = owner._tab_url(tab)
+                opened.add(address)
                 rows.append(
                     {
                         "id": token,
                         "kind": "tab",
-                        "title": tab.title() or owner._tab_url(tab),
-                        "detail": owner._tab_url(tab)
+                        "title": tab.title() or written(address),
+                        "detail": written(address)
                         + (" · " + tr("other window") if owner is not window else ""),
                         "current": owner is window
                         and tab is window.tabs[window.current_tab_index],
                     }
                 )
-        open_urls = {row["detail"].split(" · ")[0] for row in rows}
+        open_urls = opened
         from ui.commands import english
 
         for path, text, action in menu_commands(window._layout_menus):
@@ -467,8 +483,8 @@ class CommandPalette(QDialog):
                 {
                     "id": token,
                     "kind": "closed",
-                    "title": closed.state.title or closed.state.url,
-                    "detail": closed.state.url,
+                    "title": closed.state.title or written(closed.state.url),
+                    "detail": written(closed.state.url),
                 }
             )
         bookmarks = []
@@ -506,7 +522,12 @@ class CommandPalette(QDialog):
                 token = token_hex(8)
                 self.items[token] = (kind, None, url)
                 places.append(
-                    {"id": token, "kind": kind, "title": title or url, "detail": url}
+                    {
+                        "id": token,
+                        "kind": kind,
+                        "title": title or written(url),
+                        "detail": written(url),
+                    }
                 )
         return places
 
