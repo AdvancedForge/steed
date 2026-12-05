@@ -517,6 +517,19 @@ class CommandPalette(QDialog):
             QPoint((window.width() - width) // 2, max(40, window.height() // 9))
         )
         place_popup(self, window, anchor, (width, 440))
+        # Its full height, for what it shows to fit in (_fit).
+        self.full_height = self.height()
+
+    def _fit(self, height):
+        """As tall as what it shows (its page measures it), up to its full
+        height, where the rest scroll: one result stood over 400 px of
+        nothing down to its footer (round 18's walk)."""
+        full = getattr(self, "full_height", None) or self.height()
+        if type(height) is not int or not 60 <= height <= 4000:
+            return
+        target = min(height, full)
+        if target != self.height():
+            self.resize(self.width(), target)
 
     def _ask(self):
         """Who "@" asks: {"agents": [[token, name]]}, or None where agents are
@@ -600,6 +613,9 @@ class CommandPalette(QDialog):
             return
         if command.get("action") == "close":
             self.hide()
+            return
+        if command.get("action") == "fit":
+            self._fit(command.get("height"))
             return
         if command.get("action") == "ask":
             self._ask_agent(command.get("text"))
