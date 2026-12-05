@@ -1499,32 +1499,49 @@ class SettingsDialog(QDialog):
 
 def _created(name, here, look, extensions):
     """What creating a profile did, in one whole sentence (with this window's
-    look, its extensions, both or neither)."""
-    sentences = {
-        (True, False, False): N_("Created {name} and switched this window to it."),
-        (True, True, False): N_(
-            "Created {name} and switched this window to it, with this window's look."
-        ),
-        (True, False, True): N_(
-            "Created {name} and switched this window to it, with its extensions."
-        ),
-        (True, True, True): N_(
+    look, its extensions counted, both or neither)."""
+    n = extensions
+    if not n:
+        sentence = {
+            (True, False): tr("Created {name} and switched this window to it."),
+            (True, True): tr(
+                "Created {name} and switched this window to it, with this window's "
+                "look."
+            ),
+            (False, False): tr("Created {name} and opened it in a new window."),
+            (False, True): tr(
+                "Created {name} and opened it in a new window, with this window's look."
+            ),
+        }[(bool(here), bool(look))]
+    elif here and look:
+        sentence = trn(
             "Created {name} and switched this window to it, with this window's look "
-            "and its extensions."
-        ),
-        (False, False, False): N_("Created {name} and opened it in a new window."),
-        (False, True, False): N_(
-            "Created {name} and opened it in a new window, with this window's look."
-        ),
-        (False, False, True): N_(
-            "Created {name} and opened it in a new window, with its extensions."
-        ),
-        (False, True, True): N_(
+            "and its {n} extension.",
+            "Created {name} and switched this window to it, with this window's look "
+            "and its {n} extensions.",
+            n,
+        )
+    elif here:
+        sentence = trn(
+            "Created {name} and switched this window to it, with its {n} extension.",
+            "Created {name} and switched this window to it, with its {n} extensions.",
+            n,
+        )
+    elif look:
+        sentence = trn(
             "Created {name} and opened it in a new window, with this window's look "
-            "and its extensions."
-        ),
-    }
-    return fill(tr(sentences[(bool(here), bool(look), bool(extensions))]), name=name)
+            "and its {n} extension.",
+            "Created {name} and opened it in a new window, with this window's look "
+            "and its {n} extensions.",
+            n,
+        )
+    else:
+        sentence = trn(
+            "Created {name} and opened it in a new window, with its {n} extension.",
+            "Created {name} and opened it in a new window, with its {n} extensions.",
+            n,
+        )
+    return fill(sentence, name=name, n=n)
 
 
 # Amounts' words as Agent activity's lists give them (services/agent_activity:

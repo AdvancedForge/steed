@@ -1698,16 +1698,6 @@ msgstr ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and switched this window to it, with its extensions."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and switched this window to it, with this window's look and its extensions."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
 msgid "Created {name} and opened it in a new window."
 msgstr ""
 
@@ -1718,13 +1708,31 @@ msgstr ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and opened it in a new window, with its extensions."
-msgstr ""
+msgid "Created {name} and switched this window to it, with this window's look and its {n} extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look and its {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and opened it in a new window, with this window's look and its extensions."
-msgstr ""
+msgid "Created {name} and switched this window to it, with its {n} extension."
+msgid_plural "Created {name} and switched this window to it, with its {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with this window's look and its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look and its {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, with its {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/settings_dialog.py
 msgid "Other amount…"
