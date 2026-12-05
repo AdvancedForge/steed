@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
+from browser.i18n import N_
 from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
@@ -109,8 +110,8 @@ def calling_steed(server):
 # them. Only these launch overrides: your own config files are never touched.
 CODEX_EXTRAS = "codex_extras"
 EXTRAS = (
-    ("browsing", "What a browser chat needs (costs less)"),
-    ("all", "All of Codex's (skills, goals, image making, plugin tips)"),
+    ("browsing", N_("What a browser chat needs (costs less)")),
+    ("all", N_("All of Codex's (skills, goals, image making, plugin tips)")),
 )
 LEAN_SETTINGS = {
     "skills.include_instructions": False,

@@ -8,6 +8,7 @@ from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
 from browser.i18n import tr
+from browser.shortcuts import shown
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
 from ui.menu_layout import icon, label
@@ -409,7 +410,7 @@ class HtmlMenu(QDialog):
                     "zoom": self._zoom_percent() if zoom else 0,
                     "submenu": action.menu() is not None and not zoom,
                     "editor": bool(action.property("steed_editor")),
-                    "shortcut": action.shortcut().toString(),
+                    "shortcut": shown(action.shortcut()),
                     "tip": action.statusTip()[:200],
                     "image": self._image(action) if images else "",
                 }

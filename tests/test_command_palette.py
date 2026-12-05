@@ -642,6 +642,36 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertTrue(self.js(palette, "document.getElementById('scope').hidden"))
         palette.hide()
 
+    def test_the_footers_chips_keep_one_line_in_french(self):
+        # In French "@ agent" went to a line of its own under the other
+        # chips (w18 design walk): the chips stay on one line together, in
+        # the widest palette and the narrowest, and nothing is cut off.
+        from browser import i18n
+
+        i18n.use("fr-CA")
+        try:
+            for width in (1000, 540):
+                self.window.resize(width, 700)
+                palette = self.opened()
+                footer = "document.querySelector('footer')"
+                self.assertIn("seulement", self.js(palette, footer + ".textContent"))
+                tops = self.js(
+                    palette,
+                    "[...document.querySelectorAll('footer [data-scope]')]"
+                    ".map(b => Math.round(b.getBoundingClientRect().top))",
+                )
+                self.assertEqual(len(set(tops)), 1, (width, tops))
+                self.assertTrue(
+                    self.js(
+                        palette,
+                        f"(f => f.scrollWidth <= f.clientWidth + 1)({footer})",
+                    ),
+                    width,
+                )
+                palette.hide()
+        finally:
+            i18n.use(i18n.ENGLISH)
+
     def test_rows_show_icons_and_a_setting_turns_on_and_off_in_place(self):
         # A column of TAB / SETTING labels, and settings that didn't say
         # whether they were on (design review): 16 px icons, and a setting's

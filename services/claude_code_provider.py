@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
+from browser.i18n import N_
 from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
     CHAT_BASICS,
@@ -66,8 +67,8 @@ BROWSING_TOOLS = (
     "TodoWrite",
 )
 TOOL_SETS = (
-    ("browsing", "What a browser chat needs (costs less)"),
-    ("all", "All of Claude Code's (skills, subagents, your MCP servers)"),
+    ("browsing", N_("What a browser chat needs (costs less)")),
+    ("all", N_("All of Claude Code's (skills, subagents, your MCP servers)")),
 )
 # What else a browser chat leaves out of Claude Code's own setup with the
 # default tools (round 13, measured with its /context): your other MCP

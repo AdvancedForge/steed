@@ -41,6 +41,7 @@ from browser.layout_preferences import (
     preferences_from_config,
 )
 from browser.profile_manager import ProfileManager, registry_open
+from browser.shortcuts import shown as shown_keys
 from browser.shortcuts import with_keys
 from browser.site_settings import site_key
 from browser.tab_manager import GROUP_COLORS, TabManager, TabState
@@ -8934,7 +8935,7 @@ class BrowserWindow(QMainWindow):
             badge = extensions.bridges.badge(name, entry["id"], tab)
             title = badge.get("title") or entry["name"]
             if index <= 9:
-                title += f" (Alt+Shift+{index})"
+                title += f" ({shown_keys(f'Alt+Shift+{index}')})"
             pins.append(
                 (
                     badged(icon_from(details.get("icon")), badge),

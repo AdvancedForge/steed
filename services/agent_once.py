@@ -26,6 +26,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
+from browser.i18n import N_
 from services import local_models
 
 TIMEOUT_MS = 120000
@@ -274,10 +275,10 @@ def _command_for(config, choice):
 # less well, so it is your choice, never the default.
 QUICK_EFFORT = "quick_job_effort"
 EFFORTS = (
-    ("", "As each agent is set"),
-    ("low", "Briefly (low effort, costs less)"),
-    ("medium", "Medium effort"),
-    ("high", "Hard (high effort, costs more)"),
+    ("", N_("As each agent is set")),
+    ("low", N_("Briefly (low effort, costs less)")),
+    ("medium", N_("Medium effort")),
+    ("high", N_("Hard (high effort, costs more)")),
 )  # As services.agent_provider.EFFORTS (for chats).
 
 

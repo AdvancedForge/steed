@@ -6,6 +6,8 @@ from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from browser.i18n import N_
+
 DEFAULTS = {
     "theme": "system",
     "accent": "#355ed6",
@@ -159,17 +161,20 @@ def lumen_settings(value):
 # setting lives"). Browser colours: from New Tab's background (its photo or
 # colour) or neutral greys, whatever it is.
 BROWSER_COLOURS_LABEL = "Browser colours"
-BROWSER_COLOURS = (("photo", "From the background"), ("neutral", "Neutral greys"))
+BROWSER_COLOURS = (
+    ("photo", N_("From the background")),
+    ("neutral", N_("Neutral greys")),
+)
 # Accent colour: Automatic (the colours' own), one of these, or your own.
 ACCENT_LABEL = "Accent colour"
 ACCENTS = (
-    ("#355ed6", "Blue"),
-    ("#7c3aed", "Purple"),
-    ("#0d9488", "Teal"),
-    ("#16a34a", "Green"),
-    ("#ea580c", "Orange"),
-    ("#db2777", "Pink"),
-    ("#dc2626", "Red"),
+    ("#355ed6", N_("Blue")),
+    ("#7c3aed", N_("Purple")),
+    ("#0d9488", N_("Teal")),
+    ("#16a34a", N_("Green")),
+    ("#ea580c", N_("Orange")),
+    ("#db2777", N_("Pink")),
+    ("#dc2626", N_("Red")),
 )
 
 CHROME_FIELDS = {

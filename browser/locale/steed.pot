@@ -7,6 +7,34 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: browser/access_levels.py
+msgid "Always ask"
+msgstr ""
+
+#: browser/access_levels.py
+msgid "A popup before every site, tab, button and form."
+msgstr ""
+
+#: browser/access_levels.py
+msgid "Read public sites"
+msgstr ""
+
+#: browser/access_levels.py
+msgid "Reading public sites in a private window doesn't ask; your tabs, buttons and forms ask."
+msgstr ""
+
+#: browser/access_levels.py
+msgid "Read everything"
+msgstr ""
+
+#: browser/access_levels.py
+msgid "Reading doesn't ask, your open tabs too; buttons, forms, sign-ins and downloads ask."
+msgstr ""
+
+#: browser/access_levels.py
+msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Zoom"
 msgstr ""
@@ -54,7 +82,7 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr ""
 
-#: browser/browser_window.py services/start_pages.py
+#: browser/browser_window.py ui/settings_dialog.py services/start_pages.py
 msgid "Incognito"
 msgstr ""
 
@@ -180,7 +208,7 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: browser/browser_window.py
+#: browser/browser_window.py ui/web/settings.js
 msgid "Delete"
 msgstr ""
 
@@ -198,6 +226,65 @@ msgstr ""
 
 #: browser/containers.py
 msgid "Shopping"
+msgstr ""
+
+#: browser/default_browser.py
+msgid "Steed is now your default browser."
+msgstr ""
+
+#: browser/default_browser.py
+msgid "Steed now opens web links and pages from other apps."
+msgstr ""
+
+#: browser/default_browser.py
+msgid "Your desktop did not accept the change. Choose Steed in your system settings under Default applications."
+msgstr ""
+
+#: browser/tab_appearance.py ui/web/settings.html
+msgid "Top"
+msgstr ""
+
+#: browser/tab_appearance.py ui/web/settings.html
+msgid "Bottom"
+msgstr ""
+
+#: browser/tab_appearance.py ui/web/settings.html
+msgid "Left side"
+msgstr ""
+
+#: browser/tab_appearance.py ui/web/settings.html
+msgid "Right side"
+msgstr ""
+
+#: ui/agent_pages.py
+msgid "Offer them in the chat"
+msgstr ""
+
+#: ui/agent_pages.py
+msgid "Show them as tabs as it works"
+msgstr ""
+
+#: ui/agent_pages.py
+msgid "Don't offer them"
+msgstr ""
+
+#: ui/agent_pages.py
+msgid "One at a time"
+msgstr ""
+
+#: ui/agent_pages.py
+#, python-brace-format
+msgid "Up to {n}"
+msgstr ""
+
+#: ui/agent_pages.py ui/new_chat_settings.py
+#, python-brace-format
+msgid "{choice} (default)"
+msgstr ""
+
+#: ui/agent_pages.py ui/new_chat_settings.py
+#, python-brace-format
+msgid "{choice} (yours)"
 msgstr ""
 
 #: ui/command_palette.py
@@ -255,7 +342,7 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
-#: ui/command_palette.py ui/web/palette.js
+#: ui/command_palette.py ui/web/settings.html ui/web/palette.js
 msgid "History"
 msgstr ""
 
@@ -335,7 +422,7 @@ msgstr ""
 msgid "Clear browsing data…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Dictation"
 msgstr ""
 
@@ -359,7 +446,7 @@ msgstr ""
 msgid "Layout settings…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Keyboard shortcuts…"
 msgstr ""
 
@@ -451,7 +538,7 @@ msgstr ""
 msgid "New profile in new window…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.js
 msgid "New window"
 msgstr ""
 
@@ -491,7 +578,7 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Tab groups"
 msgstr ""
 
@@ -639,7 +726,7 @@ msgstr ""
 msgid "Reader view"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Read aloud"
 msgstr ""
 
@@ -659,7 +746,7 @@ msgstr ""
 msgid "Full screen"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Bookmarks bar"
 msgstr ""
 
@@ -851,7 +938,7 @@ msgstr ""
 msgid "View page source"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Developer tools"
 msgstr ""
 
@@ -947,11 +1034,11 @@ msgstr ""
 msgid "Watches…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Automations"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Agent activity"
 msgstr ""
 
@@ -979,11 +1066,11 @@ msgstr ""
 msgid "Agents in a tab"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Skills"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Agent dashboards"
 msgstr ""
 
@@ -995,11 +1082,11 @@ msgstr ""
 msgid "Current tab in chat sidebar"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Share instructions with a chat…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py ui/web/settings.html
 msgid "Chatbot relay…"
 msgstr ""
 
@@ -1037,6 +1124,10 @@ msgstr ""
 
 #: ui/html_menu.py ui/web/menu.html
 msgid "Browser menu"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Settings"
 msgstr ""
 
 #: ui/menu_layout.py
@@ -1107,6 +1198,558 @@ msgstr ""
 msgid "Let agent programs on this computer connect to Steed for this browser run"
 msgstr ""
 
+#: ui/new_chat_settings.py
+msgid "Offer to add it"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "Add it to my message"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "Don't offer it"
+msgstr ""
+
+#: ui/new_chat_settings.py ui/settings_dialog.py ui/web/settings.html
+msgid "Never"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "After an hour"
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "After {n} minutes"
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "Unused, it stops after {n} minutes; the next reply starts another."
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "It waits until Steed closes (Stop unused agents: Never)."
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "One chat is ready, holding {mb} MB of memory."
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "Ready after your next reply, when there is room; it holds about {mb} MB."
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "There is room when fewer than two chats are going and {gb} GB of memory is free."
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "A chat waits, connected, so the next one starts at once; it holds about {mb} MB."
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "After a reply, one chat starts out of sight with the agent and model above, so your next new chat (Ask agent on another page) answers without a 1-3 second wait to connect. Unused, it stops like any chat."
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "Yours: {names}"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "Your own list…"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "Other model…"
+msgstr ""
+
+#: ui/new_chat_settings.py
+msgid "Claude Code's default"
+msgstr ""
+
+#: ui/new_chat_settings.py
+#, python-brace-format
+msgid "{name}'s default"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Profiles could not be loaded. Close and reopen settings to try again."
+msgstr ""
+
+#: ui/settings_dialog.py ui/web/settings.js
+msgid "Saved."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Saved. Steed is shown in {name} the next time it starts."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Your desktop's language ({name})"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Your own endpoint…"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Your sidebar agent"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Your agent"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Looking for a model on this computer…"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Answered on this computer: nothing leaves it unless {name} answers instead."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Answered on this computer: nothing leaves it."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Answered by your server at {host}, or {name} when it can't."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Answered by your server at {host}: nothing goes beyond your network."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Answered at {host}, or {name} when it can't."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Answered at {host}."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{name} answers when its answer isn't the shape the job asked for, or it doesn't answer: then the question goes to it."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "It isn't answering now: start it, then Look again."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{n} model found on this computer; with one, nothing leaves it."
+msgid_plural "{n} models found on this computer; with one, nothing leaves it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{server} ({n} model)"
+msgid_plural "{server} ({n} models)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Found: {servers}. Start another server, then Look again to add its models."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "No model found on this computer."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model you have, then Look again. Steed never downloads one."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{name} answers instead"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Say so, and ask no one else"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose Compact, Comfortable or Airy."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The layout changed in another window. Choose again."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose where the tabs go."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose when the bookmarks bar shows."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose an accent colour."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Incognito windows keep their own colours."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose the photo's colours or neutral greys."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Your own size"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "A number of tokens, such as 300k or 2M:"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a number of tokens, such as 300k or 2M."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Your own amount"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "An amount in US dollars, as agents report it (up to {most}):"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Choose an amount above $0 and up to {most}, such as 1.50."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The profile Steed comes with: it can't be renamed or deleted."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose another startup profile before renaming or archiving this one."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Open in {n} window. Switch it away first."
+msgid_plural "Open in {n} windows. Switch those windows away first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/settings_dialog.py
+msgid "An agent task is using this profile. End its access first."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "A password operation is using this profile. Finish it first."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Use the supported preference fields."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Use the expected preference value types."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Preference text must be at most 4,096 characters without control characters."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose when your Global profile's sign-ins are shared."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose where Developer tools open."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how much animation Steed shows."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how much contrast Steed's pages have."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a language from the list."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how Steed finds a page's article."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose what agents get when they read a page."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose which rules remove tracking from addresses."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose your rules file, or another set of rules."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose where answers about words you select appear."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose where notifications appear."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how often notifications come."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose what Steed does with cookie banners."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose what agents' pages do with cookie banners."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Unknown preference."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The settings draft changed. Try the edit again."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose an existing regular startup profile."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "These settings changed in another window. Reload saved values before saving."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The startup profile changed. Choose it again before saving."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a profile from this workspace."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "That profile changed or was removed. Choose it again."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "That profile name already exists."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Open a fresh profile review before confirming."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Renamed {old} to {new}."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Deleted {name}. Its data is kept in deleted_profiles in Steed's data folder, so it can be recovered."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The settings draft changed. Try Save again."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose the startup profile before saving."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Loaded saved preferences. Unsaved preference edits were discarded."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose whether it starts with this look."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose whether it gets these extensions."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a new window or this window."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "That profile name already exists or is unavailable."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{name}'s tabs are kept for when you switch back."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose one of the offered answers."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Saved. New chats start with it."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a setting for new chats."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how hard quick jobs think."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose an assistant."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Saved. Quick jobs use it."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose a model of yours."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose what happens when an answer doesn't fit."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose one of the four modes."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "That is not a Steed page."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose whether the others pause too."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose one of the chat websites."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose one of the chat tools."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Switch to a regular profile to customize its New Tab page."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Switch to a regular profile to import into it."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The change could not be completed. Saved preferences are preserved; check profile use and try again."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, with this window's look."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, with its extensions."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, with this window's look and its extensions."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with this window's look."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with its extensions."
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with this window's look and its extensions."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Other amount…"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{amount} (yours)"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "{amount} tokens"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "${amount}"
+msgstr ""
+
+#: ui/settings_dialog.py
+#, python-brace-format
+msgid "Your sidebar agent ({name})"
+msgstr ""
+
 #: ui/synced_tabs.py
 msgid "Set up Sync to see your other computers' tabs"
 msgstr ""
@@ -1130,6 +1773,110 @@ msgid "Open all {n} in a new window"
 msgid_plural "Open all {n} in a new window"
 msgstr[0] ""
 msgstr[1] ""
+
+#: services/agent_models.py
+msgid "the largest: careful and slower, uses the most"
+msgstr ""
+
+#: services/agent_models.py
+msgid "careful and slower, uses more"
+msgstr ""
+
+#: services/agent_models.py
+msgid "fast, for everyday questions"
+msgstr ""
+
+#: services/agent_models.py
+msgid "fast and light, uses the least"
+msgstr ""
+
+#: services/agent_models.py
+msgid "quick and light"
+msgstr ""
+
+#: services/agent_models.py
+msgid "balanced between fast and careful"
+msgstr ""
+
+#: services/agent_once.py services/agent_provider.py
+msgid "As each agent is set"
+msgstr ""
+
+#: services/agent_once.py services/agent_provider.py
+msgid "Briefly (low effort, costs less)"
+msgstr ""
+
+#: services/agent_once.py services/agent_provider.py
+msgid "Medium effort"
+msgstr ""
+
+#: services/agent_once.py services/agent_provider.py
+msgid "Hard (high effort, costs more)"
+msgstr ""
+
+#: services/agent_provider.py
+msgid "As each agent writes them"
+msgstr ""
+
+#: services/agent_provider.py
+msgid "Short (a few sentences, costs less)"
+msgstr ""
+
+#: services/claude_code_provider.py services/codex_provider.py
+msgid "What a browser chat needs (costs less)"
+msgstr ""
+
+#: services/claude_code_provider.py
+msgid "All of Claude Code's (skills, subagents, your MCP servers)"
+msgstr ""
+
+#: services/codex_provider.py
+msgid "All of Codex's (skills, goals, image making, plugin tips)"
+msgstr ""
+
+#: services/page_style.py ui/web/settings.html
+msgid "From the background"
+msgstr ""
+
+#: services/page_style.py ui/web/settings.html
+msgid "Neutral greys"
+msgstr ""
+
+#: services/page_style.py
+msgid "Blue"
+msgstr ""
+
+#: services/page_style.py
+msgid "Purple"
+msgstr ""
+
+#: services/page_style.py
+msgid "Teal"
+msgstr ""
+
+#: services/page_style.py
+msgid "Green"
+msgstr ""
+
+#: services/page_style.py
+msgid "Orange"
+msgstr ""
+
+#: services/page_style.py
+msgid "Pink"
+msgstr ""
+
+#: services/page_style.py
+msgid "Red"
+msgstr ""
+
+#: services/start_pages.py
+msgid "This profile only"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Every profile"
+msgstr ""
 
 #: services/start_pages.py
 #, python-brace-format
@@ -1210,7 +1957,7 @@ msgstr ""
 msgid "Your things"
 msgstr ""
 
-#: services/start_pages.py
+#: services/start_pages.py ui/web/settings.html
 msgid "Agent"
 msgstr ""
 
@@ -1342,7 +2089,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: services/start_pages.py
+#: services/start_pages.py ui/web/settings.html
 msgid "Off"
 msgstr ""
 
@@ -1502,11 +2249,11 @@ msgstr ""
 msgid "How should Steed tell you things?"
 msgstr ""
 
-#: services/welcome_questions.py
+#: services/welcome_questions.py ui/web/settings.html
 msgid "On my desktop"
 msgstr ""
 
-#: services/welcome_questions.py
+#: services/welcome_questions.py ui/web/settings.html
 msgid "Only inside Steed"
 msgstr ""
 
@@ -1719,10 +2466,6 @@ msgid "Search only"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Settings"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "General"
 msgstr ""
 
@@ -1732,6 +2475,14 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "All pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Another window changed a setting you are typing in here. Leaving the field saves what you typed."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "You are browsing privately. Changes here still apply to all of Steed."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1746,12 +2497,276 @@ msgstr ""
 msgid "Default browser"
 msgstr ""
 
+#: ui/web/settings.html ui/web/settings.js
+msgid "Open links from other apps in Steed."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Make Steed your default browser"
+msgstr ""
+
 #: ui/web/settings.html
 msgid "Import from another browser"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Bookmarks, history and open tabs from Chrome, Firefox and others."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Brave, Edge and Vivaldi on this computer too, or a bookmarks file from any browser. Passwords come from a file the other browser exports, imported on the Passwords page."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import…"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Keyboard shortcuts"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "See and change every command's keys."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ctrl+Shift+P opens the command palette."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The palette finds any command by name."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Home page"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Opened by the Home button. Use steed:newtab for your customizable start page."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Search engine"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Other…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Search address"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed adds your search text to the end of this address, for example https://search.example/?q="
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Search keywords"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Type a keyword, a space and your search in the address bar:"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "searches Wikipedia."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Add your own search with a keyword of its own, change one, or remove one you never use."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Edit search keywords…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Search suggestions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Suggestions from your search engine as you type in the address bar."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What you type (never web addresses) is sent to that engine, without cookies. Off in incognito. Works with DuckDuckGo, Google, Bing and Ecosia."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ask where to save each download"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Off: files go straight to your Downloads folder."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A number is added when the name is taken, as in most browsers."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Complete addresses as you type"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Typing the start of a site you visit fills in the rest."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "It is selected, so Enter goes there; keep typing or press Delete to ignore it. Search keywords such as"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "(Wikipedia) work either way: they are listed under Search engine above."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tab previews on hover"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Hovering a background tab shows a small snapshot of it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Taken when you last left it, with its title and site. Snapshots stay in memory (about 15 KB each) and are never saved."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Same width for every tab card"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A tab's hover card keeps one width, as in Chrome."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Off: each card is as wide as its title."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Offer to enlarge small text"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On pages with tiny text, the toolbar offers to zoom in."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When a page's typical text is smaller than 13 pixels and you have not set a zoom for the site (up to 150%, so text is about 15 pixels). Nothing changes until you click it. The site menu turns the offer off for a site."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Mouse gestures"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Hold the right button and draw: ← back, → forward, ↓ new tab, ↓→ close tab, ↑↓ reload."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A plain right-click still opens the menu, when you let go."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Finding a page's article"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Defuddle (Obsidian's web clipper)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Readability (Firefox's reader mode)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed's own (smallest, simplest)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When an agent reads a page"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Send the article (cleaner, no menus or footers)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Send everything on the page"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Used by Reader view, Read aloud, the reading list and your agent."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "If no article is found, Steed falls back to its own reader, or to the whole page for agents."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Notifications"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "None"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How often"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Every time"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "At most one every 15 minutes"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "At most one an hour"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Only when something needs me"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "For agent replies, watches, routines, automations, your pages and websites you allowed."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Inside Steed, a note waits in the corner of your window until you've seen it. An incognito window's websites notify only inside that window. With a limit, what comes in between is gathered into one. Something that needs you, such as an approval, always comes at once."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When Steed is opened again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Show the window you were using"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Open a new window"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Open a new tab in your window"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When you start Steed while it is already running."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "From the applications menu or a launcher."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ctrl+N always opens a new window."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1767,6 +2782,110 @@ msgid "Websites' languages and the spell-check dictionary are set on their own. 
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Spell check"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "English (US)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "English (UK)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "English (Canada)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "English (Australia)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Underlines misspelled words; right-click one for suggestions."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Choosing a language downloads its dictionary once (under 2 MB) from Chromium. What you type stays on this computer."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Remember what I read"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Lets History → Search what you've read"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "(Ctrl+Shift+F)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "find a page by any words in it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The text of pages you visit stays on this computer. Never incognito pages or sign-in pages; cleared with your history."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Never remember these sites"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Check for updates"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Once a day, see whether a newer Steed or web engine is out."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed asks its git remote and PyPI. Updating stays your choice; see steed:features."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Translation"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Translation service"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "View → Translate Page sends only the page's text there."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Without cookies or the page's address. Leave blank to be offered Google Translate instead, which sends Google the page's address."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Translate into"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Website compatibility"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "User-Agent override"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Current effective User-Agent"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Google sign-in compatibility"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Helps Google sign-in work in Steed. Reload the sign-in page after changing it."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "One browser, separate profiles"
 msgstr ""
 
@@ -1779,7 +2898,59 @@ msgid "Each profile keeps its own sign-ins, history and tabs. Global is the prof
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Startup profile"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Used when Steed starts without a profile chosen."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "New profile name"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Review rename"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Cancel"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "New profile"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Profile name"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Start with this window's look"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Its colours, your CSS and New Tab's background; off, Steed's own. Change either later in Style."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Add this window's extensions too"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Create and open in a new window"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Create and switch this window"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A new window is the default (Enter); this window keeps its tabs either way."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The new profile has its own sign-ins, history, bookmarks and extensions. Switched to it, this window keeps its tabs for when you switch back. Tabs, layout and spacing are the same in every profile. Steed's colours follow New Tab's photo, which changes now and then, so a window can take on a new tint (Style → Colours chooses neutral greys instead)."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1791,7 +2962,43 @@ msgid "Set up new tabs and pick up where you left off."
 msgstr ""
 
 #: ui/web/settings.html
+msgid "New tab page"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Use steed:newtab for the built-in page, or enter another address."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Restore tabs on startup"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Reopen the saved tabs for your profile."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Let sites save before closing"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A site finishes saving when its tab closes, as in other browsers."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Up to 1.5 seconds, also when a tab sleeps or a profile switch closes it. Some sites, such as Discord, sign you out if this is off; off, closing is instant."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Make your new tab yours"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Search, bookmarks, a background, news, or your own HTML."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Customize page"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1800,6 +3007,210 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Choose an appearance and arrange your browser."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "More in Style…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own colours and CSS, glass, the toolbar's buttons, menus and the sidebar."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Dark appearance"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Every window and Steed's pages, at once."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The Style page's Theme is this same setting."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Browser colours"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "From New Tab's photo or colour, or neutral greys whatever it is."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "From a photo, Steed takes on its colour (warm with a desert, blue with the sea), in this profile's windows and Steed's pages, at once. Your own colours are on the Style page."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Accent colour"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Automatic: from the colours above"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Focus, selection and buttons, at once."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "It colours focus rings, selection, badges and Steed's buttons. Style has every colour one by one, and your own CSS, which wins over this."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tab position"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Applies at once, to every window."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Down the side, tabs are a list with their groups, which fold away. Their style and size are on the Style page."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Density"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Compact"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Comfortable"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Airy"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How closely rows sit in the toolbar, tabs, menus and Steed's pages, in every window, at once."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Style → Tabs & toolbar has the same choice."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Always"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On New Tab only"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When the bar of your bookmarks shows, in every window, at once."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "View → Bookmarks Bar is the same choice."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Dark websites"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Show websites dark even when they have no dark look of their own."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Animations and effects"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Full: a glow in each site's colour, and tabs fade as you switch"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Balanced: the glow with simpler fades, using less memory"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Minimal: flat colours, nothing moves"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How much colour and movement Steed's window shows."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed also follows your desktop's reduce-motion setting."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Contrast"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Follow the desktop"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "More"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Standard"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "More makes quiet text and lines full strength and the focus ring thicker on Steed's pages and menus."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Follow the desktop turns it on with your desktop's high-contrast setting. Your own colours and CSS in Style still apply."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Simpler tabs and menus"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Plain system-style tabs, menus and dialogs, using less memory."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "About 12 MB less each, but tabs lose Steed's styling and can't be dragged between windows. Tabs change in new windows."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Docked to the right"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Docked to the bottom"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "In a separate window"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Where"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "F12 / Ctrl+Shift+I"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "opens DevTools. View → Developer tools can also move them."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Colours, your own CSS, glass, the toolbar's buttons, menus and the sidebar."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Open Style"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1815,7 +3226,123 @@ msgid "Cookies"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Block third-party cookies"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ads and trackers inside pages can't follow you from site to site."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Other sites' content inside a page can't keep or read cookies; the site you're on keeps its own. A few sign-ins, embedded videos or comment boxes may stop working; turn it on for a site from the site menu (the icon left of the address): Allow third-party cookies. Applies to every profile."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Cookies sites have stored"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "See which sites keep cookies in this profile, and remove them site by site."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "See cookies"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Use your"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Global"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "profile's sign-ins in your other profiles"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Never: each profile keeps its own sign-ins"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When I switch to another profile"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "With all my profiles, all the time"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Copies Global's sign-in cookies into your other profiles; never passwords."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed copies the cookies that keep you signed in, one way: nothing goes from the other profiles back to Global. A site may then show your Global account in that profile. Cookies a profile changed or removed itself stay as they are, and incognito never gets them."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Also when Steed starts"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Share them as Steed opens a profile, not only when you switch."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "\"With all my profiles\" needs this on."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Cookie banners"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Reject: decline everything optional"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Accept"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Leave them for me to answer"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed answers \"accept cookies?\" banners for you."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "New pages use the choice. It uses DuckDuckGo's autoconsent (MPL-2.0), which knows about 1,600 consent tools and recognises unknown banners by their buttons, where the site can't see it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "More options"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On your agents' own pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The same as mine"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Reject"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Leave them"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Leave these sites alone"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own rules file (autoconsent's format)"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1823,7 +3350,75 @@ msgid "Tracking"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Remove tracking from addresses"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Drops tracking parts such as utm_… and fbclid from addresses."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Before a page loads, parameters that only follow you across sites (utm_…, fbclid, gclid and others) go, as Copy Clean Link does."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Resist fingerprinting"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sites get a slightly different picture of this computer, so it is harder to recognize."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pictures and sound that pages read back (canvas, WebGL and audio) get tiny changes that differ for each site and each time Steed starts. Everything else stays as Chrome reports it, so sites that check for bots still let you in. Some sites may misbehave; new pages only. Cover Your Tracks lists the canvas and audio as “randomized by first party domain” yet still says “unique fingerprint”: it calls a browser randomized only when four of its values change, and Steed leaves the others as Chrome reports them."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Test sites still call your canvas unique: it differs per site, so it can't be matched across sites."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tracking rules"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Steed's short list (most cautious)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "ClearURLs (hundreds of site rules; skips tracking redirects)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own rules file…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Rules file (ClearURLs format)"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Which tracking parts addresses lose."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Used to remove tracking from addresses, Copy Clean Link and Send to Your Phone. ClearURLs' rules come with Steed (LGPL-3.0); a site they would break is left alone."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Also remove these parameters"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Ad blocking"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Blocks ads and trackers, and says what it can't block."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "With Steed's starter list, or EasyList, EasyPrivacy and uBlock Origin's lists (video ads too), and if you like an annoyances list for sites' own pop-ups, or lists of your own."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1831,7 +3426,87 @@ msgid "Security"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "HTTPS first"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Loads http:// pages over HTTPS when the site has it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A site without HTTPS loads unencrypted after all, and Steed remembers it until it quits. Local addresses are left alone."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Warn about dangerous sites"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Stops pages and downloads from known phishing and malware sites."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The public lists are downloaded twice a day; nothing about your browsing is sent."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Secure DNS"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Off: use your computer's DNS"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On, with your computer's DNS if it fails"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On only: never fall back"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Provider"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Cloudflare"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Quad9"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Mullvad"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Server address"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A DNS over HTTPS address, for example https://dns.example/dns-query"
+msgstr ""
+
+#: ui/web/settings.html ui/web/settings.js
+msgid "Off: your network can see which sites you look up."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "On, website addresses are looked up over an encrypted connection. \"On only\" stops a site loading when the provider can't be reached. Applies to every profile at once."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Website permissions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Camera, microphone, location, notifications and more, site by site."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What agents may do is under Agents."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1839,7 +3514,19 @@ msgid "Passwords"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Your saved logins, passkeys and codes, kept encrypted."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Clear browsing data"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "History, cookies, cached files and more, for a time you choose."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Clear data…"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1851,7 +3538,27 @@ msgid "Use any assistant, and keep what it may do in your hands."
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Agent features"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sidebar, Ask agent, @ questions and errands."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Off, Steed is a plain browser: the Agents menu, the agent sidebar, Ask agent, New Tab's errands and \"@\" questions are hidden. Nothing is deleted; watches and automations that use an agent pause until you turn it on again."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Your agent workspace"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Conversations, model status, task files and permission controls."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Open agents"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1859,7 +3566,71 @@ msgid "More for your agents"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "What you use now and then, kept out of the Agents menu."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The command palette (Ctrl+Shift+P) finds each of these too, under Agent Settings."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What you ask your assistant often"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Kept up to date beside the page"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "ChatGPT, Claude, Gemini… in the sidebar"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Add an assistant"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A model, a coding agent or your own"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "App connections"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Accounts and services agents may use"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Agent files"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Files and folders you share with agents"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How much agents ask first"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sites and more in Agent permissions"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "What you allowed each chat"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What you approved for each chat, and its steps; take any back."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The approvals you gave each chat or task while it ran, with its steps and what it did in your apps."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Approvals"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1867,7 +3638,67 @@ msgid "Spending"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "What a chat or a day may cost before Steed asks or tells you; Steed charges nothing."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Costs are what your assistant's app reports at API prices (on a plan they come out of the plan's limits). Agent activity shows what each chat used."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ask me before a chat passes"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tell me when a day passes"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Say so in a chat once it passes"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "New chats"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Model"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Claude Code's tools"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Codex's extras"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The page you're on"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Stop unused agents"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The agent's pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Its pages at once"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Keep one chat ready"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What a new chat starts with; an open chat keeps its own (by its message box)."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Fewer tools cost less: each is described in every request. An unused agent stops to free its memory; its chat stays, and your next message starts it again where it left off."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1875,7 +3706,127 @@ msgid "Chats"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Chats think"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Replies"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "For new chats with Claude Code or Codex."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Each agent's own setting until you choose; less effort and shorter replies use fewer tokens, and may answer less well."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Quick jobs use"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Its address"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Its model"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Use it"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "When its answer doesn't fit"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Look again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "They think"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Organize Tabs, Help Me Write, Find a page you saw and watches each ask one question."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "So do Write it for me, the checks automations make, notes beside words you ask about and Style's Describe a look. Your sidebar agent answers them, with the model chosen for it, unless you pick another here: a model on this computer (Ollama, LM Studio, llama.cpp's server or vLLM, which you start yourself; Steed never downloads one) or your own endpoint. It only answers: it gets no browser access."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Explain, Define and Translate answer"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Beside the words, as a note"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "In the agent sidebar"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "For words you select and ask about."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A note in the page's margin, in the agent's colour, answered by the assistant quick jobs use;"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Keep in chat"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "takes it to the sidebar. PDFs and Steed's own pages answer in the sidebar."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Keep agent chats so they can continue after Steed closes"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A chat open when Steed closed can carry on later."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Claude Code and Codex save each chat (in its own folder under Steed's settings) for"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Continue this chat"
+msgstr ""
+
+#: ui/web/settings.html
+msgid ". Turned off, chats leave no history behind and end for good when Steed closes."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Keep a picture of each agent step"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A picture of each thing an agent does on a page you can see."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Check them later in Approvals → Steps. Pictures stay on this computer; delete them there whenever you like."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Connection setup"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Connect an agent program from outside Steed, such as an editor or terminal agent."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Codex, Claude Code, Gemini CLI or another MCP or ACP client. Opening setup grants nothing: Enable local agent access lets such agents connect for this run, and agent permissions still decide what they may do."
 msgstr ""
 
 #: ui/web/settings.html
@@ -1891,6 +3842,22 @@ msgid "With the page you're on"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Current tab in the chat sidebar"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Move this tab's chat beside your pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tell a website chat what Steed can do"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Let a website chat ask Steed for pages"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Every Steed page, one click away; the ones you open most come first."
 msgstr ""
 
@@ -1903,11 +3870,251 @@ msgid "Browsing"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Pages you've visited"
+msgstr ""
+
+#: ui/web/settings.html ui/web/palette.js
+msgid "Bookmarks"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pages you saved"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Downloads"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Files you downloaded"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Tabs you keep together"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sessions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sets of tabs you saved, to open again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Session history"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your earlier sessions, to reopen"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Files"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Files your agent can use"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "From another browser or a file"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Sync"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your computers in step, through a folder of yours"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Export settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "This profile's settings in one file"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Import settings"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Settings from a file you exported"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Privacy and security"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "More"
+msgid "Logins, passkeys and codes"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What sites keep"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Camera, microphone, location…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Ads and trackers kept away"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Colours, light, type and motion"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Layout"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Toolbar, menus and sidebar"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Start pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "New Tab and Welcome"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Welcome"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Take the short tour again"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your pages"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pages of your own at steed:name, like a reading list"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Packs"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pages, skills and automations in one file, like a trip-planning set"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Talk with your agent"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Connect an agent"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Any model or agent you like"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Watches"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pages your agent keeps an eye on, like a price dropping"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own workflows"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Agent permissions"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How much agents ask first, and each site's rule"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What agents did each day"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Google and other apps"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Add a service"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Connect something new"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Panels your agent keeps up to date, like weather and calendar"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Panel apps"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Small HTML apps of your own beside the page, like a notepad"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "See and change every shortcut"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Speak instead of typing"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Who reads pages to you"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "User scripts"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own scripts and styles for sites"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Memory"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How much Steed keeps loaded"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Engine and features"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "What the web engine supports"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Every setting by name"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "For advanced use"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1915,7 +4122,23 @@ msgid "Turn off agent features?"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Keep them on"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Turn off"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Review profile change"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Keep profile"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Confirm"
 msgstr ""
 
 #: ui/web/settings.html
@@ -1923,15 +4146,121 @@ msgid "Settings sections"
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Search"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Search settings"
+msgstr ""
+
+#: ui/web/settings.html
+#, python-brace-format
+msgid "{} opens the command palette."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "View → Command palette… finds any command."
+msgstr ""
+
+#: ui/web/settings.html
+#, python-brace-format
+msgid "{} always opens a new window."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "New window in the menu always opens a new window."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A LibreTranslate-compatible address, e.g. http://localhost:5000/translate"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your system language"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Leave blank to use the engine default"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Browser profiles"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Work, Personal, Research…"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pick your own accent colour"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Your own accent colour"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "View → Developer tools"
+msgstr ""
+
+#: ui/web/settings.html ui/web/settings.js
+msgid "Global is the profile Steed comes with."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "e.g. example.com, news.example"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A file of your own, if you have one"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A file of your own"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "e.g. ref, source, share_id"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "A quiet line in the chat, once: long tasks read the whole chat again at each step, and a new chat starts small. Never a limit or a question."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Each of its tools is described in every request it makes, so fewer cost less. Its skills, subagents and workflows are for coding work, not browsing."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Besides its tools for files, the web and your apps. Each is described in every request it makes, so fewer cost less."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Whether the message box offers the page you are on (its title, address and text go with your message), adds it for you to remove, or leaves it to you (type @)."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "An agent left unused this long stops, to free its memory. The chat stays: your next message there starts it again, where it left off."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Pages an agent reads in a private window of its own, with none of your sign-ins: shown as tabs in its own group, live as it works, read-only until you take over. They close when it closes them or the chat ends, and are never saved with your tabs or history."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "The oldest of its pages makes room for a new one: each open page uses memory."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Lower effort costs less (thinking is billed as output) and may answer less well."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Its answer is checked: when it isn't the shape the job asked for (or the model doesn't answer), your sidebar agent can answer instead."
 msgstr ""
 
 #: ui/web/palette.js
 msgid "Commands and settings"
-msgstr ""
-
-#: ui/web/palette.js
-msgid "Bookmarks"
 msgstr ""
 
 #: ui/web/palette.js
@@ -2018,4 +4347,131 @@ msgstr ""
 #: ui/web/palette.js
 #, python-brace-format
 msgid "Search the web for “{typed}”"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Current"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Startup"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Session only"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Separate accounts, cookies and saved tabs."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Switch"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Rename"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Steed opens links from other apps."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "The engine default is used when no override is set."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Choose an inactive profile below, then select Rename."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Switch here or use the Profile quick-switch shortcuts."
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "{names}. Each profile has its own extensions; their settings stay in this one."
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "Rename “{name}”?"
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "Delete “{name}”?"
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "The new name will be “{name}”. This keeps the profile's browsing data and existing identity."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "It leaves your profiles at once. Its data (history, cookies, passwords, extensions) is kept: its folder moves to deleted_profiles in Steed's data folder, so it can be recovered. Other profiles are not touched."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Rename profile"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Delete profile"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Saved"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "More about this"
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "{name} (yours)"
+msgstr ""
+
+#: ui/web/settings.js
+msgid "None yet."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Your network can't see or change which sites you look up, unless the provider can't be reached."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Your network can't see or change which sites you look up."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "The sidebar, Ask agent, @ questions and errands go away, and the watch or automation that uses an agent pauses. Nothing is deleted."
+msgid_plural "The sidebar, Ask agent, @ questions and errands go away, and the {n} watches and automations that use an agent pause. Nothing is deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/web/settings.js
+msgid "The sidebar, Ask agent, @ questions and errands go away. Nothing is deleted."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Also pause the one that doesn't use an agent"
+msgid_plural "Also pause the {n} that don't use an agent"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "{names} and {n} more"
+msgstr ""
+
+#: ui/web/settings.js
+#, python-brace-format
+msgid "No settings match “{words}”. Try other words, or All pages for Steed's other pages."
 msgstr ""

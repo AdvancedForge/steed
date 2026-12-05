@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.layout_components import PANEL_ACTIONS
+from browser.shortcuts import shown
 
 
 def chrome_font(text_size):
@@ -113,7 +114,7 @@ class QuickActionsPanel(QFrame):
             button.setEnabled(action.isEnabled())
             button.setCheckable(action.isCheckable())
             button.setChecked(action.isChecked())
-            shortcut = action.shortcut().toString()
+            shortcut = shown(action.shortcut())
             button.setToolTip(
                 PANEL_ACTIONS[name] + (" (" + shortcut + ")" if shortcut else "")
             )

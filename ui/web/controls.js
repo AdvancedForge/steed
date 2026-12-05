@@ -92,6 +92,7 @@
           const button = document.createElement('button');
           button.type = 'button'; button.setAttribute('role', 'radio'); button.dataset.value = option.value;
           button.textContent = words(option); button.disabled = option.disabled;
+          button.translate = option.translate;  // A name stays a name (translate="no").
           if (option.title) button.title = option.title;
           button.addEventListener('click', () => { choose(select, option.value); button.focus(); });
           group.append(button);
@@ -136,6 +137,7 @@
     control.sync = () => {
       const chosen = select.options[select.selectedIndex];
       text.textContent = chosen ? words(chosen) : '';
+      text.translate = chosen ? chosen.translate : true;
       const swatch = chosen && swatchOf(chosen);
       button.style.setProperty('--swatch', swatch || 'transparent'); button.classList.toggle('swatched', !!swatch);
       const {labelledby, label} = name(select);
@@ -187,6 +189,7 @@
       const item = document.createElement('div');
       item.id = 'steed-option-' + (++serial); item.setAttribute('role', 'option'); item.dataset.value = option.value;
       item.dataset.words = words(option).toLowerCase();
+      item.translate = option.translate;
       const chosen = option.value === select.value && option.index === select.selectedIndex;
       item.setAttribute('aria-selected', chosen);
       if (option.disabled) item.setAttribute('aria-disabled', 'true');

@@ -3,6 +3,8 @@
 from copy import deepcopy
 from typing import Any
 
+from browser.i18n import N_
+
 TAB_POSITIONS = ("top", "bottom", "left", "right")
 TAB_STYLES = ("rounded", "pill", "underline", "boxed", "minimal")
 TAB_SIZES = ("compact", "standard", "wide")
@@ -50,11 +52,12 @@ LABELS = {
 }
 
 VALUE_LABELS = {
-    # The same words in Settings → View and Style (one home per setting).
-    "top": "Top",
-    "bottom": "Bottom",
-    "left": "Left side",
-    "right": "Right side",
+    # The same words in Settings → View and Style (one home per setting);
+    # where the tabs go is translated (Settings shows it).
+    "top": N_("Top"),
+    "bottom": N_("Bottom"),
+    "left": N_("Left side"),
+    "right": N_("Right side"),
     "rounded": "Rounded",
     "pill": "Pills",
     "underline": "Underline",

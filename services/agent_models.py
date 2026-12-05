@@ -19,6 +19,8 @@ from pathlib import Path
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, QProcess, QTimer, pyqtSignal
 
+from browser.i18n import N_
+
 VALID = re.compile(r"[A-Za-z0-9._\[\]-]{1,100}")
 CLAUDE = (
     ("fable", "Fable"),
@@ -29,12 +31,12 @@ CLAUDE = (
 # What a model is for, in Steed's own plain words, one set for every agent
 # (round 12, ai: "GPT-6.1 Terra (default)", Astra, Fable said nothing of
 # which is fast, cheap or careful).
-LARGEST = "the largest: careful and slower, uses the most"
-CAREFUL = "careful and slower, uses more"
-EVERYDAY = "fast, for everyday questions"
-LIGHT = "fast and light, uses the least"
-QUICK = "quick and light"
-BALANCED = "balanced between fast and careful"
+LARGEST = N_("the largest: careful and slower, uses the most")
+CAREFUL = N_("careful and slower, uses more")
+EVERYDAY = N_("fast, for everyday questions")
+LIGHT = N_("fast and light, uses the least")
+QUICK = N_("quick and light")
+BALANCED = N_("balanced between fast and careful")
 # What each Claude Code alias is: Fable is Anthropic's most capable model,
 # Haiku its fastest and lightest.
 CLAUDE_HINTS = {

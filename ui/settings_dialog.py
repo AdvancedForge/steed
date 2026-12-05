@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
 from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
+from browser.i18n import N_, fill, tr, trn
 from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
@@ -182,7 +183,7 @@ class SettingsDialog(QDialog):
         try:
             self._refresh_profiles()
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
-            self._error = (
+            self._error = tr(
                 "Profiles could not be loaded. Close and reopen settings to try again."
             )
         self._pin_default()
@@ -255,11 +256,15 @@ class SettingsDialog(QDialog):
             "ua_warning": user_agent_mismatch(self._draft["user_agent_override"]),
             "keys": self._keys(),
             # Each setting's badge: which profiles it applies to.
-            "scopes": {"this": SCOPE_THIS, "every": SCOPE_EVERY},
+            "scopes": {"this": tr(SCOPE_THIS), "every": tr(SCOPE_EVERY)},
             "tab_position": self._tab_position(),
             # Its choices and Browser colours', in Style's words too.
-            "tab_positions": [[value, VALUE_LABELS[value]] for value in TAB_POSITIONS],
-            "browser_colours_choices": [list(choice) for choice in BROWSER_COLOURS],
+            "tab_positions": [
+                [value, tr(VALUE_LABELS[value])] for value in TAB_POSITIONS
+            ],
+            "browser_colours_choices": [
+                [value, tr(label)] for value, label in BROWSER_COLOURS
+            ],
             "density": self._density(),
             "browser_colours": self._browser_colours(),
             "accent": self._accent(),
@@ -279,9 +284,11 @@ class SettingsDialog(QDialog):
             # day's alert (the same two as on Agent activity).
             # And the note in a chat that passes a size (long_chat_choices).
             "spending": {
-                **spending(self.config),
+                **_shown_amounts(spending(self.config)),
                 "note": long_chat_choices(self.config)["value"],
-                "note_choices": long_chat_choices(self.config)["choices"],
+                "note_choices": _amount_choices(
+                    long_chat_choices(self.config)["choices"]
+                ),
             },
             # General → Search keywords: [[keyword, name, yours]].
             "search_keywords": [
@@ -317,9 +324,11 @@ class SettingsDialog(QDialog):
         folder = i18n.user_folder(self.config)
         chosen = i18n.choose(self._draft["language"], folder)
         if chosen == i18n.language():
-            return "Saved."
+            return tr("Saved.")
         name = dict(i18n.available(folder)).get(chosen, chosen)
-        return f"Saved. Steed is shown in {name} the next time it starts."
+        return fill(
+            tr("Saved. Steed is shown in {name} the next time it starts."), name=name
+        )
 
     def _languages(self):
         """The Language list: your desktop's (saying which that is now),
@@ -331,7 +340,7 @@ class SettingsDialog(QDialog):
         folder = i18n.user_folder(self.config)
         desktop = dict(i18n.available(folder)).get(i18n.choose(i18n.SYSTEM, folder))
         return [
-            [i18n.SYSTEM, f"Your desktop's language ({desktop})"],
+            [i18n.SYSTEM, fill(tr("Your desktop's language ({name})"), name=desktop)],
             *(
                 [code, name]
                 for code, name in i18n.available(folder)
@@ -404,7 +413,8 @@ class SettingsDialog(QDialog):
             "value": access_levels.agent_mode(self.config),
             "asking": self._asking_mode,
             "choices": [
-                [key, label, text] for key, (label, text) in access_levels.MODES.items()
+                [key, tr(label), tr(text)]
+                for key, (label, text) in access_levels.MODES.items()
             ],
         }
 
@@ -415,7 +425,7 @@ class SettingsDialog(QDialog):
             return
         try:
             if self.browser.set_agent_mode(mode):
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
         finally:
             # Cancelled or not, the menu shows what is set now.
             self._asking_mode = ""
@@ -427,11 +437,11 @@ class SettingsDialog(QDialog):
         return {
             "chat_effort": {
                 "value": agent_provider.chat_effort(self.config),
-                "choices": [list(choice) for choice in agent_provider.EFFORTS],
+                "choices": [[v, tr(label)] for v, label in agent_provider.EFFORTS],
             },
             "chat_replies": {
                 "value": "short" if agent_provider.short_replies(self.config) else "",
-                "choices": [list(choice) for choice in agent_provider.REPLIES],
+                "choices": [[v, tr(label)] for v, label in agent_provider.REPLIES],
             },
         }
 
@@ -467,18 +477,18 @@ class SettingsDialog(QDialog):
 
         return {
             "value": agent_once.quick_effort(self.config),
-            "choices": [list(choice) for choice in agent_once.EFFORTS],
+            "choices": [[v, tr(label)] for v, label in agent_once.EFFORTS],
         }
 
     def _quick_jobs(self):
         from services import agent_once, local_models
 
         choices = agent_once.quick_job_choices(self.config)
-        choices.append((local_models.OWN, "Your own endpoint…"))
+        choices.append((local_models.OWN, tr("Your own endpoint…")))
         chosen = agent_once.helper_chosen(self.config) or ""
         return {
             "value": chosen,
-            "choices": [list(choice) for choice in choices],
+            "choices": [[value, _quick_job_words(label)] for value, label in choices],
             "local": self._quick_local(chosen),
         }
 
@@ -504,8 +514,8 @@ class SettingsDialog(QDialog):
 
         picked = local_models.parse_key(chosen)
         sidebar = agent_once.sidebar_command(self.config)
-        name = agent_once.agent_name(sidebar) if sidebar else "Your sidebar agent"
-        name = name[:1].upper() + name[1:]
+        name = agent_once.agent_name(sidebar) if sidebar else tr("Your sidebar agent")
+        name = tr("Your agent") if name == "your agent" else name[:1].upper() + name[1:]
         fallback = local_models.fallback(self.config)
         last = self.config.get("quick_job_local")
         last = last if isinstance(last, dict) else {}
@@ -513,47 +523,75 @@ class SettingsDialog(QDialog):
         found = local_models.found()
         more = ""
         if looking:
-            note = "Looking for a model on this computer…"
+            note = tr("Looking for a model on this computer…")
         elif picked is not None:
             host = urlsplit(picked[0]).hostname
             instead = fallback == "agent" and sidebar
+            # Whole sentences, so a language can order them its own way.
             note = {
-                "computer": "Answered on this computer: nothing leaves it"
-                + (f" unless {name} answers instead." if instead else "."),
-                "network": f"Answered by your server at {host}"
-                + (f", or {name} when it can't." if instead else ": nothing goes "
-                   "beyond your network."),
-                "remote": f"Answered at {host}"
-                + (f", or {name} when it can't." if instead else "."),
-            }[local_models.where(picked[0])]  # fmt: skip
+                ("computer", True): N_(
+                    "Answered on this computer: nothing leaves it unless {name} "
+                    "answers instead."
+                ),
+                ("computer", False): N_(
+                    "Answered on this computer: nothing leaves it."
+                ),
+                ("network", True): N_(
+                    "Answered by your server at {host}, or {name} when it can't."
+                ),
+                ("network", False): N_(
+                    "Answered by your server at {host}: nothing goes beyond your "
+                    "network."
+                ),
+                ("remote", True): N_("Answered at {host}, or {name} when it can't."),
+                ("remote", False): N_("Answered at {host}."),
+            }[(local_models.where(picked[0]), bool(instead))]
+            note = fill(tr(note), name=name, host=host)
             if instead:
-                more = (
-                    f"{name} answers when its answer isn't the shape the job asked "
-                    "for, or it doesn't answer: then the question goes to it."
+                more = fill(
+                    tr(
+                        "{name} answers when its answer isn't the shape the job "
+                        "asked for, or it doesn't answer: then the question goes "
+                        "to it."
+                    ),
+                    name=name,
                 )
             if local_models.looked() and not local_models.running(*picked):
                 note, more = (
-                    "It isn't answering now: start it, then Look again.",
+                    tr("It isn't answering now: start it, then Look again."),
                     note + (" " + more if more else ""),
                 )
         elif found:
             count = sum(len(s["models"]) for s in found)
-            note = (
-                f"{count} model{'s' * (count != 1)} found on this computer; with "
-                "one, nothing leaves it."
+            note = fill(
+                trn(
+                    "{n} model found on this computer; with one, nothing leaves it.",
+                    "{n} models found on this computer; with one, nothing leaves it.",
+                    count,
+                ),
+                n=count,
             )
-            more = (
-                "Found: "
-                + ", ".join(
-                    f"{s['server']} ({len(s['models'])} model"
-                    f"{'s' * (len(s['models']) != 1)})"
-                    for s in found
+            servers = ", ".join(
+                fill(
+                    trn(
+                        "{server} ({n} model)",
+                        "{server} ({n} models)",
+                        len(s["models"]),
+                    ),
+                    server=s["server"],
+                    n=len(s["models"]),
                 )
-                + ". Start another server, then Look again to add its models."
+                for s in found
+            )
+            more = fill(
+                tr(
+                    "Found: {servers}. Start another server, then Look again to add its models."
+                ),
+                servers=servers,
             )
         else:
-            note = "No model found on this computer."
-            more = (
+            note = tr("No model found on this computer.")
+            more = tr(
                 "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model "
                 "you have, then Look again. Steed never downloads one."
             )
@@ -567,8 +605,8 @@ class SettingsDialog(QDialog):
             "fallback": {
                 "value": fallback,
                 "choices": [
-                    ["agent", f"{name} answers instead"],
-                    ["off", "Say so, and ask no one else"],
+                    ["agent", fill(tr("{name} answers instead"), name=name)],
+                    ["off", tr("Say so, and ask no one else")],
                 ],
             },
         }
@@ -599,7 +637,7 @@ class SettingsDialog(QDialog):
         )
 
         if density not in DENSITIES or self.manager is None:
-            raise ValueError("Choose Compact, Comfortable or Airy.")
+            raise ValueError(tr("Choose Compact, Comfortable or Airy."))
         saved = preferences_from_config(self.config)
         edited = saved.copy()
         edited.set_density(density)
@@ -607,14 +645,14 @@ class SettingsDialog(QDialog):
             self.manager.registry.commit_layout(edited, base=saved)
         except LayoutConflict:
             raise ValueError(
-                "The layout changed in another window. Choose again."
+                tr("The layout changed in another window. Choose again.")
             ) from None
 
     def _set_tab_position(self, position):
         from browser.layout_preferences import LayoutConflict, preferences_from_config
 
         if position not in TAB_POSITIONS or self.manager is None:
-            raise ValueError("Choose where the tabs go.")
+            raise ValueError(tr("Choose where the tabs go."))
         saved = preferences_from_config(self.config)
         edited = saved.copy()
         edited.set_tabs({"position": position})
@@ -622,7 +660,7 @@ class SettingsDialog(QDialog):
             self.manager.registry.commit_layout(edited, base=saved)
         except LayoutConflict:
             raise ValueError(
-                "The layout changed in another window. Choose again."
+                tr("The layout changed in another window. Choose again.")
             ) from None
 
     def _browser_colours(self):
@@ -646,7 +684,7 @@ class SettingsDialog(QDialog):
 
     def _set_bookmarks_bar(self, mode):
         if mode not in ("always", "newtab", "never"):
-            raise ValueError("Choose when the bookmarks bar shows.")
+            raise ValueError(tr("Choose when the bookmarks bar shows."))
         setter = getattr(self.browser, "set_bookmarks_bar_mode", None)
         if callable(setter):
             setter(mode)  # Every window's bar and its View menu follow.
@@ -675,7 +713,7 @@ class SettingsDialog(QDialog):
             "chosen": chosen,
             "shown": chosen or shown,
             "private": private,
-            "choices": [list(choice) for choice in ACCENTS],
+            "choices": [[hex, tr(name)] for hex, name in ACCENTS],
         }
 
     def _set_accent(self, value):
@@ -683,11 +721,11 @@ class SettingsDialog(QDialog):
         if not isinstance(value, str) or (
             value and not re.fullmatch(r"#[0-9a-fA-F]{6}", value)
         ):
-            raise ValueError("Choose an accent colour.")
+            raise ValueError(tr("Choose an accent colour."))
         if self.manager is None:
-            raise ValueError("Choose an accent colour.")
+            raise ValueError(tr("Choose an accent colour."))
         if self.manager.is_search_profile():
-            raise ValueError("Incognito windows keep their own colours.")
+            raise ValueError(tr("Incognito windows keep their own colours."))
         styles = self.manager.registry.page_style
         profile = self.manager.current_profile_name
         style = styles.get(profile)
@@ -698,9 +736,9 @@ class SettingsDialog(QDialog):
 
     def _set_browser_colours(self, value):
         if value not in ("photo", "neutral") or self.manager is None:
-            raise ValueError("Choose the photo's colours or neutral greys.")
+            raise ValueError(tr("Choose the photo's colours or neutral greys."))
         if self.manager.is_search_profile():
-            raise ValueError("Incognito windows keep their own colours.")
+            raise ValueError(tr("Incognito windows keep their own colours."))
         self.manager.registry.start_pages.set_from_page(
             self.manager.current_profile_name,
             [("match_theme", "1" if value == "photo" else "0")],
@@ -715,28 +753,34 @@ class SettingsDialog(QDialog):
 
                 value, ok = InputDialog.getText(
                     self.browser,
-                    "Your own size",
-                    "A number of tokens, such as 300k or 2M:",
+                    tr("Your own size"),
+                    tr("A number of tokens, such as 300k or 2M:"),
                 )
                 if not ok:
                     return
             if not set_long_chat_note(self.config, value):
-                raise ValueError("Choose a number of tokens, such as 300k or 2M.")
+                raise ValueError(tr("Choose a number of tokens, such as 300k or 2M."))
             return
         if value == OTHER_AMOUNT:
             from ui.prompts import InputDialog
 
             typed, ok = InputDialog.getText(
                 self.browser,
-                "Your own amount",
-                f"An amount in US dollars, as agents report it (up to ${COST_MOST:g}):",
+                tr("Your own amount"),
+                fill(
+                    tr("An amount in US dollars, as agents report it (up to {most}):"),
+                    most=_dollars(COST_MOST),
+                ),
             )
             if not ok:
                 return
             value = typed
         if not set_spending(self.config, kind, value):
             raise ValueError(
-                f"Choose an amount above $0 and up to ${COST_MOST:g}, such as 1.50."
+                fill(
+                    tr("Choose an amount above $0 and up to {most}, such as 1.50."),
+                    most=_dollars(COST_MOST),
+                )
             )
 
     def _layout_changed(self, _preferences):
@@ -766,22 +810,31 @@ class SettingsDialog(QDialog):
 
     def _block_reason(self, name):
         if name == "global":
-            return "The profile Steed comes with: it can't be renamed or deleted."
+            return tr("The profile Steed comes with: it can't be renamed or deleted.")
         if name == "search":
-            return "Nothing is kept once its windows close; it can't be renamed or deleted."
+            return tr(
+                "Nothing is kept once its windows close; it can't be renamed or deleted."
+            )
         if name == self.config.default_profile:
-            return (
+            return tr(
                 "Choose another startup profile before renaming or archiving this one."
             )
         owners = sum(
             o.current_profile_name == name for o in self.manager.registry.owners
         )
         if owners:
-            return f"Open in {owners} window(s). Switch those windows away first."
+            return fill(
+                trn(
+                    "Open in {n} window. Switch it away first.",
+                    "Open in {n} windows. Switch those windows away first.",
+                    owners,
+                ),
+                n=owners,
+            )
         if name in self.manager.registry.task_profiles:
-            return "An agent task is using this profile. End its access first."
+            return tr("An agent task is using this profile. End its access first.")
         if self.manager.registry.passwords.busy(name):
-            return "A password operation is using this profile. Finish it first."
+            return tr("A password operation is using this profile. Finish it first.")
         return ""
 
     def _refresh_profiles(self):
@@ -803,7 +856,7 @@ class SettingsDialog(QDialog):
                     "name": name,
                     "label": "Global"
                     if name == "global"
-                    else "Incognito"
+                    else tr("Incognito")
                     if name == "search"
                     else name,
                     "current": name == self.manager.current_profile_name,
@@ -837,7 +890,7 @@ class SettingsDialog(QDialog):
             self._refresh_profiles()
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
             self._profiles, self._targets = [], {}
-            self._error = (
+            self._error = tr(
                 "Profiles could not be loaded. Close and reopen settings to try again."
             )
         self._publish()
@@ -857,63 +910,67 @@ class SettingsDialog(QDialog):
     @staticmethod
     def _validate_values(values):
         if not isinstance(values, dict) or set(values) != set(DEFAULTS):
-            raise ValueError("Use the supported preference fields.")
+            raise ValueError(tr("Use the supported preference fields."))
         for key, fallback in DEFAULTS.items():
             value = values[key]
             if type(value) is not type(fallback):
-                raise ValueError("Use the expected preference value types.")
+                raise ValueError(tr("Use the expected preference value types."))
             if isinstance(value, str) and (
                 len(value) > 4096 or any(ord(c) < 32 for c in value)
             ):
                 raise ValueError(
-                    "Preference text must be at most 4,096 characters without control characters."
+                    tr(
+                        "Preference text must be at most 4,096 characters without control characters."
+                    )
                 )
         if values["global_cookie_sharing_mode"] not in (
             "off",
             "on_switch",
             "all_profiles",
         ):
-            raise ValueError("Choose when your Global profile's sign-ins are shared.")
+            raise ValueError(
+                tr("Choose when your Global profile's sign-ins are shared.")
+            )
         if values["devtools_side"] not in ("right", "bottom", "window"):
-            raise ValueError("Choose where Developer tools open.")
+            raise ValueError(tr("Choose where Developer tools open."))
         if values["visual_effects"] not in ("full", "balanced", "minimal"):
-            raise ValueError("Choose how much animation Steed shows.")
+            raise ValueError(tr("Choose how much animation Steed shows."))
         if values["contrast"] not in ("auto", "more", "standard"):
-            raise ValueError("Choose how much contrast Steed's pages have.")
+            raise ValueError(tr("Choose how much contrast Steed's pages have."))
         from browser import i18n
 
         if values["language"] != i18n.SYSTEM and not i18n.CODE.fullmatch(
             values["language"]
         ):
-            raise ValueError("Choose a language from the list.")
+            raise ValueError(tr("Choose a language from the list."))
         from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:
-            raise ValueError("Choose how Steed finds a page's article.")
+            raise ValueError(tr("Choose how Steed finds a page's article."))
         if values["agent_page_text"] not in AGENT_PAGE_TEXT:
-            raise ValueError("Choose what agents get when they read a page.")
+            raise ValueError(tr("Choose what agents get when they read a page."))
         from browser.link_cleaning import RULE_SETS
 
         if values["link_rules"] not in RULE_SETS:
-            raise ValueError("Choose which rules remove tracking from addresses.")
+            raise ValueError(tr("Choose which rules remove tracking from addresses."))
         if values["link_rules"] == "file" and not values["link_rules_file"].strip():
-            raise ValueError("Choose your rules file, or another set of rules.")
+            raise ValueError(tr("Choose your rules file, or another set of rules."))
         from ui.margin_notes import WHERE as ANSWERS
 
         if values["selection_answers"] not in dict(ANSWERS):
-            raise ValueError("Choose where answers about words you select appear.")
+            raise ValueError(tr("Choose where answers about words you select appear."))
         from ui.notifications import OFTEN, WHERE
 
         if values["notifications_where"] not in WHERE:
-            raise ValueError("Choose where notifications appear.")
+            raise ValueError(tr("Choose where notifications appear."))
         if values["notifications_often"] not in OFTEN:
-            raise ValueError("Choose how often notifications come.")
+            raise ValueError(tr("Choose how often notifications come."))
         from browser import cookie_banners
 
         if values["cookie_banners"] not in cookie_banners.MODES:
-            raise ValueError("Choose what Steed does with cookie banners.")
+            raise ValueError(tr("Choose what Steed does with cookie banners."))
         if values["cookie_banners_agents"] not in cookie_banners.AGENT_MODES:
-            raise ValueError("Choose what agents' pages do with cookie banners.")
+            raise ValueError(tr("Choose what agents' pages do with cookie banners."))
         if values["cookie_banner_rules_file"].strip():
             cookie_banners.check_rules_file(values["cookie_banner_rules_file"].strip())
         from browser.secure_dns import check
@@ -927,16 +984,16 @@ class SettingsDialog(QDialog):
 
     def set_preference(self, key, value, *, version=None):
         if not isinstance(key, str) or key not in DEFAULTS:
-            raise ValueError("Unknown preference.")
+            raise ValueError(tr("Unknown preference."))
         candidate = {**self._draft, key: value}
         self._validate_values(candidate)
         version = self._version + 1 if version is None else version
         if type(version) is not int or not self._version < version <= 2**53 - 1:
-            raise ValueError("The settings draft changed. Try the edit again.")
+            raise ValueError(tr("The settings draft changed. Try the edit again."))
         if key == "default_profile" and self.manager is not None:
             self._refresh_profiles()
             if value == "search" or value not in self._identities:
-                raise ValueError("Choose an existing regular startup profile.")
+                raise ValueError(tr("Choose an existing regular startup profile."))
         self._draft = candidate
         self._version = version
         if key == "default_profile":
@@ -966,7 +1023,9 @@ class SettingsDialog(QDialog):
             current[k] != self._base[k] and current[k] != v for k, v in changed.items()
         ):
             raise ValueError(
-                "These settings changed in another window. Reload saved values before saving."
+                tr(
+                    "These settings changed in another window. Reload saved values before saving."
+                )
             )
         if "default_profile" in changed and self.manager is not None:
             self._refresh_profiles()
@@ -977,7 +1036,7 @@ class SettingsDialog(QDialog):
                 or values["default_profile"] == "search"
             ):
                 raise ValueError(
-                    "The startup profile changed. Choose it again before saving."
+                    tr("The startup profile changed. Choose it again before saving.")
                 )
         styles = self.manager.registry.page_style if self.manager else None
         if "dark_mode" in changed and styles is not None:
@@ -1000,11 +1059,13 @@ class SettingsDialog(QDialog):
 
     def _target(self, token, *, mutation=False):
         if not isinstance(token, str):
-            raise ValueError("Choose a profile from this workspace.")
+            raise ValueError(tr("Choose a profile from this workspace."))
         before = self._targets.get(token)
         self._refresh_profiles()
         if not before or self._targets.get(token) != before:
-            raise ValueError("That profile changed or was removed. Choose it again.")
+            raise ValueError(
+                tr("That profile changed or was removed. Choose it again.")
+            )
         name = before[0]
         if mutation and (reason := self._block_reason(name)):
             raise ValueError(reason)
@@ -1021,7 +1082,9 @@ class SettingsDialog(QDialog):
             or value.strip() in ("global", "search")
         ):
             raise ValueError(
-                "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
+                tr(
+                    "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
+                )
             )
         return value.strip()
 
@@ -1029,7 +1092,7 @@ class SettingsDialog(QDialog):
         source = self._target(token, mutation=True)
         target = self._name(name) if kind == "rename" else ""
         if target and target in self.manager.list_profiles():
-            raise ValueError("That profile name already exists.")
+            raise ValueError(tr("That profile name already exists."))
         self._review = {
             "id": token_hex(16),
             "kind": kind,
@@ -1042,20 +1105,25 @@ class SettingsDialog(QDialog):
         review = self._review
         self._review = None  # One attempt; failures need a fresh visible review.
         if not review or token != review["id"]:
-            raise ValueError("Open a fresh profile review before confirming.")
+            raise ValueError(tr("Open a fresh profile review before confirming."))
         name = self._target(review["profile"], mutation=True)
         if review["kind"] == "rename":
             ok = self.manager.rename_profile(name, review["name"])
-            success = f"Renamed {name} to {review['name']}."
+            success = fill(tr("Renamed {old} to {new}."), old=name, new=review["name"])
         else:
             ok = self.manager.delete_profile(name)
-            success = (
-                f"Deleted {name}. Its data is kept in deleted_profiles in Steed's "
-                "data folder, so it can be recovered."
+            success = fill(
+                tr(
+                    "Deleted {name}. Its data is kept in deleted_profiles in Steed's "
+                    "data folder, so it can be recovered."
+                ),
+                name=name,
             )
         if not ok:
             raise ValueError(
-                "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
+                tr(
+                    "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
+                )
             )
         self._notice = success
 
@@ -1123,7 +1191,7 @@ class SettingsDialog(QDialog):
                     command["key"], command["value"], version=command["version"]
                 )
                 self.apply(keys=(command["key"],))
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
                 if command["key"] == "language":
                     self._notice = self._language_notice()
                 if command["key"] == "agent_features" and self.browser is not None:
@@ -1137,35 +1205,35 @@ class SettingsDialog(QDialog):
                         QTimer.singleShot(0, lambda: turned(on))
             elif action == "tab_position":
                 self._set_tab_position(command["position"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "density":
                 self._set_density(command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "browser_colours":
                 self._set_browser_colours(command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "accent":
                 self._set_accent(command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "bookmarks_bar":
                 self._set_bookmarks_bar(command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "save":
                 self._validate_values(command["values"])
                 version = command["version"]
                 if type(version) is not int or not self._version < version <= 2**53 - 1:
-                    raise ValueError("The settings draft changed. Try Save again.")
+                    raise ValueError(tr("The settings draft changed. Try Save again."))
                 if (
                     command["values"]["default_profile"]
                     != self._draft["default_profile"]
                 ):
-                    raise ValueError("Choose the startup profile before saving.")
+                    raise ValueError(tr("Choose the startup profile before saving."))
                 self._draft = dict(command["values"])
                 self._version = version
                 self.apply()
                 if getattr(self.browser, "settings_dialog", None) is self:
                     # The Settings tab stays where you were.
-                    self._notice = "Saved."
+                    self._notice = tr("Saved.")
                 else:
                     self.accept()
             elif action == "cancel":
@@ -1176,20 +1244,20 @@ class SettingsDialog(QDialog):
                 self._version += 1
                 self._review = None
                 self._pin_default()
-                self._notice = (
+                self._notice = tr(
                     "Loaded saved preferences. Unsaved preference edits were discarded."
                 )
             elif action == "create":
                 name = self._name(command["name"])
                 if type(command["look"]) is not bool:
-                    raise ValueError("Choose whether it starts with this look.")
+                    raise ValueError(tr("Choose whether it starts with this look."))
                 if type(command["extensions"]) is not bool:
-                    raise ValueError("Choose whether it gets these extensions.")
+                    raise ValueError(tr("Choose whether it gets these extensions."))
                 if command["where"] not in ("window", "here"):
-                    raise ValueError("Choose a new window or this window.")
+                    raise ValueError(tr("Choose a new window or this window."))
                 if not self.manager or not self.manager.create_profile(name):
                     raise ValueError(
-                        "That profile name already exists or is unavailable."
+                        tr("That profile name already exists or is unavailable.")
                     )
                 # It starts as this window looks, unless you chose Steed's.
                 here = self.manager.current_profile_name
@@ -1211,29 +1279,14 @@ class SettingsDialog(QDialog):
                 else:
                     opened = self.browser._pop_out_profile_named(name)
                     self.browser._opened_new_profile(opened, name)
-                took = [
-                    part
-                    for part, on in (
-                        ("this window's look", looks),
-                        (
-                            f"its {len(added)} extension{'s' if len(added) != 1 else ''}",
-                            added,
-                        ),
-                    )
-                    if on
-                ]
-                self._notice = (
-                    f"Created {name} and switched this window to it"
-                    if here
-                    else f"Created {name} and opened it in a new window"
-                ) + (f", with {' and '.join(took)}." if took else ".")
+                self._notice = _created(name, here, looks, len(added))
                 if kept:
                     # Not incognito's, nor a window of New Tabs alone.
                     from services.start_pages import profile_title
 
-                    self._notice += (
-                        f" {profile_title(leaving)}'s tabs are kept for when you "
-                        "switch back."
+                    self._notice += " " + fill(
+                        tr("{name}'s tabs are kept for when you switch back."),
+                        name=profile_title(leaving),
                     )
             elif action in ("switch", "open_window"):
                 name = self._target(command["profile"])
@@ -1250,38 +1303,38 @@ class SettingsDialog(QDialog):
                 self._review = None
             elif action == "spending":
                 self._set_spending(command["kind"], command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action in ("chat_effort", "chat_replies"):
                 from services import agent_provider
 
                 effort = action == "chat_effort"
                 offered = agent_provider.EFFORTS if effort else agent_provider.REPLIES
                 if command["value"] not in dict(offered):
-                    raise ValueError("Choose one of the offered answers.")
+                    raise ValueError(tr("Choose one of the offered answers."))
                 if effort:
                     self.config.set("chat_effort", command["value"])
                 else:
                     self.config.set("chat_replies", command["value"])
-                self._notice = "Saved. New chats start with it."
+                self._notice = tr("Saved. New chats start with it.")
             elif action == "new_chats":
                 if not isinstance(command["key"], str):
-                    raise ValueError("Choose a setting for new chats.")
+                    raise ValueError(tr("Choose a setting for new chats."))
                 self._set_new_chats(command["key"], command["value"])
-                self._notice = "Saved. New chats start with it."
+                self._notice = tr("Saved. New chats start with it.")
             elif action == "quick_effort":
                 from services import agent_once
 
                 if command["value"] not in dict(agent_once.EFFORTS):
-                    raise ValueError("Choose how hard quick jobs think.")
+                    raise ValueError(tr("Choose how hard quick jobs think."))
                 self.config.set("quick_job_effort", command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "quick_jobs":
                 from services import agent_once
 
                 if not isinstance(command["value"], str):
-                    raise ValueError("Choose an assistant.")
+                    raise ValueError(tr("Choose an assistant."))
                 agent_once.choose_quick_jobs(self.config, command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "quick_local":
                 from services import local_models
 
@@ -1291,23 +1344,25 @@ class SettingsDialog(QDialog):
                     address = local_models.clean_endpoint(command["address"])
                     model = local_models.clean_name(command["model"])
                     local_models.choose(self.config, local_models.key(address, model))
-                    self._notice = "Saved. Quick jobs use it."
+                    self._notice = tr("Saved. Quick jobs use it.")
                 else:
-                    raise ValueError("Choose a model of yours.")
+                    raise ValueError(tr("Choose a model of yours."))
             elif action == "quick_fallback":
                 from services import local_models
 
                 if command["value"] not in dict(local_models.FALLBACKS):
-                    raise ValueError("Choose what happens when an answer doesn't fit.")
+                    raise ValueError(
+                        tr("Choose what happens when an answer doesn't fit.")
+                    )
                 self.config.set("quick_job_fallback", command["value"])
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
             elif action == "agent_mode":
                 from PyQt6.QtCore import QTimer
 
                 from browser import access_levels
 
                 if command["value"] not in access_levels.MODES:
-                    raise ValueError("Choose one of the four modes.")
+                    raise ValueError(tr("Choose one of the four modes."))
                 mode = command["value"]
                 self._asking_mode = mode
                 QTimer.singleShot(0, lambda: self._set_agent_mode(mode))
@@ -1322,7 +1377,7 @@ class SettingsDialog(QDialog):
             elif action in ("open_page", "open_page_tab"):
                 page = command["page"]
                 if page not in DIRECTORY or self.browser is None:
-                    raise ValueError("That is not a Steed page.")
+                    raise ValueError(tr("That is not a Steed page."))
                 self._opened(page)
                 if page == "dictation":
                     self.browser.open_dictation_settings()
@@ -1346,11 +1401,11 @@ class SettingsDialog(QDialog):
                 # Asked first, in the page: what stops, and whether watches
                 # and automations that don't use an agent pause too.
                 if type(command["also"]) is not bool:
-                    raise ValueError("Choose whether the others pause too.")
+                    raise ValueError(tr("Choose whether the others pause too."))
                 version = self._version + 1
                 self.set_preference("agent_features", False, version=version)
                 self.apply(keys=("agent_features",))
-                self._notice = "Saved."
+                self._notice = tr("Saved.")
                 turned = getattr(self.browser, "agent_features_turned", None)
                 if turned is not None:
                     from PyQt6.QtCore import QTimer
@@ -1359,12 +1414,12 @@ class SettingsDialog(QDialog):
                     QTimer.singleShot(0, lambda: turned(False, also=also))
             elif action == "web_chat":
                 if command["url"] not in WEB_CHATS.values() or self.browser is None:
-                    raise ValueError("Choose one of the chat websites.")
+                    raise ValueError(tr("Choose one of the chat websites."))
                 self.browser._open_website_assistant(command["url"])
             elif action == "web_chat_tool":
                 method = WEB_CHAT_TOOLS.get(command["tool"])
                 if not isinstance(command["tool"], str) or method is None:
-                    raise ValueError("Choose one of the chat tools.")
+                    raise ValueError(tr("Choose one of the chat tools."))
                 if self.browser is not None:
                     getattr(self.browser, method)()
             elif action == "open":
@@ -1390,14 +1445,16 @@ class SettingsDialog(QDialog):
                         and self.manager.is_search_profile()
                     ):
                         raise ValueError(
-                            "Switch to a regular profile to customize its New Tab page."
+                            tr(
+                                "Switch to a regular profile to customize its New Tab page."
+                            )
                         )
                     if (
                         command["destination"] == "import"
                         and self.manager.is_search_profile()
                     ):
                         raise ValueError(
-                            "Switch to a regular profile to import into it."
+                            tr("Switch to a regular profile to import into it.")
                         )
                     host = getattr(self, "_html_host", None)
                     previous = self.browser._menu_anchor
@@ -1410,7 +1467,9 @@ class SettingsDialog(QDialog):
         except ValueError as error:
             self._error = str(error)
         except (OSError, RuntimeError, sqlite3.Error):
-            self._error = "The change could not be completed. Saved preferences are preserved; check profile use and try again."
+            self._error = tr(
+                "The change could not be completed. Saved preferences are preserved; check profile use and try again."
+            )
         finally:
             self._ack = sequence
             if not self._closed:
@@ -1436,3 +1495,91 @@ class SettingsDialog(QDialog):
 
     def reject(self):
         self.done(QDialog.DialogCode.Rejected)
+
+
+def _created(name, here, look, extensions):
+    """What creating a profile did, in one whole sentence (with this window's
+    look, its extensions, both or neither)."""
+    sentences = {
+        (True, False, False): N_("Created {name} and switched this window to it."),
+        (True, True, False): N_(
+            "Created {name} and switched this window to it, with this window's look."
+        ),
+        (True, False, True): N_(
+            "Created {name} and switched this window to it, with its extensions."
+        ),
+        (True, True, True): N_(
+            "Created {name} and switched this window to it, with this window's look "
+            "and its extensions."
+        ),
+        (False, False, False): N_("Created {name} and opened it in a new window."),
+        (False, True, False): N_(
+            "Created {name} and opened it in a new window, with this window's look."
+        ),
+        (False, False, True): N_(
+            "Created {name} and opened it in a new window, with its extensions."
+        ),
+        (False, True, True): N_(
+            "Created {name} and opened it in a new window, with this window's look "
+            "and its extensions."
+        ),
+    }
+    return fill(tr(sentences[(bool(here), bool(look), bool(extensions))]), name=name)
+
+
+# Amounts' words as Agent activity's lists give them (services/agent_activity:
+# "Never", "$2.50 (yours)", "250k tokens"), in the language Steed is shown in.
+NEVER, OTHER = N_("Never"), N_("Other amount…")
+YOURS = re.compile(r"(?P<amount>.+) \(yours\)")
+TOKENS = re.compile(r"(?P<amount>[0-9.,]+[kM]?) tokens?")
+DOLLARS = re.compile(r"\$(?P<amount>[0-9]+(?:\.[0-9]{2})?)")
+
+
+def _amount_words(label):
+    if label in (NEVER, OTHER):
+        return tr(label)
+    dollars = DOLLARS.fullmatch(label)
+    if dollars:
+        return _dollars(float(dollars["amount"]))
+    yours = YOURS.fullmatch(label)
+    if yours:
+        return fill(tr("{amount} (yours)"), amount=_amount_words(yours["amount"]))
+    tokens = TOKENS.fullmatch(label)
+    if tokens:
+        return fill(tr("{amount} tokens"), amount=tokens["amount"])
+    return label
+
+
+def _dollars(value):
+    """An amount in US dollars as the language writes it: "$7.50" in
+    English, "7,50 $" in Canadian French."""
+    from browser.i18n import number
+
+    shown = number(int(value)) if float(value).is_integer() else number(value, 2)
+    return fill(tr("${amount}"), amount=shown)
+
+
+def _amount_choices(choices):
+    return [[value, _amount_words(label)] for value, label in choices]
+
+
+def _shown_amounts(state):
+    """Settings → Agents → Spending's lists (spending()) in Steed's language."""
+    return {
+        key: _amount_choices(value) if key.endswith("_choices") else value
+        for key, value in state.items()
+    }
+
+
+SIDEBAR_AGENT = re.compile(r"Your sidebar agent(?: \((?P<name>.+)\))?")
+
+
+def _quick_job_words(label):
+    """Quick jobs' first choice (agent_once.quick_job_choices), in Steed's
+    language; the others are assistants' names."""
+    found = SIDEBAR_AGENT.fullmatch(label)
+    if found is None:
+        return label
+    if found["name"]:
+        return fill(tr("Your sidebar agent ({name})"), name=found["name"])
+    return tr("Your sidebar agent")

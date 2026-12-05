@@ -275,6 +275,47 @@ class ShortcutTests(unittest.TestCase):
         shortcuts.reset(window)
         self.assertEqual(bar.reload_btn.toolTip(), "Reload (Ctrl+R / F5)")
 
+    def test_keys_are_named_one_way_in_each_language_as_qt_names_them(self):
+        # In French the ☰ menu said Ctrl+Shift+N, the tab strip Ctrl+Maj+E
+        # and Settings Ctrl+Maj+P (w18 design walk): menus, the palette and
+        # tooltips name keys as Qt does in the language (Qt's own menus too).
+        from PyQt6.QtCore import QLibraryInfo, QPoint, QTranslator
+
+        from ui.command_palette import CommandPalette
+        from ui.html_surface import HtmlSurface
+
+        translator = QTranslator()
+        folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+        if not translator.load("qtbase_fr", folder):
+            self.skipTest("Qt's French translation is not installed.")
+        QApplication.installTranslator(translator)
+        window = self.window
+        palette = None
+        try:
+            self.assertEqual(shortcuts.shown("Ctrl+Shift+N"), "Ctrl+Maj+N")
+            published = []
+            with patch.object(
+                HtmlSurface, "publish", lambda _, state: published.append(state)
+            ):
+                popup = window._show_html_menu(window.browser_menu, QPoint(0, 0))
+                popup.publish()
+            popup.close()
+            menu = {row["shortcut"] for row in published[-1]["rows"]} - {""}
+            self.assertIn("Ctrl+Maj+N", menu)
+            palette = CommandPalette(window)
+            found = {row.get("shortcut") for row in palette._rows()} - {None, ""}
+            self.assertIn("Ctrl+Maj+P", found)
+            shortcuts.apply(window)  # Tooltips name them again.
+            self.assertEqual(window.tab_bar.keys["search_tabs"], "Ctrl+Maj+E")
+            for shown in (*menu, *found, *window.tab_bar.keys.values()):
+                self.assertNotIn("Shift", shown)
+        finally:
+            QApplication.removeTranslator(translator)
+            if palette is not None:
+                palette.dispose()
+        shortcuts.apply(window)
+        self.assertEqual(window.tab_bar.keys["search_tabs"], "Ctrl+Shift+E")
+
     def test_the_page_finds_and_clears(self):
         dialog = ShortcutsDialog(self.window)
         try:

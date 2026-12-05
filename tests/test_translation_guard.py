@@ -36,25 +36,36 @@ def marked(text):
 
 
 class Texts(HTMLParser):
-    """A page's text and its title, aria-label and placeholder attributes,
-    each with the tags around it."""
+    """A page's text and its title, aria-label and placeholder attributes
+    (and the words a shortcut is said in: data-format, data-none), each with
+    the tags around it. What is marked translate="no" (a brand, a language
+    in its own words, an example address) is left out."""
 
-    SKIP = ("script", "style", "svg", "kbd")
+    SKIP = ("script", "style", "svg", "kbd", "code")
+    VOID = ("input", "meta", "br", "img", "hr", "link", "source", "wbr")
+    SHOWN = ("title", "aria-label", "placeholder", "data-format", "data-none")
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.found, self.open = [], []
 
+    def kept(self):
+        return any(values.get("translate") == "no" for _, values in self.open)
+
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
         self.open.append((tag, values))
-        for name in ("title", "aria-label", "placeholder"):
-            if values.get(name):
-                self.found.append((self.path() + f"@{name}", values[name]))
+        if not self.kept():
+            for name in self.SHOWN:
+                if values.get(name):
+                    self.found.append((self.path() + f"@{name}", values[name]))
+        if tag in self.VOID:
+            self.open.pop()
 
     def handle_startendtag(self, tag, attrs):
         self.handle_starttag(tag, attrs)
-        self.open.pop()
+        if tag not in self.VOID:
+            self.open.pop()
 
     def handle_endtag(self, tag):
         while self.open:
@@ -62,7 +73,11 @@ class Texts(HTMLParser):
                 break
 
     def handle_data(self, data):
-        if data.strip() and not any(tag in self.SKIP for tag, _ in self.open):
+        if (
+            data.strip()
+            and not self.kept()
+            and not any(tag in self.SKIP for tag, _ in self.open)
+        ):
             self.found.append((self.path(), data))
 
     def path(self):
@@ -160,6 +175,8 @@ class TranslationGuardTests(unittest.TestCase):
             for literal in literal
             if re.search(r"[A-Za-z]{2,}[ :,.?!…][A-Za-z“]", literal)
             and not re.search(r"[#\[\]()=>{}]|^\.|\.[a-z]+$", literal)
+            # A value such as "local:own" is not shown.
+            and not re.fullmatch(r"[a-z_]+:[a-z_]+", literal)
         ]
         self.assertEqual(prose, [], f"{name}.js: shown text not in steedT()")
 
@@ -268,17 +285,79 @@ class TranslationGuardTests(unittest.TestCase):
             self.unwrapped(ROOT / "ui" / "synced_tabs.py", {"fill_menu"}), []
         )
 
-    def test_every_settings_heading_is_marked(self):
-        page = i18n.translate_html((WEB / "settings.html").read_text(encoding="utf-8"))
-        headings = [
-            (where, text)
-            for where, text in texts(page)
-            if re.search(r"\b(h1|h2|h3|title)\b", where.split("@")[0].split()[-1])
-            or "nav.settings-nav" in where
-            or "div.section-heading" in where
-        ]
-        self.assertGreater(len(headings), 50)
-        self.assertEqual(unmarked(headings), [], "settings.html: data-i18n")
+    def test_every_word_of_settings_is_marked(self):
+        # Settings in French mixed the languages in one card ("Navigateur par
+        # défaut" over "Open links from other apps in Steed.": w18 walks):
+        # every word of its page and its script is marked now, not only its
+        # headings.
+        self.assertGreater(
+            len(texts((WEB / "settings.html").read_text(encoding="utf-8"))), 450
+        )
+        self.page_and_script("settings")
+
+    def test_settings_shows_only_marked_words(self):
+        # What Steed sends Settings is marked too: choices, notes, badges,
+        # what a profile can't do. Shown in the made-up language, every word
+        # on the page is bracketed but names (an agent's, a profile's).
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        window._open_settings("general")
+        dialog = window.settings_dialog
+        self.wait(lambda: dialog.surface.ready)
+        self.wait(lambda: self.js(dialog, "!!state && !!state.new_chats"))
+        found = self.js(
+            dialog,
+            """(() => {
+              const out = [], skip = n => n.closest(
+                'script, style, svg, code, kbd, [translate=no]');
+              const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+              for (let n; (n = walk.nextNode());) {
+                const at = n.parentElement;
+                if (at && !skip(at) && n.data.trim())
+                  out.push([at.tagName + (at.id ? '#' + at.id : ''), n.data]);
+              }
+              for (const at of document.querySelectorAll('[title], [aria-label], [placeholder], [data-words]'))
+                for (const name of ['title', 'aria-label', 'placeholder', 'data-words'])
+                  if (!skip(at) && at.getAttribute(name))
+                    out.push([at.tagName + '@' + name, at.getAttribute(name)]);
+              return out;
+            })()""",
+        )
+        self.assertGreater(len(found), 500)
+        names = {"Global", "Codex", "Claude Code", "YOLO"}
+        # Keys as Qt names them ("F12 / Ctrl+Shift+I") are not words to mark.
+        keys = re.compile(r"[\s()/]*((Ctrl|Shift|Alt|Meta|F\d+)\b[+\w,;\\]*[\s()/]*)+")
+        self.assertEqual(
+            [
+                f"{where}: {text.strip()!r}"
+                for where, text in found
+                if not marked(text)
+                and text.strip() not in names
+                and not keys.fullmatch(text)
+            ],
+            [],
+            "Settings shows words not marked for translation",
+        )
+
+    def wait(self, predicate, timeout=20):
+        import time
+
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            self.app.processEvents()
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("Timed out")
+
+    def js(self, dialog, code):
+        results = []
+        dialog.surface.page.runJavaScript(code, results.append)
+        self.wait(lambda: bool(results))
+        return results[0]
 
     def test_every_word_of_welcome_is_marked(self):
         from services.start_pages import welcome_steps

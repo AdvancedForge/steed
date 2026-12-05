@@ -29,13 +29,13 @@ function renderProfiles(profiles) {
     const header = document.createElement('div'); header.className = 'profile-header';
     const name = document.createElement('strong'); name.textContent = profile.label; header.append(name);
     // Which profile Global is, when you point at it (it puzzled people: round 11).
-    if (profile.name === 'global') { name.className = 'term'; name.title = 'Global is the profile Steed comes with.'; }
-    for (const [label, on, extra] of [['Current', profile.current, 'current'], ['Startup', profile.default, ''], ['Session only', profile.private, '']]) {
+    if (profile.name === 'global') { name.className = 'term'; name.title = steedT('Global is the profile Steed comes with.'); }
+    for (const [label, on, extra] of [[steedT('Current'), profile.current, 'current'], [steedT('Startup'), profile.default, ''], [steedT('Session only'), profile.private, '']]) {
       if (!on) continue; const badge = document.createElement('span'); badge.className = 'badge ' + extra; badge.textContent = label; header.append(badge);
     }
-    const help = document.createElement('p'); help.className = 'help'; help.textContent = profile.reason || 'Separate accounts, cookies and saved tabs.';
+    const help = document.createElement('p'); help.className = 'help'; help.textContent = profile.reason || steedT('Separate accounts, cookies and saved tabs.');
     const buttons = document.createElement('div'); buttons.className = 'inline-actions';
-    for (const [label, action, allowed] of [['Switch', 'switch', !profile.current], ['New window', 'open_window', true], ['Rename', 'rename_form', profile.can_mutate], ['Delete', 'archive', profile.can_mutate]]) {
+    for (const [label, action, allowed] of [[steedT('Switch'), 'switch', !profile.current], [steedT('New window'), 'open_window', true], [steedT('Rename'), 'rename_form', profile.can_mutate], [steedT('Delete'), 'archive', profile.can_mutate]]) {
       const button = document.createElement('button'); button.textContent = label; button.dataset.action = action; button.dataset.profile = profile.id; button.dataset.unavailable = String(!allowed); button.disabled = !allowed; buttons.append(button);
     }
     row.append(header, help, buttons); list.append(row);
@@ -71,6 +71,8 @@ window.steedUI = {render(next) {
   renderProfiles(next.profiles);
   // General → Language: Steed's languages and yours (before its value is set).
   choicesOf($('language'), next.languages);
+  // Each language in its own words (yours, the first, in Steed's).
+  for (const option of $('language').options) option.translate = option.value === 'system';
   if (switched || next.draft_version >= version) {
     for (const field of fields) {
       const value = next.preferences[field.dataset.pref];
@@ -90,29 +92,29 @@ window.steedUI = {render(next) {
   scopeBadges(next);
   mostUsed(next);
   if ($('bookmarks_bar_mode') && document.activeElement !== $('bookmarks_bar_mode')) $('bookmarks_bar_mode').value = next.bookmarks_bar;
-  text('default-status', next.default_browser ? 'Steed opens links from other apps.' : 'Open links from other apps in Steed.');
+  text('default-status', next.default_browser ? steedT('Steed opens links from other apps.') : steedT('Open links from other apps in Steed.'));
   $('make-default').hidden = !!next.default_browser;
   show('error', !!next.error); text('error', next.error);
   said(next);
   show('external', next.external_changes); show('private', next.private);
-  text('effective-ua', next.effective_ua || 'The engine default is used when no override is set.');
+  text('effective-ua', next.effective_ua || steedT('The engine default is used when no override is set.'));
   text('ua-warning', next.ua_warning); $('ua-warning').hidden = !next.ua_warning;
-  text('profile-intent', {rename: 'Choose an inactive profile below, then select Rename.', archive: 'Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.', switch: 'Switch here or use the Profile quick-switch shortcuts.'}[next.intent] || '');
+  text('profile-intent', {rename: steedT('Choose an inactive profile below, then select Rename.'), archive: steedT('Choose an inactive profile below, then select Delete. Its data is kept, so it can be recovered.'), switch: steedT('Switch here or use the Profile quick-switch shortcuts.')}[next.intent] || '');
   for (const b of document.querySelectorAll('[data-destination]')) b.dataset.unavailable = String(!next.window_links);
   for (const id of ['create-profile', 'create-profile-here']) $(id).dataset.unavailable = String(!next.profiles_available);
   // Each profile has its own extensions: a new one can start with these.
   const extensions = next.extensions || [];
   show('new-profile-extensions-row', extensions.length > 0);
-  text('new-profile-extensions-names', extensions.length ? extensions.join(', ') + ". Each profile has its own extensions; their settings stay in this one." : '');
+  text('new-profile-extensions-names', extensions.length ? steedT("{names}. Each profile has its own extensions; their settings stay in this one.", {names: extensions.join(', ')}) : '');
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);
   if (switched) { renameTarget = null; show('rename-form', false); }
   show('review-overlay', !!next.review);
   document.querySelector('.settings-shell').inert = !!next.review || !$('agents-off').hidden;
   if (next.review) {
     const rename = next.review.kind === 'rename';
-    text('review-title', rename ? `Rename “${next.review.source}”?` : `Delete “${next.review.source}”?`);
-    text('review-description', rename ? `The new name will be “${next.review.name}”. This keeps the profile's browsing data and existing identity.` : 'It leaves your profiles at once. Its data (history, cookies, passwords, extensions) is kept: its folder moves to deleted_profiles in Steed\'s data folder, so it can be recovered. Other profiles are not touched.');
-    text('confirm-review', rename ? 'Rename profile' : 'Delete profile');
+    text('review-title', rename ? steedT('Rename “{name}”?', {name: next.review.source}) : steedT('Delete “{name}”?', {name: next.review.source}));
+    text('review-description', rename ? steedT("The new name will be “{name}”. This keeps the profile's browsing data and existing identity.", {name: next.review.name}) : steedT("It leaves your profiles at once. Its data (history, cookies, passwords, extensions) is kept: its folder moves to deleted_profiles in Steed's data folder, so it can be recovered. Other profiles are not touched."));
+    text('confirm-review', rename ? steedT('Rename profile') : steedT('Delete profile'));
     if (reviewId !== next.review.id) $('cancel-review').focus();
   }
   reviewId = next.review?.id || null;
@@ -153,10 +155,12 @@ function said(next) {
   const notice = next.notice || '', key = next.ack + '|' + notice;
   if (!notice || next.error || key === noticeShown) return;
   noticeShown = key;
-  if (!notice.startsWith('Saved')) { window.steedControls?.toast(notice); return; }
-  // "Saved. New chats start with it.": the rest when you point at the check.
+  // "Saved." and "Saved. New chats start with it." in the language Steed is
+  // shown in: a check, the rest when you point at it; anything else a toast.
+  const done = steedT('Saved.');
+  if (notice !== done && !notice.startsWith(done + ' ')) { window.steedControls?.toast(notice); return; }
   if (tickFor && next.ack >= tickFor.sequence) {
-    window.steedControls?.saved(tickFor.field, 'Saved', notice === 'Saved.' ? '' : notice);
+    window.steedControls?.saved(tickFor.field, steedT('Saved'), notice === done ? '' : notice);
     tickFor = null;
   }
 }
@@ -264,6 +268,7 @@ function webChats(next) {
   box.replaceChildren(...sites.map(([label, url]) => {
     const card = document.createElement('button'), name = document.createElement('strong'), where = document.createElement('small');
     card.className = 'directory-item'; card.dataset.action = 'web_chat'; card.dataset.url = url; card.dataset.tool = 'site';
+    card.translate = false;  // A chatbot's name and its site.
     name.textContent = label; where.textContent = new URL(url).host;
     card.append(name, where); decorate(card); return card;
   }));
@@ -361,8 +366,8 @@ function infoIcon() {
 }
 for (const more of document.querySelectorAll('.more')) {
   const toggle = document.createElement('button');
-  toggle.type = 'button'; toggle.className = 'more-toggle'; toggle.title = 'More about this';
-  toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'More about this');
+  toggle.type = 'button'; toggle.className = 'more-toggle'; toggle.title = steedT('More about this');
+  toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', steedT('More about this'));
   toggle.append(infoIcon());
   more.after(toggle);
 }
@@ -408,11 +413,11 @@ function syncKeywords(next) {
   list.replaceChildren();
   for (const [keyword, name, yours] of next.search_keywords) {
     const item = document.createElement('span'), key = document.createElement('code');
-    item.className = 'keyword'; key.textContent = keyword;
-    item.append(key, document.createTextNode(' ' + name + (yours ? ' (yours)' : '')));
+    item.className = 'keyword'; key.textContent = keyword; item.translate = false;  // Names.
+    item.append(key, document.createTextNode(' ' + (yours ? steedT('{name} (yours)', {name}) : name)));
     list.append(item);
   }
-  if (!next.search_keywords.length) list.textContent = 'None yet.';
+  if (!next.search_keywords.length) list.textContent = steedT('None yet.');
 }
 if ($('search_keywords_list')) {
   const render = window.steedUI.render;
@@ -430,9 +435,9 @@ function syncDnsChoice() {
   $('secure_dns_more').hidden = $('secure_dns').value === 'off';
   // What it does as it is set: "can't see" read as true while it was Off.
   $('secure_dns_said').textContent = {
-    off: 'Off: your network can see which sites you look up.',
-    automatic: "Your network can't see or change which sites you look up, unless the provider can't be reached.",
-    strict: "Your network can't see or change which sites you look up.",
+    off: steedT('Off: your network can see which sites you look up.'),
+    automatic: steedT("Your network can't see or change which sites you look up, unless the provider can't be reached."),
+    strict: steedT("Your network can't see or change which sites you look up."),
   }[$('secure_dns').value] || '';
 }
 if ($('secure_dns_choice')) {
@@ -629,13 +634,13 @@ function agentsOff(open) {
   document.querySelector('.settings-shell').inert = open || !!state?.review;
   if (!open) return;
   const off = state?.agent_off || {paused: 0, others: []}, paused = off.paused;
-  text('agents-off-said', 'The sidebar, Ask agent, @ questions and errands go away'
-    + (paused === 1 ? ', and the watch or automation that uses an agent pauses' : paused ? `, and the ${paused} watches and automations that use an agent pause` : '')
-    + '. Nothing is deleted.');
+  text('agents-off-said', paused ? steedT.n('The sidebar, Ask agent, @ questions and errands go away, and the watch or automation that uses an agent pauses. Nothing is deleted.', 'The sidebar, Ask agent, @ questions and errands go away, and the {n} watches and automations that use an agent pause. Nothing is deleted.', paused)
+    : steedT('The sidebar, Ask agent, @ questions and errands go away. Nothing is deleted.'));
   const others = off.others || [];
   show('agents-off-also-row', others.length > 0);
-  text('agents-off-also-label', `Also pause the ${others.length} that don't use an agent`);
-  text('agents-off-also-names', others.slice(0, 5).join(', ') + (others.length > 5 ? ` and ${others.length - 5} more` : ''));
+  text('agents-off-also-label', steedT.n("Also pause the one that doesn't use an agent", "Also pause the {n} that don't use an agent", others.length));
+  const named = others.slice(0, 5).join(', ');
+  text('agents-off-also-names', others.length > 5 ? steedT('{names} and {n} more', {names: named, n: steedT.number(others.length - 5)}) : named);
   $('agents-off-also').checked = false;
   $('agents-off-keep').focus();
 }
@@ -733,7 +738,7 @@ function applySearch() {
   }
   const none = searching && !first;
   $('search-none').hidden = !none;
-  $('search-none').textContent = none ? `No settings match “${query.trim()}”. Try other words, or All pages for Steed's other pages.` : '';
+  $('search-none').textContent = none ? steedT("No settings match “{words}”. Try other words, or All pages for Steed's other pages.", {words: query.trim()}) : '';
   return first;
 }
 function openAt(node) {

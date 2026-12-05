@@ -191,10 +191,14 @@ class TranslationTests(unittest.TestCase):
             '<button data-i18n="welcome">Back</button>'
             '<input data-i18n-attrs="placeholder" placeholder="Search tabs">'
             "<p data-i18n>Search tabs</p>"
-            "<p>Not marked</p></body></html>"
+            "<p>Not marked</p>"
+            '<p>Done.<span class="more" data-i18n> New tab </span></p></body></html>'
         )
         shown = i18n.translate_html(page)
         self.assertIn("<h2 data-i18n>Nouvel onglet</h2>", shown)
+        # The space around a marked element's words stays (one sentence
+        # after another in the same line).
+        self.assertIn('Done.<span class="more" data-i18n> Nouvel onglet </span>', shown)
         self.assertIn('<button data-i18n="welcome">Retour</button>', shown)
         self.assertIn("&lt;b&gt;Chercher&lt;/b&gt; {&#123;</p>", shown)
         self.assertIn('placeholder="&lt;b&gt;Chercher&lt;/b&gt; {&#123;"', shown)
