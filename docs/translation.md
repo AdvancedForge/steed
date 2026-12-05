@@ -1,10 +1,16 @@
 # Translation
 
-Steed can be shown in another language. Its menus, command palette, Settings
-and Welcome are translated into Canadian French today; everything else still
-shows in English until it is marked and translated.
+Steed can be shown in another language. What it shows is marked for
+translation (its menus, command palette, Settings and Welcome today), and
+anyone can add a language without changing Steed's code: see Adding a
+language. Keeping a language complete is up to whoever wants it; a text a
+catalog lacks shows in English.
+
+Canadian French is Steed's sample language: it proves the mechanism works
+(a translated card, plurals, key names, a page's script) and is kept up
+best-effort, so a new text may show in English in it for a while.
 This page says how it works, how to add a language or a string, what is
-covered and what covering the rest would cost.
+marked and what marking the rest would cost.
 
 ## Choosing the language
 
@@ -106,7 +112,7 @@ menus show.
    never pieces glued together, so a language can order them its own way.
 2. Run `.venv/bin/python -m browser.i18n_extract --update`: `steed.pot` gets
    it, and each `.po` gets an empty entry for it (English until translated).
-3. Translate it in each `.po` you can.
+3. Translate it in each `.po` you can (or leave it: it shows in English).
 
 `tests/test_translation_guard.py` fails when text in a translated surface
 isn't marked (Settings is also opened in `en-XA`, so what Steed sends it is
@@ -149,6 +155,9 @@ steed:config (Settings → Language lists them only once chosen, as Chrome keeps
 its own out of its settings).
 
 ## What is covered
+
+What is marked can be translated; the French column is the sample's state
+when this was written.
 
 | Surface | Marked and in French |
 | --- | --- |
