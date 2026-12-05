@@ -296,15 +296,27 @@ function stickChips() {
 // Once the row stops, it moves to the nearest place where all that holds
 // (worked out from the tabs' places, as stickChips places the chips), and
 // where the current tab, if it showed whole, still does.
-let restTimer = null;
+// It only ever finishes a scroll the way it went, never pulling the row
+// back against it (second verification walk, round 18: wheel notches of 1
+// and 2 beside a group were undone, the strip not moving at all): restWay is
+// the way the row last scrolled (+1 on, -1 back), 0 when nothing scrolled
+// it since the last rest (a tab opened or closed), when either way will do.
+let restTimer = null, restWay = 0, lastScroll = {left: 0, top: 0};
 function settleLater() {
   clearTimeout(restTimer);
   restTimer = setTimeout(settle, 180);
 }
+function scrolled() {
+  const list = $("tabs"), axis = vertical() ? "top" : "left";
+  const now = {left: list.scrollLeft, top: list.scrollTop};
+  if (Math.abs(now[axis] - lastScroll[axis]) >= 1) restWay = Math.sign(now[axis] - lastScroll[axis]);
+  lastScroll = now;
+  settleLater();
+}
 function settle() {
   if (!state || dragged || heldWidths || middleId) return;
   const list = $("tabs"), side = vertical();
-  if (!list.querySelector(".group-chip.stuck")) return;
+  if (!list.querySelector(".group-chip.stuck")) { restWay = 0; return; }
   const at = node => side ? node.offsetTop : node.offsetLeft;
   const size = node => side ? node.offsetHeight : node.offsetWidth;
   const row = getComputedStyle(list);
@@ -335,6 +347,8 @@ function settle() {
     return tabs.every(([a, b]) => !(a < to - 1 && b > to + 1) && !(begun && a >= s - 1 && a < to - 1));
   });
   const scroll = side ? list.scrollTop : list.scrollLeft;
+  const way = restWay;
+  restWay = 0;
   if (rests(scroll)) return;
   const view = side ? list.clientHeight : list.clientWidth;
   const most = (side ? list.scrollHeight : list.scrollWidth) - view;
@@ -353,7 +367,8 @@ function settle() {
   };
   const keep = !!active && shows(scroll);
   const near = [...places].map(Math.round)
-    .filter(s => s >= 0 && s <= most && Math.abs(s - scroll) <= view / 2 && rests(s) && (!keep || shows(s)))
+    .filter(s => s >= 0 && s <= most && Math.abs(s - scroll) <= view / 2 && (!way || Math.sign(s - scroll) === way)
+      && rests(s) && (!keep || shows(s)))
     .sort((x, y) => Math.abs(x - scroll) - Math.abs(y - scroll))[0];
   if (near === undefined) return;
   const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -638,7 +653,7 @@ $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
 $("tabs").addEventListener("scroll", stickChips);
-$("tabs").addEventListener("scroll", settleLater);
+$("tabs").addEventListener("scroll", scrolled);
 addEventListener("resize", stickChips);
 // When the strip gets its size (it is first drawn before it has one, as on
 // a restart) and once new tabs have grown in (Lumen): measure again, the lit
