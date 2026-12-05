@@ -144,6 +144,25 @@ class AgentAccessUITests(unittest.TestCase):
         self.assertEqual(first.agent_access_action.text(), "Enable local agent access")
         self.assertFalse(discovery.exists())
 
+    def test_what_turning_access_on_and_off_says_is_read_whole(self):
+        # Round 18 check (ai): turning it off said "Local agent access turned
+        # off: outside agents' tasks were cancelled. Chats in the agent
+        # sidebar keep g…", cut off in the note over the page.
+        window = BrowserWindow()
+        self.windows.append(window)
+        window.resize(1000, 700)
+        overlay = window.status_overlay
+        for expected in (
+            "Local agent access enabled; tasks still require approval.",
+            "Local agent access off: outside agents stopped, sidebar chats go on.",
+        ):
+            with self.subTest(said=expected):
+                window.agent_access_action.trigger()
+                said = window.status_bar.currentMessage()
+                self.assertFalse(overlay.label.isHidden())
+                self.assertEqual(overlay.label.text(), said)  # Whole, not cut.
+                self.assertEqual(said, expected)
+
     def test_journal_failure_disables_gateway_in_all_windows(self):
         window = BrowserWindow()
         self.windows.append(window)

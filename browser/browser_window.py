@@ -7948,9 +7948,10 @@ class BrowserWindow(QMainWindow):
         self.status_bar.showMessage(
             "Local agent access enabled; tasks still require approval."
             if enabled
-            # The sidebar's chats are Steed's own: they keep going.
-            else "Local agent access turned off: outside agents' tasks were "
-            "cancelled. Chats in the agent sidebar keep going.",
+            # The sidebar's chats are Steed's own: they keep going. Short
+            # enough to be read whole in the note over the page (round 18
+            # check: "…Chats in the agent sidebar keep g…").
+            else "Local agent access off: outside agents stopped, sidebar chats go on.",
             8000,
         )
 

@@ -65,13 +65,19 @@ class StatusOverlay(QObject):
                 f" border: 1px solid {colors['ink']}; border-radius: 10px;"
                 " padding: 8px 16px; font-size: 13px; font-weight: 600; }"
             )
-        width = max(120, self.window.width() // 2)
-        self.label.setText(
-            self.label.fontMetrics().elidedText(
-                text, Qt.TextElideMode.ElideRight, width
-            )
-        )
+        self.label.ensurePolished()
+        # One line as wide as its words; a longer one wraps onto more lines
+        # within the window, never cut off (round 18 check: "…Chats in the
+        # agent sidebar keep g…" at half the window's width).
+        self.label.setWordWrap(False)
+        self.label.setText(text)
         self.label.adjustSize()
+        widest = max(
+            160, min(self.window.width() - 32, max(560, self.window.width() // 2))
+        )
+        if self.label.width() > widest:
+            self.label.setWordWrap(True)
+            self.label.resize(widest, self.label.heightForWidth(widest))
         self._place()
         self.label.show()
         self.label.raise_()
