@@ -184,7 +184,18 @@ class TabPreview(QFrame):
         self.notes.setVisible(bool(notes))
         self.card.adjustSize()
         self.adjustSize()
-        self.move(point.x(), point.y() + 4)
+        # Under the tab, but on the screen: at the strip's right end it ran
+        # off it (third walk, round 18), as Chrome's never does.
+        from PyQt6.QtGui import QGuiApplication
+
+        owner = self.parentWidget()
+        screen = QGuiApplication.screenAt(point) or (
+            owner.screen() if owner is not None else QGuiApplication.primaryScreen()
+        )
+        area = screen.availableGeometry()
+        x = max(area.left(), min(point.x(), area.right() + 1 - self.width()))
+        y = max(area.top(), min(point.y() + 4, area.bottom() + 1 - self.height()))
+        self.move(x, y)
         self.frosted = self._frost() if self.glass else None
         self.show()
         self.update()

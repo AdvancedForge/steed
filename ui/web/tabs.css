@@ -236,6 +236,17 @@ button:hover:enabled { background: none; border-color: transparent; }
 .group-chip.stuck { position: relative; z-index: 3; background: linear-gradient(color-mix(in srgb, var(--group) 20%, transparent),
   color-mix(in srgb, var(--group) 20%, transparent)), var(--strip-bg); }
 .vertical .group-chip.stuck { background: var(--strip-bg); }
+/* Stuck and short of room (tabs.js stickChips sets its length): its dot
+   alone in a narrow pill; down the side a sliver of its colour; shorter
+   still, as its group's last tab goes, a sliver along the top too. Its name
+   is in its tooltip, and it is never drawn cut off. */
+.group-chip.stuck { box-sizing: border-box; }
+.horizontal .group-chip.dot { padding: 0; gap: 0; justify-content: center; }
+.group-chip.dot .group-name, .group-chip.dot .group-count, .group-chip.dot .chevron { display: none; }
+.group-chip.dot::after, .group-chip.sliver::before { content: none; }
+.vertical .group-chip.dot { padding: 0; font-size: 0; border-radius: 3px;
+  background: color-mix(in srgb, var(--group) 70%, transparent); }
+.horizontal .group-chip.sliver { border-width: 0; background: color-mix(in srgb, var(--group) 45%, var(--strip-bg)); }
 .group-chip.drop-into { outline: 2px solid var(--tab-accent); outline-offset: 2px; }
 .tab.drop-before::before, .tab.drop-after::before { content: ""; position: absolute; background: var(--tab-accent); border-radius: 2px; }
 .horizontal .tab.drop-before::before { left: -2px; top: 4px; bottom: 4px; width: 3px; border: 0; height: auto; }

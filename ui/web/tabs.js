@@ -267,112 +267,56 @@ function vertical() { return ["left", "right"].includes(state.appearance.positio
 
 // A group's chip stays at the edge of the scrolled tabs while its tabs pass
 // under it, as in Chrome, and goes with the group's last tab (it scrolled
-// away with the row, leaving the group's tabs unnamed).
+// away with the row, leaving the group's tabs unnamed). Stuck there it keeps
+// only what is left of its own place, down to its colour dot (a sliver of
+// its colour down the side), its whole name in its tooltip: a list's sticky
+// heading over the item scrolling under it, hiding as little as it can. It
+// never reaches past its group's last tab, shrinking with it rather than
+// being cut off. Round 18's walks: full size it hid a group's first tab (a
+// long name's chip, wider than a tab, its whole tab), and was cut to "the
+// lon…" at the row's end; a step that then moved the row so the chip came
+// to rest between tabs undid small wheel scrolls and made others jump, and
+// went: the row moves only as you scroll it.
+const DOT = {x: 26, y: 6};  // Its dot in a narrow pill; a sliver down the side.
 function stickChips() {
   const list = $("tabs");
   if (!state) return;
   const side = vertical();
   const edge = side ? list.scrollTop : list.scrollLeft;
+  const length = side ? "height" : "width", room = side ? "marginBottom" : "marginRight";
   for (const chip of list.querySelectorAll(".group-chip")) {
+    // Its own size and place, any shrinking undone (either way round: the
+    // same chip is kept when the tabs move between the top and the side).
+    for (const name of ["width", "height", "marginRight", "marginBottom"]) {
+      if (chip.style[name]) chip.style[name] = "";
+    }
+    chip.classList.remove("dot", "sliver");
     let last = chip;
     for (let node = chip.nextElementSibling; node?.classList.contains("tab")
       && node.dataset.group === chip.dataset.group; node = node.nextElementSibling) last = node;
     const from = side ? chip.offsetTop : chip.offsetLeft;
     const size = side ? chip.offsetHeight : chip.offsetWidth;
     const end = side ? last.offsetTop + last.offsetHeight : last.offsetLeft + last.offsetWidth;
-    const shift = Math.max(0, Math.min(edge - from, end - from - size));
-    chip.classList.toggle("stuck", shift > 0);
-    const moved = shift > 0 ? `translate${side ? "Y" : "X"}(${Math.round(shift)}px)` : "";
+    // How much of it shows, stuck at the edge (none: in its own place).
+    const dot = DOT[side ? "y" : "x"];
+    const shown = edge > from && last !== chip
+      ? Math.round(Math.min(Math.max(from + size - edge, dot), end - edge)) : 0;
+    const stuck = shown > 0;
+    chip.classList.toggle("stuck", stuck);
+    // Too short for its name: its dot alone (down the side, a sliver); too
+    // short for its dot (its group's last tab going), a sliver along too.
+    chip.classList.toggle("dot", stuck && shown < (side ? 16 : 56));
+    chip.classList.toggle("sliver", stuck && shown < dot);
+    if (stuck && shown < size) {
+      // Shorter, with the room it gave up kept after it: the tabs after it
+      // stay where they are.
+      const margin = parseFloat(getComputedStyle(chip)[room]) || 0;
+      chip.style[length] = `${shown}px`;
+      chip.style[room] = `${margin + size - shown}px`;
+    }
+    const moved = stuck ? `translate${side ? "Y" : "X"}(${Math.round(edge - from)}px)` : "";
     if (chip.style.transform !== moved) chip.style.transform = moved;
   }
-}
-
-// A stuck chip covers the tabs passing under it while the row moves; at
-// rest it never covers part of one, nor is it cut off itself, nor does it
-// hide a tab that starts in sight while its group's first tab still shows
-// (everyday walk, round 18: it hid the start of a group's first tab, its icon
-// and first letters, and once showed half its name; verification walk: a
-// long name's chip, wider than its group's one tab, rested on that tab).
-// Once the row stops, it moves to the nearest place where all that holds
-// (worked out from the tabs' places, as stickChips places the chips), and
-// where the current tab, if it showed whole, still does.
-// It only ever finishes a scroll the way it went, never pulling the row
-// back against it (second verification walk, round 18: wheel notches of 1
-// and 2 beside a group were undone, the strip not moving at all): restWay is
-// the way the row last scrolled (+1 on, -1 back), 0 when nothing scrolled
-// it since the last rest (a tab opened or closed), when either way will do.
-let restTimer = null, restWay = 0, lastScroll = {left: 0, top: 0};
-function settleLater() {
-  clearTimeout(restTimer);
-  restTimer = setTimeout(settle, 180);
-}
-function scrolled() {
-  const list = $("tabs"), axis = vertical() ? "top" : "left";
-  const now = {left: list.scrollLeft, top: list.scrollTop};
-  if (Math.abs(now[axis] - lastScroll[axis]) >= 1) restWay = Math.sign(now[axis] - lastScroll[axis]);
-  lastScroll = now;
-  settleLater();
-}
-function settle() {
-  if (!state || dragged || heldWidths || middleId) return;
-  const list = $("tabs"), side = vertical();
-  if (!list.querySelector(".group-chip.stuck")) { restWay = 0; return; }
-  const at = node => side ? node.offsetTop : node.offsetLeft;
-  const size = node => side ? node.offsetHeight : node.offsetWidth;
-  const row = getComputedStyle(list);
-  const gap = parseFloat(side ? row.rowGap : row.columnGap) || 0;
-  const tabs = [...list.querySelectorAll(".tab")].map(tab => [at(tab), at(tab) + size(tab)]);
-  const groups = [...list.querySelectorAll(".group-chip")].map(chip => {
-    const members = [];
-    for (let node = chip.nextElementSibling; node?.classList.contains("tab")
-      && node.dataset.group === chip.dataset.group; node = node.nextElementSibling) members.push(node);
-    const last = members.at(-1) || chip;
-    const next = last.nextElementSibling?.classList.contains("tab") ? last.nextElementSibling : null;
-    const look = getComputedStyle(chip);
-    return {from: at(chip), size: size(chip), end: at(last) + size(last), members, next,
-      after: (parseFloat(side ? look.marginBottom : look.marginRight) || 0) + gap};
-  });
-  // Where a group's chip ends when the row is scrolled to s (s itself when
-  // it is in its own place or gone), and whether that place is a rest.
-  const chipEnd = (g, s) => {
-    const shift = Math.max(0, Math.min(s - g.from, g.end - g.from - g.size));
-    return shift > 0 ? g.from + shift + g.size : s;
-  };
-  const rests = s => groups.every(g => {
-    const to = chipEnd(g, s), from = to - g.size;
-    if (to <= s + 1) return true;  // In its own place, or gone with its last tab.
-    if (from < s - 1) return false;  // Cut off.
-    const first = g.members[0];
-    const begun = !!first && at(first) + size(first) > s + 1;  // Its first tab shows.
-    return tabs.every(([a, b]) => !(a < to - 1 && b > to + 1) && !(begun && a >= s - 1 && a < to - 1));
-  });
-  const scroll = side ? list.scrollTop : list.scrollLeft;
-  const way = restWay;
-  restWay = 0;
-  if (rests(scroll)) return;
-  const view = side ? list.clientHeight : list.clientWidth;
-  const most = (side ? list.scrollHeight : list.scrollWidth) - view;
-  const places = new Set([0, most]);
-  for (const g of groups) {
-    places.add(g.from).add(g.end);  // Its chip in its own place; its group gone.
-    for (const tab of [...g.members, g.next].filter(Boolean)) {
-      const a = at(tab), b = a + size(tab);
-      places.add(b - g.size).add(a - g.after - g.size).add(b);  // Under it, after it, gone.
-    }
-  }
-  const active = list.querySelector(".tab.active");
-  const shows = s => {
-    const a = at(active), b = a + size(active);
-    return a >= Math.max(s, ...groups.map(g => chipEnd(g, s))) - 1 && b <= s + view + 1;
-  };
-  const keep = !!active && shows(scroll);
-  const near = [...places].map(Math.round)
-    .filter(s => s >= 0 && s <= most && Math.abs(s - scroll) <= view / 2 && (!way || Math.sign(s - scroll) === way)
-      && rests(s) && (!keep || shows(s)))
-    .sort((x, y) => Math.abs(x - scroll) - Math.abs(y - scroll))[0];
-  if (near === undefined) return;
-  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  list.scrollTo({[side ? "top" : "left"]: near, behavior: smooth ? "smooth" : "auto"});
 }
 
 // The glass bottom line opens under the current tab, between its side outlines.
@@ -500,7 +444,6 @@ function render(next) {
   if (vertical()) list.scrollTop = scroll; else list.scrollLeft = scroll;
   overflow();
   stickChips();
-  settleLater();
   placeGap();
   const active = list.querySelector(".tab.active");
   if (active && !dragged && active.dataset.id !== shownActive) {
@@ -653,7 +596,6 @@ $("scroll-forward").addEventListener("click", () => scrollTabs(1));
 $("all-tabs").addEventListener("click", () => command("list"));
 $("tabs").addEventListener("scroll", overflow);
 $("tabs").addEventListener("scroll", stickChips);
-$("tabs").addEventListener("scroll", scrolled);
 addEventListener("resize", stickChips);
 // When the strip gets its size (it is first drawn before it has one, as on
 // a restart) and once new tabs have grown in (Lumen): measure again, the lit
