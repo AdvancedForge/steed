@@ -12,6 +12,8 @@ from ui.html_surface import HtmlSurface
 REFRESH_MS = 3000
 # After the tabs Free memory now unloads have gone, their processes end.
 FREED_SETTLE_MS = 1500
+# How often Free memory now looks whether its tabs are unloaded yet.
+FREEING_CHECK_MS = 100
 # A tab has unloaded: its process ends within moments, and the figures
 # follow then rather than at the next refresh.
 UNLOADED_SETTLE_MS = 500
@@ -231,13 +233,8 @@ class MemoryPage(QWidget):
                         else fill(tr("Unloading {tabs}…"), tabs=background_tabs(tabs))
                     )
                     # Each site saves its state first (a few seconds at most);
-                    # then what it freed can be measured.
-                    from browser.page_unload import DISCARD_TIMEOUT_MS
-
-                    QTimer.singleShot(
-                        DISCARD_TIMEOUT_MS + FREED_SETTLE_MS,
-                        lambda: self._freed(before, freed),
-                    )
+                    # what it freed is measured once every tab is unloaded.
+                    self._freeing(before, freed)
                 else:
                     self.notice = (
                         tr(
@@ -280,6 +277,34 @@ class MemoryPage(QWidget):
         except ValueError as error:
             self.error = str(error)
         self.publish()
+
+    def _freeing(self, before, freed):
+        """Say what Free memory now freed as soon as the tabs it unloads are
+        unloaded (their processes end within moments): "Unloading 26
+        background tabs…" stayed 2.5 s after the rows said Unloaded, its
+        result waiting as long as a site may take to save itself, and more,
+        whatever the tabs took (round 18's walk)."""
+        from time import monotonic
+
+        from browser.page_unload import DISCARD_TIMEOUT_MS
+
+        latest = monotonic() + (DISCARD_TIMEOUT_MS + FREED_SETTLE_MS) / 1000
+
+        def check():
+            if self.disposed:
+                return
+            windows = self.windows()
+            busy = any(
+                getattr(tab, "unloading", False)
+                for window in windows
+                for tab in window.tabs
+            )
+            if busy and monotonic() < latest:
+                QTimer.singleShot(FREEING_CHECK_MS, check)
+                return
+            QTimer.singleShot(UNLOADED_SETTLE_MS, lambda: self._freed(before, freed))
+
+        QTimer.singleShot(FREEING_CHECK_MS, check)
 
     def _freed(self, before, freed):
         """Free memory now, done: how many tabs and how much memory."""
