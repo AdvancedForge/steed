@@ -40,6 +40,10 @@ def plain_request(agent, permissions):
 
 
 class AgentRequestDialog(HtmlSettingsDialog):
+    # Asked while you browse: it stays beside the page, which stays yours
+    # (no backdrop, not modal: HtmlDialog.beside_page).
+    beside_page = True
+
     def __init__(self, payload, respond, parent=None):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)

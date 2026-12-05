@@ -317,11 +317,16 @@ gone, say) is kept as it is.
 
 ### Dialogs
 
-A modal dialog (one you must answer before going back to the window, such
-as New skill) dims the window behind it: `ui.html_dialog.Scrim` covers the
-window with a lightly blurred copy of it under `--scrim` (black at 40%),
-and casts the dialog's `--elevation-3` shadow on it. Dialogs that aren't
-modal (a bookmark bubble, a website's question) dim nothing. In a dialog
+Every dialog of its own (a window: New skill, Tab group, Sessions, Export
+settings, Watch with agent) dims the window behind it, and the window waits
+until it closes (window-modal, though Steed doesn't wait for its answer):
+`ui.html_dialog.Scrim` covers the window with a lightly blurred copy of it
+under `--scrim` (black at 40%), and casts the dialog's `--elevation-3`
+shadow on it; a dialog opened from another casts its shadow on the same
+scrim, which dims once. What stays beside the page dims nothing and leaves
+the window yours (`HtmlDialog.beside_page`): the bookmark bubble, a website's
+question, and an agent's questions and a chat's details (`beside_page` on
+their dialog). In a dialog
 (`dialog.css`) a label sits 8px above the field it names, and a field has
 16px before the next label, tabs or row of buttons; a choice between two
 ways of doing one thing is tabs (New skill: Write it / Describe it).

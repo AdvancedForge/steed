@@ -136,6 +136,29 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(lambda: "After" in self.value(host, "document.body.innerText"))
         self.assertEqual([drawn(few), drawn(many)], before)
 
+    def test_a_small_dialog_grows_to_hold_what_it_holds(self):
+        # Tab group and New container open at a set size (420 by 300 and
+        # 340) a few pixels shorter than what they hold, and showed a scroll
+        # bar for those pixels (round 18's walk): a dialog grows to its
+        # content where the screen has room, as it shrinks to it.
+        from ui.containers_dialog import ContainerBox
+        from ui.group_dialog import GroupNameDialog
+
+        window = self.window()
+        tab_group = GroupNameDialog(window, ["blue", "red"])
+        tab_group.popup_size = (420, 300)
+        container = ContainerBox(window, "", "", "New container")
+        container.popup_size = (420, 340)
+        fits = (
+            "document.scrollingElement.scrollHeight <= innerHeight"
+            " && !!window.steedFitted"
+        )
+        for source in (tab_group, container):
+            with self.subTest(source.windowTitle()):
+                host = self.present(source, window)
+                self.wait_for(lambda host=host: self.value(host, fits))
+                host.reject()
+
     def test_a_modal_dialog_dims_the_window_behind_it(self):
         # The New Skill dialog had no scrim (design review): a modal dialog
         # dims and blurs the window behind it (40% black) and casts its
@@ -164,12 +187,51 @@ class HtmlMenuTests(unittest.TestCase):
         self.wait_for(
             lambda: not any(s.isVisible() for s in window.findChildren(Scrim))
         )
+        # One that stays beside the page (an agent's question) dims nothing.
         bubble = QDialog(window)
         bubble.setWindowTitle("Saved")
+        bubble.beside_page = True
         QVBoxLayout(bubble).addWidget(QPushButton("Done"))
         other = self.present(bubble, window)
         self.assertFalse(any(s.isVisible() for s in window.findChildren(Scrim)))
+        self.assertFalse(other.isModal())
         other.reject()
+
+    def test_every_dialog_of_its_own_has_the_same_backdrop(self):
+        # Sessions, Export settings and Watch with agent, shown without
+        # waiting for their answer, sat over a live page with no backdrop or
+        # shadow, blending into it, while Tab group and New container dimmed
+        # and blurred it (round 18's walk): each holds the window behind it
+        # the same way, dimmed once however many are open.
+        from ui.html_dialog import Scrim
+
+        window = self.window()
+
+        def dimming():
+            return [s for s in window.findChildren(Scrim) if s.isVisible() and s.dims]
+
+        for name, opened in (
+            ("Sessions", lambda: window.open_sessions()),
+            ("Export settings", lambda: window.export_settings()),
+        ):
+            with self.subTest(name):
+                host = opened()
+                self.ready(host)
+                self.assertTrue(host.isModal())
+                self.assertEqual(len(dimming()), 1)
+                self.assertEqual(dimming()[0].geometry(), window.rect())
+                # A second one opened over it casts its shadow, no more dim.
+                source = QDialog(window)
+                source.setWindowTitle("Second")
+                QVBoxLayout(source).addWidget(QLineEdit())
+                second = window._present_dialog(source, modal=False)
+                self.ready(second)
+                self.assertEqual(len(dimming()), 1)
+                host.reject()
+                # Still dimmed while the second is open.
+                self.wait_for(lambda host=host: len(dimming()) == 1 and host.closed)
+                second.reject()
+                self.wait_for(lambda: not dimming())
 
     def test_a_dialog_is_named_from_its_first_frame(self):
         # On a busy engine the page draws seconds before it can show what the

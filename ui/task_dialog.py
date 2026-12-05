@@ -114,6 +114,10 @@ def task_name(task, opener=None):
 
 
 class TaskDialog(HtmlSettingsDialog):
+    # A chat's details stay beside the chat, which stays yours (no backdrop,
+    # not modal: HtmlDialog.beside_page).
+    beside_page = True
+
     def __init__(self, service, parent=None):
         super().__init__(parent)
         self.service = service

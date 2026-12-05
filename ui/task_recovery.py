@@ -24,6 +24,10 @@ from ui.html_dialog import HtmlSettingsDialog
 
 
 class TaskRecoveryDialog(HtmlSettingsDialog):
+    # Asked while you browse: it stays beside the page, which stays yours
+    # (no backdrop, not modal: HtmlDialog.beside_page).
+    beside_page = True
+
     def __init__(self, service, task, parent=None):
         super().__init__(parent)
         self.service, self.task_id = service, task.task_id

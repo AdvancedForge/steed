@@ -579,6 +579,62 @@ class MemoryModeTests(unittest.TestCase):
             QTest.keyClick(widget, Qt.Key.Key_Escape, Qt.KeyboardModifier.ShiftModifier)
             self.wait(shown)
 
+    def test_free_memory_now_says_only_what_it_did_in_words_that_count(self):
+        # "Unloading 14 background tabs and resting sign-in sharing in 0
+        # profiles…" (round 18's walk): a part that is none is left out, one
+        # is one, and the words are Steed's to translate.
+        from browser import i18n
+
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def free(unloaded, inspectors):
+            freed = {"unloaded": unloaded, "inspectors": inspectors}
+            with (
+                patch.object(memory_modes, "free_now", return_value=freed),
+                patch.object(memory_modes, "usage", return_value={"total_mb": 500}),
+                patch("ui.memory_page.QTimer.singleShot"),
+            ):
+                page.command(
+                    {
+                        "context": page.context,
+                        "sequence": page.sequence + 1,
+                        "action": "free",
+                    }
+                )
+                said = page.notice
+                page._freed(800, freed)
+            return said, page.notice
+
+        said, done = free(14, 0)
+        self.assertEqual(said, "Unloading 14 background tabs…")
+        self.assertTrue(done.startswith("Unloaded 14 background tabs: "), done)
+        self.assertNotIn("profile", said + done)
+        said, done = free(1, 1)
+        self.assertEqual(
+            said, "Unloading 1 background tab and resting sign-in sharing in 1 profile…"
+        )
+        self.assertTrue(
+            done.startswith(
+                "Unloaded 1 background tab and rested sign-in sharing in 1 profile: "
+            ),
+            done,
+        )
+        said, _ = free(0, 0)
+        self.assertNotIn("Rested", said)
+        self.assertNotIn("0", said)
+        said, _ = free(0, 2)
+        self.assertIn("Rested sign-in sharing in 2 profiles", said)
+        # Steed's to translate: a made-up language brackets every word it has.
+        i18n.use(i18n.PSEUDO_LONG)
+        self.addCleanup(i18n.use, i18n.ENGLISH)
+        for counts in ((3, 2), (2, 0), (0, 1), (0, 0)):
+            for text in free(*counts):
+                with self.subTest(counts=counts, text=text):
+                    self.assertTrue(text.startswith("["), text)
+                    self.assertNotIn("Unload", text)
+
     def test_free_memory_now_unloads_every_background_tab_and_says_how_much(self):
         import threading
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

@@ -1130,6 +1130,84 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: ui/memory_page.py
+#, python-brace-format
+msgid "{n} background tab"
+msgid_plural "{n} background tabs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "sign-in sharing in {n} profile"
+msgid_plural "sign-in sharing in {n} profiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Unloading {tabs} and resting {sharing}…"
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Unloading {tabs}…"
+msgstr ""
+
+#: ui/memory_page.py
+msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Rested {sharing} and gave freed memory back to the system."
+msgstr ""
+
+#: ui/memory_page.py
+msgid "Gave freed memory back to the system."
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Unloading {n} tab: it comes back when you select it."
+msgid_plural "Unloading {n} tabs: each comes back when you select it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/memory_page.py
+msgid "That tab has to keep running, or is unloaded already."
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Unloaded {tabs} and rested {sharing}:"
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Unloaded {tabs}:"
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Rested {sharing}:"
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "{saved} MB freed, Steed now uses {after} MB."
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Steed uses {after} MB."
+msgstr ""
+
+#: ui/memory_page.py
+#, python-brace-format
+msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
+msgstr ""
+
 #: ui/menu_layout.py
 msgid "Open or close the chat with your assistant beside the page"
 msgstr ""

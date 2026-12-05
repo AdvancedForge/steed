@@ -1116,6 +1116,72 @@ msgstr "Menu du navigateur"
 msgid "Settings"
 msgstr "Paramètres"
 
+#: ui/memory_page.py
+msgid "{n} background tab"
+msgid_plural "{n} background tabs"
+msgstr[0] "{n} onglet en arrière-plan"
+msgstr[1] "{n} onglets en arrière-plan"
+
+#: ui/memory_page.py
+msgid "sign-in sharing in {n} profile"
+msgid_plural "sign-in sharing in {n} profiles"
+msgstr[0] "partage des connexions dans {n} profil"
+msgstr[1] "partage des connexions dans {n} profils"
+
+#: ui/memory_page.py
+msgid "Unloading {tabs} and resting {sharing}…"
+msgstr "Déchargement de {tabs} et mise en repos du {sharing}…"
+
+#: ui/memory_page.py
+msgid "Unloading {tabs}…"
+msgstr "Déchargement de {tabs}…"
+
+#: ui/memory_page.py
+msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
+msgstr "Chaque onglet en arrière-plan est déjà déchargé ou doit continuer de fonctionner (il joue du son, est partagé avec un agent, se charge ou est gardé chargé)."
+
+#: ui/memory_page.py
+msgid "Rested {sharing} and gave freed memory back to the system."
+msgstr "Mise en repos du {sharing} et mémoire libérée rendue au système."
+
+#: ui/memory_page.py
+msgid "Gave freed memory back to the system."
+msgstr "Mémoire libérée rendue au système."
+
+#: ui/memory_page.py
+msgid "Unloading {n} tab: it comes back when you select it."
+msgid_plural "Unloading {n} tabs: each comes back when you select it."
+msgstr[0] "Déchargement de {n} onglet : il revient quand vous le sélectionnez."
+msgstr[1] "Déchargement de {n} onglets : chacun revient quand vous le sélectionnez."
+
+#: ui/memory_page.py
+msgid "That tab has to keep running, or is unloaded already."
+msgstr "Cet onglet doit continuer de fonctionner, ou il est déjà déchargé."
+
+#: ui/memory_page.py
+msgid "Unloaded {tabs} and rested {sharing}:"
+msgstr "Déchargement de {tabs} et mise en repos du {sharing} terminés :"
+
+#: ui/memory_page.py
+msgid "Unloaded {tabs}:"
+msgstr "Déchargement de {tabs} terminé :"
+
+#: ui/memory_page.py
+msgid "Rested {sharing}:"
+msgstr "Mise en repos du {sharing} terminée :"
+
+#: ui/memory_page.py
+msgid "{saved} MB freed, Steed now uses {after} MB."
+msgstr "{saved} Mo libérés, Steed utilise maintenant {after} Mo."
+
+#: ui/memory_page.py
+msgid "Steed uses {after} MB."
+msgstr "Steed utilise {after} Mo."
+
+#: ui/memory_page.py
+msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
+msgstr "Le travail en arrière-plan utilise encore {mb} Mo : celui des extensions, et des sites que vous avez fermés, qui se termine en moins d'une minute."
+
 #: ui/menu_layout.py
 msgid "Open or close the chat with your assistant beside the page"
 msgstr "Ouvrir ou fermer le clavardage avec votre assistant à côté de la page"

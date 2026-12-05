@@ -6,6 +6,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from browser import memory_modes
+from browser.i18n import fill, number, tr, trn
 from ui.html_surface import HtmlSurface
 
 REFRESH_MS = 3000
@@ -16,8 +17,17 @@ FREED_SETTLE_MS = 1500
 UNLOADED_SETTLE_MS = 500
 
 
-def plural(count, noun):
-    return f"{count} {noun}" + ("" if count == 1 else "s")
+def background_tabs(count):
+    return fill(
+        trn("{n} background tab", "{n} background tabs", count), n=number(count)
+    )
+
+
+def sharing(count):
+    return fill(
+        trn("sign-in sharing in {n} profile", "sign-in sharing in {n} profiles", count),
+        n=number(count),
+    )
 
 
 class MemoryPage(QWidget):
@@ -191,11 +201,18 @@ class MemoryPage(QWidget):
                 windows = self.windows()
                 before = memory_modes.usage(windows)["total_mb"]
                 freed = memory_modes.free_now(windows)
-                helpers = "sign-in sharing in " + plural(freed["inspectors"], "profile")
-                if freed["unloaded"]:
+                # What it did, and only that: "resting sign-in sharing in 0
+                # profiles" was said too (round 18's walk).
+                tabs, rested = freed["unloaded"], freed["inspectors"]
+                if tabs:
                     self.notice = (
-                        f"Unloading {plural(freed['unloaded'], 'background tab')} "
-                        f"and resting {helpers}…"
+                        fill(
+                            tr("Unloading {tabs} and resting {sharing}…"),
+                            tabs=background_tabs(tabs),
+                            sharing=sharing(rested),
+                        )
+                        if rested
+                        else fill(tr("Unloading {tabs}…"), tabs=background_tabs(tabs))
                     )
                     # Each site saves its state first (a few seconds at most);
                     # then what it freed can be measured.
@@ -207,10 +224,23 @@ class MemoryPage(QWidget):
                     )
                 else:
                     self.notice = (
-                        "Every background tab is unloaded already or has to keep "
-                        "running (playing sound, shared with an agent, loading or "
-                        f"kept loaded). Rested {helpers} and gave freed memory back "
-                        "to the system."
+                        tr(
+                            "Every background tab is unloaded already or has to "
+                            "keep running (playing sound, shared with an agent, "
+                            "loading or kept loaded)."
+                        )
+                        + " "
+                        + (
+                            fill(
+                                tr(
+                                    "Rested {sharing} and gave freed memory back "
+                                    "to the system."
+                                ),
+                                sharing=sharing(rested),
+                            )
+                            if rested
+                            else tr("Gave freed memory back to the system.")
+                        )
                     )
             elif action == "unload":
                 pid = command.get("pid")
@@ -218,10 +248,16 @@ class MemoryPage(QWidget):
                     raise ValueError("Choose a tab from the list.")
                 count = memory_modes.unload_tabs(self.windows(), pid=pid)
                 self.notice = (
-                    f"Unloading {plural(count, 'tab')}: each comes back when you "
-                    "select it."
+                    fill(
+                        trn(
+                            "Unloading {n} tab: it comes back when you select it.",
+                            "Unloading {n} tabs: each comes back when you select it.",
+                            count,
+                        ),
+                        n=number(count),
+                    )
                     if count
-                    else "That tab has to keep running, or is unloaded already."
+                    else tr("That tab has to keep running, or is unloaded already.")
                 )
             elif action != "refresh":
                 raise ValueError("Unsupported memory request.")
@@ -248,21 +284,41 @@ class MemoryPage(QWidget):
         # to a minute, and an extension's runs while it is on: say so, or
         # the figure reads as all Steed will ever free.
         lingering = now.get("parts", {}).get("background", {}).get("mb", 0)
-        self.notice = (
-            f"Unloaded {plural(freed['unloaded'], 'background tab')} and rested "
-            f"sign-in sharing in {plural(freed['inspectors'], 'profile')}: "
-            + (
-                f"{saved} MB freed, Steed now uses {after} MB."
-                if saved > 0
-                else f"Steed uses {after} MB."
+        tabs, rested = freed["unloaded"], freed["inspectors"]
+        did = (
+            fill(
+                tr("Unloaded {tabs} and rested {sharing}:"),
+                tabs=background_tabs(tabs),
+                sharing=sharing(rested),
             )
-            + (
-                f" Background work still uses {lingering} MB: extensions', and "
-                "sites you closed, which end within a minute."
-                if lingering
-                else ""
-            )
+            if tabs and rested
+            else fill(tr("Unloaded {tabs}:"), tabs=background_tabs(tabs))
+            if tabs
+            else fill(tr("Rested {sharing}:"), sharing=sharing(rested))
+            if rested
+            else ""
         )
+        figures = (
+            fill(
+                tr("{saved} MB freed, Steed now uses {after} MB."),
+                saved=number(saved),
+                after=number(after),
+            )
+            if saved > 0
+            else fill(tr("Steed uses {after} MB."), after=number(after))
+        )
+        still = (
+            fill(
+                tr(
+                    "Background work still uses {mb} MB: extensions', and sites "
+                    "you closed, which end within a minute."
+                ),
+                mb=number(lingering),
+            )
+            if lingering
+            else ""
+        )
+        self.notice = " ".join(part for part in (did, figures, still) if part)
         self.publish()
 
     def dispose(self):
