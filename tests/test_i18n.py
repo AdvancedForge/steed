@@ -294,6 +294,53 @@ class TranslationTests(unittest.TestCase):
         for wrong in ("en", "en-XA", "not a language"):
             self.assertEqual(yours(wrong), 2)
 
+    def test_how_complete_a_language_is_counts_what_steed_would_show(self):
+        # --stats: how much of a language is there, yours or Steed's, as
+        # Steed loads it (a translation that loses a {placeholder} is
+        # skipped), and where most is left to translate.
+        from browser import i18n_extract
+
+        folder = Path(self.directory.name) / "data" / "locale"
+        folder.mkdir(parents=True)
+        (folder / "de.po").write_text(
+            'msgid ""\nmsgstr ""\n"Language: de\\n"\n\n'
+            'msgid "New tab"\nmsgstr "Neuer Tab"\n\n'
+            'msgid "Skill: {name}"\nmsgstr "Fähigkeit: {Name}"\n',
+            encoding="utf-8",
+        )
+        entries = i18n_extract.collect()
+        found = i18n_extract.stats("de", folder, entries)
+        self.assertEqual(
+            [found[key] for key in ("language", "total", "translated", "yours")],
+            ["de", len(entries), 1, 1],
+        )
+        self.assertEqual(found["skipped"], 1)
+        self.assertEqual(found["catalogs"], [folder / "de.po"])
+        name, done, total = found["files"][0]
+        self.assertGreater(total - done, 0)
+        # Steed's own French, with one of its texts reworded by you.
+        (folder / "fr_CA.po").write_text(
+            'msgid "New tab"\nmsgstr "Onglet neuf"\n', encoding="utf-8"
+        )
+        french = i18n_extract.stats("fr-CA", folder, entries)
+        self.assertEqual(french["yours"], 1)
+        self.assertEqual(french["catalogs"][-1], folder / "fr_CA.po")
+        shown = []
+        with patch("builtins.print", shown.append):
+            code = i18n_extract.main(
+                ["--stats", "de", "--data-dir", str(folder.parent)]
+            )
+        self.assertEqual(code, 0)
+        self.assertIn(f"de: 1 of {len(entries)} texts translated", shown[0])
+        self.assertIn("The rest shows in English.", shown[0])
+        self.assertIn("1 translated but skipped", shown[0])
+        self.assertIn("Most left to translate:", shown[0])
+        with patch("builtins.print"):
+            self.assertEqual(
+                i18n_extract.main(["--stats", "en", "--data-dir", str(folder.parent)]),
+                2,
+            )
+
     def test_marked_text_is_collected_for_translators_and_kept_in_catalogs(self):
         from browser import i18n_extract
 

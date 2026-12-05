@@ -130,7 +130,11 @@ you like: whatever it leaves out shows in English.
    shows instead), so a slip never breaks a page.
 3. Choose it in Settings → Language: it is listed at once and shows from the
    next start.
-4. When Steed's texts change, run step 1 again: new texts come in empty, your
+4. See how complete it is: `.venv/bin/python -m browser.i18n_extract --stats
+   de` counts the texts Steed would show translated (Steed's catalog and
+   yours, as loaded), says which were skipped for a `{placeholder}`, and lists
+   the files with the most left to translate.
+5. When Steed's texts change, run step 1 again: new texts come in empty, your
    translations stay, and those of texts Steed no longer shows are kept as
    `#~` entries your editor offers when a text was only reworded.
 

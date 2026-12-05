@@ -5,6 +5,7 @@ language's catalog in step with it.
     .venv/bin/python -m browser.i18n_extract --update   # and add new texts to each .po
     .venv/bin/python -m browser.i18n_extract --check    # exit 1 if steed.pot is stale
     .venv/bin/python -m browser.i18n_extract --yours de # start or update your de.po
+    .venv/bin/python -m browser.i18n_extract --stats de # how complete it is
 
 A language of your own needs no change to Steed's code: --yours writes
 <data folder>/locale/<language>.po (~/.custom_browser/locale/de.po; another
@@ -268,6 +269,70 @@ def yours(language, folder, entries=None):
     return path, done, len(entries)
 
 
+def stats(language, folder, entries=None):
+    """How complete a language is, as Steed would show it (Steed's catalog
+    and yours in folder, as loaded): {"language", "total", "translated",
+    "yours", "skipped", "catalogs", "files": [(file, translated, total)]},
+    files with the most left to translate first."""
+    code = i18n._code(language)
+    if not code or code in i18n.PSEUDO or code == i18n.ENGLISH:
+        raise ValueError(f"{language!r} is not a language code such as de or pt-BR.")
+    entries = collect() if entries is None else entries
+    shown = i18n.load(code, folder).entries
+    codes = dict.fromkeys((code.split("-")[0], code))
+    catalogs, yours_found, written = [], set(), set()
+    steeds, mine = i18n._files(i18n.LOCALE_DIR), i18n._files(folder)
+    for where in (steeds, mine):
+        for each in codes:
+            path = where.get(each)
+            if path is None:
+                continue
+            catalogs.append(path)
+            found = set(i18n.parse_po(path.read_text(encoding="utf-8"))[0])
+            written |= found
+            if where is mine:
+                yours_found |= found
+    keys = [_key(context, text) for context, text in entries]
+    per_file = {}
+    for key, entry in zip(keys, entries.values(), strict=True):
+        done, total = per_file.get(entry["files"][0], (0, 0))
+        per_file[entry["files"][0]] = (done + (key in shown), total + 1)
+    return {
+        "language": code,
+        "total": len(keys),
+        "translated": sum(key in shown for key in keys),
+        "yours": sum(key in shown and key in yours_found for key in keys),
+        # Written, but left out as it loses or adds a {placeholder}.
+        "skipped": sum(key in written and key not in shown for key in keys),
+        "catalogs": catalogs,
+        "files": sorted(
+            ((name, done, total) for name, (done, total) in per_file.items()),
+            key=lambda item: (item[1] - item[2], item[0]),
+        ),
+    }
+
+
+def _report(found):
+    """--stats in words."""
+    total, done = found["total"], found["translated"]
+    lines = [
+        f"{found['language']}: {done} of {total} texts translated "
+        f"({done * 100 // max(total, 1)}%), {found['yours']} of them by your "
+        "catalog." + (" The rest shows in English." if done < total else "")
+    ]
+    if found["skipped"]:
+        lines.append(
+            f"{found['skipped']} translated but skipped: each drops or adds a "
+            "{placeholder}."
+        )
+    lines += [f"  from {path}" for path in found["catalogs"]] or ["  (no catalog yet)"]
+    left = [item for item in found["files"] if item[1] < item[2]][:15]
+    if left:
+        lines.append("Most left to translate:")
+        lines += [f"  {name}: {done} of {total}" for name, done, total in left]
+    return "\n".join(lines)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update", action="store_true", help="update each .po too")
@@ -276,6 +341,11 @@ def main(argv=None):
         "--yours",
         metavar="LANGUAGE",
         help="start or update your own catalog for a language (de, pt-BR)",
+    )
+    parser.add_argument(
+        "--stats",
+        metavar="LANGUAGE",
+        help="how complete a language is (Steed's catalog and yours)",
     )
     parser.add_argument(
         "--data-dir",
@@ -288,6 +358,13 @@ def main(argv=None):
         if options.data_dir
         else i18n.user_folder()
     )
+    if options.stats:
+        try:
+            print(_report(stats(options.stats, folder)))
+        except (ValueError, OSError) as error:
+            print(error)
+            return 2
+        return 0
     if options.yours:
         try:
             path, done, total = yours(options.yours, folder)
