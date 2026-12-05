@@ -588,6 +588,35 @@ class SimpleNewTabTests(unittest.TestCase):
                 self.assertGreater(label.height(), 28)  # Not a small box.
                 window.status_bar.clearMessage()
 
+    def test_a_long_status_note_is_read_whole_in_a_narrow_window(self):
+        # Round 18 check (ai): the note cut anything longer than half the
+        # window ("Local agent access turned off: … Chats in the agent
+        # sidebar keep g…"). A long one wraps; a short one stays one line.
+        window = self.window
+        window.resize(640, 600)
+        label = window.status_overlay.label
+        window.status_bar.showMessage("Saved the page.")
+        self.assertEqual(label.text(), "Saved the page.")
+        self.assertFalse(label.wordWrap())
+        one_line = label.height()
+        said = (
+            "Local agent access turned off: outside agents' tasks were cancelled. "
+            "Chats in the agent sidebar keep going."
+        )
+        window.status_bar.showMessage(said)
+        self.assertTrue(label.isVisible())
+        self.assertEqual(label.text(), said)
+        self.assertTrue(label.wordWrap())
+        self.assertGreater(label.height(), one_line)  # More than one line,
+        self.assertGreaterEqual(label.height(), label.heightForWidth(label.width()))
+        # within the window.
+        self.assertGreaterEqual(label.x(), 8)
+        self.assertLessEqual(label.geometry().right(), window.width() - 8)
+        self.assertLessEqual(
+            abs(label.geometry().center().x() - window.width() // 2), 2
+        )
+        window.status_bar.clearMessage()
+
     def test_bars_hidden_by_default_and_the_tab_card(self):
         window = self.window
         self.assertTrue(window.menuBar().isHidden())
