@@ -115,12 +115,27 @@ language to be complete: a text its catalog lacks shows in English.
 
 ## Adding a language
 
-1. Copy `browser/locale/steed.pot` to `browser/locale/<code>.po` (`de.po`,
-   `pt_BR.po`), or to `~/.custom_browser/locale/` to keep it to yourself.
-2. Set its `Language` and `Plural-Forms` headers (gettext's, such as
-   `nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : …)` for Russian).
-3. Translate with any .po editor (Poedit, Weblate, Lokalize). Settings →
-   Language lists it at once; it shows from the next start.
+No change to Steed's code is needed, and the language can be as complete as
+you like: whatever it leaves out shows in English.
+
+1. Start your catalog: `.venv/bin/python -m browser.i18n_extract --yours de`
+   (any code: `pt-BR`, `ru`…). It writes `~/.custom_browser/locale/de.po`
+   (with `--data-dir FOLDER`, the `locale` folder of that data folder, as
+   Steed's own `--data-dir`) with every text Steed shows, empty, and the
+   language's `Language` and `Plural-Forms` headers (gettext's; a language
+   Steed doesn't know starts with English's two forms, to set in the editor).
+   Or copy `browser/locale/steed.pot` there yourself.
+2. Translate it in any PO editor (Poedit, Lokalize, Gtranslator, Weblate) and
+   save. A translation that drops or adds a `{placeholder}` is skipped (English
+   shows instead), so a slip never breaks a page.
+3. Choose it in Settings → Language: it is listed at once and shows from the
+   next start.
+4. When Steed's texts change, run step 1 again: new texts come in empty, your
+   translations stay, and those of texts Steed no longer shows are kept as
+   `#~` entries your editor offers when a text was only reworded.
+
+To share it with everyone, put it in `browser/locale/` instead (Steed's
+catalogs, which `--update` keeps in step).
 
 **Made-up languages** for checking Steed itself, as Chrome has them:
 `en-XA` (every marked text accented and a third longer, in brackets: text

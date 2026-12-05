@@ -4,6 +4,13 @@ language's catalog in step with it.
     .venv/bin/python -m browser.i18n_extract            # write browser/locale/steed.pot
     .venv/bin/python -m browser.i18n_extract --update   # and add new texts to each .po
     .venv/bin/python -m browser.i18n_extract --check    # exit 1 if steed.pot is stale
+    .venv/bin/python -m browser.i18n_extract --yours de # start or update your de.po
+
+A language of your own needs no change to Steed's code: --yours writes
+<data folder>/locale/<language>.po (~/.custom_browser/locale/de.po; another
+data folder with --data-dir) with every text Steed shows, ready for any PO
+editor, or brings one you have up to date with Steed's texts, keeping your
+translations. Settings → Language lists it at once.
 
 Marked text: tr(), trn(), N_(), tr_html() and tr_attr() in Python (browser/,
 ui/, services/),
@@ -146,7 +153,38 @@ def template(entries):
     return "\n".join(parts)
 
 
-def catalog(entries, existing, headers):
+# How each language counts (gettext's Plural-Forms), for a catalog started
+# with --yours; any other starts with English's, to set in the PO editor.
+PLURAL_FORMS = {
+    "ar": "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : "
+    "n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);",
+    "cs": "nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);",
+    "sk": "nplurals=3; plural=(n==1 ? 0 : n>=2 && n<=4 ? 1 : 2);",
+    "fr": "nplurals=2; plural=(n > 1);",
+    "pt-BR": "nplurals=2; plural=(n > 1);",
+    "pl": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && "
+    "(n%100<10 || n%100>=20) ? 1 : 2);",
+    "ru": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 "
+    "&& (n%100<10 || n%100>=20) ? 1 : 2);",
+    "uk": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 "
+    "&& (n%100<10 || n%100>=20) ? 1 : 2);",
+    "ro": "nplurals=3; plural=(n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < 20)) "
+    "? 1 : 2);",
+    **dict.fromkeys(("ja", "ko", "zh", "vi", "id", "th"), "nplurals=1; plural=0;"),
+}
+ENGLISH_PLURALS = "nplurals=2; plural=(n != 1);"
+STEEDS_NOTE = (
+    "# Steed's words in this language. New texts come from\n"
+    "# .venv/bin/python -m browser.i18n_extract --update; an empty msgstr\n"
+    "# shows in English.\n"
+)
+
+
+def _key(context, text):
+    return f"{context}{i18n.CONTEXT}{text}" if context else text
+
+
+def catalog(entries, existing, headers, note=STEEDS_NOTE):
     """A language's .po file for entries, keeping its translations (those
     of texts no longer marked are dropped)."""
     plural_forms = headers.get("plural-forms", "nplurals=2; plural=(n != 1);")
@@ -157,9 +195,7 @@ def catalog(entries, existing, headers):
             count = int(value.strip())
     language = headers.get("language", "")
     parts = [
-        "# Steed's words in this language. New texts come from\n"
-        "# .venv/bin/python -m browser.i18n_extract --update; an empty msgstr\n"
-        "# shows in English.\n"
+        note
         + HEADER
         + f'"Language: {language}\\n"\n'
         + f'"Plural-Forms: {plural_forms}\\n"\n'
@@ -183,11 +219,87 @@ def catalog(entries, existing, headers):
     return "\n".join(parts)
 
 
+def _obsolete(existing, entries):
+    """Your translations of texts Steed no longer shows, as commented-out
+    entries (#~) a PO editor offers again when a text is reworded."""
+    current = {_key(context, text) for context, text in entries}
+    lines = []
+    for key, value in existing.items():
+        if key in current or not isinstance(value, str):
+            continue
+        context, _, text = key.rpartition(i18n.CONTEXT)
+        lines.append(
+            (f"#~ msgctxt {_quoted(context)}\n" if context else "")
+            + f"#~ msgid {_quoted(text)}\n#~ msgstr {_quoted(value)}\n"
+        )
+    return "\n".join(lines)
+
+
+def yours(language, folder, entries=None):
+    """Start your own catalog for language in folder, or bring the one there
+    up to date with Steed's texts (your translations kept, those of texts
+    Steed no longer shows kept as #~ entries): (path, translated, total)."""
+    code = i18n._code(language)
+    if not code or code in i18n.PSEUDO or code == i18n.ENGLISH:
+        raise ValueError(f"{language!r} is not a language code such as de or pt-BR.")
+    entries = collect() if entries is None else entries
+    folder = Path(folder)
+    path = folder / (code.replace("-", "_") + ".po")
+    existing, headers = {}, {}
+    if path.exists():
+        existing, headers = i18n.parse_po(path.read_text(encoding="utf-8"))
+    headers.setdefault("language", code.replace("-", "_"))
+    headers.setdefault(
+        "plural-forms",
+        PLURAL_FORMS.get(code)
+        or PLURAL_FORMS.get(code.split("-")[0])
+        or ENGLISH_PLURALS,
+    )
+    note = (
+        "# Your words for Steed in this language. Translate in any PO editor\n"
+        "# (Poedit, Lokalize, Gtranslator…); an empty msgstr shows in English.\n"
+        f"# New texts: .venv/bin/python -m browser.i18n_extract --yours {code}\n"
+    )
+    text = catalog(entries, existing, headers, note)
+    old = _obsolete(existing, entries)
+    folder.mkdir(parents=True, exist_ok=True)
+    path.write_text(text + ("\n" + old if old else ""), encoding="utf-8")
+    done = sum(1 for context, text in entries if _key(context, text) in existing)
+    return path, done, len(entries)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--update", action="store_true", help="update each .po too")
     parser.add_argument("--check", action="store_true", help="exit 1 if stale")
+    parser.add_argument(
+        "--yours",
+        metavar="LANGUAGE",
+        help="start or update your own catalog for a language (de, pt-BR)",
+    )
+    parser.add_argument(
+        "--data-dir",
+        metavar="FOLDER",
+        help="Steed's data folder, as Steed's own --data-dir (~/.custom_browser)",
+    )
     options = parser.parse_args(argv)
+    folder = (
+        Path(options.data_dir).expanduser() / "locale"
+        if options.data_dir
+        else i18n.user_folder()
+    )
+    if options.yours:
+        try:
+            path, done, total = yours(options.yours, folder)
+        except (ValueError, OSError) as error:
+            print(error)
+            return 2
+        print(
+            f"Wrote {path}: {done} of {total} texts translated. Translate it in "
+            "any PO editor; Settings → Language lists it, and Steed shows it "
+            "from its next start."
+        )
+        return 0
     entries = collect()
     written = template(entries)
     current = (
