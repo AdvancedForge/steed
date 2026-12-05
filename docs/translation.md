@@ -1,10 +1,16 @@
 # Translation
 
-Steed can be shown in another language. Its menus, command palette, Settings
-and Welcome are translated into Canadian French today; everything else still
-shows in English until it is marked and translated.
+Steed can be shown in another language. What it shows is marked for
+translation (its menus, command palette, Settings and Welcome today), and
+anyone can add a language without changing Steed's code: see Adding a
+language. Keeping a language complete is up to whoever wants it; a text a
+catalog lacks shows in English.
+
+Canadian French is Steed's sample language: it proves the mechanism works
+(a translated card, plurals, key names, a page's script) and is kept up
+best-effort, so a new text may show in English in it for a while.
 This page says how it works, how to add a language or a string, what is
-covered and what covering the rest would cost.
+marked and what marking the rest would cost.
 
 ## Choosing the language
 
@@ -106,22 +112,40 @@ menus show.
    never pieces glued together, so a language can order them its own way.
 2. Run `.venv/bin/python -m browser.i18n_extract --update`: `steed.pot` gets
    it, and each `.po` gets an empty entry for it (English until translated).
-3. Translate it in each `.po` you can.
+3. Translate it in each `.po` you can (or leave it: it shows in English).
 
 `tests/test_translation_guard.py` fails when text in a translated surface
 isn't marked (Settings is also opened in `en-XA`, so what Steed sends it is
-checked too), and when `steed.pot` is out of date;
-`tests/test_translation_slice.py` fails when a text Settings shows has no
-Canadian French.
+checked too), and when `steed.pot` is out of date. Nothing requires a
+language to be complete: a text its catalog lacks shows in English.
 
 ## Adding a language
 
-1. Copy `browser/locale/steed.pot` to `browser/locale/<code>.po` (`de.po`,
-   `pt_BR.po`), or to `~/.custom_browser/locale/` to keep it to yourself.
-2. Set its `Language` and `Plural-Forms` headers (gettext's, such as
-   `nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : …)` for Russian).
-3. Translate with any .po editor (Poedit, Weblate, Lokalize). Settings →
-   Language lists it at once; it shows from the next start.
+No change to Steed's code is needed, and the language can be as complete as
+you like: whatever it leaves out shows in English.
+
+1. Start your catalog: `.venv/bin/python -m browser.i18n_extract --yours de`
+   (any code: `pt-BR`, `ru`…). It writes `~/.custom_browser/locale/de.po`
+   (with `--data-dir FOLDER`, the `locale` folder of that data folder, as
+   Steed's own `--data-dir`) with every text Steed shows, empty, and the
+   language's `Language` and `Plural-Forms` headers (gettext's; a language
+   Steed doesn't know starts with English's two forms, to set in the editor).
+   Or copy `browser/locale/steed.pot` there yourself.
+2. Translate it in any PO editor (Poedit, Lokalize, Gtranslator, Weblate) and
+   save. A translation that drops or adds a `{placeholder}` is skipped (English
+   shows instead), so a slip never breaks a page.
+3. Choose it in Settings → Language: it is listed at once and shows from the
+   next start.
+4. See how complete it is: `.venv/bin/python -m browser.i18n_extract --stats
+   de` counts the texts Steed would show translated (Steed's catalog and
+   yours, as loaded), says which were skipped for a `{placeholder}`, and lists
+   the files with the most left to translate.
+5. When Steed's texts change, run step 1 again: new texts come in empty, your
+   translations stay, and those of texts Steed no longer shows are kept as
+   `#~` entries your editor offers when a text was only reworded.
+
+To share it with everyone, put it in `browser/locale/` instead (Steed's
+catalogs, which `--update` keeps in step).
 
 **Made-up languages** for checking Steed itself, as Chrome has them:
 `en-XA` (every marked text accented and a third longer, in brackets: text
@@ -131,6 +155,9 @@ steed:config (Settings → Language lists them only once chosen, as Chrome keeps
 its own out of its settings).
 
 ## What is covered
+
+What is marked can be translated; the French column is the sample's state
+when this was written.
 
 | Surface | Marked and in French |
 | --- | --- |

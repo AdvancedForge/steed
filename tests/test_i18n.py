@@ -242,6 +242,105 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(values[:2], ["system", "en"])
         self.assertIn("fr-CA", values)
 
+    def test_a_language_of_your_own_starts_from_steeds_texts_and_keeps_up(self):
+        # Adding a language needs no change to Steed's code: --yours writes
+        # a catalog of every text Steed shows into your data folder, any PO
+        # editor fills it in, Settings → Language lists it, and it keeps up
+        # with Steed's texts, your translations kept.
+        from browser import i18n_extract
+
+        data = Path(self.directory.name) / "data"
+        folder = data / "locale"
+
+        def yours(language):
+            with patch("builtins.print"):
+                return i18n_extract.main(["--yours", language, "--data-dir", str(data)])
+
+        self.assertEqual(yours("de"), 0)
+        path = folder / "de.po"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn('"Language: de\\n"', text)
+        self.assertIn("nplurals=2; plural=(n != 1);", text)
+        self.assertEqual(text.count("\nmsgid ") - 1, len(i18n_extract.collect()))
+        self.assertIn("de", [code for code, _ in i18n.available(folder)])
+        # One text translated, as a PO editor saves it.
+        path.write_text(
+            text.replace(
+                'msgid "New tab"\nmsgstr ""', 'msgid "New tab"\nmsgstr "Neuer Tab"'
+            )
+            + '\nmsgid "A text Steed no longer shows"\nmsgstr "Nicht mehr"\n',
+            encoding="utf-8",
+        )
+        i18n.use("de", folder)
+        self.assertEqual(i18n.tr("New tab"), "Neuer Tab")
+        self.assertEqual(i18n.tr("Reload"), "Reload")  # English until translated.
+        # Brought up to date: yours kept, one Steed dropped offered again (#~).
+        self.assertEqual(yours("de"), 0)
+        again = path.read_text(encoding="utf-8")
+        self.assertIn('msgid "New tab"\nmsgstr "Neuer Tab"', again)
+        self.assertIn('#~ msgid "A text Steed no longer shows"', again)
+        self.assertNotIn("A text Steed no longer shows", i18n.parse_po(again)[0])
+        # A language that counts its own way starts with its plural forms.
+        self.assertEqual(yours("ru"), 0)
+        russian = (folder / "ru.po").read_text(encoding="utf-8")
+        self.assertIn("nplurals=3", russian)
+        self.assertIn("msgstr[2]", russian)
+        rule = i18n.parse_po(russian)[1]
+        count = i18n._plural_rule(rule)
+        self.assertEqual([count(1), count(3), count(5), count(21)], [0, 1, 2, 0])
+        for forms in i18n_extract.PLURAL_FORMS.values():
+            i18n._plural_rule({"plural-forms": forms})(7)
+        # English, a made-up language or no language at all: refused.
+        for wrong in ("en", "en-XA", "not a language"):
+            self.assertEqual(yours(wrong), 2)
+
+    def test_how_complete_a_language_is_counts_what_steed_would_show(self):
+        # --stats: how much of a language is there, yours or Steed's, as
+        # Steed loads it (a translation that loses a {placeholder} is
+        # skipped), and where most is left to translate.
+        from browser import i18n_extract
+
+        folder = Path(self.directory.name) / "data" / "locale"
+        folder.mkdir(parents=True)
+        (folder / "de.po").write_text(
+            'msgid ""\nmsgstr ""\n"Language: de\\n"\n\n'
+            'msgid "New tab"\nmsgstr "Neuer Tab"\n\n'
+            'msgid "Skill: {name}"\nmsgstr "Fähigkeit: {Name}"\n',
+            encoding="utf-8",
+        )
+        entries = i18n_extract.collect()
+        found = i18n_extract.stats("de", folder, entries)
+        self.assertEqual(
+            [found[key] for key in ("language", "total", "translated", "yours")],
+            ["de", len(entries), 1, 1],
+        )
+        self.assertEqual(found["skipped"], 1)
+        self.assertEqual(found["catalogs"], [folder / "de.po"])
+        name, done, total = found["files"][0]
+        self.assertGreater(total - done, 0)
+        # Steed's own French, with one of its texts reworded by you.
+        (folder / "fr_CA.po").write_text(
+            'msgid "New tab"\nmsgstr "Onglet neuf"\n', encoding="utf-8"
+        )
+        french = i18n_extract.stats("fr-CA", folder, entries)
+        self.assertEqual(french["yours"], 1)
+        self.assertEqual(french["catalogs"][-1], folder / "fr_CA.po")
+        shown = []
+        with patch("builtins.print", shown.append):
+            code = i18n_extract.main(
+                ["--stats", "de", "--data-dir", str(folder.parent)]
+            )
+        self.assertEqual(code, 0)
+        self.assertIn(f"de: 1 of {len(entries)} texts translated", shown[0])
+        self.assertIn("The rest shows in English.", shown[0])
+        self.assertIn("1 translated but skipped", shown[0])
+        self.assertIn("Most left to translate:", shown[0])
+        with patch("builtins.print"):
+            self.assertEqual(
+                i18n_extract.main(["--stats", "en", "--data-dir", str(folder.parent)]),
+                2,
+            )
+
     def test_marked_text_is_collected_for_translators_and_kept_in_catalogs(self):
         from browser import i18n_extract
 
