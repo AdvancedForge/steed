@@ -131,6 +131,29 @@ class CommandPaletteTests(unittest.TestCase):
         self.wait(lambda: palette.height() == full)
         palette.hide()
 
+    def test_steed_pages_are_written_as_the_address_bar_writes_them(self):
+        # The palette listed New Tab and Welcome as steed://newtab/ and
+        # steed://welcome/ while the address bar writes steed:memory (round
+        # 18's walk): it writes them the same way.
+        # (Memory first: opened from a New Tab, it takes that tab's place.)
+        self.window._new_tab(url="steed:memory")
+        self.window._new_tab(url="steed:newtab")
+        self.wait(
+            lambda: any(
+                t.url().toString() == "steed://newtab/" for t in self.window.tabs
+            )
+        )
+        palette = self.opened()
+        details = self.js(
+            palette,
+            "[...document.querySelectorAll('#results li .detail')]"
+            ".map(d => d.textContent)",
+        )
+        self.assertIn("steed:newtab", details)
+        self.assertIn("steed:memory", details)
+        self.assertFalse([d for d in details if "steed://" in d], details)
+        palette.hide()
+
     def test_menu_commands_include_nested_actions_with_their_path(self):
         commands = {
             text: path for path, text, _ in menu_commands(self.window._layout_menus)
