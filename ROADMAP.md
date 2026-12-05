@@ -79,6 +79,16 @@ daily-use workflow; they do not automatically block the agent milestones.
   Bitwarden 2026.10.2 installs and runs. Manual check: sign in to Bitwarden
   and fill a login on the desktop. Vimium's link hints work in a tab's top
   frame; extensions don't reach iframes yet.
+- **Left from round 18 (December 5, 2026).** Printing to a real printer still
+  draws each page as a 1200 dpi picture (about 0.5 GB a page): send the
+  engine's PDF to the print system instead. In French, dialogs opened from
+  Settings (Import, Keyboard shortcuts, search keywords) and the agent sidebar
+  are still English, and "Confidentialité et sécurité" wraps in Settings' list.
+  A worker sandbox can still be left behind if Steed itself is killed in its
+  first milliseconds (a startup sweep would catch it). Dictation's tip may sit
+  over the address bar like the side-tabs tip did. Tearing a tab off into a new
+  window has no test. Agents' task profiles get no notification presenter (their
+  pages are refused the permission anyway).
 - **Left from round 17 (December 3, 2026).** Checks for you on a real
   desktop: python -m browser.gpu_check, a restart with two windows, switching
   to side tabs, and Orca. Accessibility: a Text size setting that follows the
@@ -94,8 +104,7 @@ daily-use workflow; they do not automatically block the agent milestones.
   opens nothing; extensions don't run in those checks. Extensions: frame
   navigation events, chrome.search. Ad blocking: uBlock Origin's newest
   YouTube scriptlets. History sync (it would need sealing like passwords).
-  Tests: test_management_pages' Back/Forward test is flaky on main too, and a
-  window's tearDown can hang deleting a profile (html_surface.dispose).
+  Tests: a window's tearDown can hang deleting a profile (html_surface.dispose).
 - **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; Allow in incognito per
   extension (it won't load extensions off the record; fallback: an opt-in,
   memory-backed temporary profile loading only chosen extensions from
