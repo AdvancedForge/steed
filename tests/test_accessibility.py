@@ -498,6 +498,32 @@ class AccessibilityTests(unittest.TestCase):
         window._settings_changed()
         self.wait(lambda: strip._row_height() == base and strip.height() == height)
 
+    def test_the_palettes_hint_fits_at_larger_text(self):
+        # Sandbox walk, round 19: at Text size 150% the command palette's
+        # field said "…commands and settings, or @ to a": the palette, 640 px
+        # wide, grows with the text (up to the screen), so its hint fits.
+        # (130% here: the offscreen screen is 800 px wide.)
+        window = self.window
+        window.config.set("text_size", "130")
+        window._settings_changed()
+        window._open_palette("")
+        palette = window._palette
+        self.wait(lambda: palette.isVisible())
+        self.drawn(palette.surface)
+        fits = (
+            "(i => { const s = getComputedStyle(i);"
+            " const pen = document.createElement('canvas').getContext('2d');"
+            " pen.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;"
+            " const room = i.clientWidth - parseFloat(s.paddingLeft)"
+            " - parseFloat(s.paddingRight);"
+            " return [s.fontSize, pen.measureText(i.placeholder).width <= room]; })"
+            "(document.getElementById('query'))"
+        )
+        self.wait(lambda: self.run_js(palette.surface.page, fits)[0] == "19.5px")
+        self.assertTrue(self.run_js(palette.surface.page, fits)[1])
+        self.assertLessEqual(palette.width(), window.width())
+        palette.hide()
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.

@@ -533,7 +533,12 @@ class CommandPalette(QDialog):
 
     def _place(self):
         window = self.browser
-        width = min(640, max(420, window.width() - 120))
+        from ui.lumen import text_scale
+
+        # Wider with larger text (Text size), so its hint still fits: at
+        # 150% "…or @ to ask your agent" was cut at 640 px (round 19's walk).
+        widest = round(640 * max(1.0, text_scale(window.config)))
+        width = min(widest, max(420, window.width() - 120))
         anchor = window.mapToGlobal(
             QPoint((window.width() - width) // 2, max(40, window.height() // 9))
         )
