@@ -494,14 +494,17 @@ function steedNodeText(nodeName, change, options) {
   const name = /^\/.+\/[a-z]*$/.test(nodeName)
     ? steedNeedle(nodeName)
     : (text) => text.toLowerCase() === nodeName.toLowerCase();
-  const condition = options.condition ? steedNeedle(options.condition) : null;
+  // Only nodes whose text has "includes" (or "condition"), and not "excludes".
+  const included = options.includes || options.condition;
+  const condition = included ? steedNeedle(included) : null;
+  const excludes = options.excludes ? steedNeedle(options.excludes) : null;
   let left = parseInt(options.sedCount, 10) || 0;
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!name(node.nodeName)) continue;
         const text = node.textContent;
-        if (!text || (condition && !condition(text))) continue;
+        if (!text || (condition && !condition(text)) || (excludes && excludes(text))) continue;
         const next = change(text);
         if (next === text) continue;
         node.textContent = next;

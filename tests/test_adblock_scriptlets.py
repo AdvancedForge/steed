@@ -61,6 +61,8 @@ fetch('/api/watch').then(r => r.json()).then(
 <script>results.acs = 'started'; Math.random(); /* adblockNeedle */ results.acs = 'finished';</script>
 <script>Math.random(); results.acsOther = 'finished';</script>
 <script>results.rmnt = 'ran'; /* adblock-wall */</script>
+<script>results.excluded = 'original'; /* keep-me */</script>
+<script>results.included = 'original';</script>
 <div id=ra data-ad="1">ad</div>
 <div id=rc class="ad-box keep">box</div>
 <iframe id=frame src="http://localhost:PORT/frame"></iframe>
@@ -121,6 +123,7 @@ RULES = [
     "..itemSectionRenderer.contents.*[?.adSlotRenderer], propsToMatch, /api/watch)",
     # Only from a list Steed trusts.
     "127.0.0.1##+js(trusted-rpfr, advert, article, /api/text)",
+    "127.0.0.1##+js(trusted-rpnt, script, 'original', 'replaced', excludes, keep-me)",
     # uBlock Origin's newest for YouTube (December 2026): what its player asks.
     "127.0.0.1##+js(trusted-edit-inbound-object, JSON.stringify, 0, "
     '[?.attestationRequest][?.context.client.userAgent*="channel"].context.client'
@@ -285,6 +288,11 @@ class PageTests(unittest.TestCase):
             ],
         )
         self.assertNotIn("rmnt", found)
+        # Not in a script that has what the rule excludes (YouTube's rule
+        # names MutationObserver).
+        self.assertEqual(
+            (found["excluded"], found["included"]), ("original", "replaced")
+        )
         self.assertFalse(found["ra"])
         self.assertEqual(found["rc"], "keep")
         self.assertIn("consent=accepted", found["cookie"])
