@@ -222,6 +222,10 @@ msgstr "Ouvrir"
 msgid "Delete"
 msgstr "Supprimer"
 
+#: browser/browser_window.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
 #: browser/containers.py
 msgid "Personal"
 msgstr "Personnel"
@@ -2246,6 +2250,18 @@ msgstr "Ce que votre assistant peut faire."
 #: services/start_pages.py
 msgid "Five things worth knowing; the rest waits in the Agents menu."
 msgstr "Cinq choses à savoir; le reste attend dans le menu Agents."
+
+#: services/start_pages.py
+msgid "Show the sites you visit most here?"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show them"
+msgstr ""
+
+#: services/start_pages.py
+msgid "No thanks"
+msgstr ""
 
 #: services/welcome_questions.py
 msgid "How often do you use AI?"

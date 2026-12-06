@@ -228,6 +228,10 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
+#: browser/browser_window.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
 #: browser/containers.py
 msgid "Personal"
 msgstr ""
@@ -2317,6 +2321,18 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "Five things worth knowing; the rest waits in the Agents menu."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show the sites you visit most here?"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show them"
+msgstr ""
+
+#: services/start_pages.py
+msgid "No thanks"
 msgstr ""
 
 #: services/welcome_questions.py
