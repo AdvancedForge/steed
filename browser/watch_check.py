@@ -129,6 +129,11 @@ def profile_for(registry, name):
         keep_session_cookies=bool(config.get("restore_tabs_on_startup", True)),
     )
     configure_permission_policy(profile)
+    from browser import site_notifications
+
+    # A page read in the background never notifies you, nor falls back to
+    # Qt WebEngine's default presenter (a tray icon's message).
+    site_notifications.refuse(profile)
     webengine.configure_web_settings(profile.settings())
     agent = webengine.browser_user_agent(profile.httpUserAgent())
     override = str(config.get("user_agent_override", "") or "").strip()

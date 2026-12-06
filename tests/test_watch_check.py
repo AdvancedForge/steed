@@ -456,6 +456,90 @@ class HeldTests(unittest.TestCase):
         self.assertEqual([w["id"] for w in due], ["due"])
 
 
+class NotificationTests(unittest.TestCase):
+    """A page a check reads while Steed is closed never notifies you: its
+    profile drops website notifications instead of falling back to Qt
+    WebEngine's default presenter (a tray icon's message), even for a page
+    that was given the permission."""
+
+    PAGE = (
+        b"<title>Ready</title><p id=price>Price: $44</p><script>"
+        b"window.say = async () => {"
+        b" const answer = await Notification.requestPermission();"
+        b" document.title = 'Asked ' + answer;"
+        b" const note = new Notification('Sale!');"
+        b" note.onclose = () => { document.title = 'Closed'; }; };"
+        b"</script>"
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        page = cls.PAGE
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(page)))
+                self.end_headers()
+                self.wfile.write(page)
+
+            def log_message(self, *args):
+                pass
+
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        cls.server.daemon_threads = True
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.origin = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        self.app = application()
+        self.folder = tempfile.TemporaryDirectory()
+        keep_directory(self.folder)
+        os.environ[DATA_ENV] = self.folder.name
+        self.addCleanup(os.environ.pop, DATA_ENV, None)
+        from browser.config import Config
+
+        self.config = Config()
+        (self.config.profiles_dir / "reader").mkdir(parents=True)
+
+    def wait(self, predicate):
+        end = time.monotonic() + WAIT_SECONDS
+        while not predicate():
+            self.assertLess(time.monotonic(), end, "timed out")
+            self.app.processEvents()
+            time.sleep(0.01)
+
+    def test_a_watched_pages_notification_goes_nowhere(self):
+        from PyQt6 import sip
+        from PyQt6.QtCore import QUrl
+
+        from browser import webengine
+
+        checker = QObject()
+        checker.config, checker.adblock = self.config, None
+        profile = watch_check.profile_for(checker, "reader")
+        page = webengine.Page(profile)
+        try:
+            # As if it had the permission (nothing in a check answers).
+            page.permissionRequested.connect(lambda permission: permission.grant())
+            page.setUrl(QUrl(self.origin + "/notify"))
+            self.wait(lambda: page.title() == "Ready")
+            webengine.run_script(page, "window.say()", world=webengine.PAGE_WORLD)
+            self.wait(lambda: page.title() != "Ready")
+            self.wait(lambda: getattr(profile, "refused_notifications", 0) == 1)
+            self.wait(lambda: page.title() == "Closed")
+        finally:
+            sip.delete(page)
+            sip.delete(profile)
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 class OpenTests(unittest.TestCase):
     """Steed opening after checks while it was closed: what they found is
     shown once, and a watch's Then… is offered now."""
