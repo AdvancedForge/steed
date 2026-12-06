@@ -2734,7 +2734,7 @@ html:not([data-effects=minimal]) .ghost-tile > span::after {
   width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding: 8px 10px 8px 16px;
   border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(10px);
-  color: var(--ink); font-size: 14px; }
+  color: var(--ink); font-size: calc(14px * var(--text-scale)); }
 .top-sites-offer a { padding: 5px 12px; border-radius: 999px; text-decoration: none; color: var(--ink);
   border: 1px solid var(--border); }
 .top-sites-offer a:hover { background: var(--soft); }

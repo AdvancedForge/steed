@@ -444,14 +444,11 @@ class TypeTests(unittest.TestCase):
     def test_every_word_on_steeds_pages_follows_text_size(self):
         # Steed's pages set their words in fixed pixels, whatever Settings →
         # View → Text size (or the desktop's text size) said: each size is
-        # a token of the scale or a size times --text-scale. The tab strip
-        # keeps its own (Tab appearance → Size); a display heading may grow
-        # with the window (clamp()).
-        sheets = [
-            path
-            for path in WEB.glob("*.css")
-            if path.name not in ("tabs.css", "root.css")
-        ] + [ROOT / "ui" / "assets" / "start_page.css"]
+        # a token of the scale or a size times --text-scale, the tab strip's
+        # too; a display heading may grow with the window (clamp()).
+        sheets = [path for path in WEB.glob("*.css") if path.name != "root.css"] + [
+            ROOT / "ui" / "assets" / "start_page.css"
+        ]
         fixed = re.compile(
             r"(?<![-\w])font(?:-size)?:\s*(?:(?:\d{3}|bold|normal|italic)\s+)?\d+(?:\.\d+)?px"
         )

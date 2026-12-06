@@ -30,6 +30,9 @@ from ui.html_surface import HtmlSurface
 GROUP_COLORS = ("#4f7cff", "#9b5de5", "#1b998b", "#f08a24", "#e0457b", "#5c6f84")
 # Strip thickness for one row of horizontal tabs, by tab size and density.
 ROW_HEIGHTS = {"compact": 30, "standard": 36, "wide": 42}
+# A title's line at Text size 100% (12.5 px at 1.2): what a row grows by
+# for each further 100% of Text size.
+TITLE_LINE = 15
 MAX_TITLE = 300
 # Tabs moved between the top and the side: the longest the stand-in covers
 # the page while it draws them in their new place.
@@ -360,6 +363,8 @@ class TabStrip(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.density = "comfortable"
+        # Settings → View → Text size (tabs.css's sizes are times it).
+        self.text_scale = 1.0
         self.appearance = default_tabs()
         # Held tab widths: watching for the pointer to leave the strip.
         self._watching = False
@@ -541,6 +546,14 @@ class TabStrip(QWidget):
         self._resize()
         self.refresh()
 
+    def apply_text_scale(self, scale: float) -> None:
+        """Settings → View → Text size: larger titles get taller rows (never
+        shorter than Style's Tab size gives)."""
+        if scale != self.text_scale:
+            self.text_scale = scale
+            self._resize()
+            self.refresh()
+
     def show_keys(self, keys: dict) -> None:
         """The + and Search tabs buttons name the shortcuts they have now
         (Search tabs also the whole palette's)."""
@@ -696,6 +709,7 @@ class TabStrip(QWidget):
 
     def _row_height(self):
         height = ROW_HEIGHTS[self.appearance["size"]]
+        height += round(TITLE_LINE * max(0.0, self.text_scale - 1))
         return height + {"compact": -4, "airy": 6}.get(self.density, 0)
 
     def _resize(self):

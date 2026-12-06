@@ -465,6 +465,39 @@ class AccessibilityTests(unittest.TestCase):
         self.wait(lambda: window.config.get("text_size") == "130")
         self.wait(lambda: self.run_js(settings, size) == "16.9px")
 
+    def test_the_tab_strip_follows_text_size(self):
+        # The tab strip kept 12.5 px titles in rows of Style's Tab size
+        # whatever Text size said: its words follow it now, and its rows
+        # (and the strip) grow with them so a title is never cut.
+        window = self.window
+        strip = window.tab_bar
+        window._new_tab(url="about:blank")
+        page = strip.surface.page
+        title = "document.querySelector('.tab .title')"
+        self.wait(lambda: self.run_js(page, "!!" + title))
+        base, height = strip._row_height(), strip.height()
+        self.assertEqual(
+            self.run_js(page, f"getComputedStyle({title}).fontSize"), "12.5px"
+        )
+        window.config.set("text_size", "200")
+        window._settings_changed()
+        self.wait(
+            lambda: self.run_js(page, f"getComputedStyle({title}).fontSize") == "25px"
+        )
+        self.assertGreater(strip._row_height(), base)
+        self.assertEqual(strip.height() - height, strip._row_height() - base)
+        # The whole line of a title shows in its tab.
+        self.wait(
+            lambda: self.run_js(
+                page,
+                f"(t => t.closest('.tab').getBoundingClientRect().height"
+                f" >= t.scrollHeight && t.scrollHeight >= 25)({title})",
+            )
+        )
+        window.config.set("text_size", "100")
+        window._settings_changed()
+        self.wait(lambda: strip._row_height() == base and strip.height() == height)
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.
