@@ -8832,7 +8832,7 @@ class BrowserWindow(QMainWindow):
                 # Which profile Global is (it puzzled people: round 11).
                 from services.start_pages import GLOBAL_EXPLAINED
 
-                empty.setStatusTip(GLOBAL_EXPLAINED)
+                empty.setStatusTip(tr(GLOBAL_EXPLAINED))
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()

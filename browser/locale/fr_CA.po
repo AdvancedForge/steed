@@ -78,7 +78,7 @@ msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer q
 msgid "Manage commands…"
 msgstr "Gérer les commandes…"
 
-#: browser/browser_window.py
+#: browser/browser_window.py ui/address_bar.py
 msgid "Search {engine} for “{words}”"
 msgstr ""
 
@@ -186,7 +186,7 @@ msgstr "Passer en navigation privée"
 msgid "{profile} (this window's profile)"
 msgstr "{profile} (profil de cette fenêtre)"
 
-#: browser/browser_window.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
 msgid "Incognito"
 msgstr "Navigation privée"
 
@@ -238,7 +238,7 @@ msgstr "Parcourir le Chrome Web Store"
 msgid "Add from Chrome Web Store link…"
 msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
 
-#: browser/browser_window.py ui/commands.py
+#: browser/browser_window.py ui/address_bar.py ui/commands.py
 msgid "Extensions"
 msgstr "Extensions"
 
@@ -484,15 +484,15 @@ msgstr ""
 msgid "{found} Click to open the page in Steed."
 msgstr ""
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Back"
 msgstr "Précédent"
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Forward"
 msgstr "Suivant"
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Reload"
 msgstr "Actualiser"
 
@@ -591,6 +591,214 @@ msgstr ""
 #: browser/webengine.py ui/commands.py
 msgid "View page source"
 msgstr "Afficher le code source"
+
+#: ui/address_bar.py
+msgid "Passwords: fill, copy or save a login for this site"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Switch to tab · {address}"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Search {engine}"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py
+msgid "Home"
+msgstr "Accueil"
+
+#: ui/address_bar.py
+msgid "Address and search bar"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Enter URL or search..."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Search or enter an address"
+msgstr ""
+
+#: ui/address_bar.py ui/web/settings.html
+msgid "Search"
+msgstr "Rechercher"
+
+#: ui/address_bar.py
+msgid "Reader"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Leave reader view"
+msgstr ""
+
+#: ui/address_bar.py ui/management_pages.py ui/web/settings.html
+msgid "Passwords"
+msgstr "Mots de passe"
+
+#: ui/address_bar.py
+msgid "Reset page zoom"
+msgstr ""
+
+#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py ui/web/settings.html
+msgid "Downloads"
+msgstr "Téléchargements"
+
+#: ui/address_bar.py
+msgid "Media controls"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Workspace"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Switch workspace"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Container"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py ui/download_dialog.py ui/web/settings.html
+msgid "Profile"
+msgstr "Profil"
+
+#: ui/address_bar.py ui/html_menu.py ui/web/menu.html
+msgid "Browser menu"
+msgstr "Menu du navigateur"
+
+#: ui/address_bar.py
+msgid "⏸ Agents paused · Resume"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Agents paused. Resume agents"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Small text: zoom to {percent}%?"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "The text on this page is small. Click to zoom this site to {percent}%."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "{percent}%"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Container: {name}"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close your incognito windows."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Profile: {name} · switch or manage profiles"
+msgstr ""
+
+#: ui/address_bar.py services/start_pages.py
+msgid "Profile: {name}"
+msgstr "Profil : {name}"
+
+#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py
+msgid "Paused"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Edit this bookmark"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py
+msgid "Reader view"
+msgstr "Mode lecture"
+
+#: ui/address_bar.py
+msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Agents are off in incognito"
+msgstr ""
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+msgid "Ask {name}: “{question}”"
+msgstr "Demander à {name} : « {question} »"
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+msgid "Ask {name} about this page"
+msgstr "Demander à {name} à propos de cette page"
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+msgid "Ask {name}"
+msgstr "Demander à {name}"
+
+#: ui/address_bar.py ui/web/palette.js
+msgid "Your assistant answers, with {pages}"
+msgstr "Votre assistant répond, avec {pages}"
+
+#: ui/address_bar.py ui/web/palette.js
+msgid "Your assistant answers, with this page"
+msgstr "Votre assistant répond, avec cette page"
+
+#: ui/address_bar.py ui/web/palette.js
+msgid "Your assistant answers"
+msgstr "Votre assistant répond"
+
+#: ui/address_bar.py
+msgid "Search keyword"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Go to this address"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "{engine} suggestion"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Go to this site"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Connection is encrypted (HTTPS). Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Connection is not encrypted. Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Steed page"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "This page couldn't load. Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Site information"
+msgstr ""
 
 #: ui/agent_pages.py
 msgid "Offer them in the chat"
@@ -843,18 +1051,6 @@ msgid "Agents are off here (Settings → Agents, or an incognito window). % sear
 msgstr "Les agents sont désactivés ici (Paramètres → Agents, ou une fenêtre de navigation privée). % recherche dans vos onglets."
 
 #: ui/command_palette.py ui/web/palette.js
-msgid "Ask {name}: “{question}”"
-msgstr "Demander à {name} : « {question} »"
-
-#: ui/command_palette.py ui/web/palette.js
-msgid "Ask {name} about this page"
-msgstr "Demander à {name} à propos de cette page"
-
-#: ui/command_palette.py ui/web/palette.js
-msgid "Ask {name}"
-msgstr "Demander à {name}"
-
-#: ui/command_palette.py ui/web/palette.js
 msgid "Ask"
 msgstr "Demander"
 
@@ -885,10 +1081,6 @@ msgstr "Paramètre"
 #: ui/commands.py
 msgid "Tools"
 msgstr "Outils"
-
-#: ui/commands.py ui/download_dialog.py ui/web/settings.html
-msgid "Profile"
-msgstr "Profil"
 
 #: ui/commands.py ui/web/settings.html ui/web/palette.js
 msgid "Tabs"
@@ -1078,10 +1270,6 @@ msgstr "Fermer l'onglet"
 msgid "Close window"
 msgstr "Fermer la fenêtre"
 
-#: ui/commands.py
-msgid "Home"
-msgstr "Accueil"
-
 #: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Tab groups"
 msgstr "Groupes d'onglets"
@@ -1225,10 +1413,6 @@ msgstr "Zoom arrière"
 #: ui/commands.py ui/web/menu.js
 msgid "Reset zoom"
 msgstr "Réinitialiser le zoom"
-
-#: ui/commands.py
-msgid "Reader view"
-msgstr "Mode lecture"
 
 #: ui/commands.py ui/web/settings.html
 msgid "Read aloud"
@@ -1708,10 +1892,6 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
-#: ui/download_dialog.py ui/management_pages.py ui/web/settings.html
-msgid "Downloads"
-msgstr "Téléchargements"
-
 #: ui/download_dialog.py
 msgid "Search filenames, profiles and destinations"
 msgstr ""
@@ -1738,10 +1918,6 @@ msgstr ""
 
 #: ui/download_dialog.py
 msgid "{done} (size unknown)"
-msgstr ""
-
-#: ui/download_dialog.py ui/management_pages.py
-msgid "Paused"
 msgstr ""
 
 #: ui/download_dialog.py
@@ -1904,10 +2080,6 @@ msgstr ""
 msgid "Your own colour, as #rrggbb"
 msgstr ""
 
-#: ui/html_menu.py ui/web/menu.html
-msgid "Browser menu"
-msgstr "Menu du navigateur"
-
 #: ui/html_surface.py
 msgid "‹ Settings"
 msgstr ""
@@ -1975,10 +2147,6 @@ msgstr "Connexions aux applications"
 #: ui/management_pages.py ui/web/settings.html
 msgid "Approvals"
 msgstr "Approbations"
-
-#: ui/management_pages.py ui/web/settings.html
-msgid "Passwords"
-msgstr "Mots de passe"
 
 #: ui/management_pages.py
 msgid "Customize start pages"
@@ -3253,10 +3421,6 @@ msgstr "Ce profil seulement"
 #: services/start_pages.py
 msgid "Every profile"
 msgstr "Tous les profils"
-
-#: services/start_pages.py
-msgid "Profile: {name}"
-msgstr "Profil : {name}"
 
 #: services/start_pages.py
 msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New Tab. Switch with the profile button in the toolbar."
@@ -5696,10 +5860,6 @@ msgid "Settings sections"
 msgstr "Sections des paramètres"
 
 #: ui/web/settings.html
-msgid "Search"
-msgstr "Rechercher"
-
-#: ui/web/settings.html
 msgid "Search settings"
 msgstr "Rechercher dans les paramètres"
 
@@ -5916,18 +6076,6 @@ msgstr "cette page et {tabs}"
 #: ui/web/palette.js
 msgid "your assistant"
 msgstr "votre assistant"
-
-#: ui/web/palette.js
-msgid "Your assistant answers, with {pages}"
-msgstr "Votre assistant répond, avec {pages}"
-
-#: ui/web/palette.js
-msgid "Your assistant answers, with this page"
-msgstr "Votre assistant répond, avec cette page"
-
-#: ui/web/palette.js
-msgid "Your assistant answers"
-msgstr "Votre assistant répond"
 
 #: ui/web/palette.js
 msgid "Nothing matches “{typed}”"

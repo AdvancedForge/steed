@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.browsing_history import HistoryEntry
+from browser.i18n import N_, fill, tr
 from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
 from browser.shortcuts import with_keys
 from ui.chrome_style import (
@@ -187,7 +188,7 @@ def download_icon(ink, accent, progress=None, done=False, size=DOWNLOAD_ICON):
 
 
 # The key button says what it is: it was taken for agent permissions.
-PASSWORDS_TIP = "Passwords: fill, copy or save a login for this site"
+PASSWORDS_TIP = N_("Passwords: fill, copy or save a login for this site")
 
 # Spacing per density; the address input always keeps its width.
 DENSITY_METRICS = {
@@ -234,7 +235,7 @@ class SuggestionDelegate(QStyledItemDelegate):
         title = index.data(TITLE_ROLE) or index.data(Qt.ItemDataRole.UserRole) or ""
         url = index.data(Qt.ItemDataRole.UserRole) or ""
         if kind == "tab":
-            url = "Switch to tab · " + url
+            url = fill(tr("Switch to tab · {address}"), address=url)
         elif kind in ("search", "go", "suggest", "ask"):
             url = index.data(Qt.ItemDataRole.ToolTipRole) or ""
         painter.setPen(QColor(colors["ink"]))
@@ -340,7 +341,7 @@ class AddressInput(QLineEdit):
         if not self.search_only:
             self.address_placeholder = self.placeholderText()
         self.search_only = True
-        self.setPlaceholderText(f"Search {engine}")
+        self.setPlaceholderText(fill(tr("Search {engine}"), engine=engine))
         self.clear()
 
     def end_search(self) -> None:
@@ -487,32 +488,32 @@ class AddressBar(QWidget):
 
         # Navigation buttons
         self.back_btn = QPushButton()
-        self.back_btn.setAccessibleName("Back")
-        self.back_btn.setToolTip("Back")
+        self.back_btn.setAccessibleName(tr("Back"))
+        self.back_btn.setToolTip(tr("Back"))
         self.back_btn.clicked.connect(self.back_requested.emit)
 
         self.forward_btn = QPushButton()
-        self.forward_btn.setAccessibleName("Forward")
-        self.forward_btn.setToolTip("Forward")
+        self.forward_btn.setAccessibleName(tr("Forward"))
+        self.forward_btn.setToolTip(tr("Forward"))
         self.forward_btn.clicked.connect(self.forward_requested.emit)
 
         # The shortcuts the window's commands have now (show_keys).
         self.keys = {}
         self.reload_btn = QPushButton()
-        self.reload_btn.setAccessibleName("Reload")
-        self.reload_btn.setToolTip("Reload")
+        self.reload_btn.setAccessibleName(tr("Reload"))
+        self.reload_btn.setToolTip(tr("Reload"))
         self.reload_btn.clicked.connect(self.reload_requested.emit)
 
         self.home_btn = QPushButton()
-        self.home_btn.setAccessibleName("Home")
-        self.home_btn.setToolTip("Home")
+        self.home_btn.setAccessibleName(tr("Home"))
+        self.home_btn.setToolTip(tr("Home"))
         self.home_btn.clicked.connect(self.home_requested.emit)
 
         # Address bar
         self.address_input = AddressInput()
         # What a screen reader calls it (the placeholder is only its hint).
-        self.address_input.setAccessibleName("Address and search bar")
-        self.address_input.setPlaceholderText("Enter URL or search...")
+        self.address_input.setAccessibleName(tr("Address and search bar"))
+        self.address_input.setPlaceholderText(tr("Enter URL or search..."))
         self.address_input.returnPressed.connect(self._on_return_pressed)
         # Enter pressed on a row of the list (see _on_return_pressed).
         self._list_takes_enter = False
@@ -543,8 +544,8 @@ class AddressBar(QWidget):
         self.site_action = self.address_input.addAction(
             icon("search", "#5d6c83", 16), QLineEdit.ActionPosition.LeadingPosition
         )
-        self.site_action.setToolTip("Search or enter an address")
-        self.site_action.setText("Search")
+        self.site_action.setToolTip(tr("Search or enter an address"))
+        self.site_action.setText(tr("Search"))
         self.site_action.triggered.connect(self.site_menu_requested.emit)
         # The star: filled when this page is bookmarked; click to save or edit.
         self.bookmarked = False
@@ -565,9 +566,9 @@ class AddressBar(QWidget):
         self.reader_action.setVisible(False)
         # Open, the book becomes a pill reading "Reader" in the accent (its
         # faint tint said nothing: design review); a click on it leaves.
-        self.reader_pill = QPushButton("Reader", self.address_input)
+        self.reader_pill = QPushButton(tr("Reader"), self.address_input)
         self.reader_pill.setObjectName("ReaderPill")
-        self.reader_pill.setAccessibleName("Leave reader view")
+        self.reader_pill.setAccessibleName(tr("Leave reader view"))
         self.reader_pill.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reader_pill.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.reader_pill.clicked.connect(self.reader_requested.emit)
@@ -575,12 +576,12 @@ class AddressBar(QWidget):
         self.address_input.installEventFilter(self)
         self.site_kind = "search"
         self.passwords_btn = QPushButton()
-        self.passwords_btn.setAccessibleName("Passwords")
-        self.passwords_btn.setToolTip(PASSWORDS_TIP)
+        self.passwords_btn.setAccessibleName(tr("Passwords"))
+        self.passwords_btn.setToolTip(tr(PASSWORDS_TIP))
         self.passwords_btn.clicked.connect(self.passwords_requested.emit)
         self.zoom_btn = QPushButton("100%")
         self.zoom_btn.setObjectName("TextButton")
-        self.zoom_btn.setToolTip("Reset page zoom")
+        self.zoom_btn.setToolTip(tr("Reset page zoom"))
         self.zoom_btn.clicked.connect(self._zoom_clicked)
         self.zoom_shown = False  # Only when a page is zoomed in or out.
         # Or offering a zoom (percent) for a page whose text is small.
@@ -588,8 +589,8 @@ class AddressBar(QWidget):
         # Appears only while something downloads, and briefly afterwards.
         self.downloads_btn = QPushButton()
         self.downloads_btn.setObjectName("TextButton")
-        self.downloads_btn.setAccessibleName("Downloads")
-        self.downloads_btn.setToolTip("Downloads")
+        self.downloads_btn.setAccessibleName(tr("Downloads"))
+        self.downloads_btn.setToolTip(tr("Downloads"))
         self.downloads_btn.clicked.connect(self.downloads_requested.emit)
         self.downloads_btn.setIconSize(QSize(DOWNLOAD_ICON, DOWNLOAD_ICON))
         self.downloads_shown = False
@@ -600,8 +601,8 @@ class AddressBar(QWidget):
         # squeezed between two icons).
         self.media_btn = QPushButton()
         self.media_btn.setObjectName("MediaButton")
-        self.media_btn.setAccessibleName("Media controls")
-        self.media_btn.setToolTip("Media controls")
+        self.media_btn.setAccessibleName(tr("Media controls"))
+        self.media_btn.setToolTip(tr("Media controls"))
         self.media_btn.clicked.connect(self.media_requested.emit)
         self.media_btn.installEventFilter(self)
         self.media_shown = False
@@ -620,8 +621,8 @@ class AddressBar(QWidget):
         pins.setSpacing(2)
         self.extension_pins = []
         self.extensions_btn = QPushButton(self.extensions_box)
-        self.extensions_btn.setAccessibleName("Extensions")
-        self.extensions_btn.setToolTip("Extensions")
+        self.extensions_btn.setAccessibleName(tr("Extensions"))
+        self.extensions_btn.setToolTip(tr("Extensions"))
         self.extensions_btn.clicked.connect(self.extensions_requested.emit)
         pins.addWidget(self.extensions_btn)
         self.extensions_shown = True
@@ -629,22 +630,22 @@ class AddressBar(QWidget):
         self.workspace_btn = QPushButton(self)
         self.workspace_btn.hide()
         self.workspace_btn.setObjectName("TextButton")
-        self.workspace_btn.setAccessibleName("Workspace")
-        self.workspace_btn.setToolTip("Switch workspace")
+        self.workspace_btn.setAccessibleName(tr("Workspace"))
+        self.workspace_btn.setToolTip(tr("Switch workspace"))
         self.workspace_shown = False
         # The container of the tab in front (browser/containers.py), after
         # the address as in Firefox: its name, with a dot of its colour.
         self.container_btn = QPushButton(self)
         self.container_btn.hide()
         self.container_btn.setObjectName("TextButton")
-        self.container_btn.setAccessibleName("Container")
+        self.container_btn.setAccessibleName(tr("Container"))
         self.container_btn.clicked.connect(self.container_requested.emit)
         self.container_shown = ("", "")
         # Which profile this window shows, when you have more than one; in
         # incognito always, as a badge (Steed's own menu opens from it).
         self.profile_btn = QPushButton(self)
         self.profile_btn.setObjectName("TextButton")
-        self.profile_btn.setAccessibleName("Profile")
+        self.profile_btn.setAccessibleName(tr("Profile"))
         self.profile_btn.hide()
         self.profile_shown = False
         self.profile_private = False
@@ -664,18 +665,20 @@ class AddressBar(QWidget):
             "profile": self.profile_btn,
         }
         self.menu_btn = QPushButton()
-        self.menu_btn.setToolTip("Browser menu")
-        self.menu_btn.setAccessibleName("Browser menu")
+        self.menu_btn.setToolTip(tr("Browser menu"))
+        self.menu_btn.setAccessibleName(tr("Browser menu"))
         self.buttons["menu"] = self.menu_btn
         # Pause All Agents is on: a pill beside the menu says what that stops,
         # and a click resumes.
-        self.paused_btn = QPushButton("⏸ Agents paused · Resume")
+        self.paused_btn = QPushButton(tr("⏸ Agents paused · Resume"))
         self.paused_btn.setObjectName("PausedBadge")
         self.paused_btn.setToolTip(
-            "All agents are paused: chats, tasks, automations and tab control "
-            "are stopped, and messages you send wait. Click to resume."
+            tr(
+                "All agents are paused: chats, tasks, automations and tab control "
+                "are stopped, and messages you send wait. Click to resume."
+            )
         )
-        self.paused_btn.setAccessibleName("Agents paused. Resume agents")
+        self.paused_btn.setAccessibleName(tr("Agents paused. Resume agents"))
         self.paused_btn.clicked.connect(self.resume_agents_requested)
         self.paused_btn.hide()
         self.paused_shown = False
@@ -734,16 +737,32 @@ class AddressBar(QWidget):
         if self.zoom_offer:
             # Why it is there, then what it does (an offer: nothing changes
             # until you click it).
-            self.zoom_btn.setText(f"Small text: zoom to {offer}%?")
+            self.zoom_btn.setText(
+                fill(tr("Small text: zoom to {percent}%?"), percent=offer)
+            )
             reset = self.keys.get("zoom_reset", "")
             self.zoom_btn.setToolTip(
-                f"The text on this page is small. Click to zoom this site to "
-                f"{offer}%" + (f"; {reset} goes back." if reset else ".")
+                fill(
+                    tr(
+                        "The text on this page is small. Click to zoom this site "
+                        "to {percent}%; {keys} goes back."
+                    ),
+                    percent=offer,
+                    keys=reset,
+                )
+                if reset
+                else fill(
+                    tr(
+                        "The text on this page is small. Click to zoom this site "
+                        "to {percent}%."
+                    ),
+                    percent=offer,
+                )
             )
         else:
-            self.zoom_btn.setText(f"{percent}%")
+            self.zoom_btn.setText(fill(tr("{percent}%"), percent=percent))
             self.zoom_btn.setToolTip(
-                with_keys("Reset page zoom", self.keys.get("zoom_reset", ""))
+                with_keys(tr("Reset page zoom"), self.keys.get("zoom_reset", ""))
             )
         self.zoom_btn.setVisible(self.zoom_shown and "zoom" not in self.hidden_toolbar)
 
@@ -782,11 +801,16 @@ class AddressBar(QWidget):
             button.setIcon(QIcon(dot))
             button.setIconSize(QSize(12, 12))
             button.setToolTip(
-                f"This tab is in the {name} container: its own cookies and site "
-                "data, with this profile's bookmarks, history and passwords. "
-                "Click for containers."
+                fill(
+                    tr(
+                        "This tab is in the {name} container: its own cookies and "
+                        "site data, with this profile's bookmarks, history and "
+                        "passwords. Click for containers."
+                    ),
+                    name=name,
+                )
             )
-            button.setAccessibleName(f"Container: {name}")
+            button.setAccessibleName(fill(tr("Container: {name}"), name=name))
         self._apply_toolbar()
         button.setVisible(bool(name))
 
@@ -798,25 +822,32 @@ class AddressBar(QWidget):
         self.profile_private = private
         self.profile_shown = shown or private
         button = self.profile_btn
-        button.setText("Incognito" if private else title)
+        button.setText(tr("Incognito") if private else title)
         if private:
             from services.start_pages import INCOGNITO_WHY, incognito_bookmarks
 
             button.setIcon(icon("incognito", "#efe6ff", 18))
             button.setToolTip(
-                "Incognito window: Steed keeps no history here and forgets its"
-                " cookies and site data when you close your incognito windows.\n"
-                + INCOGNITO_WHY
+                tr(
+                    "Incognito window: Steed keeps no history here and forgets its"
+                    " cookies and site data when you close your incognito windows."
+                )
+                + "\n"
+                + tr(INCOGNITO_WHY)
                 + (f"\n{incognito_bookmarks(bookmarks)}" if bookmarks else "")
             )
         else:
-            from services.start_pages import PROFILES_EXPLAINED
+            from services.start_pages import profiles_explained
 
             button.setIcon(avatar(title))
             button.setToolTip(
-                f"Profile: {title} · switch or manage profiles\n{PROFILES_EXPLAINED}"
+                fill(tr("Profile: {name} · switch or manage profiles"), name=title)
+                + "\n"
+                + profiles_explained()
             )
-        button.setAccessibleName("Incognito" if private else f"Profile: {title}")
+        button.setAccessibleName(
+            tr("Incognito") if private else fill(tr("Profile: {name}"), name=title)
+        )
         button.setIconSize(QSize(18, 18))
         name = "IncognitoBadge" if private else "TextButton"
         if button.objectName() != name:
@@ -886,7 +917,7 @@ class AddressBar(QWidget):
             if self.media_playing or self.media_hovered
             else ""
             if self.media_quiet
-            else "Paused"
+            else tr("Paused")
         )
         self.media_btn.setText(
             self.media_btn.fontMetrics().elidedText(
@@ -1097,7 +1128,9 @@ class AddressBar(QWidget):
                 16,
             )
         )
-        words = "Edit this bookmark" if self.bookmarked else "Bookmark this page"
+        words = (
+            tr("Edit this bookmark") if self.bookmarked else tr("Bookmark this page")
+        )
         self.star_action.setText(words)  # Its name for a screen reader.
         self.star_action.setToolTip(with_keys(words, self.keys.get("bookmark", "")))
 
@@ -1118,11 +1151,11 @@ class AddressBar(QWidget):
         self.reader_pill.setIcon(icon("book", colors.get("on_accent") or "#ffffff", 14))
         self.reader_pill.setIconSize(QSize(14, 14))
         tip = with_keys(
-            "Leave reader view" if self.reader_open else "Reader view",
+            tr("Leave reader view") if self.reader_open else tr("Reader view"),
             getattr(self, "keys", {}).get("reader", ""),
         )
         self.reader_action.setToolTip(tip)
-        self.reader_action.setText("Reader view")
+        self.reader_action.setText(tr("Reader view"))
         self.reader_pill.setToolTip(tip)
 
     def _place_reader_pill(self) -> None:
@@ -1157,17 +1190,19 @@ class AddressBar(QWidget):
         """Tooltips name the shortcuts the window's commands have now ("" for
         a command without one)."""
         self.keys = dict(keys)
-        self.reload_btn.setToolTip(with_keys("Reload", keys.get("reload", "")))
-        fill = keys.get("fill_login", "")
+        self.reload_btn.setToolTip(with_keys(tr("Reload"), keys.get("reload", "")))
+        filling = keys.get("fill_login", "")
         self.passwords_btn.setToolTip(
-            PASSWORDS_TIP + (f" ({fill} fills one)" if fill else "")
+            fill(tr("{tip} ({keys} fills one)"), tip=tr(PASSWORDS_TIP), keys=filling)
+            if filling
+            else tr(PASSWORDS_TIP)
         )
         if not self.zoom_offer:
             self.zoom_btn.setToolTip(
-                with_keys("Reset page zoom", keys.get("zoom_reset", ""))
+                with_keys(tr("Reset page zoom"), keys.get("zoom_reset", ""))
             )
         self.workspace_btn.setToolTip(
-            with_keys("Switch workspace", keys.get("workspace", ""))
+            with_keys(tr("Switch workspace"), keys.get("workspace", ""))
         )
         self._update_star()
         self._update_reader()
@@ -1226,7 +1261,11 @@ class AddressBar(QWidget):
             # Web Search: the text is searched, whatever it looks like.
             add(
                 "search",
-                f"Search {self.search_name} for “{text}”",
+                fill(
+                    tr("Search {engine} for “{words}”"),
+                    engine=self.search_name,
+                    words=text,
+                ),
                 self.search_address(text) or text,
             )
         elif text.startswith("@") and self.ask_agents and self.profile_private:
@@ -1236,9 +1275,13 @@ class AddressBar(QWidget):
             if question:
                 add(
                     "search",
-                    f"Search {self.search_name} for “{question}”",
+                    fill(
+                        tr("Search {engine} for “{words}”"),
+                        engine=self.search_name,
+                        words=question,
+                    ),
                     question,
-                    hint="Agents are off in incognito",
+                    hint=tr("Agents are off in incognito"),
                 )
         elif text.startswith("@") and self.ask_agents:
             # "@question" or "@name question": your assistants, first. A web
@@ -1248,30 +1291,40 @@ class AddressBar(QWidget):
                 pages = self.ask_pages_source(question) if question else ""
                 add(
                     "ask",
-                    f"Ask {name}: “{question}”"
+                    fill(tr("Ask {name}: “{question}”"), name=name, question=question)
                     if question
-                    else f"Ask {name} about this page"
+                    else fill(tr("Ask {name} about this page"), name=name)
                     if page
-                    else f"Ask {name}",
+                    else fill(tr("Ask {name}"), name=name),
                     f"@{token} {question}".rstrip() if token else text,
-                    hint="Your assistant answers"
-                    + (
-                        f", with {pages}"
-                        if pages
-                        else ", with this page"
-                        if page
-                        else ""
-                    ),
+                    hint=fill(tr("Your assistant answers, with {pages}"), pages=pages)
+                    if pages
+                    else tr("Your assistant answers, with this page")
+                    if page
+                    else tr("Your assistant answers"),
                 )
             # Enter asks too; a question for your assistant is never sent
             # ahead to the search engine as you type.
         elif keyword is not None:
             _, name, rest = keyword
-            add("search", f"Search {name} for “{rest}”", text, hint="Search keyword")
+            add(
+                "search",
+                fill(tr("Search {engine} for “{words}”"), engine=name, words=rest),
+                text,
+                hint=tr("Search keyword"),
+            )
         elif looks_like_address(text):
-            add("go", text, text, hint="Go to this address")
+            add("go", text, text, hint=tr("Go to this address"))
         else:
-            add("search", f"Search {self.search_name} for “{text}”", text)
+            add(
+                "search",
+                fill(
+                    tr("Search {engine} for “{words}”"),
+                    engine=self.search_name,
+                    words=text,
+                ),
+                text,
+            )
             if getattr(self, "remote_enabled", False):
                 if not hasattr(self, "remote"):
                     from browser.search_suggestions import SearchSuggestions
@@ -1283,7 +1336,7 @@ class AddressBar(QWidget):
                         "suggest",
                         suggestion,
                         suggestion,
-                        hint=f"{self.search_name} suggestion",
+                        hint=fill(tr("{engine} suggestion"), engine=self.search_name),
                     )
         for title, url, key in self.tab_source():
             if url != self.address_input.page_url and matches(words, title, url):
@@ -1306,7 +1359,9 @@ class AddressBar(QWidget):
             )
             if own is not None:
                 rows.remove(own)
-            rows.insert(0, own or ("go", completed, completed, "", "Go to this site"))
+            rows.insert(
+                0, own or ("go", completed, completed, "", tr("Go to this site"))
+            )
         # Your own pages first, but some room is kept for search suggestions.
         room = MAX_SUGGESTIONS - min(len(suggested), 2)
         rows = rows[:room] + suggested
@@ -1379,11 +1434,15 @@ class AddressBar(QWidget):
 
     def _update_site_icon(self):
         tips = {
-            "lock": "Connection is encrypted (HTTPS). Click for this site's settings",
-            "unlocked": "Connection is not encrypted. Click for this site's settings",
-            "internal": "Steed page",
-            "search": "Search or enter an address",
-            "warning": "This page couldn't load. Click for this site's settings",
+            "lock": N_(
+                "Connection is encrypted (HTTPS). Click for this site's settings"
+            ),
+            "unlocked": N_(
+                "Connection is not encrypted. Click for this site's settings"
+            ),
+            "internal": N_("Steed page"),
+            "search": N_("Search or enter an address"),
+            "warning": N_("This page couldn't load. Click for this site's settings"),
         }
         color = (
             "#c4683c"
@@ -1391,12 +1450,14 @@ class AddressBar(QWidget):
             else self.colors["muted"]
         )
         self.site_action.setIcon(icon(self.site_kind, color, 16))
-        self.site_action.setToolTip(tips[self.site_kind])
+        self.site_action.setToolTip(tr(tips[self.site_kind]))
         # Its name for a screen reader; the tip is its description.
         self.site_action.setText(
-            {"internal": "Steed page", "search": "Search"}.get(
-                self.site_kind, "Site information"
-            )
+            tr("Steed page")
+            if self.site_kind == "internal"
+            else tr("Search")
+            if self.site_kind == "search"
+            else tr("Site information")
         )
 
     def apply_style(self, colors) -> None:

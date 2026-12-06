@@ -77,7 +77,7 @@ msgstr ""
 msgid "Manage commands…"
 msgstr ""
 
-#: browser/browser_window.py
+#: browser/browser_window.py ui/address_bar.py
 #, python-brace-format
 msgid "Search {engine} for “{words}”"
 msgstr ""
@@ -188,7 +188,7 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr ""
 
-#: browser/browser_window.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
 msgid "Incognito"
 msgstr ""
 
@@ -244,7 +244,7 @@ msgstr ""
 msgid "Add from Chrome Web Store link…"
 msgstr ""
 
-#: browser/browser_window.py ui/commands.py
+#: browser/browser_window.py ui/address_bar.py ui/commands.py
 msgid "Extensions"
 msgstr ""
 
@@ -509,15 +509,15 @@ msgstr ""
 msgid "{found} Click to open the page in Steed."
 msgstr ""
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Back"
 msgstr ""
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Forward"
 msgstr ""
 
-#: browser/webengine.py ui/commands.py
+#: browser/webengine.py ui/address_bar.py ui/commands.py
 msgid "Reload"
 msgstr ""
 
@@ -615,6 +615,230 @@ msgstr ""
 
 #: browser/webengine.py ui/commands.py
 msgid "View page source"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Passwords: fill, copy or save a login for this site"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "Switch to tab · {address}"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "Search {engine}"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py
+msgid "Home"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Address and search bar"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Enter URL or search..."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Search or enter an address"
+msgstr ""
+
+#: ui/address_bar.py ui/web/settings.html
+msgid "Search"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Reader"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Leave reader view"
+msgstr ""
+
+#: ui/address_bar.py ui/management_pages.py ui/web/settings.html
+msgid "Passwords"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Reset page zoom"
+msgstr ""
+
+#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py ui/web/settings.html
+msgid "Downloads"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Media controls"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Workspace"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Switch workspace"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Container"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py ui/download_dialog.py ui/web/settings.html
+msgid "Profile"
+msgstr ""
+
+#: ui/address_bar.py ui/html_menu.py ui/web/menu.html
+msgid "Browser menu"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "⏸ Agents paused · Resume"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Agents paused. Resume agents"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "Small text: zoom to {percent}%?"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "The text on this page is small. Click to zoom this site to {percent}%."
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "{percent}%"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "Container: {name}"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close your incognito windows."
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "Profile: {name} · switch or manage profiles"
+msgstr ""
+
+#: ui/address_bar.py services/start_pages.py
+#, python-brace-format
+msgid "Profile: {name}"
+msgstr ""
+
+#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py
+msgid "Paused"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Edit this bookmark"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: ui/address_bar.py ui/commands.py
+msgid "Reader view"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Agents are off in incognito"
+msgstr ""
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+#, python-brace-format
+msgid "Ask {name}: “{question}”"
+msgstr ""
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+#, python-brace-format
+msgid "Ask {name} about this page"
+msgstr ""
+
+#: ui/address_bar.py ui/command_palette.py ui/web/palette.js
+#, python-brace-format
+msgid "Ask {name}"
+msgstr ""
+
+#: ui/address_bar.py ui/web/palette.js
+#, python-brace-format
+msgid "Your assistant answers, with {pages}"
+msgstr ""
+
+#: ui/address_bar.py ui/web/palette.js
+msgid "Your assistant answers, with this page"
+msgstr ""
+
+#: ui/address_bar.py ui/web/palette.js
+msgid "Your assistant answers"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Search keyword"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Go to this address"
+msgstr ""
+
+#: ui/address_bar.py
+#, python-brace-format
+msgid "{engine} suggestion"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Go to this site"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Connection is encrypted (HTTPS). Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Connection is not encrypted. Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Steed page"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "This page couldn't load. Click for this site's settings"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Site information"
 msgstr ""
 
 #: ui/agent_pages.py
@@ -882,21 +1106,6 @@ msgid "Agents are off here (Settings → Agents, or an incognito window). % sear
 msgstr ""
 
 #: ui/command_palette.py ui/web/palette.js
-#, python-brace-format
-msgid "Ask {name}: “{question}”"
-msgstr ""
-
-#: ui/command_palette.py ui/web/palette.js
-#, python-brace-format
-msgid "Ask {name} about this page"
-msgstr ""
-
-#: ui/command_palette.py ui/web/palette.js
-#, python-brace-format
-msgid "Ask {name}"
-msgstr ""
-
-#: ui/command_palette.py ui/web/palette.js
 msgid "Ask"
 msgstr ""
 
@@ -926,10 +1135,6 @@ msgstr ""
 
 #: ui/commands.py
 msgid "Tools"
-msgstr ""
-
-#: ui/commands.py ui/download_dialog.py ui/web/settings.html
-msgid "Profile"
 msgstr ""
 
 #: ui/commands.py ui/web/settings.html ui/web/palette.js
@@ -1120,10 +1325,6 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: ui/commands.py
-msgid "Home"
-msgstr ""
-
 #: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Tab groups"
 msgstr ""
@@ -1266,10 +1467,6 @@ msgstr ""
 
 #: ui/commands.py ui/web/menu.js
 msgid "Reset zoom"
-msgstr ""
-
-#: ui/commands.py
-msgid "Reader view"
 msgstr ""
 
 #: ui/commands.py ui/web/settings.html
@@ -1752,10 +1949,6 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
-#: ui/download_dialog.py ui/management_pages.py ui/web/settings.html
-msgid "Downloads"
-msgstr ""
-
 #: ui/download_dialog.py
 msgid "Search filenames, profiles and destinations"
 msgstr ""
@@ -1784,10 +1977,6 @@ msgstr ""
 #: ui/download_dialog.py
 #, python-brace-format
 msgid "{done} (size unknown)"
-msgstr ""
-
-#: ui/download_dialog.py ui/management_pages.py
-msgid "Paused"
 msgstr ""
 
 #: ui/download_dialog.py
@@ -1963,10 +2152,6 @@ msgstr ""
 msgid "Your own colour, as #rrggbb"
 msgstr ""
 
-#: ui/html_menu.py ui/web/menu.html
-msgid "Browser menu"
-msgstr ""
-
 #: ui/html_surface.py
 msgid "‹ Settings"
 msgstr ""
@@ -2035,10 +2220,6 @@ msgstr ""
 
 #: ui/management_pages.py ui/web/settings.html
 msgid "Approvals"
-msgstr ""
-
-#: ui/management_pages.py ui/web/settings.html
-msgid "Passwords"
 msgstr ""
 
 #: ui/management_pages.py
@@ -3388,11 +3569,6 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "Every profile"
-msgstr ""
-
-#: services/start_pages.py
-#, python-brace-format
-msgid "Profile: {name}"
 msgstr ""
 
 #: services/start_pages.py
@@ -5844,10 +6020,6 @@ msgid "Settings sections"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Search"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Search settings"
 msgstr ""
 
@@ -6072,19 +6244,6 @@ msgstr ""
 
 #: ui/web/palette.js
 msgid "your assistant"
-msgstr ""
-
-#: ui/web/palette.js
-#, python-brace-format
-msgid "Your assistant answers, with {pages}"
-msgstr ""
-
-#: ui/web/palette.js
-msgid "Your assistant answers, with this page"
-msgstr ""
-
-#: ui/web/palette.js
-msgid "Your assistant answers"
 msgstr ""
 
 #: ui/web/palette.js

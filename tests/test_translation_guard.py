@@ -420,6 +420,7 @@ class TranslationGuardTests(unittest.TestCase):
         "ui/management_pages.py",
         "ui/bookmarks_dialog.py",
         "ui/download_dialog.py",
+        "ui/address_bar.py",
     )
 
     def test_finished_files_hand_qt_only_marked_words(self):
@@ -578,6 +579,42 @@ class TranslationGuardTests(unittest.TestCase):
         found += texts(pages.render("search", "newtab").decode())
         self.assertGreater(len(found), 80)
         self.assertEqual(unmarked(found), [], "New Tab: tr_html()/tr_attr()")
+
+    def test_the_toolbar_says_only_marked_words(self):
+        # The toolbar's tips and names (Reload, the star, the site button,
+        # Downloads, the profile button…) stayed English: every one is
+        # marked now, as each button shows it.
+        from PyQt6.QtWidgets import QLineEdit, QWidget
+
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        bar = window.address_bar
+        bar.show_zoom(100, 125)
+        bar.show_profile("Work", private=False, shown=True)
+        found = []
+        for widget in [bar, *bar.findChildren(QWidget)]:
+            for say in ("toolTip", "accessibleName", "statusTip"):
+                found.append((f"{type(widget).__name__}.{say}", getattr(widget, say)()))
+            if hasattr(widget, "text") and not isinstance(widget, QLineEdit):
+                found.append((f"{type(widget).__name__}.text", widget.text()))
+            if isinstance(widget, QLineEdit):
+                found.append(("placeholder", widget.placeholderText()))
+            for action in widget.actions():
+                found += [("action", action.text()), ("action tip", action.toolTip())]
+        names = {"Work", "W"}
+        self.assertGreater(len([f for f in found if f[1].strip()]), 20)
+        self.assertEqual(
+            [
+                line
+                for line in unmarked(found)
+                if line.split(": ", 1)[1].strip("'\"") not in names
+                and not KEYS.fullmatch(line.split(": ", 1)[1].strip("'\""))
+            ],
+            [],
+        )
 
     def test_steeds_menus_own_words_are_marked(self):
         # Steed's HTML menus: their title, Back and "Open in Settings", and
