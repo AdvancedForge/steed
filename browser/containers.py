@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from uuid import uuid4
 
-from PyQt6.QtCore import QObject, pyqtSignal
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import webengine
 from browser.i18n import N_, tr
@@ -51,6 +51,11 @@ DEFAULTS = (
     ("banking", N_("Banking"), "green"),
     ("shopping", N_("Shopping"), "pink"),
 )
+# After a deleted container's folder was moved aside, the engine can still
+# write a little there on its own threads (its disk cache's index, measured
+# under load): looked at again this long after, this many times.
+SWEEP_MS = 1500
+SWEEP_TRIES = 4
 MAX_CONTAINERS = 40
 MAX_NAME = 40
 MAX_SITES = 2000
@@ -357,12 +362,33 @@ class Containers(QObject):
         state["containers"].remove(item)
         state["sites"] = {s: k for s, k in state["sites"].items() if k != key}
         data = self.folder(profile) / FOLDER / key
+        self._move_aside(profile, key, data)
+        self._save(profile)
+        self._sweep_later(profile, key, SWEEP_TRIES)
+        return True
+
+    def _move_aside(self, profile, key, data):
         if data.exists():
             trash = self.config.config_dir / "deleted_profiles"
             trash.mkdir(exist_ok=True)
             data.rename(trash / f"{profile}-container-{key}-{uuid4().hex}")
-        self._save(profile)
-        return True
+
+    def _sweep_later(self, profile, key, tries):
+        """What the engine writes to a deleted container's folder after it
+        was moved aside (its cache index: the folder came back, under load)
+        goes aside too, a moment later."""
+        from PyQt6 import sip
+
+        def sweep():
+            if sip.isdeleted(self) or self._find(profile, key) is not None:
+                return
+            folder = self.folder(profile)
+            if folder is not None:
+                self._move_aside(profile, key, folder / FOLDER / key)
+            if tries > 1:
+                self._sweep_later(profile, key, tries - 1)
+
+        QTimer.singleShot(SWEEP_MS, sweep)
 
     def forget(self, profile) -> None:
         """The profile was renamed or deleted: read its list again next time."""

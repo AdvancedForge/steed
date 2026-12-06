@@ -488,7 +488,12 @@ class ContainerManagementTests(WindowHarness):
         self.assertNotIn(work, self.window.tabs)
         self.assertIsNone(store.get("global", "work"))
         self.assertNotIn(("global", "work"), store.engines)
-        self.assertFalse(folder.exists())
+        # Moved aside; what the engine writes there afterwards on its own
+        # threads (its cache index: the folder came back under load) goes
+        # aside too, a moment later.
+        self.wait(lambda: not folder.exists(), "its folder stayed")
+        (folder / "cache" / "late").mkdir(parents=True)
+        self.wait(lambda: not folder.exists(), "what came back stayed")
         trash = Path(self.directory.name) / ".custom_browser" / "deleted_profiles"
         self.assertTrue(
             any(p.name.startswith("global-container-work-") for p in trash.iterdir())
