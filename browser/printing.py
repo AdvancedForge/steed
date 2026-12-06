@@ -190,6 +190,16 @@ class PrintJob(QObject):
         self.deleteLater()
 
 
+def pdf_name(title):
+    """A file name for a page's PDF: its title, with what a file name can't
+    hold (on any system) as "_", as Chrome's Save as PDF names it."""
+    name = "".join(
+        "_" if c in '/\\:*?"<>|' or not c.isprintable() else c for c in str(title or "")
+    )
+    name = name.strip(" .")[:120].rstrip(" .")
+    return f"{name or 'page'}.pdf"
+
+
 def new_folder():
     """A private folder for the page's PDF while it prints."""
     return tempfile.mkdtemp(prefix="steed-print-")
