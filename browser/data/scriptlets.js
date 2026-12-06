@@ -598,6 +598,373 @@ function steedReplacer(pattern, replacement) {
   };
 }
 
+// uBlock Origin's JSONPath queries, for the "edit" scriptlets: which
+// properties of an object to take out or (trusted) to set. Queries starting
+// "v2:" read as RFC 9535 does ("[?@.a]" picks the children that pass);
+// older ones filter the nodes reached so far ("[?.a]" keeps those with a).
+// Steed reads $, @, .name, ..name, .*, ..*, [n] (negative from the end),
+// ['name'], [/regex/], [*], several selectors in a bracket, and filters
+// with ==, !=, <, <=, >, >=, ^= (starts), $= (ends), *= (contains) and
+// =/regex/ ("!" in front for "not"); sub-queries chained with ";", each with
+// a count {x}, {x,}, {,y} or {x,y} (one or more when none) that must hold
+// for the query to go on; and these assignments: =JSON, +={…} (adds
+// properties) and =repl({"pattern" or "regex", "replacement"}). edit(object)
+// is true when it changed something.
+function steedJsonPath(raw, trusted) {
+  let text = String(raw === undefined ? '' : raw).trim();
+  const spec = text.startsWith('v2:');
+  if (spec) text = text.slice(3).trim();
+  let at = 0;
+  const fail = () => {
+    throw new SyntaxError('JSONPath');
+  };
+  const peek = (s) => text.startsWith(s, at);
+  const skip = () => {
+    while (text[at] === ' ') at++;
+  };
+  const quoted = () => {
+    const quote = text[at++];
+    let found = '';
+    while (at < text.length && text[at] !== quote) {
+      if (text[at] === '\\' && at + 1 < text.length) at++;
+      found += text[at++];
+    }
+    if (text[at++] !== quote) fail();
+    return found;
+  };
+  const regex = () => {
+    let end = at + 1;
+    while (end < text.length && text[end] !== '/') end += text[end] === '\\' ? 2 : 1;
+    if (end >= text.length) fail();
+    const flags = /^[dgimsuvy]*/.exec(text.slice(end + 1))[0];
+    const found = new RegExp(text.slice(at + 1, end), flags.replace(/[gy]/g, ''));
+    at = end + 1 + flags.length;
+    return found;
+  };
+  const name = () => {
+    const found = /^[^\s.[\]=!<>^$*+~|&;{}(),'"/]+/.exec(text.slice(at));
+    if (!found) fail();
+    at += found[0].length;
+    return found[0];
+  };
+  const literal = () => {
+    skip();
+    if (peek('"') || peek("'")) return quoted();
+    const found = /^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(text.slice(at));
+    if (!found) fail();
+    at += found[0].length;
+    return steedNative.parse(found[0]);
+  };
+  // A filter: [!][@]path [op value].
+  const filter = () => {
+    skip();
+    const not = peek('!');
+    if (not) at++;
+    if (peek('@')) at++;
+    const path = segments(true);
+    skip();
+    const op = /^(?:==|!=|<=|>=|\^=|\$=|\*=|=(?=\/)|<|>)/.exec(text.slice(at));
+    if (!op) return { not, path };
+    at += op[0].length;
+    skip();
+    const value = op[0] === '=' ? regex() : literal();
+    return { not, path, op: op[0], value };
+  };
+  // What a bracket holds: selectors separated by commas.
+  const bracket = () => {
+    at++;
+    const found = [];
+    for (;;) {
+      skip();
+      if (peek('*')) {
+        at++;
+        found.push({ every: true });
+      } else if (peek('?')) {
+        at++;
+        found.push({ filter: filter() });
+      } else if (peek('"') || peek("'")) {
+        found.push({ key: quoted() });
+      } else if (peek('/')) {
+        found.push({ regex: regex() });
+      } else {
+        const index = /^-?\d+/.exec(text.slice(at));
+        if (!index) fail();
+        at += index[0].length;
+        found.push({ index: parseInt(index[0], 10) });
+      }
+      skip();
+      if (peek(',')) {
+        at++;
+        continue;
+      }
+      if (!peek(']')) fail();
+      at++;
+      return found;
+    }
+  };
+  const selectors = () => {
+    if (peek('[')) return bracket();
+    if (peek('*')) {
+      at++;
+      return [{ every: true }];
+    }
+    return peek('/') ? [{ regex: regex() }] : [{ key: name() }];
+  };
+  // Path segments; inside a filter they stop at the comparison.
+  function segments(inner) {
+    const found = [];
+    if (!inner && peek('$')) at++;
+    for (;;) {
+      if (peek('..')) {
+        at += 2;
+        found.push({ deep: true, selectors: selectors() });
+      } else if (peek('.')) {
+        at++;
+        found.push({ deep: false, selectors: selectors() });
+      } else if (peek('[')) {
+        found.push({ deep: false, selectors: bracket() });
+      } else if (!inner && !found.length && /^[^\s.[\]=+;{]/.test(text.slice(at))) {
+        found.push({ deep: false, selectors: [{ key: name() }] });
+      } else {
+        return found;
+      }
+    }
+  }
+  const isObject = (value) => value !== null && typeof value === 'object';
+  const children = (node) => {
+    const value = node.value;
+    if (!isObject(value)) return [];
+    return Object.keys(value).map((key) => ({ owner: value, key, value: value[key] }));
+  };
+  // The node and every node below it (each object once, 64 levels at most).
+  const descend = (node, each) => {
+    const seen = new WeakSet();
+    const visit = (at, depth) => {
+      each(at);
+      if (!isObject(at.value) || seen.has(at.value) || depth > 64) return;
+      seen.add(at.value);
+      for (const child of children(at)) visit(child, depth + 1);
+    };
+    visit(node, 0);
+  };
+  const compare = (value, op, wanted) => {
+    if (op === '=') return typeof value === 'string' && wanted.test(value);
+    if (op === '==') return value === wanted;
+    if (op === '!=') return value !== wanted;
+    if (op === '^=') return typeof value === 'string' && value.startsWith(wanted);
+    if (op === '$=') return typeof value === 'string' && value.endsWith(wanted);
+    if (op === '*=') return typeof value === 'string' && value.includes(wanted);
+    if (typeof value !== typeof wanted || !['number', 'string'].includes(typeof value)) return false;
+    if (op === '<') return value < wanted;
+    if (op === '<=') return value <= wanted;
+    if (op === '>') return value > wanted;
+    return value >= wanted;
+  };
+  const passes = (node, test) => {
+    const found = walk([{ owner: null, key: undefined, value: node.value }], test.path);
+    let ok;
+    if (!test.op) ok = found.length > 0;
+    else if (test.op === '!=' && !found.length) ok = true;
+    else ok = found.some((each) => compare(each.value, test.op, test.value));
+    return ok !== test.not;
+  };
+  const select = (node, selector) => {
+    if (selector.filter) {
+      return (spec ? children(node) : [node]).filter((each) => passes(each, selector.filter));
+    }
+    if (!isObject(node.value)) return [];
+    const value = node.value;
+    if (selector.every) return children(node);
+    if (selector.regex) return children(node).filter((each) => selector.regex.test(each.key));
+    if (selector.index !== undefined) {
+      if (!Array.isArray(value)) return [];
+      const index = selector.index < 0 ? value.length + selector.index : selector.index;
+      return index >= 0 && index < value.length
+        ? [{ owner: value, key: String(index), value: value[index] }]
+        : [];
+    }
+    return steedNative.hasOwn(value, selector.key)
+      ? [{ owner: value, key: selector.key, value: value[selector.key] }]
+      : [];
+  };
+  function walk(nodes, path) {
+    for (const segment of path) {
+      const next = [];
+      // Each property once.
+      const taken = new Map();
+      const add = (found) => {
+        for (const node of found) {
+          const keys = taken.get(node.owner) || new Set();
+          taken.set(node.owner, keys);
+          if (keys.has(node.key)) continue;
+          keys.add(node.key);
+          next.push(node);
+        }
+      };
+      const pick = (each) => {
+        for (const selector of segment.selectors) add(select(each, selector));
+      };
+      for (const node of nodes) {
+        if (segment.deep) descend(node, pick);
+        else pick(node);
+      }
+      nodes = next;
+    }
+    return nodes;
+  }
+  const queries = [];
+  let assignment = null;
+  try {
+    for (;;) {
+      const path = segments(false);
+      let count = [1, Infinity];
+      const range = /^\{(\d*)(,?)(\d*)\}/.exec(text.slice(at));
+      if (range) {
+        at += range[0].length;
+        const low = range[1] ? parseInt(range[1], 10) : 0;
+        const high = range[3] ? parseInt(range[3], 10) : range[2] ? Infinity : low;
+        count = [low, high];
+      }
+      queries.push({ path, count });
+      skip();
+      if (!peek(';')) break;
+      at++;
+      skip();
+    }
+    if (peek('+=') || peek('=')) {
+      const merge = peek('+=');
+      at += merge ? 2 : 1;
+      const rest = text.slice(at).trim();
+      at = text.length;
+      const replace = /^repl\((.*)\)$/s.exec(rest);
+      if (replace) {
+        const options = steedNative.parse(replace[1]);
+        let pattern = options.pattern;
+        if (typeof options.regex === 'string') {
+          // A backspace is what "\b" became in its JSON: a word boundary.
+          const source = options.regex.replace(/\x08/g, '\\b');
+          const written = /^\/(.+)\/([dgimsuvy]*)$/.exec(source);
+          pattern = written
+            ? new RegExp(written[1], written[2])
+            : new RegExp(source, options.flags || '');
+        }
+        if (typeof pattern !== 'string' && !(pattern instanceof RegExp)) fail();
+        assignment = { replace: pattern, by: String(options.replacement ?? '') };
+      } else if (/^call\(/.test(rest)) {
+        fail(); // Not something Steed does.
+      } else {
+        steedNative.parse(rest);
+        assignment = { merge, json: rest };
+      }
+    }
+    if (at !== text.length || !queries[queries.length - 1].path.length) fail();
+  } catch (error) {
+    return () => false;
+  }
+  // Only trusted lists may set values; the others only take out.
+  if (assignment && !trusted) return () => false;
+  return (object) => {
+    if (!isObject(object)) return false;
+    const root = { owner: null, key: undefined, value: object };
+    let found = [];
+    for (const [i, query] of queries.entries()) {
+      found = walk([root], query.path);
+      if (i === queries.length - 1) break;
+      if (found.length < query.count[0] || found.length > query.count[1]) return false;
+    }
+    let changed = false;
+    if (!assignment) {
+      // Array elements from the last, so the earlier ones keep their place.
+      const sorted = found.filter((node) => node.owner).sort((a, b) =>
+        Array.isArray(a.owner) && a.owner === b.owner ? Number(b.key) - Number(a.key) : 0);
+      for (const node of sorted) {
+        if (Array.isArray(node.owner)) node.owner.splice(Number(node.key), 1);
+        else delete node.owner[node.key];
+        changed = true;
+      }
+      return changed;
+    }
+    for (const node of found) {
+      if (assignment.replace) {
+        if (typeof node.value !== 'string' || !node.owner) continue;
+        const next = typeof assignment.replace === 'string'
+          ? node.value.split(assignment.replace).join(assignment.by)
+          : node.value.replace(assignment.replace, assignment.by);
+        if (next !== node.value) {
+          node.owner[node.key] = next;
+          changed = true;
+        }
+      } else if (assignment.merge) {
+        const more = steedNative.parse(assignment.json);
+        if (!isObject(node.value) || !isObject(more) || Array.isArray(node.value)) continue;
+        Object.assign(node.value, more);
+        changed = true;
+      } else if (node.owner) {
+        node.owner[node.key] = steedNative.parse(assignment.json);
+        changed = true;
+      }
+    }
+    return changed;
+  };
+}
+// The JSON text an edit changed, or null to leave it as it was.
+function steedJsonEditText(edit) {
+  return (text) => {
+    let object;
+    try {
+      object = steedNative.parse(text);
+    } catch (error) {
+      return null;
+    }
+    return edit(object) ? steedNative.stringify(object) : null;
+  };
+}
+// Edit what a function the page calls ("JSON.stringify") is given: the
+// argument at position (from 0; negative from the end), before the call.
+function steedEditInbound(chain, position, query, trusted) {
+  const at = parseInt(position, 10);
+  if (!chain || isNaN(at) || !query) return;
+  const edit = steedJsonPath(query, trusted);
+  steedTrap(window, chain, (owner, name) => {
+    steedWrap(owner, name, (target, self, args) => {
+      const index = at < 0 ? args.length + at : at;
+      try {
+        edit(args[index]);
+      } catch (error) {}
+      return steedNative.apply(target, self, args);
+    });
+  });
+}
+// Edit what a function the page calls gives back.
+function steedEditOutbound(chain, query, trusted) {
+  if (!chain || !query) return;
+  const edit = steedJsonPath(query, trusted);
+  steedTrap(window, chain, (owner, name) => {
+    steedWrap(owner, name, (target, self, args) => {
+      const result = steedNative.apply(target, self, args);
+      try {
+        edit(result);
+      } catch (error) {}
+      return result;
+    });
+  });
+}
+// Edit what JSON.parse makes (of a text matching the "matches" option).
+function steedJsonEdit(query, options, trusted) {
+  if (!query) return;
+  const edit = steedJsonPath(query, trusted);
+  const matches = options.matches ? steedNeedle(options.matches) : null;
+  steedWrap(JSON, 'parse', (target, self, args) => {
+    const result = steedNative.apply(target, self, args);
+    if (!matches || matches(args[0])) {
+      try {
+        edit(result);
+      } catch (error) {}
+    }
+    return result;
+  });
+}
+
 //@scriptlet set-constant set
 function setConstant(chain = '', raw = '', ...more) {
   if (!chain) return;
@@ -708,6 +1075,64 @@ function jsonPruneXhrResponse(rawPrune = '', rawNeedles = '', ...more) {
   if (!rawPrune) return;
   const prune = steedPruner(rawPrune, rawNeedles);
   steedXhrFilter(steedOptions(more).propsToMatch, steedJsonChange(prune));
+}
+
+//@scriptlet json-edit
+function jsonEdit(query = '', ...more) {
+  steedJsonEdit(query, steedOptions(more), false);
+}
+
+//@trusted trusted-json-edit
+function trustedJsonEdit(query = '', ...more) {
+  steedJsonEdit(query, steedOptions(more), true);
+}
+
+//@scriptlet json-edit-fetch-response
+function jsonEditFetchResponse(query = '', ...more) {
+  if (!query) return;
+  const edit = steedJsonPath(query, false);
+  steedFetchFilter(steedOptions(more).propsToMatch, steedJsonEditText(edit));
+}
+
+//@trusted trusted-json-edit-fetch-response
+function trustedJsonEditFetchResponse(query = '', ...more) {
+  if (!query) return;
+  const edit = steedJsonPath(query, true);
+  steedFetchFilter(steedOptions(more).propsToMatch, steedJsonEditText(edit));
+}
+
+//@scriptlet json-edit-xhr-response
+function jsonEditXhrResponse(query = '', ...more) {
+  if (!query) return;
+  const edit = steedJsonPath(query, false);
+  steedXhrFilter(steedOptions(more).propsToMatch, steedJsonEditText(edit));
+}
+
+//@trusted trusted-json-edit-xhr-response
+function trustedJsonEditXhrResponse(query = '', ...more) {
+  if (!query) return;
+  const edit = steedJsonPath(query, true);
+  steedXhrFilter(steedOptions(more).propsToMatch, steedJsonEditText(edit));
+}
+
+//@scriptlet edit-inbound-object
+function editInboundObject(chain = '', position = '', query = '') {
+  steedEditInbound(chain, position, query, false);
+}
+
+//@trusted trusted-edit-inbound-object
+function trustedEditInboundObject(chain = '', position = '', query = '') {
+  steedEditInbound(chain, position, query, true);
+}
+
+//@scriptlet edit-outbound-object
+function editOutboundObject(chain = '', query = '') {
+  steedEditOutbound(chain, query, false);
+}
+
+//@trusted trusted-edit-outbound-object
+function trustedEditOutboundObject(chain = '', query = '') {
+  steedEditOutbound(chain, query, true);
 }
 
 //@trusted trusted-replace-fetch-response trusted-rpfr

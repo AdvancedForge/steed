@@ -49,6 +49,14 @@ prevented.open('GET', '/ads/xhr');
 prevented.onload = () => { results.prevented = [prevented.status, prevented.responseText]; };
 prevented.send();
 fetch('/api/text').then(r => r.text()).then(t => { results.replaced = t; });
+// As YouTube's player asks for a video, and its list of what to watch next.
+const playerRequest = {attestationRequest: {},
+  context: {client: {clientName: 'WEB', userAgent: 'Mozilla/5.0 (X11; channel)'}},
+  playbackContext: {contentPlaybackContext: {referer: 'https://127.0.0.1/watch'}}};
+results.request = JSON.parse(JSON.stringify(playerRequest));
+results.otherRequest = JSON.parse(JSON.stringify({context: {client: {clientName: 'WEB'}}}));
+fetch('/api/watch').then(r => r.json()).then(
+  j => { results.watch = j; }, () => { results.watch = 'failed'; });
 </script>
 <script>results.acs = 'started'; Math.random(); /* adblockNeedle */ results.acs = 'finished';</script>
 <script>Math.random(); results.acsOther = 'finished';</script>
@@ -77,6 +85,11 @@ SITE = {
         '{"adPlacements": [{"ad": 1}], "videoDetails": {"id": "v"}}',
     ),
     "/api/text": ("text/plain", "an advert here"),
+    "/api/watch": (
+        "application/json",
+        '[{"contents": {"itemSectionRenderer": {"contents": [{"adSlotRenderer": '
+        '{"ad": 1}}, {"videoRenderer": {"id": "v"}}]}}}]',
+    ),
     "/ads/beacon": ("text/plain", "tracked"),
     "/ads/xhr": ("text/plain", "tracked"),
 }
@@ -104,15 +117,25 @@ RULES = [
     "127.0.0.1##+js(rc, ad-box)",
     "127.0.0.1##+js(set-cookie, consent, accepted)",
     "127.0.0.1##+js(nobab)",
+    "127.0.0.1##+js(json-edit-fetch-response, "
+    "..itemSectionRenderer.contents.*[?.adSlotRenderer], propsToMatch, /api/watch)",
     # Only from a list Steed trusts.
     "127.0.0.1##+js(trusted-rpfr, advert, article, /api/text)",
+    # uBlock Origin's newest for YouTube (December 2026): what its player asks.
+    "127.0.0.1##+js(trusted-edit-inbound-object, JSON.stringify, 0, "
+    '[?.attestationRequest][?.context.client.userAgent*="channel"].context.client'
+    '[?.clientName=="WEB"]+={"clientScreen":"CHANNEL"})',
+    "127.0.0.1##+js(trusted-edit-inbound-object, JSON.stringify, 0, "
+    "[?.attestationRequest][?.context.client.userAgent=/channel|oaeb/]"
+    ".playbackContext.contentPlaybackContext.referer="
+    r'repl({"regex":"(?:#reloadxhr)?$"\,"replacement":"#reloadxhr"}))',
     # The frame's own site.
     "localhost##+js(set, frameFlag, false)",
 ]
 OUTCOME = "JSON.stringify(results)"
 DONE = (
     "['fetched', 'beacon', 'xhr', 'prevented', 'replaced', 'frame', 'ra', "
-    "'otherTimer'].every(name => name in results)"
+    "'otherTimer', 'watch'].every(name => name in results)"
     " && (!window.blockAdBlock || 'bab' in results)"
 )
 
@@ -238,6 +261,29 @@ class PageTests(unittest.TestCase):
         self.assertEqual(found["beacon"], "answered:")
         self.assertEqual(found["prevented"], [200, ""])
         self.assertEqual(found["replaced"], "an article here")
+        # YouTube's: the player's request says what uBlock Origin's lists
+        # ask, and the ad slots are gone from what to watch next.
+        client = found["request"]["context"]["client"]
+        self.assertEqual(client["clientScreen"], "CHANNEL")
+        self.assertEqual(
+            found["request"]["playbackContext"]["contentPlaybackContext"]["referer"],
+            "https://127.0.0.1/watch#reloadxhr",
+        )
+        self.assertEqual(
+            found["otherRequest"], {"context": {"client": {"clientName": "WEB"}}}
+        )
+        self.assertEqual(
+            found["watch"],
+            [
+                {
+                    "contents": {
+                        "itemSectionRenderer": {
+                            "contents": [{"videoRenderer": {"id": "v"}}]
+                        }
+                    }
+                }
+            ],
+        )
         self.assertNotIn("rmnt", found)
         self.assertFalse(found["ra"])
         self.assertEqual(found["rc"], "keep")
@@ -249,7 +295,134 @@ class PageTests(unittest.TestCase):
         self.blocking.service.engine = FilterEngine(RULES)
         found = self.outcome()
         self.assertEqual(found["replaced"], "an advert here")
+        self.assertNotIn("clientScreen", found["request"]["context"]["client"])
+        self.assertEqual(
+            found["request"]["playbackContext"]["contentPlaybackContext"]["referer"],
+            "https://127.0.0.1/watch",
+        )
+        # Taking out needs no trust.
+        self.assertEqual(
+            len(found["watch"][0]["contents"]["itemSectionRenderer"]["contents"]), 1
+        )
         self.assertIs(found["setConstant"], False)
+
+    def test_edit_queries_read_as_ublock_origin_reads_them(self):
+        """uBlock Origin's JSONPath: its older form (no "v2:", as YouTube's
+        rules use it) filters the nodes reached so far; "v2:" reads as RFC
+        9535. Without trust, queries only take out."""
+        helpers = scriptlets.library()[0]
+        code = helpers["steedNative"] + "\n" + helpers["steedJsonPath"]
+        page = self.blocking.load(self.site.url("/frame"))
+        cases = [
+            # (query, object, trusted, what it becomes, changed)
+            (
+                "..ads",
+                {"a": {"ads": 1, "b": 2}, "ads": [1]},
+                False,
+                {"a": {"b": 2}},
+                True,
+            ),
+            (
+                "..contents.*[?.ad]",
+                {"contents": [{"ad": 1}, {"v": 1}, {"ad": 2}]},
+                False,
+                {"contents": [{"v": 1}]},
+                True,
+            ),
+            (
+                '[?.a][?.b.c*="x"].b+={"d":1}',
+                {"a": 1, "b": {"c": "axe"}},
+                True,
+                {"a": 1, "b": {"c": "axe", "d": 1}},
+                True,
+            ),
+            (
+                '[?.a][?.b.c*="y"].b+={"d":1}',
+                {"a": 1, "b": {"c": "axe"}},
+                True,
+                {"a": 1, "b": {"c": "axe"}},
+                False,
+            ),
+            ('[?.a]+={"d":1}', {"a": 1}, False, {"a": 1}, False),
+            ("[?!.a].b", {"b": 1}, False, {}, True),
+            (
+                '..node[?.*.kind=="Ad"]',
+                {
+                    "x": [
+                        {"node": {"i": {"kind": "Ad"}}},
+                        {"node": {"i": {"kind": "Post"}}},
+                    ]
+                },
+                False,
+                {"x": [{}, {"node": {"i": {"kind": "Post"}}}]},
+                True,
+            ),
+            (
+                "v2:$..book[?@.price>10]",
+                {"book": [{"price": 5}, {"price": 20}]},
+                False,
+                {"book": [{"price": 5}]},
+                True,
+            ),
+            (
+                "v2:$..book[?@.price>10].price=0",
+                {"book": [{"price": 5}, {"price": 20}]},
+                True,
+                {"book": [{"price": 5}, {"price": 0}]},
+                True,
+            ),
+            (
+                "v2:$.bike{0};$.book[-1]",
+                {"bike": 1, "book": [1, 2]},
+                False,
+                {"bike": 1, "book": [1, 2]},
+                False,
+            ),
+            (
+                "v2:$.bike;$.book[-1]",
+                {"bike": 1, "book": [1, 2]},
+                False,
+                {"bike": 1, "book": [1]},
+                True,
+            ),
+            ("v2:$['a b',\"c\"]", {"a b": 1, "c": 2, "d": 3}, False, {"d": 3}, True),
+            (
+                "v2:$../^ad/",
+                {"adA": 1, "b": {"adB": 2, "c": 3}},
+                False,
+                {"b": {"c": 3}},
+                True,
+            ),
+            (
+                '.ua=repl({"regex":"/; (channel|oaeb)\\b/","replacement":""})',
+                {"ua": "X (Linux; channel; oaeb)"},
+                True,
+                {"ua": "X (Linux; oaeb)"},
+                True,
+            ),
+            (
+                '.ua=repl({"pattern":"a","replacement":"o"})',
+                {"ua": "banana"},
+                True,
+                {"ua": "bonono"},
+                True,
+            ),
+            ("[?.a", {"a": 1}, False, {"a": 1}, False),
+            ('v2:$.a=call(["x"])', {"a": 1}, True, {"a": 1}, False),
+        ]
+        script = (
+            "(() => {\n"
+            + code
+            + "\nreturn JSON.stringify("
+            + json.dumps([[q, o, t] for q, o, t, _, _ in cases])
+            + ".map(([q, o, t]) => { const changed = steedJsonPath(q, t)(o);"
+            " return [o, changed]; })); })()"
+        )
+        found = json.loads(self.blocking.evaluate(page, script))
+        for (query, _, _, wanted, changed), (got, did) in zip(
+            cases, found, strict=True
+        ):
+            self.assertEqual((got, did), (wanted, changed), query)
 
     def test_sites_left_alone_and_blocking_off_run_none(self):
         self.blocking.service.engine = FilterEngine(RULES)
