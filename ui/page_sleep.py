@@ -4,15 +4,24 @@ Memory, Downloads…), as Chrome unloads its chrome:// tabs.
 The page and its process go, with the empty page under it; the page's
 controller stays, so its section, a draft and Back to Settings are kept, and
 the page comes back where it was (scrolled there too) when its tab is shown
-again (HtmlSurface.sleep and wake). A page you typed into stays loaded; tabs
-are otherwise chosen as web tabs are (BrowserWindow._tab_keeps_running,
-memory_modes.can_unload): the mode's timing, Free memory now and low memory.
+again (HtmlSurface.sleep and wake). What you typed into it is kept, and put
+back in its fields when it wakes; it stays loaded for a password, a file,
+rich text, a field that would not be there again (an editor opened with a
+click), and on the Passwords page. Tabs are otherwise chosen as web tabs are
+(BrowserWindow._tab_keeps_running, memory_modes.can_unload): the mode's
+timing, Free memory now and low memory.
 """
 
 from PyQt6 import sip
 from PyQt6.QtCore import Qt, QTimer
 
 from browser import webengine
+
+# Steed's pages whose typed text is never kept outside the page (secrets
+# shown in plain text there): typed into, they stay loaded.
+KEEP_TYPED_LOADED = ("passwords",)
+# The most fields a sleeping page keeps drafts for.
+MOST_DRAFTS = 200
 
 
 def surface(tab):
@@ -232,8 +241,25 @@ def drop_step(tab) -> None:
     tab.after_waking = tab.waiting_place = None
 
 
+def drafts_of(check):
+    """The drafts SLEEP_CHECK found ([place, text] each), checked."""
+    found = check.get("drafts") if isinstance(check, dict) else None
+    if not isinstance(found, list):
+        return []
+    return [
+        [item[0], item[1]]
+        for item in found[:MOST_DRAFTS]
+        if isinstance(item, list)
+        and len(item) == 2
+        and isinstance(item[0], str)
+        and isinstance(item[1], str)
+        and 0 < len(item[0]) <= 2000
+    ]
+
+
 def sleep(window, tab) -> None:
-    """Unload a background tab's Steed page, unless you typed into it."""
+    """Unload a background tab's Steed page, keeping what you typed into it
+    to put back when it wakes (or staying loaded, see the module's note)."""
     from ui.html_surface import SLEEP_CHECK
 
     found = surface(tab)
@@ -255,7 +281,10 @@ def sleep(window, tab) -> None:
             return
         if not isinstance(check, dict) or check.get("typed"):
             return  # What you typed stays: the page stays loaded.
-        if not found.sleep(check.get("scroll")):
+        drafts = drafts_of(check)
+        if drafts and found.label in KEEP_TYPED_LOADED:
+            return
+        if not found.sleep(check.get("scroll"), drafts):
             return
         if tab.page_released:
             # Its empty page went already: the tab strip marks it unloaded.

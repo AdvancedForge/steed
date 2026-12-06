@@ -255,7 +255,13 @@ They can't freeze, so where a mode freezes background tabs (Memory saver, after
 2 minutes) they sleep then instead of at the unload time: frozen, a web tab
 saves CPU but keeps its memory, and a sleeping Steed page frees about 80 MB
 (its page, its process and its drawing) and comes back at once.
-A Steed page you typed into stays loaded until it is reloaded or closed. The
+A Steed page you typed into sleeps all the same: what you typed is kept (in
+Steed's memory, never on disk) and put back in its fields when it wakes, as
+typing puts it there (Settings' search finds again what it found). It stays
+loaded instead for a password field, a file, rich text, a field the page made
+after it loaded (an editor opened with a click would not be there again), more
+than 256 KB of text, and anything typed on the Passwords page (a password shown
+as text, a one-time code secret). The
 empty page under a Steed page doesn't wait for that: it goes a second after it
 loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
 keeps the engine from loading it again when its tab is shown, and the tab's
