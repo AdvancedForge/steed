@@ -1137,8 +1137,9 @@ incognito window, as they come, and go with it.
 (last hour, 24 hours, 7 days, 4 weeks or all time) and the current profile:
 browsing history, the download list (not the files), cookies and site data,
 cached images and files, recently closed tabs and the crash log. Cookies and
-site data for a range are those of the sites visited in it; for all time, of
-every site in history or with cookies. Site data means everything a site
+site data for a range are those of the sites visited in it (with the cookies
+they keep for their whole domain, as for www.example.com's `.example.com`
+sign-in cookies); for all time, of every site in history or with cookies. Site data means everything a site
 stores: cookies, local and session storage, IndexedDB, cache storage, service
 workers and file systems. The cache can only be cleared whole. History and
 downloads from before this version have no times, so only "All time" clears

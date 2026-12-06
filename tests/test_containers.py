@@ -910,6 +910,26 @@ class ContainerSiteDataTests(WindowHarness):
             self.forgotten(tab)
         self.titled(self.visit("/echo?forgotten"), "cookie none")
 
+    def test_the_last_hour_signs_out_of_the_sites_whole_domain_everywhere(self):
+        # Clear browsing data for a range clears the sites visited in it:
+        # their cookies set for the whole domain too, in the profile's own
+        # tabs (whatever the cookie list has seen yet) and in containers.
+        self.signed_in("work", "work")
+        self.signed_in("own")
+        history = self.registry.get_history("global")
+        self.wait(lambda: any("who=own" in e.url for e in history.entries()))
+        said = []
+        with patch.object(
+            self.window.cookie_manager, "get_cookies_for_domain", return_value=[]
+        ):
+            self.window.clear_browsing_data(
+                time.time() - 3600, ["cookies"], said.append
+            )
+            self.wait(lambda: said, "never finished")
+        self.assertIn("(and in 1 container)", said[0])
+        self.titled(self.visit("/echo?own"), "cookie none")
+        self.titled(self.visit("/echo?work", "work"), "cookie none")
+
     def test_a_closing_window_forgets_the_sites_cookies_in_its_containers(self):
         self.signed_in("work", "work")
         self.window._site_settings().set("www.site.localhost", "forget", "forget")

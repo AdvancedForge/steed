@@ -10381,7 +10381,19 @@ class BrowserWindow(QMainWindow):
         origins = site_data.origins_for(hosts) + self._origins_seen(
             lambda host: host in hosts
         )
-        job = site_data.SiteDataJob(profile, origins, clear=True, parent=self)
+        from browser import privacy
+
+        # A range: the cookies the visited sites keep for their whole domain
+        # too (clearing an origin leaves them), from the store itself.
+        job = site_data.SiteDataJob(
+            profile,
+            origins,
+            clear=True,
+            cookie_sites={privacy.site_of(host) for host in recent}
+            if since > 0
+            else (),
+            parent=self,
+        )
         sites = len(hosts)
 
         def finished(_usage, errors):

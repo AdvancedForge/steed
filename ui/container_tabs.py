@@ -526,7 +526,7 @@ def _engines_with_data(window):
 
 
 def _clear_engines(window, engines, since, kinds, then):
-    from browser import site_data, webengine
+    from browser import privacy, site_data, webengine
 
     for engine in engines:
         if "cache" in kinds:
@@ -552,7 +552,15 @@ def _clear_engines(window, engines, since, kinds, then):
         if not pending or window._closing:
             then()
             return
-        job = site_data.SiteDataJob(pending.pop(0), origins, clear=True, parent=window)
+        job = site_data.SiteDataJob(
+            pending.pop(0),
+            origins,
+            clear=True,
+            # A range: their cookies for the whole domain too (as the
+            # profile's own); all time deleted every cookie already.
+            cookie_sites={privacy.site_of(host) for host in hosts} if since > 0 else (),
+            parent=window,
+        )
 
         def ended(*_):
             job.deleteLater()
