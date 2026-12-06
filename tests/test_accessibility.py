@@ -587,12 +587,18 @@ class AccessibilityTests(unittest.TestCase):
             if name in bar.buttons and bar.buttons[name].isVisible()
         )
         page = strip.surface.page
+        # A favicon at rest: a tab still loading shows a 14 px spinner, which
+        # stops later on its own (it measured 14, then 16, under load).
         sizes = (
             "[document.querySelector('.new-tab').getBoundingClientRect().width,"
             " document.querySelector('.tab .favicon').getBoundingClientRect().width]"
         )
         self.wait(
-            lambda: self.run_js(page, "!!document.querySelector('.tab .favicon')")
+            lambda: self.run_js(
+                page,
+                "!!document.querySelector('.tab .favicon')"
+                " && !document.querySelector('.tab .favicon.loading')",
+            )
         )
 
         def shown():
