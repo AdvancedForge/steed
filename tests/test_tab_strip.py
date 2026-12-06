@@ -67,6 +67,25 @@ class TabStripTests(unittest.TestCase):
     def settle(self, count):
         self.wait(lambda: len(self.rendered()) == count)
 
+    def test_the_strips_profile_goes_after_the_windows_pages(self):
+        # Qt WebEngine's profile destructor runs every task the engine has
+        # ready, and goes on while more are ready. Closing a window disposed
+        # the strip, and deleted its profile, before the window's tabs: the
+        # tabs' work ran inside it (seconds for a page logging in a loop),
+        # and a busy page could hold a test's tearDown in
+        # html_surface.dispose for good. It goes at the end of the close, once
+        # their pages are gone.
+        from PyQt6 import sip
+
+        window = self.window
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        page, profile = tab.page(), self.strip.surface.profile
+        pages_gone = []
+        profile.destroyed.connect(lambda: pages_gone.append(sip.isdeleted(page)))
+        window.close()
+        self.assertTrue(sip.isdeleted(self.strip.surface.page))
+        self.assertEqual(pages_gone, [True])
+
     def test_a_change_to_one_tab_leaves_the_others_rows_alone(self):
         # Every change (a title, a page loading) built every tab's row again
         # and put them all back: each render left about 0.3 MB of garbage the

@@ -28,7 +28,7 @@ import re
 import weakref
 from pathlib import Path
 
-from PyQt6 import QtWebEngineCore
+from PyQt6 import QtWebEngineCore, sip
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QUrl
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
@@ -759,6 +759,42 @@ def private_profile(parent=None):
     profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.MemoryHttpCache)
     profile.setHttpAcceptLanguage(page_languages())
     return profile
+
+
+# Qt WebEngine's profile destructor runs every task the engine has ready, and
+# goes on while more are ready (WebEngineContext::flushMessages). A window
+# disposes Steed's own pages before its tabs: deleting their profiles there ran
+# the work of the window's pages still open (seconds for a page logging in a
+# loop; a busy page could hold a test's tearDown in html_surface.dispose for
+# good). While a window closes, they are kept until its pages are gone.
+_kept_profiles = None
+
+
+def keep_profiles():
+    """From now, release_profile keeps the profiles it is given, until
+    release_kept(the value returned): a window closing, before its pages go."""
+    global _kept_profiles
+    outer, _kept_profiles = _kept_profiles, []
+    return outer
+
+
+def release_profile(profile) -> None:
+    """Delete a private profile whose pages are gone (on the Qt thread): now,
+    or, while a window closes, once its pages are gone too."""
+    if _kept_profiles is None:
+        sip.delete(profile)
+    else:
+        profile.setParent(None)  # Kept whatever its owner does meanwhile.
+        _kept_profiles.append(profile)
+
+
+def release_kept(outer) -> None:
+    """Delete the profiles kept since keep_profiles() returned outer."""
+    global _kept_profiles
+    kept, _kept_profiles = _kept_profiles or [], outer
+    for profile in kept:
+        if not sip.isdeleted(profile):
+            sip.delete(profile)
 
 
 def stored_profile(name: str, parent, *, storage, cache, keep_session_cookies: bool):

@@ -815,4 +815,6 @@ class HtmlSurface(QWidget):
         self.slow.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)
-        sip.delete(self.profile)
+        # Now, or, while its window closes, once the window's pages are gone
+        # (webengine.keep_profiles).
+        webengine.release_profile(self.profile)
