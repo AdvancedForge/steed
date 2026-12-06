@@ -498,6 +498,76 @@ class AccessibilityTests(unittest.TestCase):
         window._settings_changed()
         self.wait(lambda: strip._row_height() == base and strip.height() == height)
 
+    def test_the_palettes_hint_fits_at_larger_text(self):
+        # Sandbox walk, round 19: at Text size 150% the command palette's
+        # field said "…commands and settings, or @ to a": the palette, 640 px
+        # wide, grows with the text (up to the screen), so its hint fits.
+        # (130% here: the offscreen screen is 800 px wide.)
+        window = self.window
+        window.config.set("text_size", "130")
+        window._settings_changed()
+        window._open_palette("")
+        palette = window._palette
+        self.wait(lambda: palette.isVisible())
+        self.drawn(palette.surface)
+        fits = (
+            "(i => { const s = getComputedStyle(i);"
+            " const pen = document.createElement('canvas').getContext('2d');"
+            " pen.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;"
+            " const room = i.clientWidth - parseFloat(s.paddingLeft)"
+            " - parseFloat(s.paddingRight);"
+            " return [s.fontSize, pen.measureText(i.placeholder).width <= room]; })"
+            "(document.getElementById('query'))"
+        )
+        self.wait(lambda: self.run_js(palette.surface.page, fits)[0] == "19.5px")
+        self.assertTrue(self.run_js(palette.surface.page, fits)[1])
+        self.assertLessEqual(palette.width(), window.width())
+        palette.hide()
+
+    def test_a_chosen_text_size_reaches_the_windows_own_parts(self):
+        # Sandbox walk, round 19: at Text size 150% the address bar, the
+        # bookmarks bar and New Tab's tip stayed at 100%. A size you choose
+        # (not Follow the desktop) reaches Steed's own Qt parts of the window
+        # too: 150% is 15 points (20 px), as Steed's pages are 150% of 10.
+        from PyQt6.QtGui import QFontInfo
+
+        from ui.tips import TipBubble
+
+        window = self.window
+        field = window.address_bar.address_input
+        bar = window.bookmarks_bar.import_button
+        desktop, link = (QFontInfo(w.font()).pixelSize() for w in (field, bar))
+
+        def tip_px():
+            tip = TipBubble(window, "customize", window.address_bar)
+            words = tip.findChild(QLabel)
+            # Its words all show (the bubble grows with them).
+            self.assertLessEqual(words.heightForWidth(words.width()), words.height())
+            size = QFontInfo(words.font()).pixelSize()
+            tip.deleteLater()
+            return size
+
+        def note_px():
+            window.status_overlay.show_message("Saved to your bookmarks")
+            return QFontInfo(window.status_overlay.label.font()).pixelSize()
+
+        tip, note = tip_px(), note_px()
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.settle(0.2)
+        self.assertEqual(QFontInfo(field.font()).pixelSize(), 20)
+        self.assertAlmostEqual(QFontInfo(bar.font()).pixelSize(), link * 1.5, delta=1)
+        self.assertEqual(tip_px(), round(tip * 1.5))
+        self.assertEqual(note_px(), round(note * 1.5))
+        # The address field grows to hold its words.
+        self.assertGreaterEqual(field.height(), field.fontMetrics().height())
+        # Following the desktop: the desktop's own font again.
+        window.config.set("text_size", "auto")
+        window._settings_changed()
+        self.settle(0.2)
+        self.assertEqual(QFontInfo(field.font()).pixelSize(), desktop)
+        self.assertEqual(tip_px(), tip)
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.
@@ -820,6 +890,90 @@ class AccessibilityTests(unittest.TestCase):
         window._settings_changed()
         self.assertEqual(window.address_bar.styleSheet(), sheet)
         self.wait(lambda: self.run_js(strip, muted) == before)
+
+    def drawn_words(self, field):
+        """How the words drawn in a field (its hint when empty) read against
+        its fill: the strongest ink inside its edge, past its magnifier."""
+        from ui.contrast import contrast
+
+        image = field.grab(field.contentsRect().adjusted(4, 4, -4, -4)).toImage()
+        colours = {}
+        for y in range(image.height()):
+            for x in range(36, image.width() // 2):
+                colour = image.pixelColor(x, y).name()
+                colours[colour] = colours.get(colour, 0) + 1
+        fill = max(colours, key=colours.get)
+        return max(contrast(colour, fill) for colour in colours)
+
+    def test_the_address_bars_hint_reads_at_standard_contrast(self):
+        # Steed's text reads at 4.5:1 everywhere, but the empty address bar's
+        # "Enter URL or search…" drew in Qt's half-faded ink: about 3.3:1.
+        # It takes the toolbar's quiet colour, still lighter than what you
+        # type, in light and dark.
+        window = self.window
+        window._new_tab(url="about:blank")
+        field = window.address_bar.address_input
+        for dark in (False, True):
+            self.dark(dark)
+            field.clear()
+            window.tabs[0].setFocus()
+            self.settle(0.3)
+            hint = self.drawn_words(field)
+            self.assertGreaterEqual(hint, 4.5, "dark" if dark else "light")
+            field.setText(field.placeholderText())  # The same words, typed.
+            self.settle(0.2)
+            self.assertGreater(self.drawn_words(field), hint)
+        self.dark(False)
+
+    def test_more_contrast_reaches_resting_tabs_and_the_address_hint(self):
+        # Sandbox walk, round 19: with Contrast More the resting tabs'
+        # titles and the empty address bar's "Enter URL or search…" looked
+        # as they did with Standard. Both reach the More level (7:1).
+        from PyQt6.QtGui import QColor
+
+        from ui.contrast import contrast
+        from ui.tab_strip import inactive_ink
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        strip = window.tab_bar
+        page = strip.surface.page
+        resting = (
+            "getComputedStyle(document.querySelector('.tab:not(.active) .title')).color"
+        )
+        self.wait(
+            lambda: bool(
+                self.run_js(
+                    page, "!!document.querySelector('.tab:not(.active) .title')"
+                )
+            )
+        )
+        field = window.address_bar.address_input
+        field.clear()
+        window.tabs[0].setFocus()
+        self.settle(0.3)
+
+        def hint():
+            return self.drawn_words(field)
+
+        def title():
+            red, green, blue = (
+                int(n) for n in self.run_js(page, resting)[4:-1].split(",")
+            )
+            return QColor(red, green, blue).name()
+
+        standard_title, standard_hint = title(), hint()
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        more = inactive_ink(strip.chrome)
+        self.wait(lambda: title() == more)
+        behind = strip.chrome["palette"]["strip"]
+        self.assertGreaterEqual(contrast(more, behind), 7)
+        self.assertGreater(contrast(more, behind), contrast(standard_title, behind))
+        self.settle(0.3)
+        self.assertGreater(hint(), standard_hint)
+        self.assertGreaterEqual(hint(), 4.5)
 
     def test_the_desktops_less_motion_reaches_steeds_pages(self):
         # "Steed also follows your desktop's reduce-motion setting" (Settings

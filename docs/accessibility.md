@@ -84,17 +84,20 @@ Browser menu…), with their tooltips as descriptions.
 
 - **Text contrast.** Every text on Steed's pages reads at 4.5:1 or more (3:1
   for large text) in light and dark; the audit below measures each page's
-  text against what is actually behind it.
+  text against what is actually behind it. The empty address bar's hint
+  ("Enter URL or search…") does too, in the toolbar's quiet colour, still
+  lighter than what you type.
 - **More contrast.** Settings → View → Contrast: *Follow the desktop* (the
   default: on while your desktop's high contrast is on, as Qt reads it;
   turned while Steed runs, it follows at the latest when you come back to
   Steed's window), *More* or *Standard*. More makes quiet text and lines near full
   strength (lines at 3:1 against the page), glass solid and the focus ring
   3 px on every Steed page, menu, dialog, New Tab and Welcome, and in the
-  window's own bars: the toolbar's quiet text at 7:1, the address field
-  solid with its edge always shown (3:1) and a 3 px ring when it has the
-  keyboard, and the tab strip's quiet text and lines (disabled buttons
-  keep their quiet colour). It sits above
+  window's own bars: the toolbar's quiet text and the empty address field's
+  hint at 7:1, the address field solid with its edge always shown (3:1)
+  and a 3 px ring when it has the keyboard, and the tab strip's resting
+  titles (7:1), quiet text and lines (disabled buttons keep their quiet
+  colour). It sits above
   your own colours on purpose. The engine never tells Steed's pages about
   high contrast on Linux (`prefers-contrast` and `forced-colors` stay off,
   even with Chromium's `--force-high-contrast`), so Steed passes the
@@ -127,8 +130,12 @@ Browser menu…), with their tooltips as descriptions.
   cards and the palette's choices wrap rather than run off. The tab strip
   follows it too: its titles grow, and its rows grow with them from the
   height Style → Tab size gives (along the top or at the side). Websites
-  keep their own text size (zoom them with `Ctrl++`); the Qt toolbar
-  follows the desktop's font itself.
+  keep their own text size (zoom them with `Ctrl++`). A size you choose
+  (not *Follow the desktop*) reaches the window's own Qt parts too: the
+  address bar, the bookmarks bar, tips, the notes at the foot of the page,
+  tooltips and Qt's dialogs (150% is 15 points); following the desktop,
+  they keep the desktop's font. The command palette widens with the text
+  so its hint still fits.
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
   size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker

@@ -15,7 +15,10 @@ body { box-sizing: border-box; margin: 0; border: 1px solid var(--glass-edge); b
 .search:focus-within { border-color: var(--accent-fill); box-shadow: 0 0 0 3px var(--accent-glow); }
 .search-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--text-tertiary); stroke-width: 2; stroke-linecap: round; }
 #query { flex: 1; min-width: 0; padding: 11px 0; font: inherit; font-size: var(--text-md); border: 0; background: none;
-  color: var(--text-primary); outline: none; }
+  color: var(--text-primary); outline: none;
+  /* A hint longer than the field (the largest Text size on a small window)
+     ends in "…", saying it goes on. */
+  text-overflow: ellipsis; }
 .scope { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding-block: 0; padding-inline: 8px 4px;
   border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-text);
   font-size: var(--text-xs); font-weight: var(--weight-label); }

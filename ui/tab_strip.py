@@ -204,6 +204,9 @@ def inactive_ink(chrome):
     behind = strip_behind(chrome)
     if not behind:
         return ""
+    if palette.get("contrast") == "more":
+        # Contrast: More, as the toolbar's quiet text: near full ink, 7:1.
+        return readable(mix(ink, behind[0], 0.08), behind, 7)
     return readable(mix(ink, behind[0], 0.22), behind, TEXT)
 
 
@@ -635,7 +638,15 @@ class TabStrip(QWidget):
         if palette:
             chrome["palette"] = {
                 key: palette[key]
-                for key in ("ink", "muted", "border", "hover", "accent", "strip")
+                for key in (
+                    "ink",
+                    "muted",
+                    "border",
+                    "hover",
+                    "accent",
+                    "strip",
+                    "contrast",
+                )
                 if isinstance(palette.get(key), str)
             }
             frost = palette.get("frost_strip")
