@@ -55,6 +55,14 @@ class SyncDialog(HtmlSettingsDialog):
             box.toggled.connect(self.kinds_changed)
             self.kinds[kind] = box
             layout.addWidget(box)
+            if kind == "history":
+                # What ticked History waits for, right under its switch: in
+                # view as you tick it (the status line is below the fold).
+                self.history_wait = QLabel()
+                self.history_wait.setWordWrap(True)
+                self.history_wait.setProperty("role", "note")
+                self.history_wait.hide()
+                layout.addWidget(self.history_wait)
         row = QHBoxLayout()
         row.addWidget(QLabel(tr("History from")))
         self.history_days = QComboBox()
@@ -165,6 +173,7 @@ class SyncDialog(HtmlSettingsDialog):
         self.history_days.setEnabled(self.kinds["history"].isChecked())
         self.stop_passwords.setVisible(on)
         self.status.setText(self.service.status)
+        self._history_note()
         self.show_events()
 
     def show_events(self):
@@ -206,24 +215,32 @@ class SyncDialog(HtmlSettingsDialog):
 
     def kinds_changed(self, *_):
         self.service.set_kinds([k for k, box in self.kinds.items() if box.isChecked()])
-        if self.service.history_waits():
-            # This line is under the passphrase field (and the folder above it).
-            if self.service.folder is None:
-                said = tr(
-                    "History syncs once you choose a sync folder and give the sync "
-                    "passphrase above: it is sealed with it, as passwords are."
-                )
-            else:
-                said = tr(
-                    "History syncs once you give the sync passphrase above: it is "
-                    "sealed with it, as passwords are."
-                )
-            self.status.setText(said)
+        self._history_note()
         self.seal_history.setVisible(
             not self.service.config.get("sync_passwords", False)
             and self.service.history_waits()
         )
         self.history_days.setEnabled(self.kinds["history"].isChecked())
+
+    def _history_note(self):
+        """Under the History switch while it waits for the passphrase: what
+        to do, pointing to the folder (above) and the passphrase (below)."""
+        waits = self.service.history_waits()
+        if waits and self.service.folder is None:
+            self.history_wait.setText(
+                tr(
+                    "History syncs once you choose a sync folder above and give the "
+                    "sync passphrase below: it is sealed with it, as passwords are."
+                )
+            )
+        elif waits:
+            self.history_wait.setText(
+                tr(
+                    "History syncs once you give the sync passphrase below: it is "
+                    "sealed with it, as passwords are."
+                )
+            )
+        self.history_wait.setVisible(waits)
 
     def days_changed(self, *_):
         self.service.config.set("sync_history_days", self.history_days.currentData())
