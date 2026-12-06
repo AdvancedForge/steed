@@ -278,7 +278,10 @@ window.steedUI = {render(next) {
   const fresh = !state || state.context !== next.context;
   state = next;
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
-  if (fresh) { setScope(next.mode || ''); $('query').value = ''; filter(); }
+  // Opened again, it is at its full height: what it shows is fitted again,
+  // even when the page's own height is as it was (fit sent nothing new, and
+  // the palette stayed 440 px tall over one result).
+  if (fresh) { fitted = 0; setScope(next.mode || ''); $('query').value = ''; filter(); }
   else { const keep = selected; filter(); selected = Math.max(0, Math.min(keep, shown.length - 1)); draw(); }  // A setting changed here: its row shows it.
   $('query').focus();
   return true;

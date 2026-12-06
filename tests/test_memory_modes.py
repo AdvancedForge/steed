@@ -259,6 +259,47 @@ class MemoryModeTests(unittest.TestCase):
         self.wait(lambda: not snapshot.sleeping and snapshot.ready)
         self.assertFalse(snapshot.deferred.isActive())
 
+    def test_free_memory_now_rests_sign_in_sharing_idle_or_busy(self):
+        # Free memory now passed over a sign-in sharing helper in the middle
+        # of a cookie check: nothing rested, and it said only "Unloading 1
+        # background tab…" (round 19, on a fast machine). Idle, the helper
+        # rests at once; busy, as soon as its check ends; either way Free
+        # memory now counts it.
+        name = self.window.profile_manager.current_profile_name
+        snapshot = self.window.profile_manager.registry.snapshots[name]
+        tab = self.window._new_tab(url="steed:memory", return_tab=True)
+        page = tab.workspace_controller
+        self.wait(lambda: page.surface.ready)
+
+        def free():
+            page.command(
+                {
+                    "context": page.context,
+                    "sequence": page.sequence + 1,
+                    "action": "free",
+                }
+            )
+            return page.notice
+
+        # Idle: its check done.
+        self.wait(lambda: snapshot.ready and not snapshot.pending)
+        said = free()
+        self.assertTrue(snapshot.sleeping)
+        self.assertIn("sign-in sharing in 1 profile", said)
+        # Busy: woken, and a check under way as Free memory now runs.
+        snapshot.refresh()
+        self.wait(lambda: snapshot.ready and not snapshot.pending)
+        snapshot.refresh()
+        self.assertTrue(snapshot.pending)
+        said = free()
+        self.assertIn("sign-in sharing in 1 profile", said)
+        self.assertFalse(snapshot.sleeping)  # Not in the middle of its check.
+        self.wait(lambda: snapshot.sleeping)  # Its check ended: it rests.
+        self.assertFalse(snapshot.pending)
+        # And it stays rested until something needs it.
+        self.settle(1)
+        self.assertTrue(snapshot.sleeping)
+
     def test_memory_page_switches_modes_reports_usage_and_frees(self):
         tab = self.window._new_tab(url="steed:memory", return_tab=True)
         page = tab.workspace_controller

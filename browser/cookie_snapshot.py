@@ -114,6 +114,11 @@ window.__browserCookieSnapshot = null;
 class CookieSnapshot(QObject):
     loaded = pyqtSignal(list)
     failed = pyqtSignal(str)
+    # Free memory now asked it to rest while a check was under way: it rests
+    # as soon as that check ends (rest). rested: put to rest by rest(),
+    # until it wakes.
+    rest_asked = False
+    rested = False
 
     def __init__(self, inspected, parent=None):
         super().__init__(parent)
@@ -180,7 +185,32 @@ class CookieSnapshot(QObject):
         self.sleeping = True
         webengine.set_tab_state(self.inspected, webengine.UNLOADED)
 
+    def rest(self):
+        """Rest now (Free memory now), or, while a check is under way, as
+        soon as it ends: whether it rests or will. A busy one was passed
+        over, so nothing rested and Free memory now didn't say it (round
+        19)."""
+        if self.closed or self.sleeping or self.frontend is None:
+            return False
+        if self.pending:
+            self.rest_asked = True
+            return True
+        self._sleep()
+        self.rested = self.sleeping
+        return self.sleeping
+
+    def _rest_now(self):
+        """The check under way when rest was asked has ended: rest."""
+        self.rest_asked = False
+        self.pending = False
+        self.dirty = False
+        self.timer.stop()
+        self.deferred.stop()
+        self._sleep()
+        self.rested = self.sleeping
+
     def _wake(self):
+        self.rest_asked = self.rested = False
         self.sleeping = False
         self.last_wake = time.monotonic()
         webengine.set_tab_state(self.inspected, webengine.ACTIVE)
@@ -244,8 +274,8 @@ class CookieSnapshot(QObject):
 
     def _resume_after_cooldown(self):
         """Retry after a write burst or a timeout; a change supersedes this run."""
-        if self.closed:
-            return
+        if self.closed or (self.sleeping and self.rested):
+            return  # Put to rest meanwhile: a change wakes it, and checks again.
         if self.revision != self.request_revision:
             self.refresh()
             return
@@ -264,6 +294,8 @@ class CookieSnapshot(QObject):
         self.timer.stop()
         self.timed_out = True
         self.failed.emit(message)
+        if self.rest_asked:
+            self._rest_now()
 
     def poll(self):
         if self.closed:
@@ -275,6 +307,9 @@ class CookieSnapshot(QObject):
                 self.pending = False
                 self.timer.stop()
                 self.timed_out = True
+                if self.rest_asked:
+                    self._rest_now()
+                    return
                 QTimer.singleShot(COOLDOWN_MS, self._resume_after_cooldown)
             else:
                 self._give_up(
@@ -300,6 +335,18 @@ class CookieSnapshot(QObject):
         self.pending = False
         self.timer.stop()
         webengine.run_in(self.frontend, "window.__browserCookieSnapshot = null;")
+        if self.rest_asked:
+            # Asked to rest while this check was under way: it rests now. A
+            # whole, current answer still counts; anything else waits for
+            # the next change, which wakes it.
+            if (
+                self.revision == self.request_revision
+                and not self.dirty
+                and not result.get("error")
+            ):
+                self.loaded.emit(self._cookies(result))
+            self._rest_now()
+            return
         if self.revision != self.request_revision:
             # The store changed while the round trip was in flight, so this
             # result is already out of date. Re-run immediately a few times,
@@ -347,6 +394,10 @@ class CookieSnapshot(QObject):
         self.cooldowns = 0
         self.timeouts = 0
         self.retryable_error = False
+        self.loaded.emit(self._cookies(result))
+
+    def _cookies(self, result):
+        """The cookies a check read, as Qt's."""
         cookies = []
         self.skipped_partitioned = 0
         for record in result.get("cookies", []):
@@ -370,7 +421,7 @@ class CookieSnapshot(QObject):
             if policy is not None:
                 cookie.setSameSitePolicy(policy)
             cookies.append(cookie)
-        self.loaded.emit(cookies)
+        return cookies
 
     def close(self):
         self.closed = True

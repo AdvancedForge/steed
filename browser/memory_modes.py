@@ -628,11 +628,9 @@ def free_now(windows, asked=True):
         palette = window._palette
         if palette is not None and not palette.isVisible():
             window._release_palette()
-    slept = 0
-    for snapshot in list(cookie_snapshot._SNAPSHOTS):
-        if not snapshot.closed and not snapshot.sleeping and not snapshot.pending:
-            snapshot._sleep()
-            slept += snapshot.sleeping
+    # Sign-in sharing's helpers rest; one in the middle of a check rests as
+    # soon as it ends, and is counted (it was passed over: round 19).
+    slept = sum(snapshot.rest() for snapshot in list(cookie_snapshot._SNAPSHOTS))
     memory_trim.release_now()
     return {"unloaded": unloaded, "inspectors": slept}
 
