@@ -2511,6 +2511,10 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.set_chrome(
             colors["toolbar"], dark, glass, colors["accent"], colors, sorted(chosen)
         )
+        # Settings → View → Text size: the tab strip's titles and rows too.
+        apply_text_scale = getattr(self.tab_bar, "apply_text_scale", None)
+        if apply_text_scale is not None:
+            apply_text_scale(lumen.text_scale(self.config))
         # Incognito's New Tabs wear its mask in the tab strip.
         set_private = getattr(self.tab_bar, "set_private", None)
         if set_private is not None:

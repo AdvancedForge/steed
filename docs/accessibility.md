@@ -123,8 +123,10 @@ Browser menu…), with their tooltips as descriptions.
   scaling) into the whole window's scale, so pages already follow that part;
   the desktop's font is read when Steed starts. Layouts hold at 200%: rows,
   cards and the palette's choices wrap rather than run off. The tab strip
-  keeps its own size (Style → Tab size) and websites keep theirs (zoom
-  them with `Ctrl++`).
+  follows it too: its titles grow, and its rows grow with them from the
+  height Style → Tab size gives (along the top or at the side). Websites
+  keep their own text size (zoom them with `Ctrl++`); the Qt toolbar
+  follows the desktop's font itself.
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
   size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker
@@ -165,9 +167,6 @@ QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
   window on the desktop, and Qt's offscreen and VNC platforms don't register
   with AT-SPI (checked: no application appears on a private accessibility
   bus). A manual pass with Orca on a real desktop is the next step.
-- **The tab strip's text** doesn't follow Text size: its rows are sized in
-  Qt by Style's Tab size, and taller rows with larger words are the next
-  step there. The Qt toolbar follows the desktop's font itself.
 - **Zoom outside tabs.** The agent sidebar, dialogs, menus and the tab strip
   don't zoom with `Ctrl++`.
 - **The address bar's own buttons** (site, star, Reader view) are named for

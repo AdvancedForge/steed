@@ -39,8 +39,9 @@ Times, sizes, counts and zoom use tabular numerals
 Nothing is set below 12 px (a test checks every shared and page stylesheet).
 Every font size on Steed's pages is a token above or a size times
 `--text-scale` (`calc(14px * var(--text-scale))`), so Text size reaches it
-(a test checks that too); only display headings that grow with the window
-(`clamp()`) and the tab strip keep their own.
+(a test checks that too), the tab strip's included (its rows grow with
+it); only display headings that grow with the window (`clamp()`) keep their
+own.
 
 ## Colour roles
 
