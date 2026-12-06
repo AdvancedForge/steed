@@ -2449,7 +2449,14 @@ moment); otherwise it looks at the watches that are due as Steed does, each on
 its own schedule and in its own profile with that profile's sign-ins, ad
 blocking and your scripts (never incognito), tells you on your desktop (as
 Settings → General → Notifications says; *Only inside Steed* waits for
-Steed), and quits. A timer, rather than a program left running as Chrome's
+Steed), and quits. Your extensions stay off in these checks (Qt WebEngine
+loads them switched off, and only Steed switches them on): Steed's own ad
+blocking, cookie-banner answers and your scripts already apply, while an
+extension would have to finish starting its background before every check
+could quit (a minute for some without a GPU; cut short, Qt WebEngine 6.11
+crashes), and would act for you with no window to show what it does. A page
+that reads differently with one of your extensions can be watched by the
+part you select, or changed with a user script, which does run. A timer, rather than a program left running as Chrome's
 background apps are: nothing stays in memory between checks, a check missed
 while the computer slept runs when it wakes, and it goes cleanly. Steed and a
 check never run at once: they share the data folder's lock, so the check
