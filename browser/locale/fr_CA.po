@@ -3281,11 +3281,11 @@ msgid "Use this passphrase for history, and leave passwords as they are"
 msgstr ""
 
 #: ui/sync_dialog.py
-msgid "History syncs once you choose a sync folder and give the sync passphrase above: it is sealed with it, as passwords are."
+msgid "History syncs once you choose a sync folder above and give the sync passphrase below: it is sealed with it, as passwords are."
 msgstr ""
 
 #: ui/sync_dialog.py
-msgid "History syncs once you give the sync passphrase above: it is sealed with it, as passwords are."
+msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
 msgstr ""
 
 #: ui/synced_tabs.py

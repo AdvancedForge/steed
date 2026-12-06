@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 import nacl.pwhash
 import nacl.utils
+import test_html_menus as menus
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
@@ -488,6 +489,49 @@ class HistoryTests(unittest.TestCase):
         )
 
 
+class SyncDialogPageTests(unittest.TestCase):
+    """The Sync dialog as Steed shows it (its HTML page), at the size of the
+    walk's screen."""
+
+    setUpClass = classmethod(menus.HtmlMenuTests.setUpClass.__func__)
+    tearDownClass = classmethod(menus.HtmlMenuTests.tearDownClass.__func__)
+    setUp = menus.HtmlMenuTests.setUp
+    tearDown = menus.HtmlMenuTests.tearDown
+    wait_for = menus.HtmlMenuTests.wait_for
+    value = menus.HtmlMenuTests.value
+    window = menus.HtmlMenuTests.window
+    ready = menus.HtmlMenuTests.ready
+    present = menus.HtmlMenuTests.present
+    control = menus.HtmlMenuTests.control
+    click = menus.HtmlMenuTests.click
+
+    def test_ticking_history_shows_what_it_waits_for_without_scrolling(self):
+        # Round 19 (walk): the note came below the fold; ticking History
+        # showed nothing until you scrolled down to it.
+        from ui.sync_dialog import SyncDialog
+
+        window = self.window()
+        window.resize(1280, 800)
+        service = window.profile_manager.registry.sync
+        service.key = sync.SyncKey(keyring=False)
+        dialog = SyncDialog(service, window)
+        host = self.present(dialog, window)
+        self.click(host, dialog.kinds["history"])
+        note = (
+            "[...document.querySelectorAll('body *')].find(e => !e.children.length"
+            " && e.textContent.trim().startsWith('History syncs once'))"
+        )
+        self.wait_for(
+            lambda: self.value(host, f"!!({note}) && !!({note}).offsetParent")
+        )
+        self.assertEqual(self.value(host, "window.scrollY"), 0)
+        self.assertLessEqual(
+            self.value(host, f"({note}).getBoundingClientRect().bottom"),
+            self.value(host, "window.innerHeight"),
+        )
+        dialog.reject()
+
+
 class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -612,9 +656,10 @@ class WindowTests(unittest.TestCase):
             self.assertFalse(dialog.history_days.isEnabled())
             # Off until ticked; ticked, it waits for the passphrase.
             dialog.kinds["history"].setChecked(True)
+            self.assertFalse(dialog.history_wait.isHidden())
             self.assertEqual(
-                dialog.status.text(),
-                "History syncs once you give the sync passphrase above: it is "
+                dialog.history_wait.text(),
+                "History syncs once you give the sync passphrase below: it is "
                 "sealed with it, as passwords are.",
             )
             self.assertFalse(dialog.seal_history.isHidden())
@@ -624,6 +669,7 @@ class WindowTests(unittest.TestCase):
             # Passwords stay as they were; history goes sealed.
             self.assertFalse(self.registry.config.get("sync_passwords", False))
             self.assertTrue(dialog.seal_history.isHidden())
+            self.assertTrue(dialog.history_wait.isHidden())
             own = self.folder / "steed-sync" / f"device-{self.service.device()}.json"
             self.assertIsInstance(
                 json.loads(own.read_text())["profiles"][name]["history"], str
@@ -652,9 +698,11 @@ class WindowTests(unittest.TestCase):
         finally:
             dialog.deleteLater()
 
-    def test_the_history_note_points_to_where_the_passphrase_is(self):
-        # Round 19 (walk): "give the sync passphrase below" sat under the
-        # passphrase field, with no folder chosen (so the field was off).
+    def test_the_history_note_shows_under_its_switch(self):
+        # Round 19 (walk): the note said "below" under the passphrase field,
+        # and then, moved, it sat below the fold: ticking History showed
+        # nothing until you scrolled. It goes right under History's switch,
+        # pointing to the folder above and the passphrase below.
         from ui.sync_dialog import SyncDialog
 
         dialog = SyncDialog(self.service, self.window)
@@ -670,16 +718,21 @@ class WindowTests(unittest.TestCase):
                         return index
                 return -1
 
-            # The note goes where the status is: under the passphrase field.
-            self.assertGreater(place(dialog.status), place(dialog.passphrase))
-            self.assertGreater(place(dialog.passphrase), place(dialog.folder))
+            switch = place(dialog.kinds["history"])
+            self.assertEqual(place(dialog.history_wait), switch + 1)
+            self.assertLess(place(dialog.folder), switch)
+            self.assertGreater(place(dialog.passphrase), switch)
+            self.assertTrue(dialog.history_wait.isHidden())
             dialog.kinds["history"].setChecked(True)
+            self.assertFalse(dialog.history_wait.isHidden())
             self.assertFalse(dialog.passphrase.isEnabled())
             self.assertEqual(
-                dialog.status.text(),
-                "History syncs once you choose a sync folder and give the sync "
-                "passphrase above: it is sealed with it, as passwords are.",
+                dialog.history_wait.text(),
+                "History syncs once you choose a sync folder above and give the "
+                "sync passphrase below: it is sealed with it, as passwords are.",
             )
+            dialog.kinds["history"].setChecked(False)
+            self.assertTrue(dialog.history_wait.isHidden())
         finally:
             dialog.deleteLater()
 
