@@ -49,7 +49,7 @@ class Sites(BaseHTTPRequestHandler):
                 "setInterval(() => {"
                 " const frame = document.createElement('iframe');"
                 " frame.src = frames[made++ % frames.length];"
-                " document.body.append(frame);"
+                " (document.body || document.documentElement).append(frame);"
                 " if (document.querySelectorAll('iframe').length > 12)"
                 "  document.querySelector('iframe').remove();"
                 " window.made = made;"
@@ -57,7 +57,12 @@ class Sites(BaseHTTPRequestHandler):
             )
         elif path == "/frame":
             body = (
-                "<script>setInterval(() => {"
+                "<script>"
+                # Asking as it goes, too.
+                "addEventListener('pagehide', () => {"
+                " try { localStorage.setItem('bye', '1'); } catch (e) {}"
+                " document.cookie = 'bye=1; SameSite=None'; });"
+                "setInterval(() => {"
                 " document.cookie = 'k=' + Math.random() + '; SameSite=None';"
                 " void document.cookie;"
                 " try { localStorage.setItem('k', '1'); } catch (e) {}"
@@ -221,6 +226,73 @@ class StressTests(unittest.TestCase):
         sip.delete(view)
         webengine.delete_profile(profile)
         self.assertTrue(sip.isdeleted(profile))
+
+
+class WindowStressTests(unittest.TestCase):
+    """Windows closing while their pages ask for cookies and storage access:
+    their profiles (each window here has a home, and so a registry, of its
+    own) go as the last window of each closes, as in the tests that crashed
+    (test_command_palette's tearDown, December 2026)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Sites)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def test_windows_close_while_frames_ask(self):
+        from unittest.mock import patch
+
+        from PyQt6.QtCore import QCoreApplication, QEvent
+
+        from browser.browser_window import BrowserWindow
+
+        port = self.server.server_port
+        for round_ in range(6):
+            directory = TemporaryDirectory(ignore_cleanup_errors=True)
+            keep_directory(directory)
+            with patch("pathlib.Path.home", return_value=Path(directory.name)):
+                window = BrowserWindow()
+                window.config.set("block_third_party_cookies", True)
+                window.profile_manager.refresh_settings()
+                window.show()
+                tabs = [
+                    window._new_tab(
+                        url=f"http://rp.localhost:{port}/?{round_}-{n}",
+                        return_tab=True,
+                    )
+                    for n in range(4)
+                ]
+                # A page of the profile that outlives the window's close, as
+                # a window's other pages can: it goes with the window, later.
+                extra = webengine.Page(window.profile_manager.current_profile, window)
+                extra.setUrl(QUrl(f"http://rp.localhost:{port}/?extra{round_}"))
+                end = time.monotonic() + 2.5
+                while time.monotonic() < end:
+                    self.app.processEvents()
+                    time.sleep(0.005)
+                self.assertTrue(all(tab.title() == "rp" for tab in tabs))
+                profile = window.profile_manager.current_profile
+                window.close()
+                self.assertTrue(sip.isdeleted(profile))
+                # Its other page went first: else Qt frees the profile's
+                # store only as that page goes, a moment later, as in
+                # test_command_palette's tearDown.
+                went_first = sip.isdeleted(extra)
+                if not went_first:
+                    extra.deleteLater()
+                QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+                # As tests and Steed go on: events, more pages elsewhere.
+                end = time.monotonic() + 1
+                while time.monotonic() < end:
+                    self.app.processEvents()
+                    time.sleep(0.005)
+                self.assertTrue(went_first)
 
 
 QUIT = r"""
