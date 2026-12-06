@@ -417,6 +417,9 @@ class TranslationGuardTests(unittest.TestCase):
         "ui/import_dialog.py",
         "ui/shortcuts_dialog.py",
         "ui/search_keywords_dialog.py",
+        "ui/management_pages.py",
+        "ui/bookmarks_dialog.py",
+        "ui/download_dialog.py",
     )
 
     def test_finished_files_hand_qt_only_marked_words(self):
@@ -450,6 +453,32 @@ class TranslationGuardTests(unittest.TestCase):
             lambda: self.js(host, "!document.querySelector('#controls > .loading')")
         )
         return host
+
+    def test_history_bookmarks_and_downloads_are_marked(self):
+        # Steed's own pages people open most (Ctrl+H, Ctrl+Shift+O, Ctrl+J)
+        # were English in every language: every word they show is marked.
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        for name in ("history", "bookmarks", "downloads"):
+            tab = window._new_tab(url="steed:" + name, return_tab=True)
+            self.wait(
+                lambda t=tab: (
+                    getattr(t, "workspace_controller", None) is not None
+                    and t.workspace_controller.surface.ready
+                )
+            )
+            host = tab.workspace_controller
+            self.wait(
+                lambda h=host: self.js(
+                    h, "!document.querySelector('#controls > .loading')"
+                )
+            )
+            self.assertEqual(self.shown_unmarked(host.surface), [], name)
+            self.assertNotEqual(tab.title(), name)
+            self.assertTrue(marked(tab.title()), tab.title())
 
     def test_the_dialogs_settings_opens_are_marked(self):
         # Import, Keyboard shortcuts and Search keywords stayed English in

@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.i18n import tr
+from browser.i18n import N_, fill, tr
 from ui.html_dialog import (
     HEADING_ROLE,
     HtmlSettingsDialog,
@@ -21,40 +21,40 @@ from ui.html_dialog import (
 )
 
 PAGES = {
-    "cookies": "Cookies",
-    "downloads": "Downloads",
-    "bookmarks": "Bookmarks",
-    "history": "History",
-    "library": "File library",
-    "connections": "App connections",
-    "tasks": "Approvals",
-    "activity": "Agent activity",
-    "panels": "Agent dashboards",
-    "passwords": "Passwords",
-    "newtab-settings": "Customize start pages",
-    "tab-groups": "Tab groups",
-    "permissions": "Website permissions",
-    "agent-setup": "Agent setup",
-    "adblock": "Ad blocking",
-    "services": "Add a service",
-    "watches": "Watches",
-    "pages": "Your pages",
-    "automations": "Automations",
-    "skills": "Skills",
-    "packs": "Packs",
+    "cookies": N_("Cookies"),
+    "downloads": N_("Downloads"),
+    "bookmarks": N_("Bookmarks"),
+    "history": N_("History"),
+    "library": N_("File library"),
+    "connections": N_("App connections"),
+    "tasks": N_("Approvals"),
+    "activity": N_("Agent activity"),
+    "panels": N_("Agent dashboards"),
+    "passwords": N_("Passwords"),
+    "newtab-settings": N_("Customize start pages"),
+    "tab-groups": N_("Tab groups"),
+    "permissions": N_("Website permissions"),
+    "agent-setup": N_("Agent setup"),
+    "adblock": N_("Ad blocking"),
+    "services": N_("Add a service"),
+    "watches": N_("Watches"),
+    "pages": N_("Your pages"),
+    "automations": N_("Automations"),
+    "skills": N_("Skills"),
+    "packs": N_("Packs"),
 }
 
 # Steed's other own pages, by the names people see.
 TITLES = {
-    "settings": "Settings",
-    "agents": "Agents",
-    "style": "Style",
-    "memory": "Memory & performance",
-    "features": "Engine & features",
-    "userscripts": "User scripts",
-    "access": "Agent permissions",
-    "apps": "Panel apps",
-    "config": "Every setting",
+    "settings": N_("Settings"),
+    "agents": N_("Agents"),
+    "style": N_("Style"),
+    "memory": N_("Memory & performance"),
+    "features": N_("Engine & features"),
+    "userscripts": N_("User scripts"),
+    "access": N_("Agent permissions"),
+    "apps": N_("Panel apps"),
+    "config": N_("Every setting"),
 }
 
 
@@ -72,12 +72,12 @@ SETTINGS_SECTIONS = {
 
 
 def page_title(name):
-    """The name of one of Steed's own pages, as its tab shows it (Settings
-    in the language Steed is shown in, as its page is; the others are in
-    English until theirs are translated)."""
+    """The name of one of Steed's own pages, as its tab shows it, in the
+    language Steed is shown in."""
     if name == "settings":
         return tr("Settings")
-    return PAGES.get(name) or TITLES.get(name) or name.replace("-", " ").capitalize()
+    known = PAGES.get(name) or TITLES.get(name)
+    return tr(known) if known else name.replace("-", " ").capitalize()
 
 
 # Pages whose Save closes their form: in a tab, Save keeps the page open,
@@ -141,7 +141,7 @@ class WatchesDialog(HtmlSettingsDialog):
         self.time, self.labels, self.now_shown = time, INTERVAL_LABELS, now_shown
         self.shown = lambda text: at_word(text, FOUND_SHOWN)
         self.service, self.open_url = service, open_url
-        self.setWindowTitle("Watches")
+        self.setWindowTitle(tr("Watches"))
         body = QVBoxLayout(self)
         config = service.registry.config
         how = QLabel(how_it_looks(config))
@@ -152,9 +152,12 @@ class WatchesDialog(HtmlSettingsDialog):
 
         body.addWidget(
             QLabel(
-                terms.line("watches")
-                + " To add one, right-click a page (or a part you selected) and "
-                "choose Watch with agent."
+                tr(terms.line("watches"))
+                + " "
+                + tr(
+                    "To add one, right-click a page (or a part you selected) and "
+                    "choose Watch with agent."
+                )
             )
         )
         # Until there is one: what one looks like in use.
@@ -162,18 +165,19 @@ class WatchesDialog(HtmlSettingsDialog):
         body.addWidget(self.picture)
         self.items = QTableWidget(0, 8)
         self.items.setProperty(
-            "empty", "No watches yet. Right-click a page and choose Watch with agent."
+            "empty",
+            tr("No watches yet. Right-click a page and choose Watch with agent."),
         )
         self.items.setHorizontalHeaderLabels(
             [
-                "Page",
-                "Tell me",
-                "Now",
-                "Then",
-                "How often",
-                "Status",
-                "Last looked",
-                "What it found",
+                tr("Page"),
+                tr("Tell me"),
+                tr("Now"),
+                tr("Then"),
+                tr("How often"),
+                tr("Status"),
+                tr("Last looked"),
+                tr("What it found"),
             ]
         )
         self.items.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -195,13 +199,13 @@ class WatchesDialog(HtmlSettingsDialog):
         chosen = []
         self.pause_button = None
         for text, callback in (
-            ("Open", self.open_selected),
-            ("Look now", self.check_selected),
-            ("Edit…", self.edit_selected),
-            ("Pause", self.pause_selected),
-            ("Remove", self.remove_selected),
+            (N_("Open"), self.open_selected),
+            (N_("Look now"), self.check_selected),
+            (N_("Edit…"), self.edit_selected),
+            (N_("Pause"), self.pause_selected),
+            (N_("Remove"), self.remove_selected),
         ):
-            button = QPushButton(text)
+            button = QPushButton(tr(text))
             button.clicked.connect(callback)
             row.addWidget(button)
             chosen.append(button)
@@ -228,25 +232,27 @@ class WatchesDialog(HtmlSettingsDialog):
 
     def when(self, stamp):
         if not stamp:
-            return "Not yet"
+            return tr("Not yet")
         local = self.time.localtime(stamp)
         if local[:3] == self.time.localtime()[:3]:
-            return "Today " + self.time.strftime("%H:%M", local)
+            return fill(tr("Today {time}"), time=self.time.strftime("%H:%M", local))
         return self.time.strftime("%b %d %H:%M", local)
 
     def status_of(self, watch):
         state = self.service.state(watch["id"])
         if state == "looking":
-            return "Looking now…"
+            return tr("Looking now…")
         if state == "waiting":
-            return "Looking next…"
+            return tr("Looking next…")
         if watch["paused"]:
-            return "Paused" + (
-                " (couldn't read the page)" if watch.get("failures", 0) >= 5 else ""
+            return (
+                tr("Paused (couldn't read the page)")
+                if watch.get("failures", 0) >= 5
+                else tr("Paused")
             )
         if watch.get("signed_out"):
-            return "On: sign in again"
-        return "On"
+            return tr("On: sign in again")
+        return tr("On")
 
     def refresh(self):
         selected = self.selected()
@@ -260,12 +266,12 @@ class WatchesDialog(HtmlSettingsDialog):
             row = self.items.rowCount()
             self.items.insertRow(row)
             found = watch.get("last_result") or (
-                watch["last_summary"] if watch["last_change"] else "Nothing yet"
+                watch["last_summary"] if watch["last_change"] else tr("Nothing yet")
             )
             for column, value in enumerate(
                 (
                     watch["title"],
-                    watch["instruction"] or "Any change",
+                    watch["instruction"] or tr("Any change"),
                     self.now_shown(watch),
                     self.then_label(watch),
                     self.labels.get(watch["every"], watch["every"]),
@@ -295,7 +301,7 @@ class WatchesDialog(HtmlSettingsDialog):
         when = self.when(watch.get("last_looked") or 0)
         last = (watch.get("history") or [{}])[-1]
         if last.get("closed") and last.get("at") == watch.get("last_looked"):
-            return f"{when} (Steed was closed)"
+            return fill(tr("{when} (Steed was closed)"), when=when)
         return when
 
     def _show_history(self):
@@ -307,14 +313,16 @@ class WatchesDialog(HtmlSettingsDialog):
         found = (watch or {}).get("last_result") or ""
         lines = (
             # Cut short in the table: the whole of it here.
-            [f"What it found: {found}"] if self.shown(found) != found else []
+            [fill(tr("What it found: {found}"), found=found)]
+            if self.shown(found) != found
+            else []
         )
         if looks:
-            lines.append(f"Earlier looks at {watch['title']}:")
+            lines.append(fill(tr("Earlier looks at {page}:"), page=watch["title"]))
             lines.extend(
                 f"{self.when(look.get('at') or 0)}: {look.get('found', '')}"
                 + (f" ({look['now']})" if look.get("now") else "")
-                + (", while Steed was closed" if look.get("closed") else "")
+                + (tr(", while Steed was closed") if look.get("closed") else "")
                 for look in looks
             )
         self.history.setText("\n".join(lines))
@@ -322,14 +330,20 @@ class WatchesDialog(HtmlSettingsDialog):
     def _pause_label(self):
         """Pause or Resume: what the button will do to the chosen watch."""
         watch = self._watch()
-        self.pause_button.setText("Resume" if watch and watch["paused"] else "Pause")
+        self.pause_button.setText(
+            tr("Resume") if watch and watch["paused"] else tr("Pause")
+        )
 
     @staticmethod
     def then_label(watch):
         then = watch.get("then", "")
         if not then:
-            return "Just tell me"
-        return then + (" (at once)" if watch.get("then_mode") == "now" else "")
+            return tr("Just tell me")
+        return (
+            fill(tr("{then} (at once)"), then=then)
+            if watch.get("then_mode") == "now"
+            else then
+        )
 
     def selected(self):
         item = self.items.item(self.items.currentRow(), 0)
@@ -346,7 +360,7 @@ class WatchesDialog(HtmlSettingsDialog):
     def check_selected(self):
         if watch := self._watch():
             self.looking = watch["id"]
-            self.status.setText(f"Looking at {watch['title']}…")
+            self.status.setText(fill(tr("Looking at {page}…"), page=watch["title"]))
             self.service.check_now(watch["id"])
 
     def _looked(self, watch, result):
@@ -357,7 +371,11 @@ class WatchesDialog(HtmlSettingsDialog):
         # in the table's What it found, not said a second time here.
         stamp = self.time.localtime(watch.get("last_looked") or self.time.time())
         self.status.setText(
-            f"Looked at {watch['title']} at {self.time.strftime('%H:%M', stamp)}."
+            fill(
+                tr("Looked at {page} at {time}."),
+                page=watch["title"],
+                time=self.time.strftime("%H:%M", stamp),
+            )
         )
 
     def edit_selected(self):
@@ -375,7 +393,9 @@ class WatchesDialog(HtmlSettingsDialog):
                 editing=watch,
             )
             dialog.watched.connect(
-                lambda saved: self.status.setText(f"Saved {saved['title']}.")
+                lambda saved: self.status.setText(
+                    fill(tr("Saved {page}."), page=saved["title"])
+                )
             )
             owner = self.presentation_owner()
             if owner is not None:
@@ -388,14 +408,17 @@ class WatchesDialog(HtmlSettingsDialog):
         if watch := self._watch():
             self.service.pause(watch["id"], not watch["paused"])
             self.status.setText(
-                f"{watch['title']} is "
-                + ("on again." if watch["paused"] else "paused: Steed won't look.")
+                fill(tr("{page} is on again."), page=watch["title"])
+                if watch["paused"]
+                else fill(
+                    tr("{page} is paused: Steed won't look."), page=watch["title"]
+                )
             )
 
     def remove_selected(self):
         if watch := self._watch():
             self.service.remove(watch["id"])
-            self.status.setText(f"Removed {watch['title']}.")
+            self.status.setText(fill(tr("Removed {page}."), page=watch["title"]))
 
 
 def describe_label(window):
@@ -404,27 +427,27 @@ def describe_label(window):
     config = getattr(window, "config", None)
     mode = config.get("find_page_with", "assistant") if config is not None else ""
     if mode == "embeddings":
-        return "Ask your search service to find a page…"
-    return "Ask your agent to find a page…"
+        return tr("Ask your search service to find a page…")
+    return tr("Ask your agent to find a page…")
 
 
 class HistoryDialog(HtmlSettingsDialog):
     def __init__(self, history, parent, open_url):
         super().__init__(parent)
         self.history, self.open_url = history, open_url
-        self.setWindowTitle("Browsing history")
+        self.setWindowTitle(tr("Browsing history"))
         body = QVBoxLayout(self)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search page names and addresses")
-        self.search.setAccessibleName("Search history")
+        self.search.setPlaceholderText(tr("Search page names and addresses"))
+        self.search.setAccessibleName(tr("Search history"))
         self.search.textChanged.connect(self.refresh)
         body.addWidget(self.search)
         self.search.setFocus()  # Opening History lands here.
         self.items = QTableWidget(0, 3)
-        self.items.setProperty("empty_title", "No history yet")
-        self.items.setProperty("empty", "Pages you visit appear here, by day.")
+        self.items.setProperty("empty_title", tr("No history yet"))
+        self.items.setProperty("empty", tr("Pages you visit appear here, by day."))
         self.items.setProperty("empty_icon", "history")
-        self.items.setHorizontalHeaderLabels(["Time", "Page", "Site"])
+        self.items.setHorizontalHeaderLabels([tr("Time"), tr("Page"), tr("Site")])
         # Each page with its site's icon, title and site, under a heading for
         # its day, at its time on a spine (a bare table: AI review, round 9;
         # "Time / Page / Address" felt dated: design review).
@@ -433,7 +456,9 @@ class HistoryDialog(HtmlSettingsDialog):
         self.items.setProperty("variant", "timeline")
         # What a page offers as you point at it, in place: buttons that
         # appeared once a row was chosen moved the page (design review).
-        self.items.setProperty("row_actions", ["Open", "Copy address", "Remove"])
+        self.items.setProperty(
+            "row_actions", [tr("Open"), tr("Copy address"), tr("Remove")]
+        )
         self.items.row_action = self.row_action
         self.site_icons = {}
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -445,7 +470,7 @@ class HistoryDialog(HtmlSettingsDialog):
         row = QHBoxLayout()
         made = []
         for text, callback in (
-            ("Clear history…", parent._clear_browsing_history),
+            (tr("Clear history…"), parent._clear_browsing_history),
             (describe_label(parent), parent.find_in_history),
         ):
             button = QPushButton(text)
@@ -458,16 +483,23 @@ class HistoryDialog(HtmlSettingsDialog):
         # Round 11 (everyday): "Describe it instead…" sent page titles to an
         # agent without saying so. The button names who reads them; the
         # window it opens says what goes and has the switch.
+        service = (
+            getattr(parent, "config", None) is not None
+            and parent.config.get("find_page_with", "assistant") == "embeddings"
+        )
         made[-1].setToolTip(
-            "Find a page from a description, such as “that heat pump article "
-            "last week”. "
-            + (
-                "Your embeddings service gets"
-                if "service" in made[-1].text()
-                else "Your agent gets"
+            tr(
+                "Find a page from a description, such as “that heat pump article "
+                "last week”. Your embeddings service gets the titles, sites and "
+                "dates of your last month's pages (no page text) and picks the "
+                "ones that match."
             )
-            + " the titles, sites and dates of your last month's pages (no page "
-            "text) and picks the ones that match."
+            if service
+            else tr(
+                "Find a page from a description, such as “that heat pump article "
+                "last week”. Your agent gets the titles, sites and dates of your "
+                "last month's pages (no page text) and picks the ones that match."
+            )
         )
         body.addLayout(row)
         needs_rows(self.items, made)
@@ -561,13 +593,13 @@ class HistoryDialog(HtmlSettingsDialog):
         from PyQt6.QtWidgets import QMenu
 
         menu = QMenu(self)
-        menu.addAction("Open", self.open_selected)
+        menu.addAction(tr("Open"), self.open_selected)
         window = self.parent()
         if hasattr(window, "open_in_background"):
-            menu.addAction("Open in new tab", lambda: window._new_tab(url=url))
-        menu.addAction("Copy address", self.copy_selected)
+            menu.addAction(tr("Open in new tab"), lambda: window._new_tab(url=url))
+        menu.addAction(tr("Copy address"), self.copy_selected)
         menu.addSeparator()
-        menu.addAction("Remove from history", self.remove_selected)
+        menu.addAction(tr("Remove from history"), self.remove_selected)
         from ui.html_menu import show_context_menu
 
         self.menu = menu
@@ -607,7 +639,7 @@ def day_heading(seconds):
     import time as clock
 
     if not seconds:
-        return "Earlier"
+        return tr("Earlier")
     moment = clock.localtime(seconds)
     today = clock.localtime()
     days = (
@@ -615,12 +647,22 @@ def day_heading(seconds):
         - clock.mktime(moment[:3] + (0, 0, 0, 0, 0, -1))
     ) // 86400
     if days == 0:
-        return "Today"
+        return tr("Today")
     if days == 1:
-        return "Yesterday"
+        return tr("Yesterday")
+    # Day and month names in the language Steed is shown in (QLocale).
     if moment.tm_year == today.tm_year:
-        return clock.strftime("%A %-d %B", moment)
-    return clock.strftime("%-d %B %Y", moment)
+        return _local_date(moment, "dddd d MMMM")
+    return _local_date(moment, "d MMMM yyyy")
+
+
+def _local_date(moment, pattern):
+    """A struct_time's date in a QLocale pattern, in the language's words."""
+    from PyQt6.QtCore import QDate, QLocale
+
+    return QLocale().toString(
+        QDate(moment.tm_year, moment.tm_mon, moment.tm_mday), pattern
+    )
 
 
 def time_of_day(seconds):
@@ -684,14 +726,14 @@ def when(seconds):
         - clock.mktime(moment[:3] + (0, 0, 0, 0, 0, -1))
     ) // 86400
     if days == 0:
-        return f"Today {hour}"
+        return fill(tr("Today {time}"), time=hour)
     if days == 1:
-        return f"Yesterday {hour}"
+        return fill(tr("Yesterday {time}"), time=hour)
     if days < 7:
-        return clock.strftime("%a %-d %b ", moment) + hour
+        return _local_date(moment, "ddd d MMM") + " " + hour
     if moment.tm_year == today.tm_year:
-        return clock.strftime("%-d %b ", moment) + hour
-    return clock.strftime("%-d %b %Y", moment)
+        return _local_date(moment, "d MMM") + " " + hour
+    return _local_date(moment, "d MMM yyyy")
 
 
 def controller(window, name, source_tab=None):
@@ -748,9 +790,9 @@ def controller(window, name, source_tab=None):
         "packs",
     ):
         result = HtmlSettingsDialog(window)
-        result.setWindowTitle(PAGES[name])
+        result.setWindowTitle(tr(PAGES[name]))
         QVBoxLayout(result).addWidget(
-            QLabel("Switch to a regular profile to use this page.")
+            QLabel(tr("Switch to a regular profile to use this page."))
         )
         return result
     if name == "panels":

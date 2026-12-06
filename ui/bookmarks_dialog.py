@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
+from browser.i18n import N_, fill, tr, trn
 from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
 from ui.prompts import MessageBox as QMessageBox
 
@@ -29,7 +30,7 @@ from ui.prompts import MessageBox as QMessageBox
 # from other browsers write them: "Work / Research").
 FOLDER_STEP = " / "
 # Where the bookmarks in no folder are, by Chrome's name for them.
-OTHER = "Other bookmarks"
+OTHER = N_("Other bookmarks")
 
 
 def profile_identity(pages, profile):
@@ -79,9 +80,11 @@ class BookmarkDialog(HtmlSettingsDialog):
             self.popup_size = BUBBLE_SIZE
             self.popup_popover = True
             # Sentence case, as its labels and Chrome's bubble.
-            self.setWindowTitle("Bookmark added" if added else "Edit bookmark")
+            self.setWindowTitle(tr("Bookmark added") if added else tr("Edit bookmark"))
         else:
-            self.setWindowTitle("Edit bookmark" if identity else "Save bookmark")
+            self.setWindowTitle(
+                tr("Edit bookmark") if identity else tr("Save bookmark")
+            )
         self.resize(540, 220)
         layout = QVBoxLayout(self)
         form = QFormLayout()
@@ -98,20 +101,20 @@ class BookmarkDialog(HtmlSettingsDialog):
         )
         self.folder.setCurrentText(folder)
         self.folder.lineEdit().setMaxLength(200)
-        self.folder.lineEdit().setPlaceholderText("Folder (optional)")
-        self.folder.setToolTip("Choose a folder, or type a name for a new one")
-        form.addRow("Name", self.title)
+        self.folder.lineEdit().setPlaceholderText(tr("Folder (optional)"))
+        self.folder.setToolTip(tr("Choose a folder, or type a name for a new one"))
+        form.addRow(tr("Name"), self.title)
         if not self.bubble:
-            form.addRow("Address", self.url)
-        form.addRow("Folder", self.folder)
+            form.addRow(tr("Address"), self.url)
+        form.addRow(tr("Folder"), self.folder)
         layout.addLayout(form)
         if self.bubble:
             buttons = QDialogButtonBox()
             remove = buttons.addButton(
-                "Remove", QDialogButtonBox.ButtonRole.DestructiveRole
+                tr("Remove"), QDialogButtonBox.ButtonRole.DestructiveRole
             )
             remove.clicked.connect(self.remove)
-            done = buttons.addButton("Done", QDialogButtonBox.ButtonRole.AcceptRole)
+            done = buttons.addButton(tr("Done"), QDialogButtonBox.ButtonRole.AcceptRole)
             done.setDefault(True)
             done.setProperty("primary", True)
         else:
@@ -129,7 +132,7 @@ class BookmarkDialog(HtmlSettingsDialog):
             check_profile(self.pages, self.profile, self.profile_identity)
             self.pages.remove_bookmark(self.profile, self.identity)
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Could not remove bookmark", str(error))
+            QMessageBox.warning(self, tr("Could not remove bookmark"), str(error))
             return
         self.removed = True
         self.accept()
@@ -153,7 +156,7 @@ class BookmarkDialog(HtmlSettingsDialog):
                     folder=self.folder.currentText(),
                 )
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Could not save bookmark", str(error))
+            QMessageBox.warning(self, tr("Could not save bookmark"), str(error))
             return
         self.accept()
 
@@ -209,14 +212,14 @@ class BookmarksDialog(HtmlSettingsDialog):
         self.open_url = open_url
         self.close_on_open = close_on_open
         self.profile_identity = profile_identity(pages, profile)
-        self.setWindowTitle("Bookmarks")
+        self.setWindowTitle(tr("Bookmarks"))
         self.resize(820, 520)
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search names, addresses and folders")
-        self.search.setAccessibleName("Search bookmarks")
+        self.search.setPlaceholderText(tr("Search names, addresses and folders"))
+        self.search.setAccessibleName(tr("Search bookmarks"))
         self.search.setClearButtonEnabled(True)
-        self.search.setToolTip("Press Enter to open the first matching bookmark.")
+        self.search.setToolTip(tr("Press Enter to open the first matching bookmark."))
         layout.addWidget(self.search)
         self.search.setFocus()  # Opening Bookmarks lands here.
         # Folders on the left, their bookmarks with their sites' icons on the
@@ -227,19 +230,19 @@ class BookmarksDialog(HtmlSettingsDialog):
         beside = QHBoxLayout(panes)
         beside.setContentsMargins(0, 0, 0, 0)
         self.folders = FolderTree()
-        self.folders.setHeaderLabels(["Folders"])
-        self.folders.setAccessibleName("Bookmark folders")
-        self.folders.setToolTip("Drag a bookmark onto a folder to move it there.")
+        self.folders.setHeaderLabels([tr("Folders")])
+        self.folders.setAccessibleName(tr("Bookmark folders"))
+        self.folders.setToolTip(tr("Drag a bookmark onto a folder to move it there."))
         self.folders.received.connect(self._dropped)
         beside.addWidget(self.folders, 1)
         self.items = BookmarkList()
         self.items.setProperty("row_icons", True)
         self.items.setProperty("drags", True)
         self.site_icons = {}
-        self.items.setProperty("empty_title", "No bookmarks yet")
-        self.items.setProperty("empty", "Press Ctrl+D on a page to keep it here.")
+        self.items.setProperty("empty_title", tr("No bookmarks yet"))
+        self.items.setProperty("empty", tr("Press Ctrl+D on a page to keep it here."))
         self.items.setProperty("empty_icon", "bookmarks")
-        self.items.setProperty("empty_action", "Import bookmarks…")
+        self.items.setProperty("empty_action", tr("Import bookmarks…"))
         self.items.empty_action = self.import_any
         self.items.open_as.connect(
             lambda item, how: self.open_url is not None and self.open_selected(how=how)
@@ -248,9 +251,11 @@ class BookmarksDialog(HtmlSettingsDialog):
             lambda _: self.open_selected() if self.open_url else self.edit()
         )
         self.items.setToolTip(
-            "Use the arrow keys to select a bookmark, then Enter to open. "
-            "Middle-click or Ctrl+click opens one in a new tab. Drag one onto "
-            "a folder to move it. Right-click one for more."
+            tr(
+                "Use the arrow keys to select a bookmark, then Enter to open. "
+                "Middle-click or Ctrl+click opens one in a new tab. Drag one onto "
+                "a folder to move it. Right-click one for more."
+            )
         )
         self.items.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.items.customContextMenuRequested.connect(self.row_menu)
@@ -268,14 +273,14 @@ class BookmarksDialog(HtmlSettingsDialog):
         row = QHBoxLayout()
         chosen, whole = [], []
         for label, callback in (
-            ("Open", self.open_selected),
-            ("Add…", self.add),
-            ("Edit…", self.edit),
-            ("Remove", self.remove),
-            ("Import…", self.import_any),
-            ("Export HTML…", self.export_html),
+            (N_("Open"), self.open_selected),
+            (N_("Add…"), self.add),
+            (N_("Edit…"), self.edit),
+            (N_("Remove"), self.remove),
+            (N_("Import…"), self.import_any),
+            (N_("Export HTML…"), self.export_html),
         ):
-            button = QPushButton(label)
+            button = QPushButton(tr(label))
             button.setAutoDefault(False)
             button.clicked.connect(callback)
             if label in ("Open", "Edit…", "Remove"):
@@ -291,7 +296,9 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         needs_rows(self.items, whole)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.button(QDialogButtonBox.StandardButton.Close).setAutoDefault(False)
+        close = buttons.button(QDialogButtonBox.StandardButton.Close)
+        close.setAutoDefault(False)
+        close.setText(tr("Close"))  # Steed's word, as its other Close buttons.
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         self.search.textChanged.connect(self.filter_items)
@@ -312,7 +319,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             self.bookmarks = []
             self.items.clear()
             self.status.setText(
-                "Profile unavailable; reopen Bookmarks in the current profile."
+                tr("Profile unavailable; reopen Bookmarks in the current profile.")
             )
             return
         self.fill_folders()
@@ -348,7 +355,7 @@ class BookmarksDialog(HtmlSettingsDialog):
             item.setData(0, Qt.ItemDataRole.UserRole, folder)
             return item
 
-        root = entry(tree, "All bookmarks", None)
+        root = entry(tree, tr("All bookmarks"), None)
         made = {}
         for name in names:
             parts = name.split(FOLDER_STEP)
@@ -359,7 +366,7 @@ class BookmarksDialog(HtmlSettingsDialog):
                     made[path] = entry(parent, parts[depth], path)
         # Those in no folder, by Chrome's name for them ("Unfiled": design
         # review).
-        unfiled = entry(root, OTHER, "")
+        unfiled = entry(root, tr(OTHER), "")
         root.setExpanded(True)
         for path, item in made.items():
             # Folders opened before stay open; new ones show their folders.
@@ -407,9 +414,26 @@ class BookmarksDialog(HtmlSettingsDialog):
             self.items.addItem(item)
             if bookmark["id"] == identity:
                 self.items.setCurrentItem(item)
-        count = f"{self.items.count()} of {len(self.bookmarks)} bookmarks"
         self.status.setText(
-            count if self.profile == "global" else f"{count} in this profile"
+            fill(
+                trn(
+                    "{shown} of {n} bookmark",
+                    "{shown} of {n} bookmarks",
+                    len(self.bookmarks),
+                ),
+                shown=self.items.count(),
+                n=len(self.bookmarks),
+            )
+            if self.profile == "global"
+            else fill(
+                trn(
+                    "{shown} of {n} bookmark in this profile",
+                    "{shown} of {n} bookmarks in this profile",
+                    len(self.bookmarks),
+                ),
+                shown=self.items.count(),
+                n=len(self.bookmarks),
+            )
         )
 
     def site_icon(self, url):
@@ -449,10 +473,18 @@ class BookmarksDialog(HtmlSettingsDialog):
                 self.profile, identity, bookmark["url"], bookmark["title"], folder
             )
         except (OSError, ValueError) as error:
-            self.status.setText("Could not move the bookmark: " + str(error))
+            self.status.setText(
+                fill(tr("Could not move the bookmark: {error}"), error=error)
+            )
             return
         self.refresh()
-        self.status.setText(f"Moved “{bookmark['title']}” to {folder or OTHER}.")
+        self.status.setText(
+            fill(
+                tr("Moved “{bookmark}” to {folder}."),
+                bookmark=bookmark["title"],
+                folder=folder or tr(OTHER),
+            )
+        )
 
     def row_menu(self, pos=None):
         """Right-click on a bookmark: open, edit, copy or remove it."""
@@ -464,30 +496,31 @@ class BookmarksDialog(HtmlSettingsDialog):
 
         menu = QMenu(self)
         if self.open_url is not None:
-            menu.addAction("Open", self.open_selected)
+            menu.addAction(tr("Open"), self.open_selected)
             menu.addAction(
-                "Open in new tab", lambda: self.open_selected(how="background")
+                tr("Open in new tab"), lambda: self.open_selected(how="background")
             )
             menu.addAction(
-                "Open in new window", lambda: self.open_selected(how="window")
+                tr("Open in new window"), lambda: self.open_selected(how="window")
             )
-        menu.addAction("Edit…", self.edit)
+        menu.addAction(tr("Edit…"), self.edit)
         # Moving without dragging: the folders, as in the tree.
-        move = menu.addMenu("Move to folder")
+        move = menu.addMenu(tr("Move to folder"))
         targets = sorted(
             {b.get("folder", "") for b in self.bookmarks} - {""}, key=str.casefold
         )
         for target in [*targets, ""]:
             action = move.addAction(
-                target or OTHER,
+                target or tr(OTHER),
                 lambda target=target: self.move_to(bookmark["id"], target),
             )
             action.setEnabled(target != bookmark.get("folder", ""))
         menu.addAction(
-            "Copy address", lambda: QApplication.clipboard().setText(bookmark["url"])
+            tr("Copy address"),
+            lambda: QApplication.clipboard().setText(bookmark["url"]),
         )
         menu.addSeparator()
-        menu.addAction("Remove", self.remove)
+        menu.addAction(tr("Remove"), self.remove)
         from ui.html_menu import show_context_menu
 
         self.menu = menu
@@ -543,7 +576,9 @@ class BookmarksDialog(HtmlSettingsDialog):
                 self.open_url(item["url"], new_tab=True, how=how)
         except (OSError, ValueError):
             self.status.setText(
-                "Could not open this bookmark; reopen Bookmarks in the current profile."
+                tr(
+                    "Could not open this bookmark; reopen Bookmarks in the current profile."
+                )
             )
             return
         # Opened behind it, the list stays to open more.
@@ -557,7 +592,9 @@ class BookmarksDialog(HtmlSettingsDialog):
                 check_profile(self.pages, self.profile, self.profile_identity)
                 self.pages.remove_bookmark(self.profile, item["id"])
             except (OSError, ValueError) as error:
-                self.status.setText("Could not remove bookmark: " + str(error))
+                self.status.setText(
+                    fill(tr("Could not remove bookmark: {error}"), error=error)
+                )
 
     def import_any(self):
         """Import…: the full importer, the one Settings → General → Import
@@ -572,7 +609,7 @@ class BookmarksDialog(HtmlSettingsDialog):
 
     def import_html(self):
         filename, _ = QFileDialog.getOpenFileName(
-            self, "Import bookmarks", "", "Bookmark HTML (*.html *.htm)"
+            self, tr("Import bookmarks"), "", "Bookmark HTML (*.html *.htm)"
         )
         if not filename:
             return
@@ -584,11 +621,22 @@ class BookmarksDialog(HtmlSettingsDialog):
                 )
         except (OSError, ValueError) as error:
             self.status.setText(
-                "Import failed; existing bookmarks were kept. " + str(error)
+                fill(
+                    tr("Import failed; existing bookmarks were kept. {error}"),
+                    error=error,
+                )
             )
             return
         self.status.setText(
-            f"Imported {result['added']} bookmarks; kept {result['duplicates']} existing/duplicate links; skipped {result['skipped']} invalid links."
+            fill(
+                tr(
+                    "Imported {added} bookmarks; kept {duplicates} existing/duplicate "
+                    "links; skipped {skipped} invalid links."
+                ),
+                added=result["added"],
+                duplicates=result["duplicates"],
+                skipped=result["skipped"],
+            )
         )
         window = self.presentation_owner()
         if window is not None and hasattr(window, "bookmarks_imported"):
@@ -597,7 +645,7 @@ class BookmarksDialog(HtmlSettingsDialog):
     def export_html(self):
         filename, _ = QFileDialog.getSaveFileName(
             self,
-            "Export all profile bookmarks",
+            tr("Export all profile bookmarks"),
             "steed-bookmarks.html",
             "Bookmark HTML (*.html)",
         )
@@ -613,6 +661,10 @@ class BookmarksDialog(HtmlSettingsDialog):
                 raise OSError(output.errorString())
         except (OSError, ValueError) as error:
             output.cancelWriting()
-            self.status.setText("Export failed: " + str(error))
+            self.status.setText(fill(tr("Export failed: {error}"), error=error))
             return
-        self.status.setText(f"Exported all {len(self.bookmarks)} profile bookmarks.")
+        self.status.setText(
+            fill(
+                tr("Exported all {count} profile bookmarks."), count=len(self.bookmarks)
+            )
+        )

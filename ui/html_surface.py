@@ -134,12 +134,26 @@ SETTINGS_LINK = """(() => {
   if (!header) return;
   const link = document.createElement('a');
   link.className = 'steed-settings-link'; link.href = '#settings';
-  link.textContent = '‹ Settings'; link.title = 'Settings: every Steed page, in one place';
+  link.textContent = LABEL; link.title = TITLE;
   link.addEventListener('click', event => {
     event.preventDefault(); console.info('\\x01steed-settings');
   });
   header.prepend(link);
 })()"""
+
+
+def settings_link():
+    """SETTINGS_LINK in the language Steed is shown in."""
+    import json
+
+    from browser.i18n import tr
+
+    return SETTINGS_LINK.replace(
+        "LABEL", json.dumps(tr("‹ Settings"), ensure_ascii=True)
+    ).replace(
+        "TITLE",
+        json.dumps(tr("Settings: every Steed page, in one place"), ensure_ascii=True),
+    )
 
 
 # What people call each of Steed's surfaces (its label), in what it says
@@ -580,7 +594,7 @@ class HtmlSurface(QWidget):
             return
         webengine.run_in(self.page, TYPING_WATCH)
         if self.settings_link:
-            webengine.run_in(self.page, SETTINGS_LINK)
+            webengine.run_in(self.page, settings_link())
         self.publish(self._state, force=True)
         # In order after the page has shown its state: where its fields are,
         # then, woken, what you had typed in them.
@@ -593,7 +607,7 @@ class HtmlSurface(QWidget):
         """Give the page its link back into Settings, now and after reloads."""
         self.settings_link = True
         if self.ready and not self.disposed:
-            webengine.run_in(self.page, SETTINGS_LINK)
+            webengine.run_in(self.page, settings_link())
 
     def _dispatch(self, raw):
         if self.disposed or not self.ready or len(raw) > self.command_limit:

@@ -394,7 +394,7 @@ msgstr ""
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr ""
 
-#: browser/browser_window.py
+#: browser/browser_window.py ui/bookmarks_dialog.py ui/download_dialog.py ui/management_pages.py
 msgid "Open"
 msgstr ""
 
@@ -648,6 +648,207 @@ msgstr ""
 msgid "{choice} (yours)"
 msgstr ""
 
+#: ui/bookmarks_dialog.py
+msgid "Other bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Bookmark added"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Edit bookmark"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Save bookmark"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Folder (optional)"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Choose a folder, or type a name for a new one"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/download_dialog.py
+msgid "Name"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/search_keywords_dialog.py
+msgid "Address"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Folder"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
+msgid "Remove"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Done"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Could not remove bookmark"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Could not save bookmark"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/management_pages.py ui/web/settings.html ui/web/palette.js
+msgid "Bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Search names, addresses and folders"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Search bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Press Enter to open the first matching bookmark."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Folders"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Bookmark folders"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Drag a bookmark onto a folder to move it there."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "No bookmarks yet"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Press Ctrl+D on a page to keep it here."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Import bookmarks…"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Use the arrow keys to select a bookmark, then Enter to open. Middle-click or Ctrl+click opens one in a new tab. Drag one onto a folder to move it. Right-click one for more."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Add…"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/management_pages.py
+msgid "Edit…"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/web/settings.html
+msgid "Import…"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Export HTML…"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/download_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/dialog.html
+msgid "Close"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Profile unavailable; reopen Bookmarks in the current profile."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "All bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "{shown} of {n} bookmark"
+msgid_plural "{shown} of {n} bookmarks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "{shown} of {n} bookmark in this profile"
+msgid_plural "{shown} of {n} bookmarks in this profile"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Could not move the bookmark: {error}"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Moved “{bookmark}” to {folder}."
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/management_pages.py ui/web/dialog.html
+msgid "Open in new tab"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Open in new window"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Move to folder"
+msgstr ""
+
+#: ui/bookmarks_dialog.py ui/management_pages.py
+msgid "Copy address"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Could not open this bookmark; reopen Bookmarks in the current profile."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Could not remove bookmark: {error}"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Import bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Import failed; existing bookmarks were kept. {error}"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Imported {added} bookmarks; kept {duplicates} existing/duplicate links; skipped {skipped} invalid links."
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+msgid "Export all profile bookmarks"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr ""
+
+#: ui/bookmarks_dialog.py
+#, python-brace-format
+msgid "Exported all {count} profile bookmarks."
+msgstr ""
+
 #: ui/command_palette.py
 msgid "other window"
 msgstr ""
@@ -703,7 +904,7 @@ msgstr ""
 msgid "Tab"
 msgstr ""
 
-#: ui/command_palette.py ui/web/settings.html ui/web/palette.js
+#: ui/command_palette.py ui/management_pages.py ui/web/settings.html ui/web/palette.js
 msgid "History"
 msgstr ""
 
@@ -727,7 +928,7 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/download_dialog.py ui/web/settings.html
 msgid "Profile"
 msgstr ""
 
@@ -743,7 +944,7 @@ msgstr ""
 msgid "Bookmarks and history"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Agents"
 msgstr ""
 
@@ -923,7 +1124,7 @@ msgstr ""
 msgid "Home"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Tab groups"
 msgstr ""
 
@@ -1371,11 +1572,11 @@ msgstr ""
 msgid "Watches…"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Automations"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Agent activity"
 msgstr ""
 
@@ -1403,11 +1604,11 @@ msgstr ""
 msgid "Agents in a tab"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Skills"
 msgstr ""
 
-#: ui/commands.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/settings.html
 msgid "Agent dashboards"
 msgstr ""
 
@@ -1474,6 +1675,156 @@ msgstr ""
 
 #: ui/containers_dialog.py
 msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Save download"
+msgstr ""
+
+#: ui/download_dialog.py
+#, python-brace-format
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/download_dialog.py
+msgid "Progress"
+msgstr ""
+
+#: ui/download_dialog.py ui/management_pages.py
+msgid "Status"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Destination"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Problem"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Show in folder"
+msgstr ""
+
+#: ui/download_dialog.py ui/management_pages.py
+msgid "Pause"
+msgstr ""
+
+#: ui/download_dialog.py ui/management_pages.py
+msgid "Resume"
+msgstr ""
+
+#: ui/download_dialog.py ui/web/settings.html
+msgid "Cancel"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Retry"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Copy path"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Add to library…"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Requested"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "In progress"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Completed"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Cancelled"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Interrupted"
+msgstr ""
+
+#: ui/download_dialog.py ui/management_pages.py ui/web/settings.html
+msgid "Downloads"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Search filenames, profiles and destinations"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Search downloads"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Nothing downloaded yet"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Files you download appear here."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Open Downloads folder"
+msgstr ""
+
+#: ui/download_dialog.py
+#, python-brace-format
+msgid "{done} of {total}"
+msgstr ""
+
+#: ui/download_dialog.py
+#, python-brace-format
+msgid "{done} (size unknown)"
+msgstr ""
+
+#: ui/download_dialog.py ui/management_pages.py
+msgid "Paused"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Download"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Only failed or cancelled web downloads from a profile that is open can be tried again."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "The completed file is not available."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Add to library"
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Downloads from incognito windows are not added to the library."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Create a folder in the agent File Library first."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Copy into library folder:"
+msgstr ""
+
+#: ui/download_dialog.py
+#, python-brace-format
+msgid "Copied to {path}."
+msgstr ""
+
+#: ui/download_dialog.py
+msgid "Agents can use it once that folder's access is turned on."
 msgstr ""
 
 #: ui/error_page.py
@@ -1616,6 +1967,14 @@ msgstr ""
 msgid "Browser menu"
 msgstr ""
 
+#: ui/html_surface.py
+msgid "‹ Settings"
+msgstr ""
+
+#: ui/html_surface.py
+msgid "Settings: every Steed page, in one place"
+msgstr ""
+
 #: ui/import_dialog.py ui/web/settings.html
 msgid "Import from another browser"
 msgstr ""
@@ -1662,12 +2021,296 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: ui/import_dialog.py ui/search_keywords_dialog.py ui/web/dialog.html
-msgid "Close"
+#: ui/management_pages.py ui/web/settings.html
+msgid "Cookies"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "File library"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "App connections"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Approvals"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Passwords"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Customize start pages"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Website permissions"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Agent setup"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Ad blocking"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Add a service"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Watches"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Your pages"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Packs"
 msgstr ""
 
 #: ui/management_pages.py ui/web/settings.html
 msgid "Settings"
+msgstr ""
+
+#: ui/management_pages.py services/start_pages.py ui/web/settings.html
+msgid "Style"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Memory & performance"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Engine & features"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "User scripts"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Agent permissions"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "Panel apps"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Every setting"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "To add one, right-click a page (or a part you selected) and choose Watch with agent."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "No watches yet. Right-click a page and choose Watch with agent."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Page"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Tell me"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Now"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Then"
+msgstr ""
+
+#: ui/management_pages.py ui/web/settings.html
+msgid "How often"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Last looked"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "What it found"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Look now"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Not yet"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Today {time}"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Looking now…"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Looking next…"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Paused (couldn't read the page)"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "On: sign in again"
+msgstr ""
+
+#: ui/management_pages.py services/start_pages.py
+msgid "On"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Nothing yet"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Any change"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "{when} (Steed was closed)"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "What it found: {found}"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Earlier looks at {page}:"
+msgstr ""
+
+#: ui/management_pages.py
+msgid ", while Steed was closed"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Just tell me"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "{then} (at once)"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Looking at {page}…"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Looked at {page} at {time}."
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Saved {page}."
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "{page} is on again."
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "{page} is paused: Steed won't look."
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Removed {page}."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Ask your search service to find a page…"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Ask your agent to find a page…"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Browsing history"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Search page names and addresses"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Search history"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "No history yet"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Pages you visit appear here, by day."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Time"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Site"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Clear history…"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Find a page from a description, such as “that heat pump article last week”. Your embeddings service gets the titles, sites and dates of your last month's pages (no page text) and picks the ones that match."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Find a page from a description, such as “that heat pump article last week”. Your agent gets the titles, sites and dates of your last month's pages (no page text) and picks the ones that match."
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Remove from history"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Earlier"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Today"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Yesterday"
+msgstr ""
+
+#: ui/management_pages.py
+#, python-brace-format
+msgid "Yesterday {time}"
+msgstr ""
+
+#: ui/management_pages.py
+msgid "Switch to a regular profile to use this page."
 msgstr ""
 
 #: ui/memory_page.py
@@ -1914,10 +2557,6 @@ msgid "Searches"
 msgstr ""
 
 #: ui/search_keywords_dialog.py
-msgid "Address"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
 msgid "No keywords: add one below"
 msgstr ""
 
@@ -1931,10 +2570,6 @@ msgstr ""
 
 #: ui/search_keywords_dialog.py
 msgid "Save keyword"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Remove"
 msgstr ""
 
 #: ui/search_keywords_dialog.py
@@ -2873,10 +3508,6 @@ msgstr ""
 msgid "Agent (optional)"
 msgstr ""
 
-#: services/start_pages.py ui/web/settings.html
-msgid "Style"
-msgstr ""
-
 #: services/start_pages.py
 msgid "Getting started"
 msgstr ""
@@ -2928,10 +3559,6 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "See-through bars and panels over the page"
-msgstr ""
-
-#: services/start_pages.py
-msgid "On"
 msgstr ""
 
 #: services/start_pages.py ui/web/settings.html
@@ -3251,10 +3878,6 @@ msgid "Steed settings"
 msgstr ""
 
 #: ui/web/dialog.html
-msgid "Open in new tab"
-msgstr ""
-
-#: ui/web/dialog.html
 msgid "Loading…"
 msgstr ""
 
@@ -3384,10 +4007,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Brave, Edge and Vivaldi on this computer too, or a bookmarks file from any browser. Passwords come from a file the other browser exports, imported on the Passwords page."
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Import…"
 msgstr ""
 
 #: ui/web/settings.html
@@ -3572,10 +4191,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "None"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "How often"
 msgstr ""
 
 #: ui/web/settings.html
@@ -3772,10 +4387,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Review rename"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Cancel"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4095,10 +4706,6 @@ msgid "Cookies, tracking, ad blocking, what sites may use, and keeping you safe.
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Cookies"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Block third-party cookies"
 msgstr ""
 
@@ -4283,10 +4890,6 @@ msgid "Also remove these parameters"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Ad blocking"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Blocks ads and trackers, and says what it can't block."
 msgstr ""
 
@@ -4371,19 +4974,11 @@ msgid "On, website addresses are looked up over an encrypted connection. \"On on
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Website permissions"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Camera, microphone, location, notifications and more, site by site."
 msgstr ""
 
 #: ui/web/settings.html
 msgid "What agents may do is under Agents."
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Passwords"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4467,10 +5062,6 @@ msgid "A model, a coding agent or your own"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "App connections"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Accounts and services agents may use"
 msgstr ""
 
@@ -4500,10 +5091,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "The approvals you gave each chat or task while it ran, with its steps and what it did in your apps."
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Approvals"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4746,16 +5333,8 @@ msgstr ""
 msgid "Pages you've visited"
 msgstr ""
 
-#: ui/web/settings.html ui/web/palette.js
-msgid "Bookmarks"
-msgstr ""
-
 #: ui/web/settings.html
 msgid "Pages you saved"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Downloads"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4867,15 +5446,7 @@ msgid "Take the short tour again"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Your pages"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Pages of your own at steed:name, like a reading list"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Packs"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4895,19 +5466,11 @@ msgid "Any model or agent you like"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Watches"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Pages your agent keeps an eye on, like a price dropping"
 msgstr ""
 
 #: ui/web/settings.html
 msgid "Your own workflows"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Agent permissions"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4923,19 +5486,11 @@ msgid "Google and other apps"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Add a service"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Connect something new"
 msgstr ""
 
 #: ui/web/settings.html
 msgid "Panels your agent keeps up to date, like weather and calendar"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Panel apps"
 msgstr ""
 
 #: ui/web/settings.html
@@ -4952,10 +5507,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Who reads pages to you"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "User scripts"
 msgstr ""
 
 #: ui/web/settings.html
