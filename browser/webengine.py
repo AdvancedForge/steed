@@ -195,7 +195,13 @@ class View(QWebEngineView):
         handled = route(self, next) if callable(route) else None
         if handled is not None:
             return handled
-        return super().focusNextPrevChild(next)
+        return self.default_focus_step(next)
+
+    def default_focus_step(self, next):
+        """The window's own Tab step from this page (what Tab past its last
+        control does without focus_leaving), for a window that routes the
+        keyboard around one of its parts."""
+        return QWebEngineView.focusNextPrevChild(self, next)
 
 
 def is_view(widget) -> bool:
