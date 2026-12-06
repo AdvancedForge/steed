@@ -40,7 +40,17 @@ reviewers' sandbox and fixed what the walk found:
   longest name; the page menu finds the engine's items by what they do; New
   Tab, History, Bookmarks, Downloads, the toolbar, dialogs and error pages are
   marked for translation (about 1,900 texts remain).
-Full suite 266/266 and the five smokes before each merge to main.
+A crash that the test runner had been hiding as "timing-sensitive" was found
+and fixed: the engine calls Steed's cookie rules on its own thread, and a
+replaced rule, or a profile deleted while one of its pages was still asking,
+could be freed mid-call. Each cookie store now gets one rule for life, reading
+swapped-in data, and profiles are deleted only once their pages are gone and
+the engine has stopped asking; Steed also stops the engine before Python ends.
+The test runner now reports any crash as a crash. Along the way: a deleted
+container's folder no longer comes back from a late cache write, the palette
+fits its results each time it opens, and Free memory now rests sign-in sharing
+even mid-check. Full suite 267/267, the five smokes, and repeated runs of the
+crash-prone modules under load without a crash.
 
 **What four walkthroughs found — December 5, 2026.** Round 18 walked Steed
 the way four kinds of reviewer would (everyday, AI, power user and designer,
