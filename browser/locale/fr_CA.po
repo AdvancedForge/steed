@@ -38,6 +38,14 @@ msgstr "Lire ne demande rien, vos onglets ouverts non plus; les boutons, formula
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; les mots de passe enregistrés ne sont jamais remis."
 
+#: browser/browser_window.py browser/webengine.py
+msgid "Inspect"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "No spelling suggestions"
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Zoom"
 msgstr "Zoom"
@@ -69,6 +77,102 @@ msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer q
 #: browser/browser_window.py ui/commands.py
 msgid "Manage commands…"
 msgstr "Gérer les commandes…"
+
+#: browser/browser_window.py
+msgid "Search {engine} for “{words}”"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Open link in incognito window"
+msgstr ""
+
+#: browser/browser_window.py browser/webengine.py ui/commands.py
+msgid "Save page as…"
+msgstr "Enregistrer la page sous…"
+
+#: browser/browser_window.py ui/commands.py
+msgid "Print…"
+msgstr "Imprimer…"
+
+#: browser/browser_window.py browser/webengine.py
+msgid "Select all"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Help me write…"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "About selection"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "About this link"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "About this page"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Ask agent"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Opens your agent's chat with this attached, for your question"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Explain"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Define"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Translate into {language}"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Find more like this"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Fill this form"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Fill a form on this page"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Extract this"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Compare with other tabs…"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Run automation"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Watch this…"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Watch this page…"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Steed checks the part you selected in the background and tells you when it changes"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Steed checks this page in the background and tells you when it changes"
+msgstr ""
 
 #: browser/browser_window.py
 msgid "Leave incognito"
@@ -368,6 +472,114 @@ msgstr ""
 msgid "{found} Click to open the page in Steed."
 msgstr ""
 
+#: browser/webengine.py ui/commands.py
+msgid "Back"
+msgstr "Précédent"
+
+#: browser/webengine.py ui/commands.py
+msgid "Forward"
+msgstr "Suivant"
+
+#: browser/webengine.py ui/commands.py
+msgid "Reload"
+msgstr "Actualiser"
+
+#: browser/webengine.py
+msgid "Stop"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Cut"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Copy"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Paste"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Undo"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Redo"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Paste and match style"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Open link"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Open link in new window"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Open link in new tab"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Open link in new background tab"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Copy link address"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Save link as…"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Copy image"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Copy image address"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Save image as…"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Copy media address"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Show controls"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Loop"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Play or pause"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Mute or unmute"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Save media as…"
+msgstr ""
+
+#: browser/webengine.py
+msgid "Exit full screen"
+msgstr ""
+
+#: browser/webengine.py ui/commands.py
+msgid "View page source"
+msgstr "Afficher le code source"
+
 #: ui/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"
@@ -489,10 +701,6 @@ msgstr "Signets et historique"
 #: ui/commands.py ui/web/settings.html
 msgid "Agents"
 msgstr "Agents"
-
-#: ui/commands.py
-msgid "Print…"
-msgstr "Imprimer…"
 
 #: ui/commands.py
 msgid "Settings…"
@@ -665,18 +873,6 @@ msgstr "Fermer l'onglet"
 #: ui/commands.py
 msgid "Close window"
 msgstr "Fermer la fenêtre"
-
-#: ui/commands.py
-msgid "Back"
-msgstr "Précédent"
-
-#: ui/commands.py
-msgid "Forward"
-msgstr "Suivant"
-
-#: ui/commands.py
-msgid "Reload"
-msgstr "Actualiser"
 
 #: ui/commands.py
 msgid "Home"
@@ -867,10 +1063,6 @@ msgid "Never show bookmarks bar"
 msgstr "Ne jamais afficher la barre des signets"
 
 #: ui/commands.py
-msgid "Save page as…"
-msgstr "Enregistrer la page sous…"
-
-#: ui/commands.py
 msgid "Take screenshot"
 msgstr "Capture d'écran"
 
@@ -1037,10 +1229,6 @@ msgstr "Mini-lecteur"
 #: ui/commands.py
 msgid "Read aloud voice…"
 msgstr "Voix de lecture…"
-
-#: ui/commands.py
-msgid "View page source"
-msgstr "Afficher le code source"
 
 #: ui/commands.py ui/web/settings.html
 msgid "Developer tools"
@@ -1225,6 +1413,10 @@ msgstr "Activer l'accès local des agents"
 #: ui/commands.py
 msgid "Routines…"
 msgstr "Routines…"
+
+#: ui/container_tabs.py
+msgid "Open link in container"
+msgstr ""
 
 #: ui/container_tabs.py
 msgid "Forgot {site} in {container}: its cookies and data there are cleared."

@@ -269,7 +269,8 @@ class WindowTests(unittest.TestCase):
                 return "  tide   pools  "
 
         menu = QMenu()
-        menu.addAction("Copy")
+        # The engine's Copy (found by what it does, whatever it is called).
+        menu.addAction(self.tab.page().action(QWebEnginePage.WebAction.Copy))
         self.window._add_search_item(menu, self.tab, Request())
         # Right after Copy, as in Chrome.
         action = menu.actions()[1]

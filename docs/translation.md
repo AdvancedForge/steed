@@ -81,11 +81,13 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
   in Qt's portable form (`Ctrl+Shift+N`).
 - **Qt's own words** (OK, Cancel, a file dialog's) come from Qt's `qtbase_*.qm`
-  translations when one exists for the language. Qt WebEngine's (a page's
-  right-click menu) are left in English on purpose: Steed finds those menu
-  items by their English names (`browser_window._chrome_menu_items`), which a
-  translated menu would break; that page menu has to find them by
-  `QWebEnginePage.WebAction` first.
+  translations when one exists for the language. A page's right-click menu
+  is Steed's: it names the engine's items itself, in Chrome's words
+  (`webengine.MENU_NAMES`, marked), and finds each by what it does
+  (`QWebEnginePage.WebAction`), never by its name, so the menu is in the
+  language Steed is shown in and keeps its own items (Open link in incognito
+  window, Search for…, Ask agent ▸) in place whatever the engine calls its
+  items.
 
 ### Commands have ids
 
@@ -162,6 +164,7 @@ when this was written.
 | Surface | Marked and in French |
 | --- | --- |
 | Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
+| A page's right-click menu (the engine's items, Steed's own, Ask agent ▸) | marked; not in French yet |
 | Command palette (page and the plain one), its rows' kinds and paths, and Settings' settings (found by their English names too) | yes |
 | Settings: every card's rows, descriptions, buttons, badges and notes, its dialogs, and what Steed sends it (choices, notes on local models and spending, what a profile can't do, what saving did) | yes; steed:config (every setting by name) is a developer page and stays English |
 | Welcome (every step, the questions and what each answer sets, the tour) | yes |
@@ -196,6 +199,5 @@ properties and no logical ones (`margin-inline-start`), so pages need them
 converted before Arabic or Hebrew reads well. Shown in `ar-XB`, the window,
 its toolbar and tabs, and Settings mirror already; Steed's menu panels
 (`menu.css`) still put labels left and shortcuts right. Qt widgets mirror on
-their own, except what Steed draws itself. Known traps for later: the page right-click
-menu's English name matching (above), the closed-windows list's dates
+their own, except what Steed draws itself. Known traps for later: the closed-windows list's dates
 (`strftime`), and English grammar built from pieces in some messages.

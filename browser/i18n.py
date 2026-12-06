@@ -467,9 +467,8 @@ def install(app, config):
 
     if chosen not in PSEUDO and chosen != ENGLISH:
         translations = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-        # Qt's own words (OK, Cancel, a file dialog's), not Qt WebEngine's:
-        # the page menu finds its items by their English names
-        # (browser_window._chrome_menu_items).
+        # Qt's own words (OK, Cancel, a file dialog's). The page menu's are
+        # Steed's (webengine.MENU_NAMES), found by what each does.
         translator = QTranslator(app)
         if translator.load("qtbase_" + chosen.replace("-", "_"), translations):
             app.installTranslator(translator)

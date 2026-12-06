@@ -256,6 +256,84 @@ class TranslationGuardTests(unittest.TestCase):
                 return True
         return False
 
+    def test_the_page_menu_is_marked_and_finds_its_items_by_what_they_do(self):
+        # The page's right-click menu found the engine's items by their
+        # English names ("Open link in new window", "Copy", "View page
+        # source"): named in another language, the link menu lost Open link
+        # in incognito window, and the search and Ask agent their places.
+        # Each is found by what it does now, and every word is marked.
+        from PyQt6.QtCore import QPoint, Qt, QUrl
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWebEngineCore import QWebEnginePage
+
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            '<p id=t style="position:absolute;left:20px;top:0;font-size:30px">'
+            "Plain words here</p><a href='https://example.com/x' style='position:"
+            "absolute;left:20px;top:120px;font-size:30px'>A link</a>",
+            QUrl("https://doc.test/"),
+        )
+        self.wait(lambda: bool(loaded))
+        # As a translated engine names its items.
+        web = QWebEnginePage.WebAction
+        for action, name in (
+            (web.Back, "Précédent"),
+            (web.Copy, "Copier"),
+            (web.OpenLinkInNewWindow, "Ouvrir le lien dans une nouvelle fenêtre"),
+            (web.ViewSource, "Afficher le code source"),
+        ):
+            tab.page().action(action).setText(name)
+        target = tab.focusProxy() or tab
+
+        def menu_at(point):
+            QTest.mouseClick(
+                target,
+                Qt.MouseButton.RightButton,
+                Qt.KeyboardModifier.NoModifier,
+                point,
+            )
+            self.wait(lambda: window._html_menu is not None)
+            popup = window._html_menu
+            self.wait(lambda: popup.surface.ready and popup.entries)
+            items = [a for a in popup.stack[0].actions() if not a.isSeparator()]
+            agent = next(a.menu() for a in items if a.text() == i18n.tr("Ask agent"))
+            inner = [a for a in agent.actions() if not a.isSeparator()]
+            words = [a.text() for a in items + inner] + [
+                a.statusTip() for a in items + inner if a.statusTip()
+            ]
+            texts = [a.text() for a in items]
+            popup.close()
+            self.wait(lambda: window._html_menu is None)
+            return texts, words
+
+        page, words = menu_at(QPoint(600, 400))
+        self.assertLess(
+            page.index(i18n.tr("Ask agent")), page.index(i18n.tr("View page source"))
+        )
+        self.assertEqual(page[0], i18n.tr("Back"))
+        self.assertEqual(unmarked([("page menu", w) for w in words]), [])
+        tab.page().runJavaScript(
+            "getSelection().selectAllChildren(document.getElementById('t'))"
+        )
+        self.wait(lambda: tab.hasSelection())
+        selection, words = menu_at(QPoint(60, 46))
+        self.assertEqual(selection[0], i18n.tr("Copy"))
+        self.assertIn("DuckDuckGo", selection[1])
+        self.assertEqual(unmarked([("selection menu", w) for w in words]), [])
+        tab.page().runJavaScript("getSelection().removeAllRanges()")
+        self.wait(lambda: not tab.hasSelection())
+        link, words = menu_at(QPoint(40, 150))
+        after = link.index(i18n.tr("Open link in new window")) + 1
+        self.assertEqual(link[after], i18n.tr("Open link in incognito window"))
+        self.assertEqual(unmarked([("link menu", w) for w in words]), [])
+
     def test_steeds_menus_own_words_are_marked(self):
         # Steed's HTML menus: their title, Back and "Open in Settings", and
         # the zoom row's tips (the items are the Qt menus', above).

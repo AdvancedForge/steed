@@ -45,6 +45,8 @@ from PyQt6.QtWebEngineCore import (
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+from browser.i18n import N_, tr
+
 Profile = QWebEngineProfile
 # The bridge between Steed's own pages and Python (a Qt WebChannel).
 Channel = QWebChannel
@@ -1097,6 +1099,7 @@ _ACTIONS = {
     "download_media": QWebEnginePage.WebAction.DownloadMediaToDisk,
     "save_page": QWebEnginePage.WebAction.SavePage,
     "view_source": QWebEnginePage.WebAction.ViewSource,
+    "open_link_new_window": QWebEnginePage.WebAction.OpenLinkInNewWindow,
 }
 # Pages Steed keeps from reaching the web (local_files_reach_web is off). The
 # engine also refuses downloads they start, so Steed starts those itself.
@@ -1108,6 +1111,42 @@ def is_local(url) -> bool:
 
 
 PAGE_ACTIONS = tuple(_ACTIONS)
+_WEB = QWebEnginePage.WebAction
+# The page menu's own items in Chrome's words, by what they do: found by their
+# action, never by the engine's English text (a translated Qt WebEngine would
+# change it), and shown in the language Steed is shown in.
+MENU_NAMES = {
+    _WEB.Back: N_("Back"),
+    _WEB.Forward: N_("Forward"),
+    _WEB.Reload: N_("Reload"),
+    _WEB.Stop: N_("Stop"),
+    _WEB.Cut: N_("Cut"),
+    _WEB.Copy: N_("Copy"),
+    _WEB.Paste: N_("Paste"),
+    _WEB.Undo: N_("Undo"),
+    _WEB.Redo: N_("Redo"),
+    _WEB.SelectAll: N_("Select all"),
+    _WEB.PasteAndMatchStyle: N_("Paste and match style"),
+    _WEB.OpenLinkInThisWindow: N_("Open link"),
+    _WEB.OpenLinkInNewWindow: N_("Open link in new window"),
+    _WEB.OpenLinkInNewTab: N_("Open link in new tab"),
+    _WEB.OpenLinkInNewBackgroundTab: N_("Open link in new background tab"),
+    _WEB.CopyLinkToClipboard: N_("Copy link address"),
+    _WEB.DownloadLinkToDisk: N_("Save link as…"),
+    _WEB.CopyImageToClipboard: N_("Copy image"),
+    _WEB.CopyImageUrlToClipboard: N_("Copy image address"),
+    _WEB.DownloadImageToDisk: N_("Save image as…"),
+    _WEB.CopyMediaUrlToClipboard: N_("Copy media address"),
+    _WEB.ToggleMediaControls: N_("Show controls"),
+    _WEB.ToggleMediaLoop: N_("Loop"),
+    _WEB.ToggleMediaPlayPause: N_("Play or pause"),
+    _WEB.ToggleMediaMute: N_("Mute or unmute"),
+    _WEB.DownloadMediaToDisk: N_("Save media as…"),
+    _WEB.InspectElement: N_("Inspect"),
+    _WEB.ExitFullScreen: N_("Exit full screen"),
+    _WEB.SavePage: N_("Save page as…"),
+    _WEB.ViewSource: N_("View page source"),
+}
 
 
 def trigger(page, action: str) -> None:
@@ -1117,6 +1156,16 @@ def trigger(page, action: str) -> None:
 def menu_action(page, action: str):
     """The engine's own menu entry (a QAction) for an action."""
     return page.action(_ACTIONS[action])
+
+
+def name_menu_items(menu, page):
+    """The engine's items in a page's right-click menu named in Steed's
+    language (MENU_NAMES), each found by its action."""
+    present = menu.actions()
+    for action, name in MENU_NAMES.items():
+        item = page.action(action)
+        if item is not None and item in present:
+            item.setText(tr(name))
 
 
 def find_text(page, text, *, backward=False, case_sensitive=False, callback=None):
