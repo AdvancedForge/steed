@@ -568,6 +568,51 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(QFontInfo(field.font()).pixelSize(), desktop)
         self.assertEqual(tip_px(), tip)
 
+    def test_a_chosen_text_size_grows_the_toolbar_and_tab_icons(self):
+        # Sandbox walk, round 19: at Text size 150% the toolbar's and tabs'
+        # icons stayed small, and the tab strip's + looked tiny beside the
+        # larger titles. A size you choose grows them with the text; Follow
+        # the desktop keeps them as they are.
+        from unittest.mock import patch
+
+        from ui import lumen
+        from ui.address_bar import BUTTON_ICONS
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        bar, strip = window.address_bar, window.tab_bar
+        button = next(
+            bar.buttons[name]
+            for name in BUTTON_ICONS
+            if name in bar.buttons and bar.buttons[name].isVisible()
+        )
+        page = strip.surface.page
+        sizes = (
+            "[document.querySelector('.new-tab').getBoundingClientRect().width,"
+            " document.querySelector('.tab .favicon').getBoundingClientRect().width]"
+        )
+        self.wait(
+            lambda: self.run_js(page, "!!document.querySelector('.tab .favicon')")
+        )
+
+        def shown():
+            return [
+                button.iconSize().width(),
+                button.height(),
+                *self.run_js(page, sizes),
+            ]
+
+        before = shown()
+        with patch.object(lumen, "desktop_text_scale", return_value=1.1):
+            window._settings_changed()
+            self.settle(0.5)
+            self.assertEqual(shown(), before)  # Following the desktop.
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.wait(lambda: shown()[2] > before[2])
+        self.settle(0.3)
+        self.assertEqual(shown(), [round(n * 1.5) for n in before])
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.

@@ -848,7 +848,7 @@ class AddressBar(QWidget):
         button.setAccessibleName(
             tr("Incognito") if private else fill(tr("Profile: {name}"), name=title)
         )
-        button.setIconSize(QSize(18, 18))
+        button.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
         name = "IncognitoBadge" if private else "TextButton"
         if button.objectName() != name:
             button.setObjectName(name)
@@ -904,7 +904,7 @@ class AddressBar(QWidget):
         self.media_btn.setIcon(
             icon("pause" if playing else "play", self.colors["ink"], 16)
         )
-        self.media_btn.setIconSize(QSize(16, 16))
+        self.media_btn.setIconSize(QSize(self._icon_px(16), self._icon_px(16)))
         self._label_media()
         self.media_btn.setToolTip(tooltip)
         self.media_btn.setAccessibleDescription(tooltip)
@@ -1479,10 +1479,16 @@ class AddressBar(QWidget):
                     icon(
                         BUTTON_ICONS[name],
                         colors["ink"],
+                        self._icon_px(20),
                         disabled=mix(colors["ink"], colors["toolbar"], 0.62),
                     )
                 )
-                button.setIconSize(QSize(18, 18))
+                button.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
+        self.profile_btn.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
+        self.downloads_btn.setIconSize(
+            QSize(self._icon_px(DOWNLOAD_ICON), self._icon_px(DOWNLOAD_ICON))
+        )
+        self.media_btn.setIconSize(QSize(self._icon_px(16), self._icon_px(16)))
         if self.downloads_shown:
             self._draw_downloads()
         if self.media_shown:
@@ -1492,6 +1498,13 @@ class AddressBar(QWidget):
         self._update_site_icon()
         self._update_star()
         self._update_reader()
+
+    def _icon_px(self, pixels):
+        """An icon's size at a chosen Text size (Follow the desktop: its
+        own)."""
+        return round(
+            pixels * (getattr(self, "colors", None) or {}).get("icon_scale", 1.0)
+        )
 
     def _apply_glide(self, colors) -> None:
         """Lumen motion on the toolbar (none in Minimal effects or glass)."""

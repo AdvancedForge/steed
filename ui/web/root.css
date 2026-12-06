@@ -38,6 +38,8 @@
   /* Settings → View → Text size (or the desktop's) sets --text-scale; your
      own CSS can set it too (1.4 for 140%). */
   --text-scale: 1;
+  /* A chosen Text size grows the tab strip's icons too (1 otherwise). */
+  --icon-scale: 1;
   --text-xs: calc(12px * var(--text-scale)); --text-sm: calc(13px * var(--text-scale));
   --text-md: calc(15px * var(--text-scale)); --text-lg: calc(17px * var(--text-scale));
   --text-xl: calc(20px * var(--text-scale)); --text-2xl: calc(30px * var(--text-scale));

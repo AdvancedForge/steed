@@ -2493,6 +2493,8 @@ class BrowserWindow(QMainWindow):
             colors = more_contrast(colors)
         # Text size, for the sizes the bars' stylesheets give in pixels.
         colors["text_scale"] = lumen.text_scale(self.config)
+        # And the toolbar's buttons and icons, with a size chosen.
+        colors["icon_scale"] = lumen.icon_scale(self.config)
         colors["glide"] = not glass and lumen.level(self.config) != "minimal"
         if glass and not {"toolbar", "strip"} & set(chosen):
             colors.update(self._frost(profile, colors, dark))
@@ -2502,7 +2504,9 @@ class BrowserWindow(QMainWindow):
         # Settings → View → Text size: the tab strip's titles and rows too.
         apply_text_scale = getattr(self.tab_bar, "apply_text_scale", None)
         if apply_text_scale is not None:
-            apply_text_scale(lumen.text_scale(self.config))
+            apply_text_scale(
+                lumen.text_scale(self.config), lumen.icon_scale(self.config)
+            )
         # Incognito's New Tabs wear its mask in the tab strip.
         set_private = getattr(self.tab_bar, "set_private", None)
         if set_private is not None:

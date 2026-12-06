@@ -23,6 +23,7 @@ on it. Any token can also be set directly in Style's CSS, for example
 | `--font-serif` | Georgia, Iowan Old Style, Noto Serif | Reader view and long answers |
 | `--font-mono` | the desktop's monospace | Code, technical details |
 | `--text-scale` | 1 | Settings → View → Text size (or the desktop's): every size below, and each page's own, is times this |
+| `--icon-scale` | 1 | A chosen Text size (1 following the desktop): the tab strip's icons and buttons are times this |
 | `--text-xs` | 12px | Meta, captions, shortcuts: the smallest text anywhere |
 | `--text-sm` | 13px | Body text of the interface |
 | `--text-md` | 15px | Emphasis, card titles |
