@@ -335,14 +335,15 @@ class Containers(QObject):
             and any(extensions.starting(self.engines[p]) for p in pairs)
         ):
             return False
+        going = []
         for pair in pairs:
-            from PyQt6 import sip
-
             self._drop_tracker(pair)
             engine = self.engines.pop(pair)
             if extensions is not None:
                 extensions.forget_engine(engine)
-            sip.delete(engine)
+            going.append(engine)
+        # Once the engine has stopped asking their cookie filters.
+        webengine.delete_profiles(going)
         return True
 
     def delete(self, profile, key) -> bool:
@@ -370,11 +371,7 @@ class Containers(QObject):
     def close(self) -> None:
         """Steed quits: every container's engine profile goes (its pages went
         first)."""
-        from PyQt6 import sip
-
         for pair in list(self.trackers):
             self._drop_tracker(pair)
-        for engine in self.engines.values():
-            if not sip.isdeleted(engine):
-                sip.delete(engine)
+        webengine.delete_profiles(list(self.engines.values()))
         self.engines.clear()

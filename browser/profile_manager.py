@@ -273,7 +273,7 @@ class ProfileRegistry(QObject):
         for owner in self.owners:
             owner.search_profile = self.search_profile
         # Pages first, then their profile.
-        sip.delete(old)
+        webengine.delete_profile(old)
         return True
 
     def schedule_search_reset(self, attempts=10):
@@ -1020,8 +1020,7 @@ class ProfileRegistry(QObject):
         self.extensions.close()
         # Containers' engine profiles, then the profiles they belong to.
         self.containers.close()
-        for profile in (*self.profiles.values(), self.search_profile):
-            sip.delete(profile)
+        webengine.delete_profiles([*self.profiles.values(), self.search_profile])
         self.profiles.clear()
         app = QApplication.instance()
         app._browser_profile_registries.pop(str(self.config.config_dir.resolve()), None)
@@ -1222,7 +1221,7 @@ class ProfileManager(QObject):
             if page is not None:
                 sip.delete(page)
             self.registry.extensions.detach(name)
-            sip.delete(profile)
+            webengine.delete_profile(profile)
             del self._profiles[name]
         self.registry.sharing.unregister(name)
         history = self.registry.histories.pop(name, None)

@@ -227,13 +227,12 @@ def _checker_class():
 
         def release(self):
             """Pages go before profiles."""
-            from PyQt6 import sip
             from PyQt6.QtCore import QEvent
 
+            from browser import webengine
+
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            for profile in self.profiles.values():
-                if not sip.isdeleted(profile):
-                    sip.delete(profile)
+            webengine.delete_profiles(list(self.profiles.values()))
             self.profiles.clear()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
