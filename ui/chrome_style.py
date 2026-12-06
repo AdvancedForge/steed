@@ -329,6 +329,9 @@ def toolbar_stylesheet(colors, density="comfortable"):
     # 3 px, as on Steed's pages.
     edge = colors["border"] if more else "transparent"
     ring = 3 if more else 2
+    # Its hint ("Enter URL or search…") in the quiet text's 7:1, not Qt's
+    # half-faded ink.
+    hint = f"\n  placeholder-text-color: {colors['muted']};" if more else ""
     # Density (the design tokens' --row): Compact, Comfortable, Airy.
     button = {"compact": 28, "airy": 36}.get(density, 32)
     radius = button // 2
@@ -383,7 +386,7 @@ def toolbar_stylesheet(colors, density="comfortable"):
   border: 1px solid {edge}; border-radius: {radius}px;
   padding: {3 if compact else 5}px 12px; min-height: {button - 8}px;
   selection-background-color: {colors["accent"]};
-  selection-color: {colors.get("on_accent") or ("#142440" if colors["dark"] else "#ffffff")};
+  selection-color: {colors.get("on_accent") or ("#142440" if colors["dark"] else "#ffffff")};{hint}
 }}
 #SteedToolbar QLineEdit:hover {{ border-color: {colors["border"]}; }}
 #SteedToolbar QLineEdit:focus {{ border: {ring}px solid {colors["accent"]};

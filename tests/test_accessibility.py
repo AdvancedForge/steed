@@ -847,6 +847,66 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(window.address_bar.styleSheet(), sheet)
         self.wait(lambda: self.run_js(strip, muted) == before)
 
+    def test_more_contrast_reaches_resting_tabs_and_the_address_hint(self):
+        # Sandbox walk, round 19: with Contrast More the resting tabs'
+        # titles and the empty address bar's "Enter URL or search…" looked
+        # as they did with Standard. Both reach the More level (7:1).
+        from PyQt6.QtGui import QColor
+
+        from ui.contrast import contrast
+        from ui.tab_strip import inactive_ink
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        window._new_tab(url="about:blank")
+        strip = window.tab_bar
+        page = strip.surface.page
+        resting = (
+            "getComputedStyle(document.querySelector('.tab:not(.active) .title')).color"
+        )
+        self.wait(
+            lambda: bool(
+                self.run_js(
+                    page, "!!document.querySelector('.tab:not(.active) .title')"
+                )
+            )
+        )
+        field = window.address_bar.address_input
+        field.clear()
+        window.tabs[0].setFocus()
+        self.settle(0.3)
+
+        def hint():
+            """The darkest ink drawn in the empty field against its fill."""
+            # Inside its edge, past its magnifier, where the words are.
+            image = field.grab(field.contentsRect().adjusted(4, 4, -4, -4)).toImage()
+            colours = {}
+            for y in range(image.height()):
+                for x in range(36, image.width() // 2):
+                    colour = image.pixelColor(x, y).name()
+                    colours[colour] = colours.get(colour, 0) + 1
+            fill = max(colours, key=colours.get)
+            ink = min(colours, key=lambda c: QColor(c).lightness())
+            return contrast(ink, fill)
+
+        def title():
+            red, green, blue = (
+                int(n) for n in self.run_js(page, resting)[4:-1].split(",")
+            )
+            return QColor(red, green, blue).name()
+
+        standard_title, standard_hint = title(), hint()
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        more = inactive_ink(strip.chrome)
+        self.wait(lambda: title() == more)
+        behind = strip.chrome["palette"]["strip"]
+        self.assertGreaterEqual(contrast(more, behind), 7)
+        self.assertGreater(contrast(more, behind), contrast(standard_title, behind))
+        self.settle(0.3)
+        self.assertGreater(hint(), standard_hint)
+        self.assertGreaterEqual(hint(), 4.5)
+
     def test_the_desktops_less_motion_reaches_steeds_pages(self):
         # "Steed also follows your desktop's reduce-motion setting" (Settings
         # → View) wasn't so: the engine never reports it to Steed's pages.
