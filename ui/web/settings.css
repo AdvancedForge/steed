@@ -2,28 +2,28 @@
 .scope-tag { color: var(--muted); font-size: var(--text-xs); padding: 5px 9px; border: 1px solid var(--border); border-radius: 20px; }
 .settings-body { display: flex; flex: 1; min-height: 0; }
 .settings-nav { width: 200px; flex-shrink: 0; padding: 23px 12px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
-.settings-nav button { position: relative; border-color: transparent; background: transparent; text-align: left; min-height: var(--row); padding: calc(var(--space) - 4px) 14px; font-size: 13.5px; color: var(--ink); font-weight: 500; }
+.settings-nav button { position: relative; border-color: transparent; background: transparent; text-align: left; min-height: var(--row); padding: calc(var(--space) - 4px) 14px; font-size: calc(13.5px * var(--text-scale)); color: var(--ink); font-weight: 500; }
 .settings-nav button[aria-current="page"] { background: var(--soft); color: var(--accent); font-weight: 620; }
 /* The current section: the same accent bar as the management pages' sidebar. */
 .settings-nav button[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px;
   border-radius: 2px; background: var(--accent); }
 .settings-content { padding: 25px 30px 35px; overflow: auto; flex: 1; min-width: 0; }
 .section-heading { margin-bottom: 24px; }
-.section-heading h2 { margin-top: 6px; font-size: 29px; }
-.section-heading p { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.section-heading h2 { margin-top: 6px; font-size: calc(29px * var(--text-scale)); }
+.section-heading p { margin-top: 8px; color: var(--muted); font-size: var(--text-xs); }
 .settings-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--space-card); margin-top: calc(var(--space) + 3px); box-shadow: var(--shadow); }
-.settings-card h3 { margin: 0 0 13px; font-size: 14px; }
-.settings-card label { font-size: 12px; color: var(--ink); margin-top: 19px; }
+.settings-card h3 { margin: 0 0 13px; font-size: calc(14px * var(--text-scale)); }
+.settings-card label { font-size: var(--text-xs); color: var(--ink); margin-top: 19px; }
 .settings-card > label:first-child { margin-top: 0; }
-input[type="text"] { font: inherit; font-size: 12px; width: 100%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }
+input[type="text"] { font: inherit; font-size: var(--text-xs); width: 100%; padding: 10px 11px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }
 input[type="text"]:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 input[type="text"]:disabled { opacity: .6; }
-.settings-card select { font-size: 12px; background: var(--bg); }
-.help { margin-top: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.settings-card select { font-size: var(--text-xs); background: var(--bg); }
+.help { margin-top: 7px; color: var(--muted); font-size: calc(12.5px * var(--text-scale)); line-height: 1.5; overflow-wrap: anywhere; }
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
 .toggle-row:first-child { padding-top: 0; border-top: none; }
-.toggle-row strong { font-weight: 600; font-size: 13.5px; }
-.toggle-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.5; font-weight: 400; margin-top: 5px; }
+.toggle-row strong { font-weight: 600; font-size: calc(13.5px * var(--text-scale)); }
+.toggle-row small { display: block; color: var(--muted); font-size: calc(12.5px * var(--text-scale)); line-height: 1.5; font-weight: 400; margin-top: 5px; }
 /* One plain line for each setting; the rest behind its More (a click), or
    whole while you search (the words found may be in it). Pointing at a
    setting changes nothing: details that opened on hover grew a card under
@@ -51,15 +51,15 @@ body.searching .more-toggle { display: none; }
 /* What a switch leaves running is never cut short. */
 .toggle-row small.whole { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .advanced { padding: 0; }
-.advanced summary { padding: 17px 20px; color: var(--ink); font-size: 13px; align-items: center; }
+.advanced summary { padding: 17px 20px; color: var(--ink); font-size: var(--text-sm); align-items: center; }
 .advanced summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
 .advanced[open] summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
 .advanced > div { padding: 0 20px 20px; }
 .technical { font-size: var(--text-xs); color: var(--muted); background: var(--bg); padding: 10px; border-radius: 7px; overflow-wrap: anywhere; user-select: text; }
 .link-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 /* A plain way to a section's own page (View → Style), under its heading. */
-.section-more { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
-.section-more button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.section-more { margin: 4px 0 0; color: var(--muted); font-size: calc(12.5px * var(--text-scale)); }
+.section-more button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .section-more button.link:hover { text-decoration: underline; }
 .accent-row { display: flex; gap: 10px; align-items: center; }
 .accent-row select { flex: 1; }
@@ -69,7 +69,7 @@ body.searching .more-toggle { display: none; }
 .profile-list { margin-top: 22px; }
 .profile-row { padding: 17px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-top: 10px; }
 .profile-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.profile-header strong { font-size: 13px; overflow-wrap: anywhere; }
+.profile-header strong { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .badge { font-size: var(--text-xs); padding: 3px 7px; border-radius: 20px; background: var(--soft); color: var(--accent); }
 .badge.current { background: var(--green-soft); color: var(--green); }
 .profile-row .inline-actions { margin-top: 12px; }
@@ -84,15 +84,27 @@ body.searching .more-toggle { display: none; }
 .review-dialog { background: var(--overlay); border: 1px solid var(--line-subtle); border-radius: var(--radius-sheet); padding: 28px; max-width: 480px;
   box-shadow: var(--elevation-3); }
 .review-dialog .toggle-row { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-subtle); }
-.review-dialog h2 { font-size: 24px; margin: 10px 0 16px; overflow-wrap: anywhere; }
-.review-dialog p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.review-dialog h2 { font-size: calc(24px * var(--text-scale)); margin: 10px 0 16px; overflow-wrap: anywhere; }
+.review-dialog p { font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }
 .review-dialog .inline-actions { justify-content: flex-end; margin-top: 24px; }
-@media (max-width: 680px) { .settings-nav { width: 105px; padding: 17px 7px; } .settings-nav button { padding: 9px; font-size: 12px; } .settings-content { padding: 20px 16px; } .settings-card { padding: 15px; } .link-card { flex-direction: column; align-items: flex-start; } .scope-tag { display: none; } }
+@media (max-width: 680px) { .settings-nav { width: 105px; padding: 17px 7px; } .settings-nav button { padding: 9px; font-size: var(--text-xs); } .settings-content { padding: 20px 16px; } .settings-card { padding: 15px; } .link-card { flex-direction: column; align-items: flex-start; } .scope-tag { display: none; } }
+/* Very narrow (300% zoom on a small window): one column that scrolls as a
+   whole, the sections in a row that wraps above it. */
+@media (max-width: 480px) {
+  .settings-shell { height: auto; min-height: 100dvh; }
+  .settings-body { flex-direction: column; }
+  .settings-nav { width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px;
+    border-right: 0; border-bottom: 1px solid var(--border); }
+  .settings-nav .settings-search { flex: 1 0 100%; }
+  .settings-nav button { min-height: 0; padding: 6px 10px; }
+  .settings-nav button[aria-current="page"]::before { display: none; }
+  .settings-content { overflow: visible; padding: 16px 12px; }
+}
 
 .warning { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
 
 /* Search: matching settings from every section, still working in place. */
-.settings-search { font: inherit; font-size: 12px; width: 100%; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }
+.settings-search { font: inherit; font-size: var(--text-xs); width: 100%; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }
 .settings-search:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .search-miss { display: none !important; }
 .settings-card > .search-first { margin-top: 0; padding-top: 0; border-top: none; }
@@ -100,7 +112,7 @@ body.searching .settings-nav button[aria-current="page"] { background: transpare
 body.searching .settings-nav button[aria-current="page"]::before { display: none; }
 body.searching .section-heading { margin-bottom: 4px; }
 body.searching .section-heading .eyebrow, body.searching .section-heading p { display: none; }
-body.searching .section-heading h2 { font-size: 19px; cursor: pointer; }
+body.searching .section-heading h2 { font-size: calc(19px * var(--text-scale)); cursor: pointer; }
 body.searching .section-heading h2:hover { color: var(--accent); }
 body.searching [data-panel] + [data-panel] { margin-top: 30px; }
 /* The setting the palette jumped to: the focus ring on its card (or its row,
@@ -110,7 +122,7 @@ body.searching [data-panel] + [data-panel] { margin-top: 30px; }
 .toggle-row.found { border-radius: var(--radius-control); }
 @keyframes found-glow { from { box-shadow: 0 0 0 10px var(--accent-glow); } to { box-shadow: 0 0 0 0 transparent; } }
 /* Search keywords under the search engine: "w Wikipedia", wrapping. */
-.keyword-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; color: var(--muted); font-size: 13px; }
+.keyword-list { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; color: var(--muted); font-size: var(--text-sm); }
 .keyword-list code { color: var(--ink); font-weight: 650; }
 /* All pages: a site map. Each page has an icon in its group's colour; the
    ones you open most come first (Most used). */

@@ -72,7 +72,7 @@ body { margin: 0; overflow: hidden; background: transparent; color: var(--text-p
 .cluster h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font: var(--weight-label) var(--text-md)/1.25 var(--font-title); letter-spacing: 0; }
 .count { flex: none; padding: 0 8px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--hue) 16%, transparent);
-  color: var(--text-secondary); font-size: var(--text-xs); line-height: 20px; font-variant-numeric: tabular-nums; }
+  color: var(--text-secondary); font-size: var(--text-xs); line-height: calc(20px * var(--text-scale)); font-variant-numeric: tabular-nums; }
 .tag { flex: none; color: var(--text-tertiary); font-size: var(--text-xs); white-space: nowrap; }
 .make { margin-left: auto; flex: none; min-height: 28px !important; padding: 0 12px; border: 0; border-radius: var(--radius-control);
   background: var(--accent-fill); color: var(--on-accent); font-size: var(--text-xs); }

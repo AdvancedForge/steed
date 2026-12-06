@@ -234,9 +234,9 @@ def profile_note(profile, profiles):
 MAX_YOUR_PAGES = 30
 MISSING_PAGE_CSS = (
     "body{margin:0;background:var(--bg);color:var(--ink);"
-    "font:16px/1.5 system-ui,sans-serif}"
+    "font:calc(16px * var(--text-scale))/1.5 system-ui,sans-serif}"
     "main{max-width:560px;margin:18vh auto;padding:0 24px}"
-    "h1{font-size:26px;line-height:1.25;margin:0 0 12px}p{color:var(--muted)}"
+    "h1{font-size:calc(26px * var(--text-scale));line-height:1.25;margin:0 0 12px}p{color:var(--muted)}"
     ".button{display:inline-block;margin-top:8px;padding:9px 16px;border-radius:999px;"
     "background:var(--accent);color:var(--on-accent);text-decoration:none;"
     "font-weight:600}.button:hover{background:var(--accent-hover)}"
@@ -2514,7 +2514,7 @@ FALLBACK_GRADIENT_DARK = (
 SIMPLE_CSS = """
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; color: var(--ink); font: 16px/1.5 system-ui, sans-serif; background:
+body { margin: 0; color: var(--ink); font: calc(16px * var(--text-scale))/1.5 system-ui, sans-serif; background:
   var(--newtab-gradient, none), var(--newtab-color, var(--bg)); background-size: cover;
   display: flex; flex-direction: column; isolation: isolate; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -2;
@@ -2578,7 +2578,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .search { display: flex; align-items: center; height: 54px; padding: 0 22px; border-radius: 27px;
   background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 28px #0000002a; }
 .search:focus-within { border-color: var(--accent); }
-.search input { flex: 1; min-width: 0; font: inherit; font-size: 17px; color: var(--ink); background: transparent; border: 0; outline: none; }
+.search input { flex: 1; min-width: 0; font: inherit; font-size: var(--text-lg); color: var(--ink); background: transparent; border: 0; outline: none; }
 .errands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 /* Glass chips, an icon each, that read on a light or a dark photo (flat grey
    pills were about 3:1 on a dark one: design review, 2026-12-02). */
@@ -2594,7 +2594,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
-.credit { position: fixed; left: 16px; bottom: 12px; font-size: 12px; color: inherit; opacity: .8; text-decoration: none; }
+.credit { position: fixed; left: 16px; bottom: 12px; font-size: var(--text-xs); color: inherit; opacity: .8; text-decoration: none; }
 /* Incognito: one line, and what is kept behind a disclosure (design reviews:
    five centred lines were an explanation, not a design). */
 .incognito-note { margin: 18px auto 0; max-width: 520px; text-align: center; }
@@ -2615,20 +2615,20 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .customize[open] > .customize-button { background: var(--surface); color: var(--ink); }
 .panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
-  box-shadow: 0 12px 40px #0003; text-align: left; font-size: 14px; }
-.panel h2 { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  box-shadow: 0 12px 40px #0003; text-align: left; font-size: calc(14px * var(--text-scale)); }
+.panel h2 { font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted); margin: 14px 0 8px; } .panel h2:first-child { margin-top: 0; }
-.panel h3 { font-size: 13px; font-weight: 600; margin: 12px 0 6px; color: var(--muted); }
+.panel h3 { font-size: var(--text-sm); font-weight: 600; margin: 12px 0 6px; color: var(--muted); }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill { display: inline-block; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border);
-  color: var(--ink); text-decoration: none; font-size: 13px; }
+  color: var(--ink); text-decoration: none; font-size: var(--text-sm); }
 .pill:hover { background: var(--soft); }
 .pill.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .swatches { display: grid; grid-template-columns: repeat(6, 28px); gap: 8px; }
 .swatch { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); }
 .swatch.on { outline: 2px solid var(--accent); outline-offset: 2px; }
 .swatch.theme { background: linear-gradient(135deg, #dfe9ff, #f3e3f7); }
-.more { display: block; margin-top: 14px; font-size: 13px; color: var(--accent); }
+.more { display: block; margin-top: 14px; font-size: var(--text-sm); color: var(--accent); }
 .photo-tools { margin-top: 8px; } .corner > .customize > .panel { max-height: calc(100vh - 80px); overflow-y: auto; }
 /* The panel opens beside the page, never over the search box and the chips
    you are tuning: while it is open the page makes room for it (it covered
@@ -2648,18 +2648,18 @@ html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel 
   body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
   .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
     width: auto; max-height: 50vh; }
-} .panel .folder { width: 100%; margin: 2px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+} .panel .folder { width: 100%; margin: 2px 0 0; font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }
 /* Which profile, once there are several (top left, opposite the corner). */
 .profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
-  font-size: 13px; font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
+  font-size: var(--text-sm); font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
 /* Your most visited sites: a letter tile each, removable with its ×. */
 .top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
   margin: 26px auto 0; padding: 0; max-width: 640px; }
 .top-sites li { position: relative; }
 .top-sites .site { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 88px;
-  color: inherit; text-decoration: none; font-size: 12.5px; }
+  color: inherit; text-decoration: none; font-size: calc(12.5px * var(--text-scale)); }
 .top-sites .letter { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
-  font-size: 21px; font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent);
+  font-size: calc(21px * var(--text-scale)); font-weight: 700; color: var(--ink); background: color-mix(in srgb, var(--surface) 82%, transparent);
   border: 1px solid color-mix(in srgb, var(--border) 60%, transparent); backdrop-filter: blur(10px);
   box-shadow: 0 10px 26px -16px #000a; transition: transform .3s cubic-bezier(.34, 1.45, .64, 1); }
 .top-sites .site:hover .letter, .top-sites .site:focus-visible .letter { transform: translateY(-2px); }
@@ -2671,7 +2671,7 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 :root:not([data-theme=dark]) body.scrim .top-sites .name {
   text-shadow: 0 0 6px color-mix(in srgb, var(--sheen) 80%, transparent); }
 .top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
-  border-radius: 50%; font-size: 13px; line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
+  border-radius: 50%; font-size: var(--text-sm); line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
 /* Pin keeps a site's tile, first: on hover, and always shown once pinned. */
@@ -2792,7 +2792,7 @@ html:not([data-effects=minimal]) body::before { transition: background-image .9s
 /* Customize: calm first, the rest under More options. */
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .panel a.tile { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center;
-  text-decoration: none; color: inherit; font-size: 13px; font-weight: 500; padding: 0; background: none; }
+  text-decoration: none; color: inherit; font-size: var(--text-sm); font-weight: 500; padding: 0; background: none; }
 .panel a.tile:hover { background: none; }
 .tile-art { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 12px; border: 2px solid transparent;
   background: color-mix(in srgb, var(--surface) 70%, transparent);
@@ -2835,7 +2835,7 @@ body.glass .panel .steed-segmented > a { color: inherit; }
    all but vanished over a dark one). */
 .more-options > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center;
   padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);
-  color: var(--ink); font-size: 13px; font-weight: 600; }
+  color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
 body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
 .more-options > summary::-webkit-details-marker { display: none; }
 .more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
@@ -3051,7 +3051,7 @@ html[data-effects=minimal] .mini-tabs::before { animation: none; }
 # that answer the pointer with a lift, and capsule buttons.
 PAGES_CSS = """
 .errands { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-.errands a { padding: 6px 13px; border-radius: 999px; font-size: 13.5px; text-decoration: none;
+.errands a { padding: 6px 13px; border-radius: 999px; font-size: calc(13.5px * var(--text-scale)); text-decoration: none;
   color: var(--ink); background: var(--surface); border: 1px solid var(--border); }
 .errands a:hover { background: var(--soft); }
 body { font-family: var(--steed-font, "Mona Sans", system-ui, sans-serif); font-weight: 450; -webkit-font-smoothing: antialiased; }
@@ -3125,7 +3125,7 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
-.section-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.section-head h2 { margin: 0; font-size: var(--text-md); font-weight: 650; letter-spacing: -.01em; }
 /* A card's own actions: icon buttons, named on hover (underlined "Add ·
    Manage all" links were squeezed into the header: design review,
    2026-12-02). */
@@ -3139,11 +3139,11 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
   stroke-linecap: round; stroke-linejoin: round; }
 .card .links { list-style: none; margin: 10px -8px 0; padding: 0; }
 .card .links a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 10px;
-  color: var(--ink); text-decoration: none; font-size: 14px; }
+  color: var(--ink); text-decoration: none; font-size: calc(14px * var(--text-scale)); }
 .card .links a span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card .links a:hover { background: var(--soft); }
 .card .arrow { color: var(--muted); flex: none; }
-.card p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.card p { margin: 10px 0 0; color: var(--muted); font-size: calc(14px * var(--text-scale)); }
 body.glass .sections .card { color: inherit; background: var(--glass-panel); border-color: var(--glass-edge);
   backdrop-filter: blur(30px) saturate(200%); box-shadow: inset 0 1px 0 var(--glass-shine), 0 12px 36px #00000033; }
 body.glass.scrim .sections .card { background: #14182466; }

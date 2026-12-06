@@ -301,8 +301,34 @@ def browser_colors(toolbar, dark, accent=None, glass=False, chosen=None):
     return colors
 
 
+def more_contrast(colors):
+    """Settings → View → Contrast: More (or the desktop's high contrast), for
+    the window's own bars as root.css does it for Steed's pages: quiet text
+    near full strength (7:1), lines and the address field's edge at 3:1
+    against the bar and the field, stronger hovers. Disabled text keeps its
+    quiet colour, so it still looks unavailable."""
+    from ui.contrast import LARGE, readable
+
+    toolbar, ink, field = colors["toolbar"], colors["ink"], colors["field"]
+    under = [toolbar, field]
+    return {
+        **colors,
+        "disabled": colors.get("disabled", colors["muted"]),
+        "muted": readable(mix(ink, toolbar, 0.18), under, 7),
+        "border": readable(mix(ink, toolbar, 0.45), under, LARGE),
+        "hover": mix(toolbar, ink, 0.16),
+        "pressed": mix(toolbar, ink, 0.26),
+        "contrast": "more",
+    }
+
+
 def toolbar_stylesheet(colors, density="comfortable"):
     compact = density == "compact"
+    more = colors.get("contrast") == "more"
+    # More contrast: the field's edge always shows, and its focus ring is
+    # 3 px, as on Steed's pages.
+    edge = colors["border"] if more else "transparent"
+    ring = 3 if more else 2
     # Density (the design tokens' --row): Compact, Comfortable, Airy.
     button = {"compact": 28, "airy": 36}.get(density, 32)
     radius = button // 2
@@ -317,7 +343,7 @@ def toolbar_stylesheet(colors, density="comfortable"):
 }}
 #SteedToolbar QPushButton:hover:enabled {{ background: {colors["hover"]}; }}
 #SteedToolbar QPushButton:pressed {{ background: {colors["pressed"]}; }}
-#SteedToolbar QPushButton:disabled {{ color: {colors["muted"]}; }}
+#SteedToolbar QPushButton:disabled {{ color: {colors.get("disabled", colors["muted"])}; }}
 #SteedToolbar QPushButton::menu-indicator {{ image: none; width: 0; }}
 #SteedToolbar QPushButton#TextButton {{
   max-width: 200px; padding: 0 10px; font-weight: 600; font-size: 12px;
@@ -354,13 +380,14 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QPushButton#IncognitoBadge:hover {{ background: #6a49b3; }}
 #SteedToolbar QLineEdit {{
   background: {colors["field"]}; color: {colors["ink"]};
-  border: 1px solid transparent; border-radius: {radius}px;
+  border: 1px solid {edge}; border-radius: {radius}px;
   padding: {3 if compact else 5}px 12px; min-height: {button - 8}px;
   selection-background-color: {colors["accent"]};
   selection-color: {colors.get("on_accent") or ("#142440" if colors["dark"] else "#ffffff")};
 }}
 #SteedToolbar QLineEdit:hover {{ border-color: {colors["border"]}; }}
-#SteedToolbar QLineEdit:focus {{ border: 2px solid {colors["accent"]}; padding: {2 if compact else 4}px 11px; }}
+#SteedToolbar QLineEdit:focus {{ border: {ring}px solid {colors["accent"]};
+  padding: {(3 if compact else 5) + 1 - ring}px {13 - ring}px; }}
 #SteedToolbar QPushButton#ReaderPill {{
   min-width: 0; max-width: 120px; min-height: 0; max-height: {button}px;
   padding: 0 10px 0 8px; border: none;
@@ -398,6 +425,9 @@ def lumen_toolbar(colors, button):
             "rgba(255,255,255,120)",
             "rgba(255,255,255,190)",
         )
+    ring = 2
+    if colors.get("contrast") == "more":  # A solid field with its edge shown.
+        field, edge, ring = colors["field"], colors["border"], 3
     return f"""
 #SteedToolbar {{ background: transparent; border: none; }}
 #SteedToolbar QWidget {{ background: transparent; }}
@@ -408,7 +438,8 @@ def lumen_toolbar(colors, button):
   padding-left: 14px; padding-right: 14px;
 }}
 #SteedToolbar QLineEdit:hover {{ border-color: {colors["border"]}; }}
-#SteedToolbar QLineEdit:focus {{ border: 2px solid {colors["accent"]}; padding-left: 13px; padding-right: 13px; }}
+#SteedToolbar QLineEdit:focus {{ border: {ring}px solid {colors["accent"]};
+  padding-left: {15 - ring}px; padding-right: {15 - ring}px; }}
 """
 
 
@@ -429,6 +460,10 @@ def glass_toolbar(colors, radius):
     else:
         field = "stop:0 rgba(255,255,255,215), stop:1 rgba(255,255,255,120)"
         edge, low, hover = "rgba(255,255,255,240)", colors["border"], "120"
+    if colors.get("contrast") == "more":  # Solid glass, its edge shown.
+        solid = colors["field"]
+        field = f"stop:0 {solid}, stop:1 {solid}"
+        edge = low = colors["border"]
     return f"""
 #SteedToolbar {{
   background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {top}, stop:1 {toolbar});
@@ -472,7 +507,7 @@ QFrame#PasswordBar QPushButton:hover {{ background: {colors["hover"]}; }}
 QFrame#PasswordBar QPushButton:pressed {{ background: {colors["pressed"]}; }}
 QFrame#PasswordBar QPushButton[primary="true"] {{ background: {colors["accent"]};
     color: {accent_ink}; border-color: {colors["accent"]}; }}
-QFrame#PasswordBar QPushButton:disabled {{ color: {colors["muted"]}; }}
+QFrame#PasswordBar QPushButton:disabled {{ color: {colors.get("disabled", colors["muted"])}; }}
 """
 
 
@@ -510,7 +545,7 @@ QMenu {{
 }}
 QMenu::item {{ padding: 7px 22px 7px 10px; border-radius: {RADII["control"]}px; background: transparent; }}
 QMenu::item:selected {{ background: {colors["hover"]}; color: {colors["ink"]}; }}
-QMenu::item:disabled {{ color: {colors["muted"]}; }}
+QMenu::item:disabled {{ color: {colors.get("disabled", colors["muted"])}; }}
 QMenu::separator {{ height: 1px; background: {colors["border"]}; margin: 5px 8px; }}
 QMenu::indicator {{ width: 14px; height: 14px; left: 6px; }}
 """ + (glass_menu(colors) if colors.get("glass") else "")

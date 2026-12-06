@@ -8,7 +8,13 @@
     'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option', 'combobox',
     'listbox', 'slider', 'spinbutton', 'textbox', 'searchbox', 'treeitem',
     'dialog', 'alertdialog', 'img', 'progressbar', 'meter', 'radiogroup',
-    'tablist', 'tabpanel', 'menu', 'tree', 'grid']);
+    'tablist', 'tabpanel', 'menu', 'tree', 'grid', 'treegrid']);
+  // Where a screen reader says what is chosen (aria-selected): an option, a
+  // tab, a tree's item, a grid's cell, or a row of a grid or treegrid. On a
+  // plain table's row it is never read out.
+  const SELECTS = new Set(['option', 'tab', 'treeitem', 'gridcell', 'columnheader',
+    'rowheader']);
+  const TABLE_PARTS = {tr: 'row', td: 'cell', th: 'columnheader'};
   // Roles whose name comes from what they contain.
   const FROM_CONTENT = new Set(['button', 'link', 'checkbox', 'radio', 'switch',
     'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'option',
@@ -161,6 +167,14 @@
     }
     const index = parseInt(el.getAttribute('tabindex'), 10);
     if (index > 0) add('tabindex', el, 'tabindex ' + index + ' changes the order');
+    if (el.hasAttribute('aria-selected')) {
+      const part = kind || TABLE_PARTS[el.localName] || '';
+      const grid = el.closest('[role="grid"], [role="treegrid"]');
+      if (!SELECTS.has(part) && !(grid && ['row', 'cell'].includes(part))) {
+        add('silent-selection', el, (part || el.localName)
+          + ' says aria-selected where a screen reader never announces it');
+      }
+    }
     for (const attribute of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
       if (byIds(el, attribute).some(found => !found)) {
         add('broken-reference', el, attribute + ' names a missing id');

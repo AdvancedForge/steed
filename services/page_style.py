@@ -568,8 +568,13 @@ class PageStyle(QObject):
         if "accent" in chosen and "on-accent" not in chosen:
             chosen["on-accent"] = text_on(chosen["accent"])
         colors = "; ".join("--" + key + ": " + color for key, color in chosen.items())
+        from ui.lumen import text_size_css
+
         return (
-            (accent if value["accent"] != DEFAULTS["accent"] else "")
+            # Settings → View → Text size (or the desktop's), for every
+            # Steed page that takes these tokens.
+            text_size_css(self.config)
+            + (accent if value["accent"] != DEFAULTS["accent"] else "")
             + lumen_css(value)
             + self._photo_css(profile, value, dark)
             + (":root {" + colors + "}\n" if colors else "")

@@ -91,7 +91,10 @@ td, th { padding: calc(var(--space) - 3px) var(--space); border-bottom: 1px soli
 td { white-space: pre-wrap; overflow-wrap: break-word; }
 td.long { overflow-wrap: anywhere; min-width: 16ch; }
 tbody tr:last-child td { border-bottom: 0; }
-tr[aria-selected=true] { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 3px 0 var(--accent); }
+tr[aria-selected=true] { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 3px 0 var(--accent);
+  /* Its quietest words (History's time and site) would read at 3.9:1 on
+     the tint: the secondary ink while chosen. */
+  --text-tertiary: var(--text-secondary); --muted: var(--text-secondary); }
 tbody tr { cursor: pointer; } tbody tr:hover { background: var(--row-hover); }
 tbody tr:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .row-icon { width: 18px; height: 18px; margin-right: 9px; vertical-align: -4px; }
@@ -322,3 +325,6 @@ button.control:disabled:not([data-keep="true"]) { display: none; }
 .control.picture text { font-family: var(--font-ui); font-size: var(--text-xs); fill: var(--text-secondary); }
 .control.picture text.strong { font-size: var(--text-sm); font-weight: var(--weight-label); fill: var(--text-primary); }
 .control.picture text.accent { font-weight: var(--weight-label); fill: var(--accent-text); }
+/* A page in a short window (300% zoom): its header scrolls away with it
+   rather than covering half of it (a small dialog keeps its title). */
+@media (max-height: 420px) { .workspace-page .dialog-header { position: static; } }

@@ -30,6 +30,12 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
     encoding="utf-8"
 )
 
+REFLOW = (Path(__file__).parent / "fixtures" / "reflow_audit.js").read_text(
+    encoding="utf-8"
+)
+# Reflow (WCAG 1.4.10): how wide a page is, in CSS pixels, at 300% on a
+# 960-pixel view.
+NARROW = 320
 # Gaps found and not fixed yet, by page: the kinds of issue the audit may
 # still find there. Take an entry out when its gap is fixed (a gap listed
 # here that the audit no longer finds fails too, so the list stays true).
@@ -224,6 +230,303 @@ class AccessibilityTests(unittest.TestCase):
             self.audit(name, tab.page(), webengine.PAGE_WORLD)
             self.window._close_tab_object(tab)
         self.report()
+
+    def test_a_chosen_rows_quiet_words_still_read(self):
+        # A chosen row of History (or any list) is tinted in the accent: its
+        # time and site, in the quietest ink, read at 3.9:1 there. They take
+        # the secondary ink while chosen.
+        for address, title in (
+            ("https://one.example/", "One"),
+            ("https://two.example/", "Two"),
+        ):
+            self.window.history.record(address, title)
+        tab, host = self.in_tab("history")
+        page = host.surface.page
+        rows = "[...document.querySelectorAll('tr[data-row]')]"
+        self.wait(lambda: self.run_js(page, rows + ".length") == 2)
+        self.run_js(page, rows + "[0].click(); true")
+        self.wait(lambda: self.run_js(page, rows + "[0].ariaSelected") == "true")
+        self.audit("history", page)
+        self.report()
+
+    def test_lists_of_rows_say_which_are_chosen(self):
+        # History, Downloads, Bookmarks… were plain tables whose rows said
+        # aria-selected, which screen readers announce only in a grid: they
+        # are grids now (treegrids where folders open), named by their page,
+        # and where Ctrl+click chooses several, how many is said aloud.
+        history = self.window.history
+        for address, title in (
+            ("https://one.example/", "One"),
+            ("https://two.example/", "Two"),
+            ("https://three.example/", "Three"),
+        ):
+            history.record(address, title)
+        tab, host = self.in_tab("history")
+        page = host.surface.page
+        rows = "[...document.querySelectorAll('tr[data-row]')]"
+        self.wait(lambda: self.run_js(page, rows + ".length") == 3)
+        grid = "document.querySelector('table')"
+        self.assertEqual(self.run_js(page, grid + ".getAttribute('role')"), "grid")
+        self.assertEqual(
+            self.run_js(page, grid + ".getAttribute('aria-multiselectable')"), "true"
+        )
+        self.assertEqual(
+            self.run_js(page, grid + ".getAttribute('aria-labelledby')"), "title"
+        )
+        said = "document.getElementById('steed-announce')?.textContent ?? null"
+        self.assertEqual(self.run_js(page, said), "")
+        self.run_js(page, rows + "[0].click(); true")
+        self.wait(lambda: self.run_js(page, rows + "[0].ariaSelected") == "true")
+        self.run_js(
+            page,
+            rows + "[1].dispatchEvent(new MouseEvent('click',"
+            " {bubbles: true, ctrlKey: true})); true",
+        )
+        self.wait(lambda: self.run_js(page, said) == "2 selected")
+        self.assertEqual(
+            self.run_js(page, rows + ".map(r => r.ariaSelected)"),
+            ["true", "true", "false"],
+        )
+        self.audit("history", page, themes=False)
+        self.window._close_tab_object(tab)
+        # Bookmarks' folders: a treegrid whose rows say their depth and
+        # whether they are open.
+        pages = self.window.profile_manager.registry.start_pages
+        profile = self.window.profile_manager.current_profile_name
+        pages.add_bookmark(profile, "https://bbc.example/", "BBC", folder="News")
+        tab, host = self.in_tab("bookmarks")
+        page = host.surface.page
+        folders = "document.querySelector('[role=treegrid]')"
+        self.wait(lambda: self.run_js(page, "!!" + folders))
+        self.assertEqual(
+            self.run_js(page, folders + ".getAttribute('aria-label')"),
+            "Bookmark folders",
+        )
+        self.assertEqual(
+            self.run_js(
+                page,
+                f"[...{folders}.querySelectorAll('tr[aria-expanded]')]"
+                ".map(r => [r.getAttribute('aria-level'), r.ariaExpanded])",
+            )[0],
+            ["1", "true"],
+        )
+        self.audit("bookmarks", page, themes=False)
+        self.report()
+
+    def narrow(self, surface):
+        """A page zoomed until it is NARROW CSS pixels wide (300% here)."""
+        surface.page.setZoomFactor(surface.view.width() / NARROW)
+        self.wait(lambda: abs(self.run_js(surface.page, "innerWidth") - NARROW) <= 2)
+        self.settle(0.4)
+
+    def reflows(self, name, page):
+        return [
+            f"{name}: {issue['what']} at {issue['where']}"
+            for issue in self.run_js(page, REFLOW)
+        ]
+
+    def test_steeds_pages_reflow_at_300_percent(self):
+        # At 300% on a narrow window, a few rows (Style's accents,
+        # steed:config's rows, an empty list's message) were cut off at the
+        # right: nothing on Steed's pages may make them scroll sideways or
+        # be cut off by its box (wide tables scroll in their own box).
+        self.window.resize(1000, 800)
+        self.settle(0.3)
+        problems = []
+        tab, host = self.in_tab("settings")
+        self.narrow(host.surface)
+        for section in SECTIONS:
+            self.run_js(
+                host.surface.page,
+                f"document.querySelector('[data-section={section}]').click(); true",
+            )
+            self.settle(0.3)
+            problems += self.reflows("settings " + section, host.surface.page)
+        self.window._close_tab_object(tab)
+        for name in (
+            "style",
+            "config",
+            "memory",
+            "features",
+            "userscripts",
+            "access",
+            "apps",
+            *PAGES,
+        ):
+            tab, host = self.in_tab(name)
+            self.narrow(host.surface)
+            problems += self.reflows(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        for name in ("newtab", "welcome"):
+            tab = self.window._new_tab(url="steed:" + name, return_tab=True)
+            self.wait(
+                lambda t=tab: t.url().scheme() == "steed" and not t.page().isLoading()
+            )
+            tab.setZoomFactor(tab.width() / NARROW)
+            self.wait(
+                lambda t=tab: abs(self.run_js(t.page(), "innerWidth") - NARROW) <= 2
+            )
+            self.settle(0.6)
+            problems += [
+                f"{name}: {issue['what']} at {issue['where']}"
+                for issue in self.run_js(tab.page(), REFLOW, webengine.PAGE_WORLD)
+            ]
+            self.window._close_tab_object(tab)
+        self.assertEqual(problems, [], "\n" + "\n".join(problems))
+
+    def test_text_size_follows_the_desktop_and_reaches_steeds_pages(self):
+        # Steed's pages were set in pixels (13 px body text) whatever the
+        # desktop's text size: Settings → View → Text size (Chrome's Font
+        # size), by default as large as the desktop's text, sizes the words
+        # on Steed's pages, panels and menus, New Tab too.
+        from PyQt6.QtGui import QFont, QGuiApplication
+
+        from ui import lumen
+
+        window = self.window
+        app = QApplication.instance()
+        # The desktop's text against the usual 10 points (Qt reads it).
+        with patch.object(QGuiApplication, "platformName", return_value="xcb"):
+            for points, scale in ((10, 1.0), (11, 1.1), (8, 0.8), (20, 2.0), (6, 0.75)):
+                with patch.object(
+                    app, "desktop_font", QFont("Sans", points), create=True
+                ):
+                    self.assertEqual(lumen.desktop_text_scale(), scale, points)
+        # No desktop to follow (offscreen): Steed's own size.
+        self.assertEqual(lumen.text_scale(window.config), 1.0)
+        tab, host = self.in_tab("memory")
+        page = host.surface.page
+        size = "getComputedStyle(document.documentElement).fontSize"
+        self.assertEqual(self.run_js(page, size), "13px")
+        with patch.object(lumen, "desktop_text_scale", return_value=1.1):
+            window._settings_changed()
+            self.wait(lambda: self.run_js(page, size) == "14.3px")
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, size) == "19.5px")
+        # Its own sizes too, not only the shared ones (Memory's heading).
+        self.assertEqual(
+            self.run_js(
+                page, "getComputedStyle(document.querySelector('h1')).fontSize"
+            ),
+            "45px",
+        )
+        # Panels and menus: the agent sidebar and the browser menu.
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        self.drawn(window.agent_sidebar.surface)
+        self.wait(
+            lambda: self.run_js(window.agent_sidebar.surface.page, size) == "19.5px"
+        )
+        window.agent_sidebar_action.trigger()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.drawn(menu.surface)
+        self.assertEqual(self.run_js(menu.surface.page, size), "19.5px")
+        menu.close()
+        # New Tab (a page of its own).
+        newtab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(
+            lambda: newtab.url().scheme() == "steed" and not newtab.page().isLoading()
+        )
+        self.assertEqual(
+            self.run_js(
+                newtab.page(),
+                "getComputedStyle(document.documentElement)"
+                ".getPropertyValue('--text-scale').trim()",
+                webengine.PAGE_WORLD,
+            ),
+            "1.5",
+        )
+        window._close_tab_object(newtab)
+        # Settings → View → Text size: the desktop's (how large it is now),
+        # then Steed's sizes; a choice is saved and applied at once.
+        tab, host = self.in_tab("settings")
+        settings = host.surface.page
+        options = (
+            "[...document.getElementById('text_size').options]"
+            ".map(o => [o.value, o.textContent])"
+        )
+        self.wait(lambda: len(self.run_js(settings, options)) == 8)
+        self.assertEqual(
+            self.run_js(settings, options)[:3],
+            [
+                ["auto", "Follow the desktop (100%)"],
+                ["90", "90%"],
+                ["100", "100% (Steed's standard)"],
+            ],
+        )
+        self.run_js(
+            settings,
+            "(s => { s.value = '130'; s.dispatchEvent(new Event('change',"
+            " {bubbles: true})); })(document.getElementById('text_size')); true",
+        )
+        self.wait(lambda: window.config.get("text_size") == "130")
+        self.wait(lambda: self.run_js(settings, size) == "16.9px")
+
+    def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
+        # Text size up to 200%: nothing on Steed's pages scrolls sideways,
+        # is cut off by its box, or pinned over much of the window.
+        self.window.config.set("text_size", "200")
+        self.window._settings_changed()
+        problems = []
+        tab, host = self.in_tab("settings")
+        for section in SECTIONS:
+            self.run_js(
+                host.surface.page,
+                f"document.querySelector('[data-section={section}]').click(); true",
+            )
+            self.settle(0.3)
+            problems += self.reflows("settings " + section, host.surface.page)
+        self.window._close_tab_object(tab)
+        for name in (
+            "style",
+            "config",
+            "memory",
+            "features",
+            "userscripts",
+            "access",
+            "apps",
+            *PAGES,
+        ):
+            tab, host = self.in_tab(name)
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page,
+                    "getComputedStyle(document.documentElement).fontSize",
+                ),
+                "26px",
+                name,
+            )
+            problems += self.reflows(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        # Panels and menus: the agent sidebar, the command palette, the
+        # browser menu and a dialog.
+        window = self.window
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        self.drawn(window.agent_sidebar.surface)
+        problems += self.reflows("agent sidebar", window.agent_sidebar.surface.page)
+        window.agent_sidebar_action.trigger()
+        window._open_palette("")
+        self.wait(lambda: window._palette.isVisible())
+        self.drawn(window._palette.surface)
+        problems += self.reflows("command palette", window._palette.surface.page)
+        window._palette.hide()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window._html_menu is not None)
+        self.drawn(window._html_menu.surface)
+        problems += self.reflows("menu", window._html_menu.surface.page)
+        window._html_menu.close()
+        before = list(window._html_dialogs)
+        window._open_clear_data()
+        self.wait(lambda: [h for h in window._html_dialogs if h not in before])
+        host = [h for h in window._html_dialogs if h not in before][-1]
+        self.drawn(host.surface)
+        problems += self.reflows("clear data", host.surface.page)
+        host.close()
+        self.assertEqual(problems, [], "\n" + "\n".join(problems))
 
     def test_window_surfaces(self):
         window = self.window
@@ -454,6 +757,36 @@ class AccessibilityTests(unittest.TestCase):
         window.config.set("contrast", "standard")
         with patch.object(lumen, "desktop_contrast", return_value="more"):
             self.assertEqual(lumen.contrast(window.config), "standard")
+
+    def test_more_contrast_reaches_the_toolbar_and_the_tabs(self):
+        # Contrast: More changed Steed's pages, not the window's own bars:
+        # the toolbar's quiet text, the address field's edge (none) and the
+        # tab strip, whose colours come from the toolbar's, stayed standard.
+        from ui.contrast import contrast
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        strip = window.tab_bar.surface.page
+        muted = (
+            "getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--muted').trim()"
+        )
+        self.wait(lambda: bool(self.run_js(strip, muted)))
+        before, sheet = self.run_js(strip, muted), window.address_bar.styleSheet()
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        colors = window._shown_colors
+        self.assertGreaterEqual(contrast(colors["muted"], colors["toolbar"]), 7)
+        self.assertGreaterEqual(contrast(colors["border"], colors["field"]), 3)
+        more = window.address_bar.styleSheet()
+        self.assertIn(f"border: 1px solid {colors['border']}", more)
+        self.assertIn(f"border: 3px solid {colors['accent']}", more)
+        self.wait(lambda: self.run_js(strip, muted) == colors["muted"])
+        self.assertNotEqual(before, colors["muted"])
+        window.config.set("contrast", "standard")
+        window._settings_changed()
+        self.assertEqual(window.address_bar.styleSheet(), sheet)
+        self.wait(lambda: self.run_js(strip, muted) == before)
 
     def test_the_desktops_less_motion_reaches_steeds_pages(self):
         # "Steed also follows your desktop's reduce-motion setting" (Settings

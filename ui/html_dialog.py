@@ -1046,6 +1046,15 @@ class HtmlDialog(QDialog):
                 # "received" signal: the manager's folders).
                 drags=bool(widget.property("drags")),
                 drops=hasattr(widget, "received"),
+                # What a screen reader calls the list (else the page's
+                # title), and whether Ctrl+click chooses several rows (it
+                # then hears how many are chosen).
+                name=widget.accessibleName()[:200],
+                multiple=widget.selectionMode()
+                in (
+                    QAbstractItemView.SelectionMode.ExtendedSelection,
+                    QAbstractItemView.SelectionMode.MultiSelection,
+                ),
             )
         elif isinstance(widget, QDialogButtonBox):
             node.update(

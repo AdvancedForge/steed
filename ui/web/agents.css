@@ -10,10 +10,10 @@
 .workspace { --chip-height: 24px; }
 .workspace .rail { display: flex; flex-direction: column; min-height: 0; background: var(--surface);
   border-bottom: 1px solid var(--border); z-index: 2; }
-.workspace .rail-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; }
+.workspace .rail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px 10px 14px; }
 .workspace .rail-head .brand { margin-right: auto; gap: 9px; }
 .workspace .rail-head .brand-mark { width: 30px; height: 30px; border-radius: 10px; }
-.workspace h1 { font-size: 16px; }
+.workspace h1 { font-size: calc(16px * var(--text-scale)); }
 .workspace .icon-button { display: grid; place-items: center; width: 34px; min-height: 34px; padding: 0; border-radius: 11px; }
 .workspace .icon-button svg, .workspace .send svg, .workspace .new-chat svg { width: 18px; height: 18px; fill: none;
   stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -148,7 +148,7 @@
 .workspace .message.agent:not(:hover):not(:focus-within):not(:last-of-type) .message-tools { opacity: .55; }
 .workspace .message-body p { margin: 0 0 .7em; }
 .workspace .message-body > :last-child { margin-bottom: 0; }
-.workspace .message-body :is(h3, h4, h5, h6) { margin: 1em 0 .4em; font-size: 14px; }
+.workspace .message-body :is(h3, h4, h5, h6) { margin: 1em 0 .4em; font-size: calc(14px * var(--text-scale)); }
 .workspace .message-body :is(ul, ol) { margin: 0 0 .7em; padding-left: 1.4em; }
 .workspace .message-body li + li { margin-top: .2em; }
 /* A quote, in a reply or what you sent (words from a page): a block with a
@@ -226,7 +226,7 @@
 /* Connected as usual, the card's badge is hidden: the chevron keeps right. */
 .workspace .activity-heading .connection-badge[hidden] + .chevron { margin-left: auto; }
 .workspace .chat-more > summary { list-style: none; display: grid; place-items: center; width: 26px; height: 24px;
-  border-radius: 8px; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+  border-radius: 8px; color: var(--muted); font-size: calc(16px * var(--text-scale)); line-height: 1; cursor: pointer; }
 .workspace .chat-more > summary::-webkit-details-marker { display: none; }
 .workspace .chat-more > summary:hover, .workspace .chat-more[open] > summary { background: var(--soft); color: var(--ink); }
 .workspace .chat-more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: flex; flex-direction: column;
@@ -322,7 +322,7 @@
 /* A long name is cut with "…"; its × stays in view. */
 .tab-chip .chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-chip button { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 4px; background: transparent;
-  color: var(--muted); padding: 0; min-height: 0; font-size: 14px; font-style: normal; line-height: 1; cursor: pointer; }
+  color: var(--muted); padding: 0; min-height: 0; font-size: calc(14px * var(--text-scale)); font-style: normal; line-height: 1; cursor: pointer; }
 .tab-chip button:hover { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--ink); }
 
 /* What agents have used so far, under the chat list. */

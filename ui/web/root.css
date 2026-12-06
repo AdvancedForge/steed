@@ -30,8 +30,13 @@
   --font-display: var(--steed-display-font, "Mona Sans Expanded", "Mona Sans", system-ui, sans-serif);
   --font-serif: var(--steed-serif-font, Georgia, "Iowan Old Style", "Noto Serif", serif);
   --font-mono: ui-monospace, "DejaVu Sans Mono", monospace;
-  --text-xs: 12px; --text-sm: 13px; --text-md: 15px; --text-lg: 17px;
-  --text-xl: 20px; --text-2xl: 30px; --text-3xl: 44px;
+  /* Settings → View → Text size (or the desktop's) sets --text-scale; your
+     own CSS can set it too (1.4 for 140%). */
+  --text-scale: 1;
+  --text-xs: calc(12px * var(--text-scale)); --text-sm: calc(13px * var(--text-scale));
+  --text-md: calc(15px * var(--text-scale)); --text-lg: calc(17px * var(--text-scale));
+  --text-xl: calc(20px * var(--text-scale)); --text-2xl: calc(30px * var(--text-scale));
+  --text-3xl: calc(44px * var(--text-scale));
   --weight-text: 450; --weight-label: 600; --weight-display: 700;
   /* Colour roles. Every text role reads at 4.5:1 or more on canvas, raised
      and overlay; tertiary is the quietest, never below that. */
