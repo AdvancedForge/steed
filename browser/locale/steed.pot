@@ -114,7 +114,7 @@ msgstr ""
 msgid "About this page"
 msgstr ""
 
-#: browser/browser_window.py
+#: browser/browser_window.py ui/error_page.py
 msgid "Ask agent"
 msgstr ""
 
@@ -1461,6 +1461,134 @@ msgstr ""
 
 #: ui/containers_dialog.py
 msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "Can't find {host}"
+msgstr ""
+
+#: ui/error_page.py
+msgid "No site answers at this address. Check the spelling."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host} refused to connect"
+msgstr ""
+
+#: ui/error_page.py
+msgid "The site may be down, or not open to visitors."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "The connection to {host} broke"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Usually a passing hiccup: trying again often works."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host} took too long to answer"
+msgstr ""
+
+#: ui/error_page.py
+msgid "The site may be busy or down."
+msgstr ""
+
+#: ui/error_page.py
+msgid "You're offline"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Check your Wi-Fi or network cable, then try again."
+msgstr ""
+
+#: ui/error_page.py
+msgid "This connection isn't private"
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host} keeps sending you round in circles"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Clearing this site's cookies often fixes it."
+msgstr ""
+
+#: ui/error_page.py
+msgid "Can't reach the proxy"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Check the proxy in your network settings."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host} was blocked"
+msgstr ""
+
+#: ui/error_page.py
+msgid "A blocking rule stopped this page."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "{host} isn't working"
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "It answered with error {code} and nothing to show."
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "Can't open {host}"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Something went wrong on the way."
+msgstr ""
+
+#: ui/error_page.py
+msgid "Go back"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Try again"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Search for it"
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "I can't open {address} ({code}). What's going on, and where else can I find what I was after?"
+msgstr ""
+
+#: ui/error_page.py
+#, python-brace-format
+msgid "Did you mean {site}?"
+msgstr ""
+
+#: ui/error_page.py
+msgid "See an archived copy"
+msgstr ""
+
+#: ui/error_page.py
+msgid "Details"
 msgstr ""
 
 #: ui/group_dialog.py

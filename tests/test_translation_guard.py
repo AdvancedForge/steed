@@ -93,11 +93,37 @@ def texts(html):
     return parser.found
 
 
+# Every word a Steed page shows (text, and the attributes read aloud or shown
+# on hover), but what is marked translate="no" and a table's cells (its
+# rows: your history, bookmarks, keywords…; their headings are checked).
+SHOWN_WORDS = """(() => {
+  const out = [], skip = n => n.closest(
+    'script, style, svg, code, kbd, td, [translate=no], [hidden]');
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const at = n.parentElement;
+    if (at && !skip(at) && n.data.trim())
+      out.push([at.tagName + (at.id ? '#' + at.id : ''), n.data]);
+  }
+  for (const at of document.querySelectorAll(
+      '[title], [aria-label], [placeholder], [data-words]'))
+    for (const name of ['title', 'aria-label', 'placeholder', 'data-words'])
+      if (!skip(at) && at.getAttribute(name))
+        out.push([at.tagName + '@' + name, at.getAttribute(name)]);
+  out.push(['title', document.title]);
+  return out;
+})()"""
+# Keys as Qt names them ("F12 / Ctrl+Shift+I") are not words to mark.
+KEYS = re.compile(r"[\s()/]*((Ctrl|Shift|Alt|Meta|F\d+)\b[+\w,;\\]*[\s()/]*)+")
+
+
 def unmarked(found):
     return [f"{where}: {text.strip()!r}" for where, text in found if not marked(text)]
 
 
 class TranslationGuardTests(unittest.TestCase):
+    maxDiff = None
+
     @classmethod
     def setUpClass(cls):
         cls.app = application()
@@ -158,6 +184,8 @@ class TranslationGuardTests(unittest.TestCase):
     def page_and_script(self, name):
         """A Steed page's own words (data-i18n) and its script's (steedT())."""
         page = i18n.translate_html((WEB / f"{name}.html").read_text(encoding="utf-8"))
+        # A dialog's title is its own (setWindowTitle, marked where set).
+        page = page.replace("{{TITLE}}", "")
         self.assertEqual(unmarked(texts(page)), [], f"{name}.html: data-i18n")
         script = (WEB / f"{name}.js").read_text(encoding="utf-8")
         script = re.sub(r"//[^\n]*", "", script)
@@ -194,20 +222,41 @@ class TranslationGuardTests(unittest.TestCase):
         placeholder, list item or tooltip) in path, or in its functions named:
         anything but a key (entry["name"]) outside tr() and its kin."""
         shown = {
-            "QAction": 0,
-            "QListWidgetItem": 0,
-            "QLabel": 0,
-            "QPushButton": 0,
-            "addAction": 0,
-            "addMenu": 0,
-            "setText": 0,
-            "setTitle": 0,
-            "setToolTip": 0,
-            "setStatusTip": 0,
-            "setPlaceholderText": 0,
-            "setAccessibleName": 0,
-            "placeholder": 1,
+            "QAction": (0,),
+            "QListWidgetItem": (0,),
+            "QTableWidgetItem": (0,),
+            "QLabel": (0,),
+            "QPushButton": (0,),
+            "QCheckBox": (0,),
+            "QRadioButton": (0,),
+            "QGroupBox": (0,),
+            "QMenu": (0,),
+            "addAction": (0,),
+            "addMenu": (0,),
+            "addItem": (0,),
+            "addItems": (0,),
+            "addTab": (1,),
+            "setText": (0,),
+            "setTitle": (0,),
+            "setToolTip": (0,),
+            "setStatusTip": (0,),
+            "setPlaceholderText": (0,),
+            "setAccessibleName": (0,),
+            "setWindowTitle": (0,),
+            "setHorizontalHeaderLabels": (0,),
+            "setHeaderLabels": (0,),
+            "showMessage": (0,),
+            "information": (1, 2),
+            "warning": (1, 2),
+            "question": (1, 2),
+            "critical": (1, 2),
+            "getText": (1, 2),
+            "placeholder": (1,),
         }
+        # What a Qt widget is said to show by keyword, and Steed's own
+        # properties a page shows (an empty list's words).
+        keywords = {"placeholderText", "toolTip", "windowTitle", "text"}
+        properties = {"empty", "empty_title", "empty_action"}
         tree = ast.parse(path.read_text(encoding="utf-8"))
         scopes = (
             [
@@ -224,24 +273,53 @@ class TranslationGuardTests(unittest.TestCase):
                 if not isinstance(node, ast.Call):
                     continue
                 name = getattr(node.func, "attr", None) or getattr(node.func, "id", "")
-                if name not in shown or len(node.args) <= shown[name]:
-                    continue
-                text = node.args[shown[name]]
-                keys = {
-                    id(sub.slice)
-                    for sub in ast.walk(text)
-                    if isinstance(sub, ast.Subscript)
-                }
-                for part in ast.walk(text):
-                    if (
-                        isinstance(part, ast.Constant)
-                        and isinstance(part.value, str)
-                        and re.search(r"[A-Za-z]{2}", part.value)
-                        and id(part) not in keys
-                        and not self.inside_tr(text, part)
-                    ):
-                        found.append(f"{path.name}:{node.lineno}: {part.value!r}")
+                texts = [
+                    node.args[index]
+                    for index in shown.get(name, ())
+                    if index < len(node.args)
+                ]
+                texts += [k.value for k in node.keywords if k.arg in keywords]
+                if (
+                    name == "setProperty"
+                    and len(node.args) == 2
+                    and isinstance(node.args[0], ast.Constant)
+                    and node.args[0].value in properties
+                ):
+                    texts.append(node.args[1])
+                for text in texts:
+                    for part in self.direct_constants(text):
+                        if (
+                            isinstance(part.value, str)
+                            and re.search(r"[A-Za-z]{2}", part.value)
+                            and "://" not in part.value
+                        ):
+                            found.append(f"{path.name}:{node.lineno}: {part.value!r}")
         return found
+
+    @classmethod
+    def direct_constants(cls, node):
+        """The literal text an expression shows as it is: its strings, and
+        those of its f-strings, joins and choices, but not a key inside
+        another call (icon("star"), keys.get("reload")) or a subscript, nor
+        anything in tr() and its kin. fill() and with_keys() show their
+        first argument."""
+        if isinstance(node, ast.Constant):
+            yield node
+        elif isinstance(node, ast.JoinedStr):
+            yield from (v for v in node.values if isinstance(v, ast.Constant))
+        elif isinstance(node, ast.BinOp):
+            yield from cls.direct_constants(node.left)
+            yield from cls.direct_constants(node.right)
+        elif isinstance(node, ast.IfExp):
+            yield from cls.direct_constants(node.body)
+            yield from cls.direct_constants(node.orelse)
+        elif isinstance(node, (ast.List, ast.Tuple)):
+            for item in node.elts:
+                yield from cls.direct_constants(item)
+        elif isinstance(node, ast.Call):
+            name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
+            if name in ("fill", "with_keys") and node.args:
+                yield from cls.direct_constants(node.args[0])
 
     @staticmethod
     def inside_tr(argument, literal):
@@ -333,6 +411,87 @@ class TranslationGuardTests(unittest.TestCase):
         after = link.index(i18n.tr("Open link in new window")) + 1
         self.assertEqual(link[after], i18n.tr("Open link in incognito window"))
         self.assertEqual(unmarked([("link menu", w) for w in words]), [])
+
+    # Files whose every shown word is marked: a new one fails here.
+    MARKED_FILES = ()
+
+    def shown_unmarked(self, surface, names=()):
+        """The words a Steed page shows that are not marked (en-XA)."""
+        results = []
+        surface.page.runJavaScript(SHOWN_WORDS, results.append)
+        self.wait(lambda: bool(results))
+        return [
+            f"{where}: {text.strip()!r}"
+            for where, text in results[0]
+            if not marked(text)
+            and text.strip() not in names
+            and not KEYS.fullmatch(text)
+            # An address (an example one too) is not a word to translate.
+            and "://" not in text
+        ]
+
+    def open_dialog(self, window, opener):
+        before = list(window._html_dialogs)
+        opener()
+        self.wait(lambda: len(window._html_dialogs) > len(before))
+        host = window._html_dialogs[-1]
+        self.wait(lambda: host.surface.ready)
+        self.wait(
+            lambda: self.js(host, "!document.querySelector('#controls > .loading')")
+        )
+        return host
+
+    def script_prose(self, name):
+        """Literal sentences a page's script shows outside steedT()."""
+        script = (WEB / f"{name}.js").read_text(encoding="utf-8")
+        script = re.sub(r"//[^\n]*", "", script)
+        script = i18n.SCRIPT_TEXT.sub("", script)
+        return [
+            literal
+            for literal in re.findall(r"'([^'\\\n]*)'|\"([^\"\\\n]*)\"", script)
+            for literal in literal
+            if re.search(r"[A-Za-z]{2,}[ :,.?!…][A-Za-z“]", literal)
+            and not re.search(r"[#\[\]()=>{}]|^\.|\.[a-z]+$", literal)
+        ]
+
+    def test_the_error_page_is_marked(self):
+        # A page that couldn't load said "Can't find …", Try again and
+        # Details in English whatever the language: its words are marked,
+        # and its script (drawn over the engine's page, with no steedT)
+        # gets them from Steed, with the page's language and direction.
+        import json
+
+        from PyQt6.QtCore import QUrl
+
+        from ui import error_page
+
+        found = []
+        for kind, name, code in (
+            ("dns", "net::ERR_NAME_NOT_RESOLVED", 0),
+            ("refused", "net::ERR_CONNECTION_REFUSED", 0),
+            ("reset", "net::ERR_CONNECTION_RESET", 0),
+            ("timeout", "net::ERR_TIMED_OUT", 0),
+            ("offline", "net::ERR_INTERNET_DISCONNECTED", 0),
+            ("certificate", "net::ERR_CERT_AUTHORITY_INVALID", 0),
+            ("redirects", "net::ERR_TOO_MANY_REDIRECTS", 0),
+            ("proxy", "net::ERR_PROXY_CONNECTION_FAILED", 0),
+            ("blocked", "net::ERR_BLOCKED_BY_CLIENT", 0),
+            ("http", "", 503),
+            ("other", "net::ERR_FAILED", 0),
+        ):
+            page = error_page.describe(
+                QUrl("https://gogle.com/"), code, name, known=["google.com"], back=True
+            )
+            self.assertEqual(page["kind"], kind)
+            found += [(kind, page["title"]), (kind, page["help"])]
+            found += [(kind, label) for _, label in page["actions"]]
+        drawn = error_page.script(page, "t", dark=False, css="", effects="full")
+        data = json.loads(drawn[drawn.rindex("})(") + 3 : drawn.rindex(")")])
+        found += [("words", text) for text in data["words"].values()]
+        found.append(("ask", error_page.ask_text(QUrl("https://a.test/"), "ERR_X")))
+        self.assertEqual(unmarked(found), [])
+        self.assertEqual(data["lang"], i18n.PSEUDO_LONG)
+        self.assertEqual(self.script_prose("error"), [], "error.js: shown text")
 
     def test_steeds_menus_own_words_are_marked(self):
         # Steed's HTML menus: their title, Back and "Open in Settings", and

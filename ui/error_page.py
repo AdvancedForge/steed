@@ -26,6 +26,8 @@ from urllib.parse import quote
 
 from PyQt6.QtCore import QUrl
 
+from browser.i18n import N_, direction, fill, language, tr
+
 # A line from the error page's script to Steed (BrowserPage.console_message).
 PREFIX = "\x01steed-error "
 
@@ -57,34 +59,45 @@ KINDS = {
 # What each kind says: its title ({host} is the site) and one line of help.
 WORDS = {
     "dns": (
-        "Can't find {host}",
-        "No site answers at this address. Check the spelling.",
+        N_("Can't find {host}"),
+        N_("No site answers at this address. Check the spelling."),
     ),
     "refused": (
-        "{host} refused to connect",
-        "The site may be down, or not open to visitors.",
+        N_("{host} refused to connect"),
+        N_("The site may be down, or not open to visitors."),
     ),
     "reset": (
-        "The connection to {host} broke",
-        "Usually a passing hiccup: trying again often works.",
+        N_("The connection to {host} broke"),
+        N_("Usually a passing hiccup: trying again often works."),
     ),
-    "timeout": ("{host} took too long to answer", "The site may be busy or down."),
-    "offline": ("You're offline", "Check your Wi-Fi or network cable, then try again."),
+    "timeout": (
+        N_("{host} took too long to answer"),
+        N_("The site may be busy or down."),
+    ),
+    "offline": (
+        N_("You're offline"),
+        N_("Check your Wi-Fi or network cable, then try again."),
+    ),
     "certificate": (
-        "This connection isn't private",
-        "{host}'s certificate can't be trusted, so Steed stopped before sending anything.",
+        N_("This connection isn't private"),
+        N_(
+            "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
+        ),
     ),
     "redirects": (
-        "{host} keeps sending you round in circles",
-        "Clearing this site's cookies often fixes it.",
+        N_("{host} keeps sending you round in circles"),
+        N_("Clearing this site's cookies often fixes it."),
     ),
-    "proxy": ("Can't reach the proxy", "Check the proxy in your network settings."),
-    "blocked": ("{host} was blocked", "A blocking rule stopped this page."),
+    "proxy": (
+        N_("Can't reach the proxy"),
+        N_("Check the proxy in your network settings."),
+    ),
+    "blocked": (N_("{host} was blocked"), N_("A blocking rule stopped this page.")),
     "http": (
-        "{host} isn't working",
-        "It answered with error {code} and nothing to show.",
+        N_("{host} isn't working"),
+        N_("It answered with error {code} and nothing to show."),
     ),
-    "other": ("Can't open {host}", "Something went wrong on the way."),
+    "other": (N_("Can't open {host}"), N_("Something went wrong on the way.")),
 }
 
 # Which kinds offer what: a search for the address, an archived copy (the site
@@ -237,18 +250,18 @@ def describe(url: QUrl, code: int, name: str, *, known=(), agents=True, back=Fal
     actions = []
     if kind == "certificate":
         if back:
-            actions.append(("back", "Go back"))
-        actions.append(("retry", "Try again"))
+            actions.append(("back", tr("Go back")))
+        actions.append(("retry", tr("Try again")))
     else:
-        actions.append(("retry", "Try again"))
+        actions.append(("retry", tr("Try again")))
         if kind in SEARCHES:
-            actions.append(("search", "Search for it"))
+            actions.append(("search", tr("Search for it")))
     if agents and kind not in QUIET:
-        actions.append(("ask", "Ask agent"))
+        actions.append(("ask", tr("Ask agent")))
     return {
         "kind": kind,
-        "title": title.format(host=host, code=code),
-        "help": help_text.format(host=host, code=code),
+        "title": fill(tr(title), host=host, code=code),
+        "help": fill(tr(help_text), host=host, code=code),
         "actions": actions,
         "suggestion": suggest(url.host(), known) if kind == "dns" else None,
         "archive": kind in ARCHIVES and url.scheme() in ("http", "https"),
@@ -259,9 +272,13 @@ def describe(url: QUrl, code: int, name: str, *, known=(), agents=True, back=Fal
 
 def ask_text(url: QUrl, code_name: str) -> str:
     """What Ask agent puts in the chat for you to send (a draft)."""
-    return (
-        f"I can't open {url.toString()} ({code_name}). What's going on, and"
-        " where else can I find what I was after?"
+    return fill(
+        tr(
+            "I can't open {address} ({code}). What's going on, and where else "
+            "can I find what I was after?"
+        ),
+        address=url.toString(),
+        code=code_name,
     )
 
 
@@ -302,6 +319,14 @@ def script(page: dict, token: str, *, dark: bool, css: str, effects: str) -> str
         "effects": effects,
         "icon": icon(page["kind"]),
         "prefix": PREFIX,
+        # The page's own words, in the language Steed is shown in.
+        "lang": language(),
+        "dir": direction(),
+        "words": {
+            "suggestion": tr("Did you mean {site}?"),
+            "archive": tr("See an archived copy"),
+            "details": tr("Details"),
+        },
     }
     return (
         (ASSETS / "error.js")
