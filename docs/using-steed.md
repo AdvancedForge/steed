@@ -493,7 +493,8 @@ The menu bar has six categories, in this order:
   that group, and opens Manage tab groups. **Add tab to new group…** (a tab's
   right-click) makes a group in one small box at the tab: its name (left
   empty, "Group") and its colour (**Automatic**, which matches Steed's
-  colours, the first group taking the accent, or one of nine). A group's chip
+  colours, the first group taking the accent, one of nine, or **your own
+  colour** typed as `#rrggbb` below the list). A group's chip
   wears the strip's colours with the group's as a tint, an edge and a dot;
   folded away, it shows how many tabs it holds, an arrow, and its tabs as a
   stack behind it. As in Chrome, a click on the chip folds the group away,
@@ -2846,9 +2847,13 @@ like (**Tabs → More tab tools → Save session…** and **Sessions…**): see
 [Named sessions](sync-and-sessions.md#named-sessions).
 
 Right-click a group's label for **Colour** (blue, red, yellow, green, teal,
-purple, pink, orange, grey, or Automatic, which takes the next unused colour;
-the choice is kept with the group) and **Save and close group**, which keeps
-the group's name, colour and web pages in `<profile>/saved_groups.json` (up to
+purple, pink, orange, grey, each with its dot; Automatic, which takes the next
+unused colour; or **Your own colour…**, any `#rrggbb`, as a container takes
+one; the choice is kept with the group, a saved group and a closed window). A
+colour of your own is drawn a little lighter or darker, keeping its hue, where
+it would not stand out from the tab strip (3:1 for the group's dot and edge,
+4.5:1 where the lower-memory tab strip colours the tabs' text with it). The
+same menu has **Save and close group**, which keeps the group's name, colour and web pages in `<profile>/saved_groups.json` (up to
 50 groups of 200 pages, newest first) and closes its tabs; if they were the
 window's only tabs, a new tab keeps the window open. **Tabs → Saved groups**
 lists them: **Open** reopens one as a group again (named "Name 2" if the name

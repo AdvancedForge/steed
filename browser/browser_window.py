@@ -44,7 +44,13 @@ from browser.profile_manager import ProfileManager, registry_open
 from browser.shortcuts import shown as shown_keys
 from browser.shortcuts import with_keys
 from browser.site_settings import site_key
-from browser.tab_manager import GROUP_COLORS, TabManager, TabState
+from browser.tab_manager import (
+    GROUP_COLORS,
+    TabManager,
+    TabState,
+    group_color_hex,
+    group_color_value,
+)
 from browser.webengine import (
     SiteCompatibilityInterceptor,
     configure_web_settings,
@@ -11721,18 +11727,32 @@ class BrowserWindow(QMainWindow):
             "New tab in group",
             lambda: self._new_tab_in_group(group, members),
         )
+        from ui.container_tabs import dot
+
+        # Each colour with its dot (a ring for Automatic), then your own.
         colors = menu.addMenu("Colour")
+        colors.setProperty("steed_images", True)
         automatic = colors.addAction("Automatic")
+        automatic.setProperty("steed_icon", "ring")
         automatic.setCheckable(True)
         automatic.setChecked(not group.color)
         automatic.triggered.connect(lambda: self.set_group_color(group.group_id, ""))
-        for key in GROUP_COLORS:
+        for key, value in GROUP_COLORS.items():
             action = colors.addAction(key.title())
+            action.setIcon(dot(value))
             action.setCheckable(True)
             action.setChecked(group.color == key)
             action.triggered.connect(
                 lambda _=False, key=key: self.set_group_color(group.group_id, key)
             )
+        own = colors.addAction(tr("Your own colour…"))
+        if group.color.startswith("#"):
+            own.setIcon(dot(group.color))
+            own.setCheckable(True)
+            own.setChecked(True)
+        else:
+            own.setProperty("steed_icon", "brush")
+        own.triggered.connect(lambda: self._ask_group_color(group.group_id))
         menu.addSeparator()
         save = menu.addAction(
             "Save and close group", lambda: self.save_and_close_group(group.group_id)
@@ -12412,13 +12432,35 @@ class BrowserWindow(QMainWindow):
             current.name if current else "",
             current.color if current else "",
         )
-        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 300)
+        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 340)
         try:
             if box.exec() != QDialog.DialogCode.Accepted:
                 return None
-            return box.name.text().strip(), box.color.currentData() or ""
+            return box.name.text().strip(), box.chosen_color()
         finally:
             box.deleteLater()
+
+    def _ask_group_color(self, group_id):
+        """The group menu's Your own colour…: any colour, as #rrggbb (as a
+        container takes one); the tab strip keeps it readable."""
+        from ui.prompts import InputDialog
+
+        group = self.tab_manager.groups.get(group_id)
+        if group is None:
+            return
+        text, ok = InputDialog.getText(
+            self,
+            tr("Group colour"),
+            tr("Your own colour, as #rrggbb:"),
+            text=group.color if group.color.startswith("#") else "",
+        )
+        if not ok or group_id not in self.tab_manager.groups:
+            return
+        color = group_color_value(text)
+        if not color.startswith("#"):
+            self.status_bar.showMessage(tr("Choose a colour like #336699."), 5000)
+            return
+        self.set_group_color(group_id, color)
 
     def _set_tab_group_existing(self, tab_index: int, group_name: str):
         if 0 <= tab_index < len(self.tabs) and self.tabs[tab_index].pinned:
@@ -12478,9 +12520,9 @@ class BrowserWindow(QMainWindow):
         )
         self.tab_bar.set_group_colors(
             {
-                group.name: GROUP_COLORS[group.color]
+                group.name: group_color_hex(group.color)
                 for group in self.tab_manager.groups.values()
-                if group.color in GROUP_COLORS
+                if group_color_hex(group.color)
             }
         )
         if (
@@ -12547,11 +12589,12 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
 
     def set_group_color(self, group_id, color):
+        # One of the nine by name, or your own as #rrggbb.
         if group_id not in self.tab_manager.groups or (
-            color and color not in GROUP_COLORS
+            color and not group_color_value(color)
         ):
             return
-        self.tab_manager.groups[group_id].color = color
+        self.tab_manager.groups[group_id].color = group_color_value(color)
         self.tab_manager.save_groups()
         self._sync_tab_group_labels()
 
@@ -12842,7 +12885,7 @@ class BrowserWindow(QMainWindow):
         while name in names:
             name, number = f"{saved['name']} {number}", number + 1
         group = self.tab_manager.ensure_group(name)
-        group.color = saved["color"]
+        group.color = group_color_value(saved["color"])
         self.tab_manager.save_groups()
         opened = []
         self._restoring_tabs = True

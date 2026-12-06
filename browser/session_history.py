@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from browser.tab_manager import GROUP_COLORS, TabState, _parse_states
+from browser.tab_manager import TabState, _parse_states, group_color_value
 from browser.utils import load_json, save_json
 
 MAX_SNAPSHOTS = 48
@@ -33,12 +33,11 @@ def _groups(raw):
             and isinstance(item.get("name"), str)
             and item["name"].strip()
         ):
-            color = item.get("color", "")
             groups.append(
                 {
                     "group_id": item["group_id"],
                     "name": item["name"][:100],
-                    "color": color if color in GROUP_COLORS else "",
+                    "color": group_color_value(item.get("color", "")),
                     "collapsed": item.get("collapsed") is True,
                 }
             )

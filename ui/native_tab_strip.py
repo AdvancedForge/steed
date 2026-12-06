@@ -10,7 +10,8 @@ from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QTabBar, QToolButton, QWidget
 
-from ui.tab_strip import TabStrip, group_palette, icon_tone
+from ui.contrast import TEXT
+from ui.tab_strip import TabStrip, group_palette, icon_tone, strip_behind
 
 
 def backed(icon, color):
@@ -159,7 +160,14 @@ class NativeTabStrip(TabStrip):
                 for record in self.records:
                     bar.addTab(record["title"])
                 self._ids = ids
-            groups = group_palette(self.records, self.group_colors)
+            # A group's colour is its tabs' text colour here: your own reads
+            # at 4.5:1 on the strip.
+            groups = group_palette(
+                self.records,
+                self.group_colors,
+                against=strip_behind(self.chrome),
+                ratio=TEXT,
+            )
             # The strip's text colour: a one-tone icon of the strip's own
             # tone (a black logo on dark tabs) sits on a backing of it.
             ink = QColor(self.chrome.get("palette", {}).get("ink", ""))
