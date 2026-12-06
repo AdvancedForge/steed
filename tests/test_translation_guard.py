@@ -420,6 +420,53 @@ class TranslationGuardTests(unittest.TestCase):
             "Settings shows words not marked for translation",
         )
 
+    def test_settings_section_names_fit_on_one_line(self):
+        # "Confidentialité et sécurité" wrapped to two lines in Settings'
+        # section list (w18 walks): the list grows to its longest name, in
+        # every language, and keeps its width as the current one turns bold.
+        from browser.browser_window import BrowserWindow
+
+        for language in ("fr-CA", i18n.PSEUDO_LONG):
+            i18n.use(language)
+            window = BrowserWindow()
+            window.show()
+            self.windows.append(window)
+            window._open_settings("general")
+            dialog = window.settings_dialog
+            dialog.resize(1100, 800)
+            self.wait(lambda d=dialog: d.surface.ready)
+            found = self.js(
+                dialog,
+                """(() => {
+                  const nav = document.querySelector('.settings-nav'), out = [];
+                  const widths = new Set();
+                  const buttons = nav.querySelectorAll('button[data-section]');
+                  for (const button of buttons) {
+                    // Each in turn the current one (bold).
+                    for (const other of buttons) other.removeAttribute('aria-current');
+                    button.setAttribute('aria-current', 'page');
+                    const range = document.createRange();
+                    range.selectNodeContents(button);
+                    const lines = new Set([...range.getClientRects()].map(
+                      rect => Math.round(rect.top)));
+                    out.push([button.textContent.trim(), lines.size]);
+                    widths.add(Math.round(nav.getBoundingClientRect().width));
+                  }
+                  return {lines: out, widths: [...widths]};
+                })()""",
+            )
+            if language == "fr-CA":
+                self.assertIn(
+                    "Confidentialité et sécurité", [n for n, _ in found["lines"]]
+                )
+            self.assertEqual(
+                [name for name, lines in found["lines"] if lines != 1],
+                [],
+                f"{language}: section names on more than one line",
+            )
+            self.assertEqual(len(found["widths"]), 1, found["widths"])
+            dialog.close()
+
     def wait(self, predicate, timeout=20):
         import time
 
