@@ -418,8 +418,9 @@ class ProviderFrameTests(WindowTestCase):
         return json.loads(self.evaluate(tab, "window.frame"))
 
     def test_a_frame_asking_after_a_click_offers_to_allow_them(self):
-        # As Chrome asks "Allow idp to use cookies on rp?": Steed offers the
-        # site menu's Allow third-party cookies, and the page loads again.
+        # As Chrome asks "Allow idp to use cookies on rp?": Steed offers to
+        # let that provider use them on that site (only it: the pair, as
+        # Chrome grants), and the page loads again.
         self.open(self.site.idp + "/login", "idp-signed-in")
         tab = self.open(self.site.rp + "/embed?click", "rp-embed")
         self.wait(lambda: "ready" in self.evaluate(tab, "window.frame || ''"))
@@ -432,14 +433,30 @@ class ProviderFrameTests(WindowTestCase):
         offer = self.offers()[0]
         self.assertIn("idp.localhost", offer.title.text())
         self.assertIn("rp.localhost", offer.body.text())
+        self.assertIn("only idp.localhost, only on rp.localhost", offer.body.text())
         self.evaluate(tab, "window.frame = '', true")
         offer.on_click()
-        self.assertEqual(
-            self.window._site_settings().get("rp.localhost")["third_party_cookies"],
-            "allow",
-        )
+        values = self.window._site_settings().get("rp.localhost")
+        self.assertEqual(values["storage_access"], ["idp.localhost"])
+        self.assertEqual(values["third_party_cookies"], "block")
         self.assertEqual(
             self.frame_report(tab), {"has": True, "asked": "granted", "user": "alice"}
+        )
+        # The site menu lists it, to take it back.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.window._show_site_menu()
+        frames = next(
+            action.menu()
+            for action in self.window.site_menu.actions()
+            if action.text() == "Frames allowed their cookies"
+        )
+        (granted,) = frames.actions()
+        self.assertEqual(granted.text(), "idp.localhost")
+        self.assertTrue(granted.isChecked())
+        granted.setChecked(False)
+        self.window.site_menu.close()
+        self.assertEqual(
+            self.window._site_settings().get("rp.localhost")["storage_access"], []
         )
 
     def test_no_offer_without_a_click(self):
@@ -487,6 +504,36 @@ class ProviderFrameTests(WindowTestCase):
         self.assertEqual(
             self.frame_report(), {"has": True, "asked": "granted", "user": "alice"}
         )
+
+
+class StorageAccessPairTests(unittest.TestCase):
+    """What allowing one provider on one site lets through: its frames'
+    cookies on that site's pages, and nothing else."""
+
+    def test_only_the_pair_keeps_its_cookies(self):
+        from types import SimpleNamespace
+
+        from PyQt6.QtCore import QUrl
+
+        allow = webengine._first_party_cookie_except(
+            frozenset(), frozenset({("idp.example", "rp.example")})
+        )
+
+        def asks(page, frame, third_party=True):
+            return allow(
+                SimpleNamespace(
+                    firstPartyUrl=QUrl(f"https://{page}/"),
+                    origin=QUrl(f"https://{frame}/frame"),
+                    thirdParty=third_party,
+                )
+            )
+
+        self.assertTrue(asks("rp.example", "idp.example"))
+        self.assertTrue(asks("www.rp.example", "accounts.idp.example"))
+        self.assertFalse(asks("rp.example", "ads.example"))
+        self.assertFalse(asks("other.example", "idp.example"))
+        self.assertFalse(asks("rp.example", "notidp.example"))
+        self.assertTrue(asks("other.example", "other.example", third_party=False))
 
 
 class PopupSignInTests(WindowTestCase):

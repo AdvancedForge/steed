@@ -351,6 +351,9 @@ SETTINGS = (
       "Reopen the tabs you had open when Steed starts."),
     S("save_before_closing", "bool", True,
       "Let a site finish saving when its tab closes (up to 1.5 seconds)."),
+    S("container_extensions", "bool", False,
+      "Run extensions in container tabs too: each container in use gets its "
+      "own copy, settings and sign-ins."),
     # Settings → View
     S("dark_mode", "bool", False,
       "Steed's own pages, menus and tabs in dark colours (Style's Theme too)."),

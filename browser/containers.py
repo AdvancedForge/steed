@@ -125,6 +125,10 @@ class Containers(QObject):
         self.config = registry.config
         # (profile, container id) -> engine profile, for those in use.
         self.engines = {}
+        # (profile, container id) -> the cookies its sites set while Steed
+        # is open (a CookieManager): a site's go at once when a window
+        # closes (Forget site when tabs close).
+        self.trackers = {}
         self._states = {}
 
     # ---------- The list ----------
@@ -268,8 +272,25 @@ class Containers(QObject):
             keep_session_cookies=registry._keep_session_cookies(),
         )
         self.engines[(profile, key)] = engine
+        from browser.cookie_manager import CookieManager
+
+        self.trackers[(profile, key)] = CookieManager(engine, self)
         registry.prepare_engine(profile, engine)
+        from browser import container_extensions
+
+        # Your extensions too, if you chose so (off by default).
+        container_extensions.attach(registry, profile, key, engine)
         return engine
+
+    def tracked(self, profile, key):
+        """The cookies a container's sites set while Steed is open (a
+        CookieManager), or None when it is not in use."""
+        return self.trackers.get((profile, key))
+
+    def _drop_tracker(self, pair):
+        tracker = self.trackers.pop(pair, None)
+        if tracker is not None:
+            tracker.close()
 
     def owner(self, engine):
         """(profile, container id) of a container's engine profile, else None."""
@@ -304,15 +325,24 @@ class Containers(QObject):
 
     def unload(self, profile, key=None) -> bool:
         """Let go of the engine profiles of a profile's containers (of one);
-        False, with nothing let go, while a page still uses one."""
-        if self.in_use(profile, key):
+        False, with nothing let go, while a page still uses one or a copy of
+        an extension in one is still starting (Qt WebEngine 6.11 crashes when
+        an engine profile goes then: browser/container_extensions.py)."""
+        pairs = [p for p in self.engines if p[0] == profile and key in (None, p[1])]
+        extensions = getattr(self.registry, "extensions", None)
+        if self.in_use(profile, key) or (
+            extensions is not None
+            and any(extensions.starting(self.engines[p]) for p in pairs)
+        ):
             return False
-        for pair in [
-            p for p in self.engines if p[0] == profile and key in (None, p[1])
-        ]:
+        for pair in pairs:
             from PyQt6 import sip
 
-            sip.delete(self.engines.pop(pair))
+            self._drop_tracker(pair)
+            engine = self.engines.pop(pair)
+            if extensions is not None:
+                extensions.forget_engine(engine)
+            sip.delete(engine)
         return True
 
     def delete(self, profile, key) -> bool:
@@ -342,6 +372,8 @@ class Containers(QObject):
         first)."""
         from PyQt6 import sip
 
+        for pair in list(self.trackers):
+            self._drop_tracker(pair)
         for engine in self.engines.values():
             if not sip.isdeleted(engine):
                 sip.delete(engine)

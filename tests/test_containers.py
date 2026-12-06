@@ -24,14 +24,20 @@ from browser.tab_manager import TabState, _parse_states
 
 
 class Pages(BaseHTTPRequestHandler):
-    """/set?who=x sets a cookie; /echo shows the cookie sent back as its title."""
+    """/set?who=x sets a cookie (&domain=d: for the domain d and its
+    subdomains); /echo shows the cookie sent back as its title."""
 
     def do_GET(self):
         parts = urlsplit(self.path)
         self.send_response(200)
         if parts.path == "/set":
-            who = parse_qs(parts.query).get("who", ["nobody"])[0]
-            self.send_header("Set-Cookie", f"who={who}; Path=/")
+            query = parse_qs(parts.query)
+            who = query.get("who", ["nobody"])[0]
+            domain = query.get("domain", [""])[0]
+            self.send_header(
+                "Set-Cookie",
+                f"who={who}; Path=/" + (f"; Domain={domain}" if domain else ""),
+            )
             title = "set " + who
         else:
             title = "cookie " + (self.headers.get("Cookie") or "none")
@@ -811,6 +817,313 @@ class ContainerClearingTests(WindowHarness):
         said = self.clear(0, ["cookies"])
         self.assertNotIn("container", said)
         self.assertEqual(self.registry.containers.engines, {})
+
+
+class ContainerSiteDataTests(WindowHarness):
+    """Clear data for this site and Forget site reach the containers. The
+    site is www.site.localhost (the engine finds every name under localhost
+    here), its cookies set for the whole of site.localhost."""
+
+    def setUp(self):
+        super().setUp()
+        self.site = f"http://www.site.localhost:{self.server.server_port}"
+        self.said = []
+        shown = self.window.status_bar.showMessage
+        self.window.status_bar.showMessage = lambda text, *rest: (
+            self.said.append(text),
+            shown(text, *rest),
+        )
+
+    def visit(self, path, container=""):
+        return self.window._new_tab(
+            url=self.site + path, return_tab=True, container=container
+        )
+
+    def signed_in(self, who, container=""):
+        tab = self.visit(f"/set?who={who}&domain=site.localhost", container)
+        self.titled(tab, f"set {who}")
+        return tab
+
+    def test_clear_data_for_this_site_clears_it_in_every_container(self):
+        self.signed_in("work", "work")
+        self.signed_in("personal", "personal")
+        self.signed_in("own")
+        # Another site in Work keeps its cookie.
+        self.titled(self.open("/set?who=other", "work"), "set other")
+        self.window.clear_site_data("www.site.localhost", ask=False)
+        self.wait(lambda: any(t.startswith("Cleared") for t in self.said))
+        for container in ("work", "personal", ""):
+            self.titled(self.visit("/echo?after", container), "cookie none")
+        self.titled(self.open("/echo?after", "work"), "cookie who=other")
+        cleared = next(t for t in self.said if t.startswith("Cleared"))
+        self.assertIn("in 2 containers too", cleared)
+
+    def forgotten(self, tab):
+        """Close tab, its site set to be forgotten; wait for the clearing."""
+        from browser import site_data
+
+        self.window._site_settings().set("www.site.localhost", "forget", "forget")
+        jobs, start = [], site_data.SiteDataJob.start
+
+        def started(job):
+            jobs.append(job)
+            start(job)
+
+        with patch.object(site_data.SiteDataJob, "start", started):
+            self.window._close_tab(self.window.tabs.index(tab))
+            self.wait(lambda: jobs and all(job.done for job in jobs))
+
+    def test_forget_site_clears_each_container_when_its_last_tab_there_closes(self):
+        work = self.signed_in("work", "work")
+        personal = self.signed_in("personal", "personal")
+        # Its tab in Work stays: Work stays signed in; Personal is signed out.
+        self.forgotten(personal)
+        self.assertIn(
+            "Forgot site.localhost in Personal: its cookies and data there are "
+            "cleared.",
+            self.said,
+        )
+        self.titled(self.visit("/echo?personal", "personal"), "cookie none")
+        self.titled(self.visit("/echo?work", "work"), "cookie who=work")
+        # The last of its tabs in Work goes: Work forgets it too.
+        for tab in [t for t in self.window.tabs if t.container and t is not work]:
+            self.window._close_tab(self.window.tabs.index(tab))
+        self.forgotten(work)
+        self.titled(self.visit("/echo?after", "work"), "cookie none")
+
+    def test_its_cookies_for_the_whole_domain_go_from_the_profiles_own_tabs(self):
+        # The cookie list reads the store a moment after it changes (later
+        # still in Memory saver): clearing at once doesn't depend on it.
+        listed = patch.object(
+            self.window.cookie_manager, "get_cookies_for_domain", return_value=[]
+        )
+        self.signed_in("own")
+        with listed:
+            self.window.clear_site_data("www.site.localhost", ask=False)
+            self.wait(lambda: any(t.startswith("Cleared") for t in self.said))
+        self.titled(self.visit("/echo?cleared"), "cookie none")
+        tab = self.signed_in("again")
+        for other in [t for t in self.window.tabs if t is not tab]:
+            if "site.localhost" in other.url().host():
+                self.window._close_tab(self.window.tabs.index(other))
+        with listed:
+            self.forgotten(tab)
+        self.titled(self.visit("/echo?forgotten"), "cookie none")
+
+    def test_the_last_hour_signs_out_of_the_sites_whole_domain_everywhere(self):
+        # Clear browsing data for a range clears the sites visited in it:
+        # their cookies set for the whole domain too, in the profile's own
+        # tabs (whatever the cookie list has seen yet) and in containers.
+        self.signed_in("work", "work")
+        self.signed_in("own")
+        history = self.registry.get_history("global")
+        self.wait(lambda: any("who=own" in e.url for e in history.entries()))
+        said = []
+        with patch.object(
+            self.window.cookie_manager, "get_cookies_for_domain", return_value=[]
+        ):
+            self.window.clear_browsing_data(
+                time.time() - 3600, ["cookies"], said.append
+            )
+            self.wait(lambda: said, "never finished")
+        self.assertIn("(and in 1 container)", said[0])
+        self.titled(self.visit("/echo?own"), "cookie none")
+        self.titled(self.visit("/echo?work", "work"), "cookie none")
+
+    def test_a_closing_window_forgets_the_sites_cookies_in_its_containers(self):
+        self.signed_in("work", "work")
+        self.window._site_settings().set("www.site.localhost", "forget", "forget")
+        tracked = self.registry.containers.tracked("global", "work")
+        self.wait(lambda: tracked.get_cookies_for_domain("site.localhost"))
+        # As the window closes, its tabs no longer count.
+        self.window._site_left("www.site.localhost", closing=True, container="work")
+        self.wait(lambda: not tracked.get_cookies_for_domain("site.localhost"))
+        self.titled(self.visit("/echo?after", "work"), "cookie none")
+
+
+class ContainerExtensionTests(WindowHarness):
+    """Run extensions in container tabs too (off by default): each container
+    in use runs its own copy of the profile's switched-on extensions."""
+
+    def setUp(self):
+        super().setUp()
+        folder = Path(self.directory.name) / "extension"
+        folder.mkdir()
+        (folder / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "manifest_version": 3,
+                    "name": "Marker",
+                    "version": "1.0",
+                    "background": {"service_worker": "bg.js"},
+                    "content_scripts": [
+                        {"matches": ["http://127.0.0.1/*"], "js": ["content.js"]}
+                    ],
+                    "action": {"default_popup": "popup.html"},
+                    "permissions": ["storage"],
+                }
+            )
+        )
+        (folder / "bg.js").write_text("chrome.storage.local.set({started: 1});")
+        # Each copy keeps its own data: the first page it saw.
+        (folder / "content.js").write_text(
+            "chrome.storage.local.get('first').then(async (kept) => {"
+            " if (!kept.first) await chrome.storage.local.set({first: location.href});"
+            " const now = await chrome.storage.local.get('first');"
+            " document.documentElement.dataset.first = now.first; });"
+        )
+        (folder / "popup.html").write_text("<title>Marker popup</title>")
+        self.extensions = self.registry.extensions
+        self.extension = self.extensions.install("global", folder)
+        self.wait(lambda: self.entry() and self.entry()["enabled"])
+        self.wait(lambda: not self.extensions.unsettled())
+
+    def tearDown(self):
+        self.window.config.set("container_extensions", False)
+        # Closing waits for a copy still starting (as for the profile's).
+        self.wait(lambda: not self.extensions.unsettled())
+        super().tearDown()
+
+    def entry(self):
+        found = [e for e in self.extensions.installed("global")]
+        return found[0] if found else None
+
+    def first(self, tab):
+        found = []
+
+        def read():
+            found.clear()
+            tab.page().runJavaScript(
+                "document.documentElement.dataset.first || ''", found.append
+            )
+            end = time.monotonic() + 2
+            while not found and time.monotonic() < end:
+                self.app.processEvents()
+            return found and found[0]
+
+        end = time.monotonic() + 5
+        while not read() and time.monotonic() < end:
+            time.sleep(0.05)
+        if not found or not found[0]:
+            # Loaded before its copy was (a container's very first tab can).
+            tab.reload()
+        self.wait(read, "the extension never ran")
+        return found[0]
+
+    def choose(self, on):
+        self.window.config.set("container_extensions", on)
+        self.window.profile_manager.refresh_settings()
+
+    def copies(self, key="work"):
+        from browser import container_extensions
+
+        engine = self.registry.containers.engines.get(("global", key))
+        if engine is None:
+            return {}
+        return container_extensions.copies(self.registry, "global", engine)
+
+    def test_off_by_default_then_each_container_runs_its_own_copy(self):
+        own = self.open("/echo?own")
+        self.titled(own, "cookie none")
+        self.assertIn("/echo?own", self.first(own))
+        work = self.open("/echo?work", "work")
+        self.titled(work, "cookie none")
+        self.assertEqual(self.copies(), {})
+        # Manage containers has the switch (steed:config too).
+        from ui.containers_dialog import ContainersDialog
+
+        dialog = ContainersDialog(self.window)
+        try:
+            self.assertFalse(dialog.extensions.isChecked())
+            dialog.extensions.setChecked(True)
+        finally:
+            dialog.deleteLater()
+        self.assertTrue(self.window.config.get("container_extensions"))
+        self.wait(lambda: self.copies(), "no copy in Work")
+        self.assertEqual(list(self.copies()), [self.extension])
+        # Watched while it starts, as the profile's own copy is.
+        self.wait(lambda: not self.extensions.unsettled())
+        work.reload()
+        # Its own data: the first page it saw, not the profile's.
+        self.assertIn("/echo?work", self.first(work))
+        # A container opened afterwards gets one at once.
+        personal = self.open("/echo?personal", "personal")
+        self.assertIn("/echo?personal", self.first(personal))
+        # Switched off in the profile: the containers let go of it too.
+        self.extensions.set_enabled("global", self.extension, False)
+        self.wait(lambda: not self.copies() and not self.copies("personal"))
+        self.extensions.set_enabled("global", self.extension, True)
+        self.wait(lambda: self.copies())
+        self.wait(lambda: not self.extensions.unsettled())
+        # And with the setting off.
+        self.choose(False)
+        self.wait(lambda: not self.copies() and not self.copies("personal"))
+        self.choose(True)
+        self.wait(lambda: self.copies() and self.copies("personal"))
+        self.wait(lambda: not self.extensions.unsettled())
+        # Installed again (here: narrowed to one site): the copies follow.
+        going = []
+        self.extensions.before_uninstall.append(
+            lambda name, extension_id: going.append(extension_id)
+        )
+        self.extensions.set_sites("global", self.extension, ["127.0.0.1"])
+        self.wait(lambda: going and self.entry() and self.entry()["enabled"])
+        self.wait(lambda: self.copies() == {self.extension: self.entry()["path"]})
+        self.wait(lambda: not self.extensions.unsettled())
+        # Removed from the profile: its copies go first (its files go).
+        self.extensions.remove("global", self.extension)
+        self.wait(lambda: not self.copies() and not self.copies("personal"))
+        self.wait(lambda: not self.extensions.installed("global"))
+
+    def test_its_popup_from_a_container_tab_is_that_containers_copy(self):
+        self.choose(True)
+        work = self.open("/echo?work", "work")
+        self.titled(work, "cookie none")
+        self.wait(lambda: self.copies())
+        self.wait(lambda: not self.extensions.unsettled())
+        self.window._switch_tab(self.window.tabs.index(work))
+        popup = self.window.open_extension_popup(self.entry())
+        try:
+            self.assertIs(popup.page.profile(), work.page().profile())
+        finally:
+            popup.close()
+        own = self.open("/echo?own")
+        self.titled(own, "cookie none")
+        self.window._switch_tab(self.window.tabs.index(own))
+        popup = self.window.open_extension_popup(self.entry())
+        try:
+            self.assertIs(
+                popup.page.profile(), self.window.profile_manager.current_profile
+            )
+        finally:
+            popup.close()
+
+    def test_a_container_waits_for_a_copy_still_starting(self):
+        # Qt WebEngine 6.11 crashes when an engine profile goes while an
+        # extension's background is still starting: a container isn't let
+        # go of, and Steed doesn't close, until its copies have started.
+        from browser import container_extensions
+
+        self.choose(True)
+        work = self.open("/echo?work", "work")
+        self.titled(work, "cookie none")
+        self.wait(lambda: self.copies())
+        self.wait(lambda: not self.extensions.unsettled())
+        engine = work.page().profile()
+        self.window._close_tab(self.window.tabs.index(work))
+        self.wait(lambda: not self.registry.containers.in_use("global", "work"))
+        name = container_extensions.settle_name("global", "work")
+        self.extensions.watch_start(name, self.extension, engine)
+        self.assertEqual(self.extensions.unsettled(), ["Marker"])
+        self.assertFalse(self.registry.containers.unload("global", "work"))
+        self.assertIn(("global", "work"), self.registry.containers.engines)
+        self.assertFalse(self.window.close())
+        self.assertIn(
+            "Finishing setting up Marker", self.window.status_bar.currentMessage()
+        )
+        # Started: it goes, and so does the window.
+        self.wait(lambda: not self.window.isVisible())
+        self.assertEqual(self.extensions.settling, {})
 
 
 class ContainerLanguageTests(WindowHarness):

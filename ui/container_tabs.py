@@ -508,9 +508,9 @@ def clearing_containers(window, since, kinds, done):
     return finish
 
 
-def _engines_with_data(window):
-    """The engine profiles of this profile's containers that keep anything
-    (in use now, or with a folder from before)."""
+def keys_with_data(window):
+    """The ids of this profile's containers that keep anything (in use now,
+    or with a folder from before); none in incognito."""
     from browser.containers import FOLDER
 
     manager = window.profile_manager
@@ -518,17 +518,24 @@ def _engines_with_data(window):
     folder = store.folder(profile)
     if folder is None:
         return []
-    keys = [
+    return [
         item["id"]
         for item in store.entries(profile)
         if (profile, item["id"]) in store.engines
         or (folder / FOLDER / item["id"]).exists()
     ]
-    return [e for e in (store.engine(profile, key) for key in keys) if e is not None]
+
+
+def _engines_with_data(window):
+    """The engine profiles of this profile's containers that keep anything."""
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    engines = (store.engine(profile, key) for key in keys_with_data(window))
+    return [engine for engine in engines if engine is not None]
 
 
 def _clear_engines(window, engines, since, kinds, then):
-    from browser import site_data, webengine
+    from browser import privacy, site_data, webengine
 
     for engine in engines:
         if "cache" in kinds:
@@ -554,7 +561,15 @@ def _clear_engines(window, engines, since, kinds, then):
         if not pending or window._closing:
             then()
             return
-        job = site_data.SiteDataJob(pending.pop(0), origins, clear=True, parent=window)
+        job = site_data.SiteDataJob(
+            pending.pop(0),
+            origins,
+            clear=True,
+            # A range: their cookies for the whole domain too (as the
+            # profile's own); all time deleted every cookie already.
+            cookie_sites={privacy.site_of(host) for host in hosts} if since > 0 else (),
+            parent=window,
+        )
 
         def ended(*_):
             job.deleteLater()
@@ -565,3 +580,80 @@ def _clear_engines(window, engines, since, kinds, then):
         job.start()
 
     next_job()
+
+
+# ---------- One site's data ----------
+
+
+def clear_site(window, site, origins, done):
+    """Clear data for this site reaches the containers, as Firefox clears a
+    site in every container: the site's cookies (wherever they were set
+    from) and stored data in each container of the profile that keeps
+    anything, one at a time (each job briefly runs a hidden page);
+    done(count, stored) at the end: how many containers, and how many bytes
+    the site stored in them."""
+    from browser import site_data
+
+    engines = _engines_with_data(window)
+    pending, stored = list(engines), [0]
+
+    def next_job():
+        if not pending or window._closing:
+            done(len(engines), stored[0])
+            return
+        job = site_data.SiteDataJob(
+            pending.pop(0), origins, clear=True, cookie_sites=[site], parent=window
+        )
+
+        def ended(usage=None, _errors=None):
+            if isinstance(usage, dict):
+                stored[0] += sum(usage.values())
+            job.deleteLater()
+            next_job()
+
+        job.finished.connect(ended)
+        job.failed.connect(lambda _text: ended())
+        job.start()
+
+    next_job()
+
+
+def forget_site(window, site, key, closing=False):
+    """Forget site when tabs close, in container key: the site's last tab
+    there went, so its cookies (wherever they were set from) and data there
+    go; the profile's own tabs and other containers keep theirs while the
+    site has tabs in them. As a window closes: only the cookies the site set
+    while Steed was open, at once, as for the profile's own tabs (no hidden
+    pages run while windows close)."""
+    from browser import privacy, site_data
+    from browser.i18n import fill, tr
+
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    engine = store.engines.get((profile, key))
+    if engine is None:
+        return None  # Not in use: none of its tabs was open.
+    tracked = store.tracked(profile, key)
+    if tracked is not None:
+        tracked.delete_cookies_for_domain(site)
+    if closing:
+        return None
+    origins = site_data.origins_for([site]) + window._origins_seen(
+        lambda host: privacy.site_of(host) == site
+    )
+    job = site_data.SiteDataJob(
+        engine, origins, clear=True, cookie_sites=[site], parent=window
+    )
+    job.finished.connect(lambda *_: job.deleteLater())
+    job.failed.connect(lambda *_: job.deleteLater())
+    job.start()
+    found = store.get(profile, key)
+    window.status_bar.showMessage(
+        fill(
+            tr("Forgot {site} in {container}: its cookies and data there are cleared."),
+            site=site,
+            container=found["name"] if found else "",
+        ),
+        5000,
+    )
+    return job

@@ -143,8 +143,53 @@ msgid "Extensions"
 msgstr ""
 
 #: browser/browser_window.py
+msgid "Frames allowed their cookies"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
+msgstr ""
+
+#: browser/browser_window.py
 #, python-brace-format
 msgid "Reset zoom ({percent}%)"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{site} asks to use its cookies here"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data? You will be signed out of it."
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Clear site data"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "Cleared {site} ({size}), in {n} container too."
+msgid_plural "Cleared {site} ({size}), in {n} containers too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "Cleared {site} ({size})."
 msgstr ""
 
 #: browser/browser_window.py
@@ -1211,6 +1256,19 @@ msgstr ""
 msgid "Routines…"
 msgstr ""
 
+#: ui/container_tabs.py
+#, python-brace-format
+msgid "Forgot {site} in {container}: its cookies and data there are cleared."
+msgstr ""
+
+#: ui/containers_dialog.py
+msgid "Run extensions in container tabs too"
+msgstr ""
+
+#: ui/containers_dialog.py
+msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
+msgstr ""
+
 #: ui/group_dialog.py
 msgid "Your own colour (below)"
 msgstr ""
@@ -1961,6 +2019,11 @@ msgstr ""
 
 #: ui/sidebar_grip.py
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
+msgstr ""
+
+#: ui/site_permissions.py
+#, python-brace-format
+msgid "cookies allowed for {sites}"
 msgstr ""
 
 #: ui/sync_dialog.py

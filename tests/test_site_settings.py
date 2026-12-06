@@ -310,6 +310,11 @@ class WindowTests(unittest.TestCase):
 
         if native():
             self.skipTest("plain menus size to their items")
+        # A frame of a site with a long name allowed its cookies here too.
+        self.window.config.set("block_third_party_cookies", True)
+        self.store.set(
+            "127.0.0.1", "storage_access", ["accounts.identity-provider.example.com"]
+        )
         tab = self.open()
         self.window._switch_tab(self.window.tabs.index(tab))
         self.window._show_site_menu()

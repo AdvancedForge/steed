@@ -5,6 +5,12 @@ hidden Developer Tools page (as for full-page screenshots): Storage
 getUsageAndQuota for how much a site keeps, and clearDataForOrigin for
 everything it keeps (cookies, local and session storage, IndexedDB, cache
 storage, service workers, file systems).
+
+clearDataForOrigin deletes only an origin's host cookies (measured: a cookie
+set for Domain=example.com stays), so a job given cookie_sites also reads the
+profile's cookies (Network getAllCookies, as cookie_snapshot does) and deletes
+those of the sites and their subdomains, and those kept for them inside
+another site (partitioned under it) too.
 """
 
 import json
@@ -19,6 +25,15 @@ TIMEOUT_MS = 30000
 SCRIPT = """
 (() => {
   const id = /* ID */, origins = /* ORIGINS */, clear = /* CLEAR */;
+  const sites = /* SITES */;
+  const ofSite = (host) => {
+    host = String(host || '').toLowerCase();
+    if (host.startsWith('.')) host = host.slice(1);
+    return sites.some(site => host === site || host.endsWith('.' + site));
+  };
+  const topSite = (key) => {
+    try { return key ? new URL(key.topLevelSite || key).hostname : ''; } catch (e) { return ''; }
+  };
   window[id] = null;
   (async () => {
     try {
@@ -31,7 +46,15 @@ SCRIPT = """
       }
       if (!target) throw new Error('target');
       const storage = target.storageAgent();
-      const result = {usage: {}, errors: []};
+      const result = {usage: {}, errors: [], cookies: 0};
+      let cookies = [];
+      if (sites.length) {
+        const all = await target.networkAgent().invoke_getAllCookies({});
+        if (all.getError()) result.errors.push('cookies: ' + all.getError());
+        cookies = (all.cookies || []).filter(
+          c => ofSite(c.domain) || ofSite(topSite(c.partitionKey)));
+        result.cookies = cookies.length;
+      }
       for (const origin of origins) {
         const used = await storage.invoke_getUsageAndQuota({origin});
         if (!used.getError()) result.usage[origin] = used.usage;
@@ -39,6 +62,12 @@ SCRIPT = """
           const done = await storage.invoke_clearDataForOrigin({origin, storageTypes: 'all'});
           if (done.getError()) result.errors.push(origin + ': ' + done.getError());
         }
+      }
+      for (const cookie of clear ? cookies : []) {
+        const asked = {name: cookie.name, domain: cookie.domain, path: cookie.path};
+        if (cookie.partitionKey) asked.partitionKey = cookie.partitionKey;
+        const done = await target.networkAgent().invoke_deleteCookies(asked);
+        if (done.getError()) result.errors.push(cookie.domain + ': ' + done.getError());
       }
       window[id] = JSON.stringify(result);
     } catch (error) { window[id] = JSON.stringify({error: String(error)}); }
@@ -104,19 +133,29 @@ def origins_for(hosts) -> list[str]:
 
 
 class SiteDataJob(QObject):
-    """Measure (and with clear=True, clear) what origins store in a profile.
+    """Measure (and with clear=True, clear) what origins store in a profile;
+    with cookie_sites, the cookies of those sites (and their subdomains) too,
+    wherever they were set from. cookies then says how many there were.
 
     Ends with finished({origin: bytes before}, [errors]) or failed(text)."""
 
     finished = pyqtSignal(dict, list)
     failed = pyqtSignal(str)
 
-    def __init__(self, profile, origins, *, clear=False, parent=None):
+    def __init__(self, profile, origins, *, clear=False, cookie_sites=(), parent=None):
         super().__init__(parent)
         self.profile = profile
         # Only origins Chromium reads exactly (see safe_host).
         self.origins = [o for o in dict.fromkeys(origins) if safe_origin(o)]
         self.clear = clear
+        self.cookie_sites = sorted(
+            {
+                site.strip().lower().strip(".")
+                for site in cookie_sites
+                if safe_host(site.strip().lower().strip("."))
+            }
+        )
+        self.cookies = 0
         self.id = json.dumps("__steed_sites_" + uuid4().hex)
         self.page = self.frontend = None
         self.done = False
@@ -126,7 +165,7 @@ class SiteDataJob(QObject):
         self.limit.timeout.connect(lambda: self._fail("Clearing took too long."))
 
     def start(self):
-        if not self.origins:
+        if not self.origins and not self.cookie_sites:
             QTimer.singleShot(0, lambda: self._succeed({}, []))
             return
         # Any page of the profile will do: storage belongs to the profile.
@@ -147,6 +186,7 @@ class SiteDataJob(QObject):
             SCRIPT.replace("/* ID */", self.id)
             .replace("/* ORIGINS */", json.dumps(self.origins))
             .replace("/* CLEAR */", "true" if self.clear else "false")
+            .replace("/* SITES */", json.dumps(self.cookie_sites))
         )
         webengine.run_script(
             self.frontend,
@@ -181,6 +221,8 @@ class SiteDataJob(QObject):
             for k, v in result.get("usage", {}).items()
             if isinstance(v, (int, float))
         }
+        count = result.get("cookies", 0)
+        self.cookies = count if isinstance(count, int) else 0
         self._succeed(usage, [str(e) for e in result.get("errors", [])])
 
     def _succeed(self, usage, errors):

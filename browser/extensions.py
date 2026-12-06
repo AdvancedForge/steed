@@ -547,6 +547,9 @@ class Extensions(QObject):
         self._settle_timer = QTimer(self)
         self._settle_timer.setInterval(SETTLE_POLL_MS)
         self._settle_timer.timeout.connect(self._check_settling)
+        # Called (profile, extension id) before an extension's files go
+        # (removed, or installed again): containers' copies let go of them.
+        self.before_uninstall = []
 
     def attach(self, name, profile, folder):
         manager = profile.extensionManager()
@@ -584,21 +587,53 @@ class Extensions(QObject):
 
     # ---------- Backgrounds still starting ----------
 
-    def watch_start(self, name, extension_id):
-        """Watch a new or switched-on extension until its background is up."""
+    def watch_start(self, name, extension_id, engine=None):
+        """Watch a new or switched-on extension until its background is up;
+        engine: the engine profile of a container's copy of it
+        (browser/container_extensions.py), else the profile's own."""
         import time
 
         self._drop_settle_page((name, extension_id))
-        self.settling[(name, extension_id)] = [time.monotonic(), None]
+        self.settling[(name, extension_id)] = [time.monotonic(), None, engine]
         self._settle_timer.start()
 
+    def _settle_engine(self, key):
+        """The engine profile an extension being watched runs in, or None
+        once it is gone."""
+        from PyQt6 import sip
+
+        engine = self.settling[key][2] if key in self.settling else None
+        if engine is not None:
+            return None if sip.isdeleted(engine) else engine
+        found = self.profiles.get(key[0])
+        return found[0] if found else None
+
+    @staticmethod
+    def _engine_info(engine, extension_id):
+        manager = engine.extensionManager() if engine is not None else None
+        for info in manager.extensions() if manager else []:
+            if info.id() == extension_id:
+                return info
+        return None
+
     def unsettled(self):
-        """Names of extensions whose background is still starting."""
+        """Names of extensions whose background is still starting (in the
+        profiles or in their containers)."""
         names = []
-        for name, extension_id in self.settling:
-            info = self._info(name, extension_id) if name in self.profiles else None
-            names.append(info.name() if info is not None else extension_id)
+        for key in self.settling:
+            info = self._engine_info(self._settle_engine(key), key[1])
+            names.append(info.name() if info is not None else key[1])
         return names
+
+    def starting(self, engine) -> bool:
+        """Whether a container's copy of an extension is still starting in
+        engine (it must not go before then)."""
+        return any(entry[2] is engine for entry in self.settling.values())
+
+    def forget_engine(self, engine):
+        """Before a container's engine profile goes: its hidden pages first."""
+        for key in [k for k, entry in self.settling.items() if entry[2] is engine]:
+            self._settled(key)
 
     def _check_settling(self):
         import time
@@ -607,15 +642,19 @@ class Extensions(QObject):
 
         for key, entry in list(self.settling.items()):
             name, extension_id = key
+            engine = self._settle_engine(key)
+            info = self._engine_info(engine, extension_id)
             if (
-                name not in self.profiles
+                engine is None
                 or time.monotonic() - entry[0] > SETTLE_LIMIT
-                or self._info(name, extension_id) is None
+                or info is None
+                # A container's copy let go of (its engine lists it still).
+                or (entry[2] is not None and not info.isLoaded())
             ):
                 self._settled(key)
                 continue
             if entry[1] is None:
-                entry[1] = webengine.Page(self.profiles[name][0], self)
+                entry[1] = webengine.Page(engine, self)
                 # Its manifest: in the extension's origin, but runs nothing
                 # (its bridge page would talk to the background as Steed).
                 entry[1].setUrl(
@@ -880,6 +919,8 @@ class Extensions(QObject):
         if current is not None:
             # Qt does not replace an installed extension: remove, then install.
             self.bridges.drop(name, extension_id)
+            for callback in self.before_uninstall:
+                callback(name, extension_id)
             self._manager(name).uninstallExtension(current)
         else:
             self._manager(name).installExtension(str(build_dir))
@@ -953,6 +994,8 @@ class Extensions(QObject):
         self.bridges.rules.forget(name, extension_id)
         if info is not None:
             self.bridges.drop(name, info.id())
+            for callback in self.before_uninstall:
+                callback(name, extension_id)
             self._manager(name).uninstallExtension(info)
 
     def popups(self, name) -> list[dict]:

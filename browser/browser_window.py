@@ -6656,8 +6656,8 @@ class BrowserWindow(QMainWindow):
         tab = self.tabs.pop(index)
         if self.split_pair and tab in self.split_pair:
             self.split_pair = None  # Closing either side ends the split.
-        left = tab.url().host()
-        QTimer.singleShot(0, lambda: self._site_left(left))
+        left, kept_in = tab.url().host(), getattr(tab, "container", "")
+        QTimer.singleShot(0, lambda: self._site_left(left, container=kept_in))
         state = TabState(
             "steed:agents"
             if getattr(tab, "agent_panel", False)
@@ -9146,8 +9146,21 @@ class BrowserWindow(QMainWindow):
             )
             return None
 
+        from browser import container_extensions
+
+        # From a tab in a container that runs its own copy: that copy's popup
+        # (its settings and sign-ins), as the container's pages use it.
+        engine = container_extensions.engine_for(
+            self.profile_manager.registry,
+            profile,
+            getattr(self._current_browser_tab(), "container", ""),
+            entry["id"],
+        )
         popup = ExtensionPopup(
-            self.profile_manager.current_profile, entry["popup"], entry["name"], self
+            engine or self.profile_manager.current_profile,
+            entry["popup"],
+            entry["name"],
+            self,
         )
         button = anchor or self.address_bar.extensions_btn
         if button.isVisible():
@@ -9541,6 +9554,33 @@ class BrowserWindow(QMainWindow):
                 "Allowed on every site: Block third-party cookies is off in "
                 "Settings → Privacy & security"
             )
+        if (
+            self.config.get("block_third_party_cookies", False)
+            and (values["storage_access"])
+        ):
+            # Sites you let use their cookies here when they asked (Storage
+            # Access): one item each, by its name alone (a long one fits), to
+            # take it back.
+            frames = menu.addMenu(tr("Frames allowed their cookies"))
+            for embedded in values["storage_access"]:
+                granted = frames.addAction(embedded)
+                granted.setProperty("steed_user_text", True)
+                granted.setCheckable(True)
+                granted.setChecked(True)
+                granted.setStatusTip(
+                    fill(
+                        tr(
+                            "{site}'s frames may use its cookies here: you allowed "
+                            "it when it asked. Uncheck to take it back"
+                        ),
+                        site=embedded,
+                    )
+                )
+                granted.toggled.connect(
+                    lambda on, embedded=embedded: self._set_storage_access(
+                        tab, host, embedded, on
+                    )
+                )
         zoom = round(values["zoom"] * 100)
         reset = menu.addAction(f"Reset zoom ({zoom}%)")
         reset.setEnabled(zoom != 100)
@@ -10070,9 +10110,10 @@ class BrowserWindow(QMainWindow):
     def _storage_access_asked(self, tab, message):
         """A frame from another site asked for its cookies (the Storage
         Access API) after a click in it, and Block third-party cookies kept
-        them from it: offer the site menu's Allow third-party cookies for the
-        page's site, as Chrome asks "Allow ... to use cookies on ...?".
-        Clicking the note allows them and loads the page again."""
+        them from it: offer to let that site's frames use them on the page's
+        site, and no other's, as Chrome asks "Allow ... to use cookies on
+        ...?" and grants the pair. Clicking the note allows it and loads the
+        page again; the site menu lists it, to take it back."""
         from browser.privacy import storage_access_asked
         from ui.notifications import dismiss_toasts, show_toast
 
@@ -10086,22 +10127,36 @@ class BrowserWindow(QMainWindow):
         frames = webengine.frames(tab.page())[1:]
         if not any(frame.url().host().lower() == site for frame in frames):
             return
+        values = self._site_settings().get(host)
         if (
             not self.config.get("block_third_party_cookies", False)
-            or self._site_settings().get(host)["third_party_cookies"] == "allow"
+            or values["third_party_cookies"] == "allow"
+            or site in values["storage_access"]
         ):
             return
         dismiss_toasts(self, "storage-access")
         show_toast(
             self,
-            f"{site} asks to use its cookies here",
-            f"It may need them to sign you in on {host}. Click to allow "
-            f"third-party cookies on {host}; the site menu turns them off again.",
-            on_click=lambda: self._set_site_setting(
-                tab, host, "third_party_cookies", "allow"
+            fill(tr("{site} asks to use its cookies here"), site=site),
+            fill(
+                tr(
+                    "It may need them to sign you in on {host}. Click to let it "
+                    "use them here: only {site}, only on {host}. The site menu "
+                    "takes it back."
+                ),
+                site=site,
+                host=host,
             ),
+            on_click=lambda: self._set_storage_access(tab, host, site, True),
             about="storage-access",
         )
+
+    def _set_storage_access(self, tab, host, site, allowed):
+        """Let site's frames use their cookies on host's pages (allowed), or
+        no longer; the page loads again."""
+        sites = set(self._site_settings().get(host)["storage_access"])
+        sites = sites | {site} if allowed else sites - {site}
+        self._set_site_setting(tab, host, "storage_access", sorted(sites))
 
     def _page_closed_itself(self, tab):
         """window.close() from a page the engine lets close: one a script
@@ -10177,7 +10232,8 @@ class BrowserWindow(QMainWindow):
             self.passkey_bar.page_changed(tab)
             left, tab.site_host = getattr(tab, "site_host", ""), url.host()
             if left and left != url.host():
-                QTimer.singleShot(0, lambda: self._site_left(left))
+                kept_in = getattr(tab, "container", "")
+                QTimer.singleShot(0, lambda: self._site_left(left, container=kept_in))
             if not tab._engine_icon and tab._known_icon_host != url.host():
                 # Another site in a tab the engine gives no icons (see
                 # _fetch_tab_icon): not the last site's icon meanwhile, and
@@ -10482,7 +10538,19 @@ class BrowserWindow(QMainWindow):
         origins = site_data.origins_for(hosts) + self._origins_seen(
             lambda host: host in hosts
         )
-        job = site_data.SiteDataJob(profile, origins, clear=True, parent=self)
+        from browser import privacy
+
+        # A range: the cookies the visited sites keep for their whole domain
+        # too (clearing an origin leaves them), from the store itself.
+        job = site_data.SiteDataJob(
+            profile,
+            origins,
+            clear=True,
+            cookie_sites={privacy.site_of(host) for host in recent}
+            if since > 0
+            else (),
+            parent=self,
+        )
         sites = len(hosts)
 
         def finished(_usage, errors):
@@ -10529,8 +10597,12 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def clear_site_data(self, host, ask=True):
-        """Everything one site stores (asking first, with how much)."""
+        """Everything one site stores (asking first, with how much), in the
+        profile's containers too, as Firefox clears a site in every
+        container (ui/container_tabs.clear_site)."""
         from browser import privacy, site_data
+        from browser.i18n import number
+        from ui import container_tabs
 
         site = privacy.site_of(host)
         profile = self.profile_manager.current_profile
@@ -10541,25 +10613,61 @@ class BrowserWindow(QMainWindow):
 
         def measured(usage, _errors):
             measure.deleteLater()
-            size = site_data.human_size(sum(usage.values()))
+            here = sum(usage.values())
+            size = site_data.human_size(here)
             if ask:
+                question = (
+                    tr(
+                        "{site} stores {size} here, besides its cookies. Clear "
+                        "its cookies and stored data, in your containers too? "
+                        "You will be signed out of it."
+                    )
+                    if container_tabs.keys_with_data(self)
+                    else tr(
+                        "{site} stores {size} here, besides its cookies. Clear "
+                        "its cookies and stored data? You will be signed out of it."
+                    )
+                )
                 reply = QMessageBox.question(
-                    self,
-                    "Clear site data",
-                    f"{site} stores {size} here, besides its cookies. Clear its "
-                    "cookies and stored data? You will be signed out of it.",
+                    self, tr("Clear site data"), fill(question, site=site, size=size)
                 )
                 if reply != QMessageBox.StandardButton.Yes:
                     return
             if self.cookie_manager is not None:
                 self.cookie_manager.delete_cookies_for_domain(site)
-            clear = site_data.SiteDataJob(profile, origins, clear=True, parent=self)
-            clear.finished.connect(
-                lambda _u, _e: (
-                    self.status_bar.showMessage(f"Cleared {site} ({size}).", 6000),
-                    clear.deleteLater(),
-                )
+            # Its cookies by the store too: the cookie list reads the store a
+            # moment after it changes (later still in Memory saver), and
+            # clearing an origin leaves cookies set for the whole domain.
+            clear = site_data.SiteDataJob(
+                profile, origins, clear=True, cookie_sites=[site], parent=self
             )
+
+            def said(count, stored):
+                text = (
+                    trn(
+                        "Cleared {site} ({size}), in {n} container too.",
+                        "Cleared {site} ({size}), in {n} containers too.",
+                        count,
+                    )
+                    if count
+                    else tr("Cleared {site} ({size}).")
+                )
+                self.status_bar.showMessage(
+                    fill(
+                        text,
+                        site=site,
+                        size=site_data.human_size(here + stored),
+                        n=number(count),
+                    ),
+                    6000,
+                )
+
+            def cleared(*_):
+                clear.deleteLater()
+                container_tabs.clear_site(self, site, origins, said)
+
+            clear.finished.connect(cleared)
+            clear.failed.connect(cleared)
             clear.start()
 
         measure.finished.connect(measured)
@@ -10595,8 +10703,10 @@ class BrowserWindow(QMainWindow):
             if not finished:
                 job.dispose()
 
-    def _site_left(self, host, closing=False):
-        """A site set to be forgotten has no tabs left: delete its cookies."""
+    def _site_left(self, host, closing=False, container=""):
+        """A site set to be forgotten has no tabs left in the profile's own
+        tabs, or in container: delete its cookies and data there (each
+        container keeps its own while the site has tabs in it)."""
         from browser import privacy
         from browser.site_settings import site_key
 
@@ -10613,8 +10723,16 @@ class BrowserWindow(QMainWindow):
             ):
                 continue
             for other in window.tabs:
-                if privacy.site_of(other.url().host()) == site:
+                if (
+                    privacy.site_of(other.url().host()) == site
+                    and getattr(other, "container", "") == container
+                ):
                     return
+        if container:
+            from ui import container_tabs
+
+            container_tabs.forget_site(self, site, container, closing)
+            return
         self.cookie_manager.delete_cookies_for_domain(site)
         if closing:
             return  # The window is going: cookies only, at once.
@@ -10625,6 +10743,7 @@ class BrowserWindow(QMainWindow):
             site_data.origins_for([site])
             + self._origins_seen(lambda other: privacy.site_of(other) == site),
             clear=True,
+            cookie_sites=[site],  # As in clear_site_data.
             parent=self,
         )
         job.finished.connect(lambda *_: job.deleteLater())
@@ -13634,8 +13753,10 @@ class BrowserWindow(QMainWindow):
         for watcher in self.findChildren(TaskWatchDialog):
             watcher.close()
 
-        for host in {tab.url().host() for tab in self.tabs}:
-            self._site_left(host, closing=True)
+        for host, kept_in in {
+            (tab.url().host(), getattr(tab, "container", "")) for tab in self.tabs
+        }:
+            self._site_left(host, closing=True, container=kept_in)
         self._clear_on_exit()
         if self.cookie_manager is not None:
             self.cookie_manager.close()

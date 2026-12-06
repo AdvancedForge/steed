@@ -55,12 +55,17 @@ profiles, and forgets its own when its last window closes.
   refused every request. Steed answers it: a frame that already has its
   cookies (third-party cookies allowed) hears yes, as in Chrome. A frame
   without them is refused; when it asks after you click in it, Steed shows a
-  note, "idp.example asks to use its cookies here", and clicking it turns on
-  **Allow third-party cookies** for the page's site (the site menu turns it
-  off again) and loads the page again. Chrome's own prompt allows only that
-  one provider on that site; Steed's switch lets every frame on the site keep
-  its cookies. A frame asking on its own, without a click (an ad, say), just
-  hears no.
+  note, "idp.example asks to use its cookies here", and clicking it lets
+  that provider use its cookies on that site, and no other provider or site
+  (Chrome's way: the pair embedded site × page site; each with its
+  subdomains), then loads the page again. The site menu's **Frames allowed
+  their cookies** lists each one by its name, to take it back, and **Reset
+  settings for this site** forgets them; **Allow third-party cookies** in
+  the same menu still lets every frame on the site keep its cookies. Unlike
+  Chrome's grant, Steed's doesn't end after 30 days, and the provider's
+  frames have their cookies from the start, without asking again in each
+  page. Kept in the profile's `site_settings.json` (`storage_access`). A
+  frame asking on its own, without a click (an ad, say), just hears no.
 - **FedCM** (`navigator.credentials.get({identity})`, which Google's one-tap
   prompts use in Chrome): Qt WebEngine 6.11 has the API but no account
   chooser, so a request fetched the provider's accounts and then failed

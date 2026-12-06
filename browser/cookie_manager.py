@@ -11,7 +11,9 @@ class CookieInfo:
     """Information about a cookie."""
 
     def __init__(self, cookie: QNetworkCookie) -> None:
-        self.cookie = cookie
+        # A copy: the store's signals hand over a cookie that is gone once
+        # they return (keeping it and deleting it later crashed Steed).
+        self.cookie = QNetworkCookie(cookie)
         self.name = cookie.name().data().decode("utf-8", errors="ignore")
         self.value = cookie.value().data().decode("utf-8", errors="ignore")
         self.domain = cookie.domain()

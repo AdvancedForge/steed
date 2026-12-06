@@ -125,6 +125,19 @@ class ProfileRegistry(QObject):
 
         # Tabs of one profile with their own sign-ins (browser/containers.py).
         self.containers = Containers(self)
+        from browser import container_extensions
+
+        # Extensions in containers, if you chose so: in step with the profile's.
+        self.extensions.changed.connect(
+            lambda name: container_extensions.sync(self, name, changed=True)
+        )
+        # A copy left alone while it started (it couldn't go then) goes now.
+        self.extensions.settled.connect(lambda: container_extensions.sync(self))
+        self.extensions.before_uninstall.append(
+            lambda name, extension_id: container_extensions.before_uninstall(
+                self, name, extension_id
+            )
+        )
         from browser.sync import SyncService
 
         self.sync = SyncService(self)
@@ -216,7 +229,10 @@ class ProfileRegistry(QObject):
         privacy.install_storage_access(profile)
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
         webengine.block_third_party_cookies(
-            profile, self._third_party_blocked(), self._third_party_allowed("search")
+            profile,
+            self._third_party_blocked(),
+            self._third_party_allowed("search"),
+            self._storage_access("search"),
         )
         self.search_profile = profile
         self._spell_profile(profile)
@@ -698,7 +714,10 @@ class ProfileRegistry(QObject):
 
         cookie_banners.install(profile, cookie_banners.wanted(self.config))
         webengine.block_third_party_cookies(
-            profile, self._third_party_blocked(), self._third_party_allowed(name)
+            profile,
+            self._third_party_blocked(),
+            self._third_party_allowed(name),
+            self._storage_access(name),
         )
         self.user_scripts(name).install(profile)
         self.downloads.attach(profile, name)
@@ -872,8 +891,15 @@ class ProfileRegistry(QObject):
             privacy.install_fingerprint_guard(profile, guard)
             cookie_banners.install(profile, banners)
             webengine.block_third_party_cookies(
-                profile, third_party, self._third_party_allowed(name)
+                profile,
+                third_party,
+                self._third_party_allowed(name),
+                self._storage_access(name),
             )
+        from browser import container_extensions
+
+        # Run extensions in containers too, switched on or off.
+        container_extensions.sync(self)
         override = self.config.get("user_agent_override", "").strip()
         languages = self._page_languages()
         for name, profile in engines:
@@ -905,6 +931,13 @@ class ProfileRegistry(QObject):
             if values.get("third_party_cookies") == "allow"
         ]
 
+    def _storage_access(self, name):
+        """(Frame's site, page's site) pairs whose frames keep their cookies:
+        those you allowed when a frame asked (Storage Access API)."""
+        from browser.site_settings import storage_access
+
+        return storage_access(self.site_settings(name).sites)
+
     def _site_settings_applied(self, name, _host):
         profile = self.search_profile if name == "search" else self.profiles.get(name)
         engines = [profile] if profile is not None else []
@@ -912,7 +945,10 @@ class ProfileRegistry(QObject):
         engines += [engine for _, engine in self.containers.loaded(name)]
         for engine in engines:
             webengine.block_third_party_cookies(
-                engine, self._third_party_blocked(), self._third_party_allowed(name)
+                engine,
+                self._third_party_blocked(),
+                self._third_party_allowed(name),
+                self._storage_access(name),
             )
 
     def get_history(self, name):
