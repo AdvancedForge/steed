@@ -76,35 +76,39 @@ daily-use workflow; they do not automatically block the agent milestones.
   and action popups are in place. The Bitwarden crash (November 12, 2026) was
   Qt WebEngine 6.11 crashing when a profile closes while a just-installed
   extension's background worker is still registering; Steed now waits for it.
-  Bitwarden 2026.10.2 installs and runs. Manual check: sign in to Bitwarden
-  and fill a login on the desktop. Vimium's link hints work in a tab's top
-  frame; extensions don't reach iframes yet.
-- **Left from round 18 (December 5, 2026).** Printing to a real printer still
-  draws each page as a 1200 dpi picture (about 0.5 GB a page): send the
-  engine's PDF to the print system instead. In French, dialogs opened from
-  Settings (Import, Keyboard shortcuts, search keywords) and the agent sidebar
-  are still English, and "Confidentialité et sécurité" wraps in Settings' list.
-  A worker sandbox can still be left behind if Steed itself is killed in its
-  first milliseconds (a startup sweep would catch it). Dictation's tip may sit
-  over the address bar like the side-tabs tip did. Tearing a tab off into a new
-  window has no test. Agents' task profiles get no notification presenter (their
-  pages are refused the permission anyway).
-- **Left from round 17 (December 3, 2026).** Checks for you on a real
-  desktop: python -m browser.gpu_check, a restart with two windows, switching
-  to side tabs, and Orca. Accessibility: a Text size setting that follows the
-  desktop's (Steed's pages use fixed sizes), reflow at 300%, More contrast for
-  the toolbar, management lists announcing their selection. Translation: the
-  rest of the interface (about two weeks of marking, then about 50,000 words a
-  language), right-to-left stylesheets, the page right-click menu found by
-  English names. Containers: extensions in containers (opt-in, a crash risk to
-  solve first), "Clear data for this site" and "Forget site" reaching them,
-  colour dots in the container picker. Signing in: allowing one provider on
-  one site (Chrome's way) instead of the whole site, real security keys and
-  real accounts untried. Watches: a notification sent while Steed is closed
-  opens nothing; extensions don't run in those checks. Extensions: frame
-  navigation events, chrome.search. Ad blocking: uBlock Origin's newest
-  YouTube scriptlets. History sync (it would need sealing like passwords).
-  Tests: a window's tearDown can hang deleting a profile (html_surface.dispose).
+  Bitwarden 2026.10.2 installs and runs. Extensions' scripts run in frames, are
+  messaged and injected per frame, and get frame navigation events; frames
+  without the extension's scripts stay invisible to it, and a script Steed
+  injects into a lower frame reports itself as the top frame.
+- **Left after round 19 (December 6, 2026).**
+  - *Checks only you can do on a real desktop:* python -m browser.gpu_check; a
+    restart with two windows; side tabs; Orca; a real printer (landscape,
+    two-sided); Bitwarden signed in, in a normal tab and in a container; real
+    Vimium in iframes; clicking a watch notification sent while Steed was
+    closed (GNOME and KDE keep them in a list); real YouTube without ads;
+    pausing a real Codex or Claude Code reply; a real security key;
+    Ctrl+Shift+\ on a real keyboard.
+  - *Your decisions:* extensions in incognito (the engine refuses; the fallback
+    is a memory-only profile, but Steed's one incognito is shared by every
+    profile, so whose extensions?); one shared private profile for Steed's own
+    pages (closing a window while a busy page sits in another window still
+    stalls, because any profile deletion runs the engine's pending work).
+  - *Translation:* about 1,900 texts still unmarked (browser_window.py's status
+    notes and menus about 410, the task dialog 125, other dialogs about 520, the
+    agent sidebar about 290, Style, Reader, Apps and page scripts); in
+    right-to-left, a progress bar's sweep and Welcome's slides still move left
+    to right. Languages stay best-effort: unmarked or untranslated text shows in
+    English.
+  - *Containers:* Steed's own extras for extensions (page menus, badges,
+    scripting, notifications, offscreen pages) don't reach a container's copies
+    of extensions yet, and a container's first tab can load before its copies
+    are ready.
+  - *Smaller:* a desktop font change applies at Steed's next start; a tab's ×
+    keeps a 20 px hover ring at larger text; history deletions are dated at the
+    next sync; the frame-cookie grant covers a provider's subdomains (no
+    public-suffix list) and doesn't expire after 30 days as Chrome's does.
+  - *Tests:* a few modules are timing-sensitive under parallel load (they pass
+    alone).
 - **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; Allow in incognito per
   extension (it won't load extensions off the record; fallback: an opt-in,
   memory-backed temporary profile loading only chosen extensions from
@@ -112,14 +116,8 @@ daily-use workflow; they do not automatically block the agent milestones.
   tab in Steed's own process (only unloading frees it); Firefox extensions.
   Extension redirect rules that change a main-frame redirect's address meet
   6.11's ERR_FAILED: load such a redirect afresh, as page navigation does.
-- **Smaller, open:** a visible grip on the agent sidebar's edge, its dragged
-  width remembered; a Steed page you typed into stays loaded until closed or
-  reloaded (Memory saver could keep just its draft); pausing agents mid-reply
-  tested against stand-in agents only; a tab group colour of your own beyond
-  the nine; notes between steps told apart for Claude Code only; profiles
-  that saved New Tab settings before November 30 keep top sites off (the old
-  default can't be told from a choice); Ctrl+Shift+\ on a real keyboard
-  (Steed also accepts it as Ctrl+Shift+|).
+- **Smaller, open:** profiles that turned top sites off between November 30
+  and December 6 see the one-time offer too.
 - **Done since they were listed:** the Bookmarks folder tree, the three-way
   bookmarks bar, steed:config (an about:config-style editor), several grants
   per chat side by side, an agent's private pages as tabs you watch, answers
@@ -129,7 +127,18 @@ daily-use workflow; they do not automatically block the agent milestones.
   on agents' pages, extension bookmarks/history/sessions and frames, YouTube
   ads, watches while closed, the white flash, side tabs, the sticky group
   label, accessibility, translation, sign-in fixes, settings export and
-  import, named sessions, sync choices, containers.
+  import, named sessions, sync choices, containers; in round 18: what four
+  walkthroughs found (see the progress log); in round 19: printing through the
+  print system, tear-off placement, the tearDown stall, worker sweeps, Text
+  size, 300% reflow, More contrast in the toolbar, lists announcing their
+  selection, chrome.search and frame navigation events, uBlock's newest YouTube
+  scriptlets, redirect rules, watch notifications that open Steed, history
+  sync, notes between steps for Codex and other agents, the sidebar grip and
+  width, drafts kept by Memory saver, group colours of your own, the top-sites
+  offer, container dots, site data and Forget site in containers, extensions in
+  containers (opt-in), per-provider sign-in grants, right-to-left, Settings'
+  section list, the page menu by meaning, and most-seen surfaces marked for
+  translation.
 - **Bookmarks B1 — implemented above:** per-profile search/folder labels, stable-ID
   editing and atomic HTML import/export. Hierarchical empty-folder management and
   sync remain optional follow-ups.
