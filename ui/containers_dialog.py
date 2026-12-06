@@ -4,6 +4,7 @@ and forget the sites that always open in one."""
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialogButtonBox,
     QHBoxLayout,
@@ -119,6 +120,22 @@ class ContainersDialog(HtmlSettingsDialog):
             if operation != "create":
                 chosen.append(button)
         layout.addLayout(row)
+        from browser import container_extensions
+        from browser.i18n import tr
+
+        # Off by default: each container in use would run its own copy of
+        # every extension (browser/container_extensions.py).
+        self.extensions = QCheckBox(tr("Run extensions in container tabs too"))
+        self.extensions.setToolTip(
+            tr(
+                "Each container in use gets its own copy of this profile's "
+                "extensions, with its own settings and sign-ins, and its own "
+                "memory. Tabs already open pick it up when they load again."
+            )
+        )
+        self.extensions.setChecked(container_extensions.wanted(window.config))
+        self.extensions.toggled.connect(self._extensions_toggled)
+        layout.addWidget(self.extensions)
         close = QPushButton("Close")
         close.clicked.connect(self.reject)
         layout.addWidget(close)
@@ -126,6 +143,12 @@ class ContainersDialog(HtmlSettingsDialog):
         needs_selection(self.list, chosen)
         self.store.changed.connect(self._changed)
         self.finished.connect(lambda _: self.store.changed.disconnect(self._changed))
+
+    def _extensions_toggled(self, on):
+        from browser import container_extensions
+
+        self.browser.config.set("container_extensions", bool(on))
+        container_extensions.sync(self.browser.profile_manager.registry)
 
     def _changed(self, profile):
         if profile == self.profile:

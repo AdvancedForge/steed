@@ -87,12 +87,46 @@ tab whose container was deleted since comes back in none.
 | Ad blocker, cookie-banner answers, fingerprint guard, secure DNS | On, as everywhere | Steed-wide settings |
 | User scripts and styles | The profile's, in its containers' tabs too | Your customizations of a site |
 | Downloads | In the profile's list | |
-| Extensions | **Not in containers.** They run in the profile's own tabs. | Qt WebEngine installs an extension into one engine profile's storage: running them in a container means a second copy with its own settings and sign-ins, and its own background worker in memory, and Qt WebEngine 6.11 crashes when a profile goes while an extension's worker is still starting. Recommended later: a setting to run your extensions in containers as well. |
+| Extensions | **Not in containers**, unless you choose **Run extensions in container tabs too**: then each container in use runs its own copy (see below) | Firefox runs one copy across its containers; Qt WebEngine keeps an extension, its background and its data per engine profile, and each container is one |
 | Global cookie sharing | Not in containers | The point of a container is its own sign-ins |
 | Agents | Agents act with the profile's own sign-ins, never a container's: a tab in a container is not offered for **Give tab control** (Steed says how to reopen it outside the container), and agents' own pages open in the profile's own storage. Asking your agent about the page in front still reads it, as you asked. | Containers often hold banking or a second account; handing one over should be a choice you make by reopening the tab |
 | Clear browsing data, clear on exit | Clears the containers that keep anything too: their cache, and cookies and site data (of the sites visited in the time range; all of them for all time). On exit, their cookies and cache (their other site data waits for the next clear: no hidden pages run while Steed closes) | Clearing a profile should leave nothing signed in behind |
 | Clear data for this site | Clears the site in the profile's own tabs and in every container that keeps anything (its cookies, wherever they were set from, and its stored data); the question says "in your containers too" when there are any | As Firefox clears a site in every container: signing out of a site signs you out of it everywhere |
 | Forget site when tabs close | Each container on its own: when the site's last tab in a container closes, its cookies (wherever they were set from) and data in that container are cleared, while its tabs elsewhere keep theirs. A closing window clears the cookies the site set while Steed was open at once; the rest waits for its next tab there to close | As the profile's own tabs do; a container is a sign-in of its own |
+
+## Extensions in containers
+
+Off by default. **Manage containers…** has **Run extensions in container
+tabs too** (`container_extensions` in steed:config). With it on, each
+container in use gets its own copy of every extension switched on in its
+profile, loaded from the profile's installed copy (nothing is copied to the
+container's folder):
+
+- **Its own settings and sign-ins**, kept in the container. A password
+  manager is signed in to separately: its toolbar button, from a tab in that
+  container, opens that container's copy.
+- **Its own background in memory** for each container in use, as each
+  profile's copy has.
+- **What works**: content scripts, the extension's background,
+  `chrome.storage` and the engine's own APIs (alarms, declarativeNetRequest's
+  lists, i18n, runtime, tabs, webRequest). Steed's stand-ins that go through
+  the profile's hidden bridge pages (page menus, badges, scripting, offscreen
+  documents, notifications, bookmarks, history, opening tabs, rules an
+  extension adds as you use it) answer the profile's own copy only.
+- The setting, and an extension switched on, off, added, updated or removed
+  in the profile, reach containers in use at once; a tab already open runs a
+  newly loaded copy's scripts when it loads again (a container's very first
+  tab can load before its copies have).
+
+The crash risk: Qt WebEngine 6.11 crashes when an engine profile goes while
+an extension's background is still starting (the Bitwarden crash of November
+2026, reproduced then with Bitwarden's package; a small test extension
+doesn't trigger it). Steed watches a container's copies until their
+backgrounds are active, as it does the profile's own: closing Steed waits for
+them ("Finishing setting up…", close again to quit now), and a container
+isn't let go of (deleted, or its profile deleted or renamed) while one is
+still starting. A copy is let go of before the profile's extension is
+removed or installed again, since its files go.
 
 ## Memory
 
@@ -121,5 +155,6 @@ nothing.
 - `<profile>/containers/<id>/storage` and `cache`: each container's cookies,
   site storage and cache.
 - Code: `browser/containers.py` (the list and the engine profiles, on the
-  profile registry), `ui/container_tabs.py` (marks, menus, the site rule,
+  profile registry), `browser/container_extensions.py` (extensions in
+  containers), `ui/container_tabs.py` (marks, menus, the site rule,
   clearing), `ui/containers_dialog.py` (the boxes).

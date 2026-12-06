@@ -1150,6 +1150,14 @@ msgstr "Routines…"
 msgid "Forgot {site} in {container}: its cookies and data there are cleared."
 msgstr ""
 
+#: ui/containers_dialog.py
+msgid "Run extensions in container tabs too"
+msgstr ""
+
+#: ui/containers_dialog.py
+msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
+msgstr ""
+
 #: ui/html_menu.py ui/web/menu.html
 msgid "Browser menu"
 msgstr "Menu du navigateur"

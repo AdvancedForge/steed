@@ -276,6 +276,10 @@ class Containers(QObject):
 
         self.trackers[(profile, key)] = CookieManager(engine, self)
         registry.prepare_engine(profile, engine)
+        from browser import container_extensions
+
+        # Your extensions too, if you chose so (off by default).
+        container_extensions.attach(registry, profile, key, engine)
         return engine
 
     def tracked(self, profile, key):
@@ -321,16 +325,24 @@ class Containers(QObject):
 
     def unload(self, profile, key=None) -> bool:
         """Let go of the engine profiles of a profile's containers (of one);
-        False, with nothing let go, while a page still uses one."""
-        if self.in_use(profile, key):
+        False, with nothing let go, while a page still uses one or a copy of
+        an extension in one is still starting (Qt WebEngine 6.11 crashes when
+        an engine profile goes then: browser/container_extensions.py)."""
+        pairs = [p for p in self.engines if p[0] == profile and key in (None, p[1])]
+        extensions = getattr(self.registry, "extensions", None)
+        if self.in_use(profile, key) or (
+            extensions is not None
+            and any(extensions.starting(self.engines[p]) for p in pairs)
+        ):
             return False
-        for pair in [
-            p for p in self.engines if p[0] == profile and key in (None, p[1])
-        ]:
+        for pair in pairs:
             from PyQt6 import sip
 
             self._drop_tracker(pair)
-            sip.delete(self.engines.pop(pair))
+            engine = self.engines.pop(pair)
+            if extensions is not None:
+                extensions.forget_engine(engine)
+            sip.delete(engine)
         return True
 
     def delete(self, profile, key) -> bool:

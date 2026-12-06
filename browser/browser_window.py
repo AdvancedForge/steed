@@ -8989,8 +8989,21 @@ class BrowserWindow(QMainWindow):
             )
             return None
 
+        from browser import container_extensions
+
+        # From a tab in a container that runs its own copy: that copy's popup
+        # (its settings and sign-ins), as the container's pages use it.
+        engine = container_extensions.engine_for(
+            self.profile_manager.registry,
+            profile,
+            getattr(self._current_browser_tab(), "container", ""),
+            entry["id"],
+        )
         popup = ExtensionPopup(
-            self.profile_manager.current_profile, entry["popup"], entry["name"], self
+            engine or self.profile_manager.current_profile,
+            entry["popup"],
+            entry["name"],
+            self,
         )
         button = anchor or self.address_bar.extensions_btn
         if button.isVisible():
