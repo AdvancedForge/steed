@@ -52,6 +52,55 @@ def emit(value):
     print(json.dumps(value), flush=True)
 
 
+def play(name, names):
+    """A recorded turn (fixtures/recordings/NAME.jsonl), played back: what
+    Claude Code sent (emit), and the control request Steed must send
+    meanwhile (await), answered as recorded."""
+    import os
+
+    def filled(value):
+        if isinstance(value, str):
+            return names.get(value, value)
+        if isinstance(value, list):
+            return [filled(item) for item in value]
+        if isinstance(value, dict):
+            return {key: filled(item) for key, item in value.items()}
+        return value
+
+    path = os.path.join(os.path.dirname(__file__), "recordings", name + ".jsonl")
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            step = json.loads(line)
+            if "step" not in step:
+                continue
+            if step["step"] == "emit":
+                emit(filled(step["message"]))
+                continue
+            while True:
+                asked = json.loads(sys.stdin.readline())
+                if asked.get("type") != "control_request":
+                    continue
+                if asked["request"]["subtype"] == step["subtype"]:
+                    break
+                # Anything else meanwhile (its MCP status) is answered as usual.
+                emit(
+                    {
+                        "type": "control_response",
+                        "response": {
+                            "subtype": "success",
+                            "request_id": asked["request_id"],
+                            "response": {
+                                "mcpServers": [
+                                    {"name": server_name, "status": "connected"}
+                                ]
+                            },
+                        },
+                    }
+                )
+            names = {**names, "$request": asked["request_id"]}
+            emit(filled(step["message"]))
+
+
 def stream(message_id, event, parent=None):
     emit(
         {
@@ -403,6 +452,11 @@ for line in sys.stdin:
         text = value["message"]["content"]
         if mode == "disconnect":
             sys.exit(0)
+        if mode == "recorded" and turns == 0:
+            # A turn as Claude Code sends it, paused mid-reply.
+            turns += 1
+            play("claude_code_paused_turn", {"$session": session_id})
+            continue
         if mode == "permission":
             waiting = ("perm-1", "Bash")
             emit(

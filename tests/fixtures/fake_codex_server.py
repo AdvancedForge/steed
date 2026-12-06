@@ -1,6 +1,7 @@
 """Synthetic App Server child: exercises actual IPC without models or accounts."""
 
 import json
+import os
 import socket
 import sys
 import time
@@ -18,6 +19,38 @@ def emit(value):
 
 def event(method, params):
     emit({"method": method, "params": params})
+
+
+def play(name, request_id, names):
+    """A recorded turn (fixtures/recordings/NAME.jsonl), played back: what
+    Codex sent (emit), its answer to turn/start (reply), and what Steed must
+    send meanwhile (await), answered as recorded."""
+
+    def filled(value):
+        if isinstance(value, str):
+            return names.get(value, value)
+        if isinstance(value, list):
+            return [filled(item) for item in value]
+        if isinstance(value, dict):
+            return {key: filled(item) for key, item in value.items()}
+        return value
+
+    path = os.path.join(os.path.dirname(__file__), "recordings", name + ".jsonl")
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            step = json.loads(line)
+            if "step" not in step:
+                continue
+            message = filled(step["message"])
+            if step["step"] == "emit":
+                emit(message)
+            elif step["step"] == "reply":
+                emit({"id": request_id, "result": message})
+            else:
+                asked = json.loads(sys.stdin.readline())
+                assert asked["method"] == step["method"], asked
+                assert asked["params"] == filled(step["params"]), asked
+                emit({"id": asked["id"], "result": message})
 
 
 for line in sys.stdin:
@@ -150,6 +183,10 @@ for line in sys.stdin:
             answer = "🌍" * 2500
         if params.get("model"):  # A model chosen in the chat, for this turn on.
             answer = f"[{params['model']}] {answer}"
+        if mode == "recorded" and turn_counter == 1:
+            # A turn as Codex sends it, paused mid-reply (Pause All Agents).
+            play("codex_paused_turn", request["id"], {"$thread": thread, "$turn": turn})
+            continue
         event("turn/started", {"threadId": thread, "turn": {"id": turn}})
         if mode == "model-rerouted-early":
             event(

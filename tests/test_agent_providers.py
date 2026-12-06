@@ -731,6 +731,33 @@ class AgentProviderTests(unittest.TestCase):
                     ],
                 )
 
+    def test_a_recorded_codex_turn_paused_mid_reply(self):
+        # Pause All Agents against Codex's own messages (a recorded turn in
+        # the shapes of its app-server schema; test_agent_recordings checks
+        # them against the Codex installed), not only a stand-in's.
+        task = self.chat("recorded")
+        self.send("Write a long essay")
+        self.wait_for(
+            lambda: any(
+                "long essay" in m["text"]
+                for m in self.messages(task)
+                if m["role"] == "agent"
+            )
+        )
+        self.service.set_agents_paused(True)
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)
+        self.assertIn("You paused agents", self.manager.note(task))
+        said = [m["text"] for m in self.messages(task) if m["role"] == "agent"]
+        self.assertEqual(said, ["Here is the start of a long essay about"])
+        self.assertEqual(self.manager.so_far(task), None)
+        self.service.set_agents_paused(False)
+        self.send("And another thing")
+        self.complete(task, count=2)
+        self.assertEqual(
+            self.messages(task)[-1]["text"], "Synthetic reply: And another thing"
+        )
+
     def test_pausing_agents_stops_a_reply_and_holds_messages_until_resume(self):
         # Round 7: after ">pause" an "Agents paused" pill showed, then Codex
         # answered a new message. Pause All Agents is a kill switch now.

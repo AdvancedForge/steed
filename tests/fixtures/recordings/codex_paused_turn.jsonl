@@ -1,0 +1,12 @@
+{"comment":"A Codex turn paused mid-reply, as codex app-server 0.166 sends it (the shapes of its generate-json-schema; tests/test_agent_recordings.py checks them against the Codex installed). $thread and $turn are the session's own."}
+{"step":"emit","message":{"method":"turn/started","params":{"threadId":"$thread","turn":{"id":"$turn","items":[],"status":"inProgress","error":null,"startedAt":1764935000,"completedAt":null,"durationMs":null}}}}
+{"step":"reply","message":{"turn":{"id":"$turn","items":[],"status":"inProgress","error":null,"startedAt":1764935000,"completedAt":null,"durationMs":null}}}
+{"step":"emit","message":{"method":"item/started","params":{"threadId":"$thread","turnId":"$turn","item":{"type":"reasoning","id":"rs_0001","summary":[],"content":[]},"startedAtMs":1764935000100}}}
+{"step":"emit","message":{"method":"item/completed","params":{"threadId":"$thread","turnId":"$turn","item":{"type":"reasoning","id":"rs_0001","summary":[],"content":[]},"completedAtMs":1764935000400}}}
+{"step":"emit","message":{"method":"item/started","params":{"threadId":"$thread","turnId":"$turn","item":{"type":"agentMessage","id":"msg_0001","text":"","phase":"final_answer"},"startedAtMs":1764935000700}}}
+{"step":"emit","message":{"method":"item/agentMessage/delta","params":{"threadId":"$thread","turnId":"$turn","itemId":"msg_0001","delta":"Here is the start"}}}
+{"step":"emit","message":{"method":"item/agentMessage/delta","params":{"threadId":"$thread","turnId":"$turn","itemId":"msg_0001","delta":" of a long essay about"}}}
+{"step":"await","method":"turn/interrupt","params":{"threadId":"$thread","turnId":"$turn"},"message":{}}
+{"step":"emit","message":{"method":"item/completed","params":{"threadId":"$thread","turnId":"$turn","item":{"type":"agentMessage","id":"msg_0001","text":"Here is the start of a long essay about","phase":"final_answer"},"completedAtMs":1764935001000}}}
+{"step":"emit","message":{"method":"thread/tokenUsage/updated","params":{"threadId":"$thread","turnId":"$turn","tokenUsage":{"last":{"inputTokens":1200,"cachedInputTokens":1024,"outputTokens":9,"reasoningOutputTokens":0,"totalTokens":1209},"total":{"inputTokens":1200,"cachedInputTokens":1024,"outputTokens":9,"reasoningOutputTokens":0,"totalTokens":1209},"modelContextWindow":272000}}}}
+{"step":"emit","message":{"method":"turn/completed","params":{"threadId":"$thread","turn":{"id":"$turn","items":[],"status":"interrupted","error":null,"startedAt":1764935000,"completedAt":1764935002,"durationMs":1840}}}}

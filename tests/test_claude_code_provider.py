@@ -537,6 +537,37 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.assertIn("write only for them", agent_mcp.CHAT_INSTRUCTIONS)
         self.assertIn("no notes to yourself", INSTRUCTIONS)
 
+    def test_a_recorded_claude_code_turn_paused_mid_reply(self):
+        # Pause All Agents against Claude Code's own stream (a recorded turn:
+        # stream events without Steed's api_message_id, the interruption
+        # noted as a user message, an error_during_execution result).
+        task = self.chat("recorded")
+        self.service.send_message(task, "Write a long essay")
+        self.wait_for(
+            lambda: any(
+                "long essay" in m["text"]
+                for m in self.service.messages.read(task)["messages"]
+                if m["role"] == "agent"
+            )
+        )
+        self.service.set_agents_paused(True)
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.assertIn(task, self.manager.chats)
+        self.assertIn("You paused agents", self.manager.note(task))
+        said = [
+            m["text"]
+            for m in self.service.messages.read(task)["messages"]
+            if m["role"] == "agent"
+        ]
+        self.assertEqual(said, ["Here is the start of a long essay about"])
+        self.assertNotIn("Request interrupted", str(said))
+        self.assertEqual(self.manager.model_info(task)["model"], "claude-sonnet-4-5")
+        self.service.set_agents_paused(False)
+        self.service.send_message(task, "And another thing")
+        self.assertEqual(
+            self.agent_texts(task, 2)[-1], "Synthetic reply: And another thing"
+        )
+
     def test_subagent_output_is_not_this_chats_reply(self):
         task = self.chat("subagent")
         self.service.send_message(task, "Delegate")
