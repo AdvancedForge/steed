@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 from PyQt6.QtWidgets import QApplication, QMenu
@@ -262,6 +263,63 @@ class WindowTests(unittest.TestCase):
         data = path.read_bytes()
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertIn(b"/Font", data)  # Its words are text, not a picture.
+
+    def test_print_to_file_saves_by_the_pages_title_in_downloads_and_says_where(self):
+        # Sandbox walk, round 19: Print to File offered "/home/sandbox/", a
+        # folder with no file name, and nothing said the PDF was saved (the
+        # status bar is hidden unless asked for). As Chrome's Save as PDF:
+        # the page's title in Downloads, never over a file, and a note
+        # saying where it went.
+        from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
+        from PyQt6.QtWidgets import QLineEdit
+
+        from browser import download_manager
+
+        self.tab.setHtml(
+            "<title>Cookies: a recipe</title><p>Cream the butter.",
+            QUrl("https://recipe.test/"),
+        )
+        self.wait(lambda: self.tab.title() == "Cookies: a recipe")
+        downloads = download_manager.download_folder()
+        offered = []
+
+        def as_offered(dialog):
+            field = dialog.findChild(QLineEdit, "filename")  # Output file.
+            offered.append(Path(field.text()))
+            # Nothing is written anywhere else (on X11 Qt's own was print.pdf
+            # in the folder Steed was started from).
+            self.assertEqual(offered[-1].parent, downloads)
+            printer = dialog.printer()  # Print, as it was offered.
+            printer.setOutputFormat(QPrinter.OutputFormat.PdfFormat)
+            printer.setOutputFileName(field.text())
+            return QPrintDialog.DialogCode.Accepted
+
+        def notes():
+            return [
+                (toast.title.text(), toast.body.text())
+                for toast in getattr(self.window, "_toasts", None) or ()
+                if not sip.isdeleted(toast) and toast.isVisible()
+            ]
+
+        for _ in range(2):
+            with (
+                patch.object(QPrintDialog, "exec", as_offered),
+                patch.object(self.tab, "print") as drawn,
+            ):
+                self.window.print_page(self.tab)
+            drawn.assert_not_called()
+            path = offered[-1]
+            self.wait(lambda path=path: path.exists() and path.stat().st_size)
+            saved = (
+                f"Saved “{path.name}”",
+                f"In {downloads}. Click to show it in its folder.",
+            )
+            self.wait(lambda saved=saved: saved in notes())
+        first, second = offered
+        self.assertEqual(first.name, "Cookies_ a recipe.pdf")
+        self.assertNotEqual(second, first)  # Never over the first.
+        self.assertTrue(second.name.startswith("Cookies_ a recipe ("))
+        self.assertTrue(first.read_bytes().startswith(b"%PDF"))
 
     def test_search_a_selection_and_dark_websites(self):
         class Request:

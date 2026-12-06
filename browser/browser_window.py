@@ -6117,8 +6117,10 @@ class BrowserWindow(QMainWindow):
         if self._closing or tab not in self.tabs:
             return
         printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        printer.setDocName(tab.title() or tab.url().host())
         dialog = QPrintDialog(printer, self)
         dialog.setWindowTitle(f"Print {tab.title() or 'page'}")
+        self._offer_pdf_file(dialog, tab)
         if dialog.exec() != QPrintDialog.DialogCode.Accepted or tab not in self.tabs:
             return
         if (
@@ -6206,17 +6208,56 @@ class BrowserWindow(QMainWindow):
         )
         tab.page().printToPdf(made, printer.pageLayout(), printer.pageRanges())
 
+    def _offer_pdf_file(self, dialog, tab):
+        """Print to File's file, as Chrome's Save as PDF names it: the page's
+        title in Downloads, never over a file there. Qt's own was the home
+        folder with no file name (sandbox walk, round 19), or, on X11,
+        print.pdf in whatever folder Steed was started from."""
+        from PyQt6.QtWidgets import QLineEdit
+
+        from browser import download_manager, printing
+
+        field = dialog.findChild(QLineEdit, "filename")  # Qt's Output file.
+        if field is None:
+            return
+        name = printing.pdf_name(tab.title() or tab.url().host())
+        try:
+            folder = download_manager.download_folder()
+        except OSError:
+            return
+        field.setText(download_manager.free_path(folder, name))
+
     def _print_to_pdf_file(self, tab, printer):
         """The page as a PDF file, with the paper, margins, orientation and
-        pages chosen in the print dialog."""
+        pages chosen in the print dialog; a note says where it went (the
+        status bar is hidden unless asked for)."""
+        from ui.notifications import show_toast
+
         path = printer.outputFileName()
 
         def finished(_path, ok):
-            if self._closing:
+            if self._closing or sip.isdeleted(self):
                 return
-            self.status_bar.showMessage(
-                f"Saved {Path(path).name}." if ok else "The page could not be printed.",
-                6000,
+            if not ok:
+                text = fill(tr("“{name}” could not be saved."), name=Path(path).name)
+                self.status_bar.showMessage(text, 6000)
+                show_toast(self, text, tr("Check that its folder exists and is yours."))
+                return
+            self.status_bar.showMessage(f"Saved {Path(path).name}.", 6000)
+
+            def reveal():
+                from ui.download_dialog import reveal_file
+
+                reveal_file(path)
+
+            show_toast(
+                self,
+                fill(tr("Saved “{name}”"), name=Path(path).name),
+                fill(
+                    tr("In {folder}. Click to show it in its folder."),
+                    folder=str(Path(path).parent),
+                ),
+                on_click=reveal,
             )
 
         page = tab.page()

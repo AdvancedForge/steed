@@ -211,6 +211,22 @@ msgid "Printing “{title}”…"
 msgstr ""
 
 #: browser/browser_window.py
+msgid "“{name}” could not be saved."
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Check that its folder exists and is yours."
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Saved “{name}”"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "In {folder}. Click to show it in its folder."
+msgstr ""
+
+#: browser/browser_window.py
 msgid "Turn off local agent access"
 msgstr "Désactiver l'accès local des agents"
 

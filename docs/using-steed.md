@@ -1231,7 +1231,10 @@ dialog. Steed prints as Chrome and Firefox do on Linux: the engine makes the
 page's own PDF, with the paper, margins, orientation and pages you chose. Its
 text stays text you can search and copy, and pictures go in as the page had
 them, so a long recipe is a few megabytes rather than a picture of every page.
-Print to File saves that PDF. On a printer, it goes to the print system
+Print to File saves that PDF, by default in Downloads under the page's title
+(as Chrome's Save as PDF names it, never over a file already there), and a
+note says where it went (click it to show the file in its folder). On a
+printer, it goes to the print system
 (CUPS's `lp`) with the dialog's other choices: copies and collating,
 two-sided, black and white, and what you set under Options and Properties
 (pages per sheet, odd or even pages, the printer's own settings); the PDF is
