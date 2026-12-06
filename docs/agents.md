@@ -193,7 +193,8 @@ or notes to themselves). Claude Code's notes are told apart this way. Codex
 says itself which of its text is a note on its way ("commentary") and which
 is the answer; where it doesn't (older models), its notes are told apart as
 Claude Code's are. An ACP agent's text that another of its tool calls
-follows is a note in the same way.
+follows is a note in the same way, and so is text a model Steed runs itself
+sends with its tool calls. Every assistant's notes are told apart.
 
 **The page you are on.** Above the message box, a dashed chip offers the web
 page you are on in this window (the one you came from, with the chats in a

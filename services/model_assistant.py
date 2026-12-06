@@ -526,6 +526,10 @@ class ModelAssistant(AgentProvider):
         self.history.append(entry)
         if content.strip():
             self._say(content)
+            if calls:
+                # Text with tool calls is a note on its way ("Let me look at
+                # your tabs…"), not the answer, which comes after them.
+                self.interim.emit([f"model:{self.replies}"])
         if not calls:
             self._end_turn()
             return
