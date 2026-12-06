@@ -20,8 +20,11 @@
 /* + says what it does: a new chat (your other chats keep going). */
 .workspace .new-chat { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding-block: 0; padding-inline: 8px 12px;
   border-radius: 11px; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
-/* A narrow sidebar makes room for its words by leaving out the mark. */
+/* A narrow sidebar makes room for its words by leaving out the mark; still
+   too narrow (fitHead in agents.js), New chat is its + alone. */
 @media (max-width: 379px) { .workspace .rail-head .brand-mark { display: none; } }
+.workspace .rail-head.tight .new-chat { padding-inline: 8px; }
+.workspace .rail-head.tight .new-chat span { display: none; }
 .workspace .chats-toggle { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: var(--text-sm); }
 .workspace .chats-toggle[aria-expanded=true] { background: var(--soft); border-color: var(--accent); }
 /* Narrow: the rail body drops down over the conversation. */
@@ -265,12 +268,15 @@
 .workspace .welcome .more-ways button { width: auto; margin: 0; font-size: var(--text-sm); color: var(--accent); }
 .workspace .welcome .more-ways button:hover:enabled { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 
-/* Wide: the rail stands on the left. */
+/* Wide: in a tab with chats to list, the rail stands on the left. In the
+   sidebar, however wide it is dragged, the chats stay behind "Chats" (a
+   272 px rail wrapped its × under "Agents"), and with no chats there is no
+   empty column. */
 @media (min-width: 760px) {
-  .workspace { grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .workspace .rail { border-bottom: 0; border-inline-end: 1px solid var(--border); }
-  .workspace .chats-toggle { display: none; }
-  .workspace .rail-body, .workspace.chats-open .rail-body { display: flex; position: static; flex: 1; max-height: none; box-shadow: none; border: 0; }
+  .workspace.listing:not(.docked) { grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .workspace.listing:not(.docked) .rail { border-bottom: 0; border-inline-end: 1px solid var(--border); }
+  .workspace.listing:not(.docked) .chats-toggle { display: none; }
+  .workspace.listing:not(.docked) .rail-body, .workspace.listing:not(.docked).chats-open .rail-body { display: flex; position: static; flex: 1; max-height: none; box-shadow: none; border: 0; }
   /* A readable column, centred, however wide the tab. */
   .workspace .chat > :not(.conversation, .welcome), .workspace .messages { width: 100%; max-width: 820px; margin-inline-start: auto; margin-inline-end: auto; }
   .workspace .chat > .notice, .workspace .chat > .attention, .workspace .chat > .activity { width: calc(100% - 32px); }
