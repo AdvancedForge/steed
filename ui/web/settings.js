@@ -6,6 +6,9 @@ let profilesKey = null, renameTarget = null, lastIntent = null, reviewId = null;
 // what a profile action did shows in a toast.
 let tickFor = null, noticeShown = null;
 const fields = [...document.querySelectorAll('[data-pref]')];
+// Each section's name keeps room for its bold self (settings.css), so the
+// list keeps its width whichever section is current.
+for (const button of document.querySelectorAll('.settings-nav [data-section]')) button.dataset.label = button.textContent.trim();
 function show(id, value) { $(id).hidden = !value; }
 function text(id, value) { $(id).textContent = value || ''; }
 function command(action, data = {}, blocking = false) {

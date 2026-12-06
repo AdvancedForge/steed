@@ -1,7 +1,9 @@
 # Translation
 
 Steed can be shown in another language. What it shows is marked for
-translation (its menus, command palette, Settings and Welcome today), and
+translation (its menus, command palette, Settings, Welcome, New Tab, the
+toolbar, the page menu, History, Bookmarks, Downloads, the page that
+couldn't load and Settings' dialogs today; What is covered says the rest), and
 anyone can add a language without changing Steed's code: see Adding a
 language. Keeping a language complete is up to whoever wants it; a text a
 catalog lacks shows in English.
@@ -75,17 +77,29 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   `lang`.
 - **Right to left**: a right-to-left language (Arabic, Hebrew, Persian, Urdu…)
   mirrors every window (`QApplication.setLayoutDirection`) and gives Steed's
-  pages `dir="rtl"`.
+  pages `dir="rtl"`. Their stylesheets (`ui/web/*.css`, New Tab's and
+  Welcome's in `services/start_pages.py`) say start and end, never left or
+  right (`margin-inline-start`, `inset-inline-end`, `text-align: start`), so
+  they mirror with it; what logical properties can't say (an inset shadow's
+  side, a switch's slide) turns with `--inline-sign` (`root.css`), and
+  arrows along the line (a sub-menu's chevron, Back) face the other way.
+  Steed's menus put labels on the right and shortcuts on the left, open
+  sub-menus (and right-click menus) leftwards, and ← opens a sub-menu.
+  A rule that is the same both ways (a centred notice, a tab's two flares)
+  keeps `left`/`right` with a `/* … both directions */` comment;
+  `tests/test_translation_guard.py` fails on any other.
 - **Key names** are Qt's for the language (`Ctrl+Maj+N` in French), the
   same in menus, the command palette, tooltips and Steed's pages
   (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
   in Qt's portable form (`Ctrl+Shift+N`).
 - **Qt's own words** (OK, Cancel, a file dialog's) come from Qt's `qtbase_*.qm`
-  translations when one exists for the language. Qt WebEngine's (a page's
-  right-click menu) are left in English on purpose: Steed finds those menu
-  items by their English names (`browser_window._chrome_menu_items`), which a
-  translated menu would break; that page menu has to find them by
-  `QWebEnginePage.WebAction` first.
+  translations when one exists for the language. A page's right-click menu
+  is Steed's: it names the engine's items itself, in Chrome's words
+  (`webengine.MENU_NAMES`, marked), and finds each by what it does
+  (`QWebEnginePage.WebAction`), never by its name, so the menu is in the
+  language Steed is shown in and keeps its own items (Open link in incognito
+  window, Search for…, Ask agent ▸) in place whatever the engine calls its
+  items.
 
 ### Commands have ids
 
@@ -115,8 +129,10 @@ menus show.
 3. Translate it in each `.po` you can (or leave it: it shows in English).
 
 `tests/test_translation_guard.py` fails when text in a translated surface
-isn't marked (Settings is also opened in `en-XA`, so what Steed sends it is
-checked too), and when `steed.pot` is out of date. Nothing requires a
+isn't marked (Settings, the dialogs, History, Bookmarks, Downloads, Watches,
+New Tab, the toolbar and the page menu are also shown in `en-XA`, so what
+Steed sends them is checked too; a file listed in its `MARKED_FILES` may
+hand Qt no unmarked text), and when `steed.pot` is out of date. Nothing requires a
 language to be complete: a text its catalog lacks shows in English.
 
 ## Adding a language
@@ -162,9 +178,16 @@ when this was written.
 | Surface | Marked and in French |
 | --- | --- |
 | Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
+| A page's right-click menu (the engine's items, Steed's own, Ask agent ▸) | marked; not in French yet |
 | Command palette (page and the plain one), its rows' kinds and paths, and Settings' settings (found by their English names too) | yes |
 | Settings: every card's rows, descriptions, buttons, badges and notes, its dialogs, and what Steed sends it (choices, notes on local models and spending, what a profile can't do, what saving did) | yes; steed:config (every setting by name) is a developer page and stays English |
 | Welcome (every step, the questions and what each answer sets, the tour) | yes |
+| New Tab (the search box, Customize and every choice in it, top sites, suggestions, Classic's cards, incognito's note, the clock's greeting) | marked; not in French yet |
+| The toolbar: every button's tip and name, the address bar's suggestions and the site button | marked; not in French yet |
+| The page that couldn't load (its title, help, buttons, Did you mean, Details) | marked; not in French yet |
+| History, Bookmarks, Downloads and Watches (their headings, buttons, empty lists, statuses, right-click menus; dates in the language's words), and every Steed page's title | marked; not in French yet |
+| Settings' dialogs: Import, Keyboard shortcuts, Search keywords, and the frame every Steed dialog and page has (`dialog.html`, `dialog.js`) | marked; not in French yet |
+| The agent sidebar's, Passwords' and Memory's own pages (their HTML) | marked; their scripts and what Steed sends them are not yet |
 | Everything else | not yet: English |
 
 ### The rest, and what it would cost
@@ -189,13 +212,24 @@ node or attribute in a page, a sentence in a page's script):
 
 All told, about 6,000 to 8,000 strings, some 50,000 words. Marking is
 mechanical but touches most files: about two weeks of focused work, a
-surface at a time, each with its slice of the guard test. Translating is
-then about 50,000 words per language, plus review. Right to left needs more
-than the switch: Steed's stylesheets have about 140 `left`/`right`
-properties and no logical ones (`margin-inline-start`), so pages need them
-converted before Arabic or Hebrew reads well. Shown in `ar-XB`, the window,
-its toolbar and tabs, and Settings mirror already; Steed's menu panels
-(`menu.css`) still put labels left and shortcuts right. Qt widgets mirror on
-their own, except what Steed draws itself. Known traps for later: the page right-click
-menu's English name matching (above), the closed-windows list's dates
+surface at a time, each with its slice of the guard test.
+
+Left after round 19 (December 2026; `steed.pot` has about 1,550 texts):
+about 1,670 literal texts handed to Qt in 106 files, plus about 290 sentences
+built with f-strings or joins that need rewording as whole sentences:
+`browser/browser_window.py` the most (about 410: status notes, its dialogs,
+the tab and site menus), then the agent's task window (`ui/task_dialog.py`,
+125), and the other dialogs (`ui/*_dialog.py`: about 520 more, 66 to reword).
+Steed's pages' scripts: `agents.js` (about 90 sentences, some English grammar
+built from pieces), `memory.js` (24, the same), `style.js` (18),
+`passwords.js` (16) and the rest about 60; their HTML: Style (about 130
+texts), Reader (40), the config page (24, English by design), Apps, User
+scripts and Access (about 55). The agent sidebar's Python
+(`ui/agent_sidebar.py`, about 200) and the Watches page's parts in other
+modules (`ui/keep_checking.py`, `background_watches.how_it_looks`, which
+agents read too) are the next most seen. Translating is
+then about 50,000 words per language, plus review. Right to left: Steed's
+pages and menus mirror (above); Qt widgets mirror on their own, except what
+Steed draws itself, and a few animations (a progress bar's sweep, Welcome's
+slides) still run left to right. Known traps for later: the closed-windows list's dates
 (`strftime`), and English grammar built from pieces in some messages.

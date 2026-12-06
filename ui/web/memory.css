@@ -22,9 +22,9 @@
 .stat > span, .stat summary > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.35; min-height: calc(2em * 1.35);
   overflow-wrap: anywhere; }
 /* A figure that says more on click: the card is its button. */
-details.stat summary { display: block; padding: 0 14px 0 0; font-size: inherit; font-weight: inherit; color: inherit; position: relative; }
+details.stat summary { display: block; padding-block: 0; padding-inline: 0 14px; font-size: inherit; font-weight: inherit; color: inherit; position: relative; }
 details.stat summary::-webkit-details-marker { display: none; }
-details.stat summary::after { content: "›"; position: absolute; right: 0; top: 2px; color: var(--muted); transition: transform .15s; }
+details.stat summary::after { content: "›"; position: absolute; inset-inline-end: 0; top: 2px; color: var(--muted); transition: transform .15s; }
 details.stat[open] summary::after { transform: rotate(90deg); }
 details.stat > p { margin: 8px 0 0; font-size: var(--text-xs); }
 /* A setting's name opens what it does. */
@@ -55,6 +55,6 @@ details.stat > p { margin: 8px 0 0; font-size: var(--text-xs); }
 .option-intro:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 /* What a button did, at the foot of the window: said at the top, it moved
    the page under the pointer (power, round 12). */
-.memory-shell #notice, .memory-shell #error { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(760px, calc(100% - 48px)); padding: 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
+.memory-shell #notice, .memory-shell #error { position: fixed; left: 50% /* centred: both directions */; bottom: 16px; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(760px, calc(100% - 48px)); padding: 10px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 .memory-shell #error { border-color: var(--error, #d33); }
 .option-intro + .option { border-top: 0; padding-top: 4px; }

@@ -78,9 +78,12 @@ const ICONS = {
   pause: 'M8 5v14M16 5v14',
   play: 'M7 5l12 7-12 7z',
 };
+const ALONG = new Set(['back', 'forward', 'chevron']);
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('icon');
+  // Arrows along the line face the other way right to left (menu.css).
+  if (ALONG.has(name)) svg.classList.add('along');
   if (ICONS[name]) { const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', ICONS[name]); svg.append(path); }
   return svg;
 }
@@ -201,8 +204,11 @@ document.body.addEventListener('animationend', () => fitLabels());
 // The keyboard, as in other menus: Escape closes this panel (a sub-menu
 // first, then the menu it came from), ↑ ↓ Home End move, → or Enter opens a
 // sub-menu, ← goes back to the menu it came from, Enter chooses, and a letter
-// goes to the next row starting with it.
+// goes to the next row starting with it. Right to left, ← opens and → goes
+// back (the sub-menu opens on the left).
 document.addEventListener('keydown', event => {
+  const rtl = document.documentElement.dir === 'rtl';
+  const inward = rtl ? 'ArrowLeft' : 'ArrowRight', outward = rtl ? 'ArrowRight' : 'ArrowLeft';
   const buttons = rows(), index = buttons.indexOf(document.activeElement), focused = buttons[index];
   const row = focused && state?.rows.find(item => item.id === focused.dataset.action);
   if (event.key === 'Escape') { event.preventDefault(); command('close'); }
@@ -213,8 +219,8 @@ document.addEventListener('keydown', event => {
     buttons[next]?.focus();
   }
   else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); (event.key === 'Home' ? buttons[0] : buttons.at(-1))?.focus(); }
-  else if ((event.key === 'ArrowRight' || event.key === 'Enter' || event.key === ' ') && row?.submenu) { event.preventDefault(); clearTimeout(hover); command('open', row.id, focused); }
-  else if (event.key === 'ArrowLeft') { event.preventDefault(); command('left'); }
+  else if ((event.key === inward || event.key === 'Enter' || event.key === ' ') && row?.submenu) { event.preventDefault(); clearTimeout(hover); command('open', row.id, focused); }
+  else if (event.key === outward) { event.preventDefault(); command('left'); }
   else if (event.key.length === 1 && /\S/.test(event.key) && !event.ctrlKey && !event.altKey && !event.metaKey) {
     const letter = event.key.toLowerCase();
     const label = button => (button.querySelector('.label')?.textContent || '').trim().toLowerCase();

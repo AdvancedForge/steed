@@ -140,25 +140,6 @@ def reorder_menus(menubar, menus: dict, order) -> None:
         menubar.addMenu(menu)
 
 
-# The page menu's own items by the names Chrome gives them (Qt names them in
-# lower case: "Save page", "Copy link address").
-CHROME_NAMES = {
-    "save page": "Save page as…",
-    "view page source": "View page source",
-    "open link in new tab": "Open link in new tab",
-    "open link in new window": "Open link in new window",
-    "open link in this window": "Open link",
-    "save link": "Save link as…",
-    "copy link address": "Copy link address",
-    "save image": "Save image as…",
-    "copy image": "Copy image",
-    "copy image address": "Copy image address",
-    "save media": "Save media as…",
-    "copy media address": "Copy media address",
-    "paste and match style": "Paste and match style",
-    "select all": "Select all",
-}
-
 # The floating find box's widest, about Chrome's.
 FIND_BOX_WIDTH = 400
 # The agent's banner at the foot of the page: at most this wide, so it stays
@@ -640,6 +621,9 @@ class BrowserTab(webengine.View):
 
     def contextMenuEvent(self, event):
         menu = self.createStandardContextMenu()
+        # The engine's items in Chrome's words and Steed's language, found by
+        # what they do (webengine.MENU_NAMES), before anything copies them.
+        webengine.name_menu_items(menu, self.page())
         native = webengine.menu_action(self.page(), "inspect_element")
         if native in menu.actions():
             menu.removeAction(native)
@@ -664,9 +648,11 @@ class BrowserTab(webengine.View):
             )
             # Next to View Page Source, as in Chrome.
             last = menu.actions()[-1] if menu.actions() else None
-            if last is None or last.text() != "View page source":
+            if last is None or last is not webengine.menu_action(
+                self.page(), "view_source"
+            ):
                 menu.addSeparator()
-            menu.addAction("Inspect").triggered.connect(
+            menu.addAction(tr("Inspect")).triggered.connect(
                 lambda: self.browser_window._inspect_page_element(self)
             )
         # Spelling suggestions, at the very top.
@@ -681,7 +667,7 @@ class BrowserTab(webengine.View):
                 )
                 menu.insertAction(first, fix)
             if not suggestions:
-                none = QAction("No spelling suggestions", menu)
+                none = QAction(tr("No spelling suggestions"), menu)
                 none.setEnabled(False)
                 menu.insertAction(first, none)
             menu.insertSeparator(first)
@@ -3629,7 +3615,12 @@ class BrowserWindow(QMainWindow):
             return
         shown = selection if len(selection) <= 30 else selection[:29] + "…"
         action = QAction(
-            f"Search {search_engine_name(self.config)} for “{shown}”", menu
+            fill(
+                tr("Search {engine} for “{words}”"),
+                engine=search_engine_name(self.config),
+                words=shown,
+            ),
+            menu,
         )
         engine = self.config.get("search_engine", DEFAULT_SEARCH_ENGINE)
         target = engine + quote(selection[:1000], safe="")
@@ -3640,12 +3631,11 @@ class BrowserWindow(QMainWindow):
                 else self._new_tab(url=target)
             )
         )
-        # Right after Copy, as in Chrome; otherwise first.
-        from ui.menu_layout import label as shown
-
+        # Right after Copy (the engine's, found by what it does), as in Chrome;
+        # otherwise first.
         actions = menu.actions()
-        copy = next((a for a in actions if shown(a) == "Copy"), None)
-        if copy is not None:
+        copy = webengine.menu_action(tab.page(), "copy")
+        if copy in actions:
             after = actions.index(copy) + 1
             menu.insertAction(actions[after] if after < len(actions) else None, action)
             return
@@ -3659,25 +3649,21 @@ class BrowserWindow(QMainWindow):
         All; Copy first over a selection; and over a link or an image only
         what is about it (no Back or Reload). The agent's items had crowded
         the usual ones out (round 9 reviews)."""
-        from ui.menu_layout import label, tidy_separators
+        from ui.menu_layout import tidy_separators
 
-        for action in menu.actions():
-            name = CHROME_NAMES.get(label(action).lower())
-            if name and not action.isSeparator():
-                action.setText(name)
         page = tab.page()
         link = request.linkUrl() if request is not None else QUrl()
         media = request.mediaUrl() if request is not None else QUrl()
-        beside = next(
-            (a for a in menu.actions() if label(a) == "Open link in new window"), None
-        )
+        # The engine's items found by what they do, not by their (English)
+        # names: a translated menu kept none of them.
+        beside = webengine.menu_action(page, "open_link_new_window")
         if (
-            beside is not None
+            beside in menu.actions()
             and link.scheme() in ("http", "https")
             and self.profile_manager.current_profile_name != "search"
         ):
             # As in Chrome (the everyday review missed it, round 10).
-            private = QAction("Open link in incognito window", menu)
+            private = QAction(tr("Open link in incognito window"), menu)
             address = link.toString()
             private.triggered.connect(lambda: self.open_in_incognito(address))
             actions = menu.actions()
@@ -3722,11 +3708,11 @@ class BrowserWindow(QMainWindow):
                 if action in menu.actions():
                     menu.removeAction(action)
         elif not editable and save in menu.actions():
-            ours = QAction("Save page as…", menu)
+            ours = QAction(tr("Save page as…"), menu)
             ours.triggered.connect(lambda: self.save_page_as())
             menu.insertAction(save, ours)
             menu.removeAction(save)
-            printing = QAction("Print…", menu)
+            printing = QAction(tr("Print…"), menu)
             printing.triggered.connect(lambda: self.print_page(tab))
             actions = menu.actions()
             after = actions.index(ours) + 1
@@ -3734,7 +3720,7 @@ class BrowserWindow(QMainWindow):
             menu.insertAction(following, printing)
             if not selection:
                 select_all = webengine.menu_action(page, "select_all")
-                select_all.setText("Select all")
+                select_all.setText(tr("Select all"))
                 menu.insertSeparator(following)
                 menu.insertAction(following, select_all)
         if selection and not editable:
@@ -3842,7 +3828,7 @@ class BrowserWindow(QMainWindow):
         editable = getattr(request, "isContentEditable", None)
         if editable is not None and editable():
             first = menu.actions()[0] if menu.actions() else None
-            write = QAction("Help me write…", menu)
+            write = QAction(tr("Help me write…"), menu)
             write.triggered.connect(lambda: self.help_me_write(tab))
             menu.insertAction(first, write)
         selection = (request.selectedText() or "").strip() if request else ""
@@ -3861,31 +3847,27 @@ class BrowserWindow(QMainWindow):
 
         link = request.linkUrl() if request else QUrl()
         if selection:
-            label, kind, value = "About selection", "selection", selection
+            label, kind, value = tr("About selection"), "selection", selection
         elif link.isValid() and link.scheme() in ("http", "https"):
-            label, kind, value = "About this link", "link", link.toString()
+            label, kind, value = tr("About this link"), "link", link.toString()
         else:
-            label, kind, value = "About this page", "page", ""
+            label, kind, value = tr("About this page"), "page", ""
         # The agent's items come after the ordinary ones (Back, Reload, Save…),
-        # just before View Page Source and Inspect.
-        first = next(
-            (
-                a
-                for a in menu.actions()
-                if a.text().replace("&", "").lower()
-                in ("view page source", "inspect", "inspect element")
-            ),
-            None,
-        )
+        # just before View Page Source and Inspect (found by what they do).
+        developer = [
+            webengine.menu_action(tab.page(), name)
+            for name in ("view_source", "inspect_element")
+        ]
+        first = next((a for a in menu.actions() if a in developer), None)
         if first is not None:
             index = menu.actions().index(first)
             if index and menu.actions()[index - 1].isSeparator():
                 first = menu.actions()[index - 1]
         menu.insertSeparator(first)
-        agent = QMenu("Ask agent", menu)
+        agent = QMenu(tr("Ask agent"), menu)
         action = agent.addAction(label)
         action.setStatusTip(
-            "Opens your agent's chat with this attached, for your question"
+            tr("Opens your agent's chat with this attached, for your question")
         )
         action.triggered.connect(
             lambda: self.ask_agent(
@@ -3907,9 +3889,9 @@ class BrowserWindow(QMainWindow):
                 # can show one and the setting says so.
                 return lambda: self.answer_beside(tab, selected(), question, label)
 
-            agent.addAction("Explain", ask(EXPLAIN_SELECTION, "Explain"))
+            agent.addAction(tr("Explain"), ask(EXPLAIN_SELECTION, tr("Explain")))
             if len(selection.split()) <= DEFINE_WORDS:
-                agent.addAction("Define", ask(DEFINE_SELECTION, "Define"))
+                agent.addAction(tr("Define"), ask(DEFINE_SELECTION, tr("Define")))
             from PyQt6.QtCore import QLocale
 
             from browser.page_translation import target_language
@@ -3918,25 +3900,24 @@ class BrowserWindow(QMainWindow):
             language = QLocale.languageToString(
                 QLocale(code.replace("-", "_")).language()
             )
+            into = fill(tr("Translate into {language}"), language=language)
             agent.addAction(
-                f"Translate into {language}",
-                ask(
-                    TRANSLATE_SELECTION.format(language=language),
-                    f"Translate into {language}",
-                ),
+                into, ask(TRANSLATE_SELECTION.format(language=language), into)
             )
             if web:
-                agent.addAction("Find more like this", ask(MORE_LIKE_SELECTION))
+                agent.addAction(tr("Find more like this"), ask(MORE_LIKE_SELECTION))
         if web:
             if not selection or in_field:
                 agent.addAction(
-                    "Fill this form" if in_field else "Fill a form on this page",
+                    tr("Fill this form")
+                    if in_field
+                    else tr("Fill a form on this page"),
                     lambda: self.ask_agent(tab, question=FILL_FORM),
                 )
             # Like About This Page, its ask waits in the message box: you
             # may say what to pull out before it goes.
             agent.addAction(
-                "Extract this",
+                tr("Extract this"),
                 lambda: self.ask_agent(
                     tab,
                     selection=selected() if selection else "",
@@ -3949,12 +3930,12 @@ class BrowserWindow(QMainWindow):
                 if t is not tab and t.url().scheme() in ("http", "https")
             ]
             if others and not selection:
-                agent.addAction("Compare with other tabs…", self.compare_tabs)
+                agent.addAction(tr("Compare with other tabs…"), self.compare_tabs)
         on_page = self.profile_manager.registry.automations.for_trigger(
             "page", self.profile_manager.current_profile_name
         )
         if on_page and tab.url().scheme() in ("http", "https"):
-            runs = QMenu("Run automation", agent)
+            runs = QMenu(tr("Run automation"), agent)
             for item in on_page:
                 runs.addAction(item["name"]).triggered.connect(
                     lambda _=False, identity=item["id"]: self.run_automation_on_page(
@@ -3965,13 +3946,19 @@ class BrowserWindow(QMainWindow):
         if tab.url().scheme() in ("http", "https"):
             agent.addSeparator()
             watch = QAction(
-                "Watch this…" if selection else "Watch this page…",
+                tr("Watch this…") if selection else tr("Watch this page…"),
                 agent,
             )
             watch.setStatusTip(
-                "Steed checks "
-                + ("the part you selected" if selection else "this page")
-                + " in the background and tells you when it changes"
+                tr(
+                    "Steed checks the part you selected in the background and "
+                    "tells you when it changes"
+                )
+                if selection
+                else tr(
+                    "Steed checks this page in the background and tells you "
+                    "when it changes"
+                )
             )
             watch.triggered.connect(lambda: self.watch_page(tab))
             agent.addAction(watch)
@@ -8849,7 +8836,7 @@ class BrowserWindow(QMainWindow):
                 # Which profile Global is (it puzzled people: round 11).
                 from services.start_pages import GLOBAL_EXPLAINED
 
-                empty.setStatusTip(GLOBAL_EXPLAINED)
+                empty.setStatusTip(tr(GLOBAL_EXPLAINED))
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()

@@ -269,7 +269,8 @@ class WindowTests(unittest.TestCase):
                 return "  tide   pools  "
 
         menu = QMenu()
-        menu.addAction("Copy")
+        # The engine's Copy (found by what it does, whatever it is called).
+        menu.addAction(self.tab.page().action(QWebEnginePage.WebAction.Copy))
         self.window._add_search_item(menu, self.tab, Request())
         # Right after Copy, as in Chrome.
         action = menu.actions()[1]
@@ -492,10 +493,10 @@ class WindowTests(unittest.TestCase):
         # Its New Tab said it "belongs to none of your profiles" beside Work's
         # bookmarks, which read as a leak (power, round 10): as in Chrome it
         # shows the bookmarks of the profile it came from, and says so.
-        from services.start_pages import INCOGNITO_NOTE, profile_title
+        from services.start_pages import incognito_note, profile_title
 
-        self.assertNotIn("belongs to none of your profiles", INCOGNITO_NOTE)
-        self.assertIn("profile you opened it from", INCOGNITO_NOTE)
+        self.assertNotIn("belongs to none of your profiles", incognito_note())
+        self.assertIn("profile you opened it from", incognito_note())
         title = profile_title(self.window.profile_manager.current_profile_name)
         self.window.bookmarks_bar_action.trigger()  # The bar on, everywhere.
         incognito = self.window._open_window("search")  # Ctrl+Shift+N

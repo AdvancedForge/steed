@@ -9,6 +9,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QTimer, QUrl
 
 from browser.containers import color_hex
+from browser.i18n import tr
 
 # Deleting a container waits for its closed tabs' pages to go (they close
 # after their unload handlers run): this many tries, this far apart.
@@ -248,7 +249,7 @@ def link_menu(window, menu, tab, link):
     from PyQt6.QtWidgets import QMenu
 
     address = link.toString()
-    choices = QMenu("Open link in container", menu)
+    choices = QMenu(tr("Open link in container"), menu)
     add_choices(window, choices, lambda key: open_beside(window, address, key, tab))
     return choices
 
@@ -626,7 +627,7 @@ def forget_site(window, site, key, closing=False):
     while Steed was open, at once, as for the profile's own tabs (no hidden
     pages run while windows close)."""
     from browser import privacy, site_data
-    from browser.i18n import fill, tr
+    from browser.i18n import fill
 
     manager = window.profile_manager
     store, profile = manager.registry.containers, manager.current_profile_name

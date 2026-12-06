@@ -1,22 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; connect-src 'none'; img-src 'none'; font-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Steed · Memory</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
+<title data-i18n>Steed · Memory</title><style nonce="{{NONCE}}">{{STYLE}}{{EXTRA_STYLE}}</style></head>
 <body><main class="memory-shell">
-<header><h1>Memory &amp; performance</h1><p>Pick a mode, then change any setting below.</p></header>
+<header><h1 data-i18n>Memory &amp; performance</h1><p data-i18n>Pick a mode, then change any setting below.</p></header>
 <div id="error" role="alert" hidden></div><div id="notice" role="status" hidden></div>
 <p id="pressure" class="pressure" role="status" hidden></p>
-<section aria-labelledby="mode-heading"><h2 id="mode-heading">Mode</h2>
-<div id="modes" class="axis" role="radiogroup" aria-label="Memory mode"></div>
-<p class="axis-ends"><span>Least memory</span><span>Smoothest</span></p>
+<section aria-labelledby="mode-heading"><h2 id="mode-heading" data-i18n>Mode</h2>
+<div id="modes" class="axis" role="radiogroup" aria-label="Memory mode" data-i18n-attrs="aria-label"></div>
+<p class="axis-ends"><span data-i18n>Least memory</span><span data-i18n>Smoothest</span></p>
 <p id="schedule" class="hint schedule"></p>
-<p id="custom" class="hint" hidden>Custom: your settings below differ from every mode.</p></section>
-<section aria-labelledby="usage-heading"><h2 id="usage-heading">Right now</h2>
+<p id="custom" class="hint" hidden data-i18n>Custom: your settings below differ from every mode.</p></section>
+<section aria-labelledby="usage-heading"><h2 id="usage-heading" data-i18n>Right now</h2>
 <div id="usage" class="usage"></div>
 
-<h3 id="heavy-heading" hidden>Tabs using the most</h3>
+<h3 id="heavy-heading" hidden data-i18n>Tabs using the most</h3>
 <ol id="heavy" class="heavy" aria-labelledby="heavy-heading"></ol>
-<div class="actions"><button id="free" class="primary">Free memory now</button></div>
-<details id="free-more" class="more"><summary>What it does</summary><p class="hint">Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system.</p></details></section>
-<section aria-labelledby="options-heading"><h2 id="options-heading">Settings</h2><div id="options"></div></section>
+<div class="actions"><button id="free" class="primary" data-i18n>Free memory now</button></div>
+<details id="free-more" class="more"><summary data-i18n>What it does</summary><p class="hint" data-i18n>Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system.</p></details></section>
+<section aria-labelledby="options-heading"><h2 id="options-heading" data-i18n>Settings</h2><div id="options"></div></section>
 </main><script nonce="{{NONCE}}">{{CHANNEL}}</script><script nonce="{{NONCE}}">"use strict"; const STEED_GENERATION = "{{GENERATION}}"; {{SCRIPT}}</script></body></html>

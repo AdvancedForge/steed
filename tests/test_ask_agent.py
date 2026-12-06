@@ -14,6 +14,7 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser import webengine
 from browser.browser_window import BrowserWindow
 
 
@@ -155,7 +156,8 @@ class AskAgentTests(unittest.TestCase):
             menu.addAction("Back")
             menu.addAction("Reload")
             menu.addSeparator()
-            menu.addAction("View page source")
+            # The engine's View page source, found by what it does.
+            menu.addAction(webengine.menu_action(self.tab.page(), "view_source"))
             menu.addAction("Inspect")
             self.window._add_ask_agent_item(menu, self.tab, request)
             texts = [a.text() for a in menu.actions()]

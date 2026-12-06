@@ -126,7 +126,7 @@ function update(entry, node) {
     if (node.kind === 'button') { element.dataset.tone = node.tone === 'neutral' ? '' : node.tone || tone(node.text); element.dataset.primary = !!node.primary; element.dataset.default = !!node.default; element.dataset.keep = !!node.keep; }
   } else if (['input','text','number'].includes(node.kind)) {
     if (document.activeElement !== element && element.value !== String(node.value)) element.value = node.value;
-    element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? 'Stored value unchanged; type to replace' : node.placeholder || '';
+    element.readOnly = !!node.readonly; element.placeholder = node.secret && node.has_value ? steedT('Stored value unchanged; type to replace') : node.placeholder || '';
     if (node.maximum !== undefined) { if (node.kind === 'number') { element.min = node.minimum; element.max = node.maximum; element.step = node.step; } else element.maxLength = node.maximum; }
   } else if (node.kind === 'combo') {
     const key = JSON.stringify([node.options, node.unavailable, node.option_tips]);
@@ -281,17 +281,17 @@ function update(entry, node) {
           if (row.depth > 0) td.style.paddingInlineStart = (12 + 18 * Math.min(row.depth, 12)) + 'px';
           // Named by the row, for a screen reader: "Skill: Summarize this
           // page", not a bare "checkbox".
-          const named = row.cells.find(cell => String(cell || '').trim()) || 'this row';
+          const named = row.cells.find(cell => String(cell || '').trim()) || steedT('this row');
           if (row.checkable) { const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = row.checked; checkbox.setAttribute('aria-label', named); checkbox.onclick = event => { event.stopPropagation(); send('check', checkbox.checked); }; td.append(checkbox); }
           // A disclosure chevron, turned down while open (a "−" box read as
           // a control of its own: design review).
           if (row.expandable) {
             const button = document.createElement('button'); button.type = 'button'; button.className = 'row-disclosure';
-            button.setAttribute('aria-expanded', row.expanded); button.setAttribute('aria-label', row.expanded ? 'Close folder' : 'Open folder');
+            button.setAttribute('aria-expanded', row.expanded); button.setAttribute('aria-label', row.expanded ? steedT('Close folder') : steedT('Open folder'));
             button.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5"/></svg>';
             button.onclick = event => { event.stopPropagation(); send('expand'); }; td.append(button);
           } else if (node.rows.some(item => item.expandable)) td.classList.add('leaf');
-          if (node.reorder) for (const [label, direction, way] of [['↑', -1, 'up'], ['↓', 1, 'down']]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.setAttribute('aria-label', `Move ${named} ${way}`); button.title = `Move ${way}`; button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
+          if (node.reorder) for (const [label, direction, way] of [['↑', -1, 'up'], ['↓', 1, 'down']]) { const button = document.createElement('button'); button.className = 'row-button'; button.textContent = label; button.setAttribute('aria-label', way === 'up' ? steedT('Move {name} up', {name: named}) : steedT('Move {name} down', {name: named})); button.title = way === 'up' ? steedT('Move up') : steedT('Move down'); button.onclick = event => { event.stopPropagation(); send('move', direction); }; td.append(button); }
         }
         // A list's row of two lines (a bookmark's name, then its address):
         // the second smaller and quieter, under the first, past the icon.
@@ -323,7 +323,7 @@ function update(entry, node) {
       body.append(tr);
     });
     const paging = document.createElement('div'); paging.className = 'table-paging';
-    const count = document.createElement('span'); count.className = 'row-count'; count.textContent = node.count ? 'Showing ' + (node.offset + 1) + '–' + (node.offset + node.rows.length) + ' of ' + node.count : (node.empty || 'Nothing here yet');
+    const count = document.createElement('span'); count.className = 'row-count'; count.textContent = node.count ? steedT('Showing {first}–{last} of {count}', {first: steedT.number(node.offset + 1), last: steedT.number(node.offset + node.rows.length), count: steedT.number(node.count)}) : (node.empty || steedT('Nothing here yet'));
     paging.append(count);
     // One page of rows needs no count under it; empty lists still say so.
     paging.hidden = node.count > 0 && node.count <= 500;
@@ -400,10 +400,10 @@ window.steedUI = {render(next) {
   $('workspace-picker').hidden = true;
   $('scope').hidden = !next.workspace || (!next.several_profiles && next.profile !== 'search');
   const profileName = next.profile === 'search' ? 'Incognito' : 'Profile: ' + next.profile.charAt(0).toUpperCase() + next.profile.slice(1);
-  $('scope').textContent = next.shared ? 'All profiles' : profileName;
-  $('scope').title = next.shared ? 'This page is the same in every profile.'
-    : next.profile === 'search' ? 'Incognito windows keep nothing once the last one closes.'
-    : 'This page shows what belongs to this profile. Switch with the profile button in the toolbar.';
+  $('scope').textContent = next.shared ? steedT('All profiles') : profileName;
+  $('scope').title = next.shared ? steedT('This page is the same in every profile.')
+    : next.profile === 'search' ? steedT('Incognito windows keep nothing once the last one closes.')
+    : steedT('This page shows what belongs to this profile. Switch with the profile button in the toolbar.');
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   // Shown in the Settings tab: Open in new tab moves it to a tab of its own.
   $('new-tab').hidden = !next.new_tab;

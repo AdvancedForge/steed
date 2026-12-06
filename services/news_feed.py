@@ -6,6 +6,8 @@ import xml.etree.ElementTree as ET
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
+from browser.i18n import tr
+
 MAX_FEED_BYTES = 2 * 1024 * 1024
 
 
@@ -55,7 +57,7 @@ class NewsFeeds(QObject):
 
     def snapshot(self, profile, url):
         if not url:
-            return [], "Add an RSS or Atom feed in Customize to turn on news."
+            return [], tr("Add an RSS or Atom feed in Customize to turn on news.")
         cached = self.cache.get(profile)
         if not cached or cached[0] != url or time.monotonic() - cached[1] >= 600:
             if profile not in self.requests and self.scheduled.get(profile) != url:
@@ -69,7 +71,7 @@ class NewsFeeds(QObject):
                 QTimer.singleShot(0, start)
         if cached and cached[0] == url:
             return cached[2], cached[3]
-        return [], "Loading your feed…"
+        return [], tr("Loading your feed…")
 
     def fetch(self, profile, url):
         if profile in self.requests:
@@ -120,11 +122,11 @@ class NewsFeeds(QObject):
                     ):
                         raise ValueError("Feed unavailable")
                     items = feed_items(bytes(body))
-                    message = "No articles in this feed." if not items else ""
+                    message = tr("No articles in this feed.") if not items else ""
                 except (ValueError, ET.ParseError):
                     items, message = (
                         [],
-                        "Feed unavailable. Check the address or try Refresh.",
+                        tr("Feed unavailable. Check the address or try Refresh."),
                     )
                 self.cache[profile] = (url, time.monotonic(), items, message)
                 self.changed.emit(profile)

@@ -182,12 +182,18 @@ def profile_title(name):
 # button, Settings → Profile, Style, New Tab): "Global profile" went
 # unexplained (round 8; both design reviews, 2026-12-02). Global is the
 # profile Steed comes with, whichever profile it starts with.
-GLOBAL_EXPLAINED = "Global is the profile Steed comes with."
+GLOBAL_EXPLAINED = N_("Global is the profile Steed comes with.")
 # What profiles are, where they first appear (the profile button, Settings →
 # Profile): "Global" and "Global (this window)" went unexplained.
-PROFILES_EXPLAINED = (
-    "Each profile keeps its own sign-ins, history and tabs. " + GLOBAL_EXPLAINED
-)
+PROFILES_KEEP = N_("Each profile keeps its own sign-ins, history and tabs.")
+PROFILES_EXPLAINED = PROFILES_KEEP + " " + GLOBAL_EXPLAINED
+
+
+def profiles_explained():
+    """PROFILES_EXPLAINED in the language Steed is shown in."""
+    return tr(PROFILES_KEEP) + " " + tr(GLOBAL_EXPLAINED)
+
+
 # Which profiles a setting is for, in the same words wherever it is said:
 # "this profile only" or "every profile" (Settings' Colours said "this
 # profile's windows" over a footer saying "every profile").
@@ -1004,7 +1010,7 @@ class StartPages(QObject):
         styles = self.registry.page_style
         root_css = ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile)
         return (
-            '<!doctype html><html data-theme="'
+            f'<!doctype html><html {html_attributes()} data-theme="'
             + ("dark" if styles.dark(profile) else "light")
             + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; object-src &apos;none&apos;; form-action &apos;none&apos;">'
             + "<title>No such page</title><style>"
@@ -1259,18 +1265,20 @@ class StartPages(QObject):
             if module == "bookmarks":
                 cards.append(
                     section(
-                        "Bookmarks",
+                        tr_html("Bookmarks"),
                         [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
-                        "Save a page with Ctrl+D.",
-                        card_button("bookmark", "Add a bookmark", "add")
-                        + card_button("bookmarks", "Manage all bookmarks", "more"),
+                        tr("Save a page with Ctrl+D."),
+                        card_button("bookmark", tr_attr("Add a bookmark"), "add")
+                        + card_button(
+                            "bookmarks", tr_attr("Manage all bookmarks"), "more"
+                        ),
                     )
                 )
             elif module == "recent":
                 entries = self.registry.closed_tabs.entries(profile)[:10]
                 cards.append(
                     section(
-                        "Recently closed",
+                        tr_html("Recently closed"),
                         [
                             (
                                 c.state.title or c.state.url,
@@ -1279,16 +1287,16 @@ class StartPages(QObject):
                             )
                             for c in entries
                         ],
-                        "Tabs you close will appear here during this session.",
+                        tr("Tabs you close will appear here during this session."),
                     )
                 )
             elif module == "history":
                 entries = self.registry.get_history(profile).entries()[:10]
                 cards.append(
                     section(
-                        "Recent visits",
+                        tr_html("Recent visits"),
                         [(e.title, e.url) for e in entries],
-                        "Your recent visits will appear here.",
+                        tr("Your recent visits will appear here."),
                     )
                 )
             elif module == "news":
@@ -1343,12 +1351,16 @@ class StartPages(QObject):
                 # The box says what it is for (More options can hide that);
                 # incognito's always does.
                 else Template(SEARCH_FORM).substitute(
-                    placeholder=' placeholder="Search or enter a web address"'
+                    placeholder=' placeholder="'
+                    + tr_attr("Search or enter a web address")
+                    + '"'
                     if private or settings["search_hint"]
-                    else ""
+                    else "",
+                    label=tr_html("Search or enter a web address"),
                 ),
                 sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
+                title=tr_html("New tab"),
                 effects=level(self.registry.config),
                 contrast=contrast(self.registry.config),
                 css=css,
@@ -1359,12 +1371,14 @@ class StartPages(QObject):
                 svg=REFRACT_SVG if glass else "",
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
-                errands=INCOGNITO_NOTE
+                errands=incognito_note()
                 if private
                 else errand_links(settings, private, agents and self.assistant_ready())
                 + self._top_sites(profile, settings, private),
                 credit=credit,
             )
+            # In the language Steed is shown in, and its direction.
+            .replace('<html lang="en"', f"<html {html_attributes()}", 1)
             .encode()
         )
 
@@ -1668,10 +1682,10 @@ class StartPages(QObject):
         feed = self.state(profile)["settings"]["feed"]
         items, status = self.news.snapshot(profile, feed)
         return section(
-            "News",
+            tr_html("News"),
             items,
             status,
-            card_button("refresh-news", "Refresh the news", "refresh"),
+            card_button("refresh-news", tr_attr("Refresh the news"), "refresh"),
             identifier="news",
         )
 
@@ -2253,12 +2267,15 @@ LIGHT_DISMISS = """(() => {
       const now = new Date(), hour = now.getHours();
       if (hero.dataset.hero === "clock") {
         const minutes = String(now.getMinutes()).padStart(2, "0");
+        // "{time} AM" in the language Steed is shown in (hero_html).
         hero.textContent = twelve
-          ? `${hour % 12 || 12}:${minutes} ${hour < 12 ? "AM" : "PM"}`
+          ? (hour < 12 ? hero.dataset.am : hero.dataset.pm)
+              .replace("{time}", `${hour % 12 || 12}:${minutes}`)
           : `${String(hour).padStart(2, "0")}:${minutes}`;
       } else {
-        hero.textContent = hour >= 5 && hour < 12 ? "Good morning"
-          : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+        // In the language Steed is shown in (hero_html's data-morning…).
+        hero.textContent = hour >= 5 && hour < 12 ? hero.dataset.morning
+          : hour >= 12 && hour < 18 ? hero.dataset.afternoon : hero.dataset.evening;
       }
     };
     say();
@@ -2294,74 +2311,85 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
             )
             links.append(
                 f'<a role="radio" aria-checked="{str(on).lower()}"{reach}'
-                f' href="{address}">{text}</a>'
+                f' href="{address}">{tr_html(text)}</a>'
             )
         return (
             f'<div class="setting"><span class="setting-label" id="{ident}">'
-            f"{label}</span>"
+            f"{tr_html(label)}</span>"
             f'<div class="steed-segmented" role="radiogroup" aria-labelledby="{ident}">'
             + "".join(links)
             + "</div></div>"
         )
 
-    shown = (("1", "Shown"), ("0", "Hidden"))
+    shown = (("1", N_("Shown")), ("0", N_("Hidden")))
 
     def tile(label, href, kind, current):
         on = " on" if current else ""
         return (
             f'<a class="tile {kind}{on}" role="button"'
             f' aria-pressed="{str(bool(current)).lower()}"'
-            f' href="{href}"><span class="tile-art"></span><span>{label}</span></a>'
+            f' href="{href}"><span class="tile-art"></span><span>{tr_html(label)}</span></a>'
         )
 
     background = settings["background"]
     parts = [
         '<div class="tiles">',
         tile(
-            "Photo",
+            N_("Photo"),
             "steed://action/newtab-set?background=photo",
             "photo",
             background == "photo",
         ),
         tile(
-            "Colour",
+            N_("Colour"),
             "steed://action/newtab-set?background=color",
             "colour",
             background == "color",
         ),
         tile(
-            "Your image", "steed://action/newtab-image", "image", background == "image"
+            N_("Your image"),
+            "steed://action/newtab-image",
+            "image",
+            background == "image",
         ),
         "</div>",
     ]
     if background == "photo":
         parts.append(
             '<div class="choices quick">'
-            '<a class="pill primary" href="steed://action/newtab-photo">New photo</a>'
+            '<a class="pill primary" href="steed://action/newtab-photo">'
+            + tr_html("New photo")
+            + "</a>"
         )
         if photo is not None:
             saved = photo["favourite"] or photo["source"] == "favourites"
             parts.append(
-                '<span class="pill on">♥ Saved</span>'
+                '<span class="pill on">♥ ' + tr_html("Saved") + "</span>"
                 if saved
-                else '<a class="pill" href="steed://action/newtab-favourite">♡ Save</a>'
+                else '<a class="pill" href="steed://action/newtab-favourite">♡ '
+                + tr_html("Save")
+                + "</a>"
             )
             if photo["source"] == "online":
                 parts.append(
-                    '<a class="pill" href="steed://action/newtab-block">Skip this one</a>'
+                    '<a class="pill" href="steed://action/newtab-block">'
+                    + tr_html("Skip this one")
+                    + "</a>"
                 )
         parts.append("</div>")
     if background == "color":
         parts.append('<div class="swatches">')
         parts.append(
             f'<a class="swatch theme{" on" if not settings["color"] else ""}"'
-            ' href="steed://action/newtab-set?color=" title="Follow the theme"'
-            ' aria-label="Follow the theme"></a>'
+            ' href="steed://action/newtab-set?color="'
+            f' title="{tr_attr("Follow the theme")}"'
+            f' aria-label="{tr_attr("Follow the theme")}"></a>'
         )
         for color in SWATCHES:
             on = " on" if settings["color"] == color else ""
             parts.append(
-                f'<a class="swatch{on}" style="background:{color}" title="{color}"'
+                f'<a class="swatch{on}" style="background:{color}"'
+                f' translate="no" title="{color}"'
                 f' aria-label="{color}"'
                 f' href="steed://action/newtab-set?color={quote(color, safe="")}"></a>'
             )
@@ -2369,21 +2397,24 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
     parts.append('<div class="look">')
     parts.append(
         segmented(
-            "Liquid glass", "glass", (("1", "On"), ("0", "Off")), "1" if glass else "0"
+            N_("Liquid glass"),
+            "glass",
+            (("1", N_("On")), ("0", N_("Off"))),
+            "1" if glass else "0",
         )
     )
     top = settings.get("top_sites", True)
-    parts.append(segmented("Top sites", "top_sites", shown, "1" if top else "0"))
+    parts.append(segmented(N_("Top sites"), "top_sites", shown, "1" if top else "0"))
     hero = settings.get("hero", "name")
     parts.append(
         segmented(
-            "Above the search box",
+            N_("Above the search box"),
             "hero",
             (
                 ("name", "Steed"),
-                ("clock", "Clock"),
-                ("greeting", "Greeting"),
-                ("words", "Words"),
+                ("clock", N_("Clock")),
+                ("greeting", N_("Greeting")),
+                ("words", N_("Words")),
             ),
             hero,
         )
@@ -2394,9 +2425,11 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
             '<form class="hero-words" action="steed://action/newtab-set" method="get">'
             '<input type="hidden" name="hero" value="words">'
             f'<input name="hero_text" value="{escape(settings.get("hero_text", ""))}"'
-            f' maxlength="{MAX_HERO_TEXT}" placeholder="Your words, or none"'
-            ' aria-label="Your words above the search box" autocomplete="off">'
-            '<button class="pill primary" type="submit">Set</button></form>'
+            f' maxlength="{MAX_HERO_TEXT}"'
+            f' placeholder="{tr_attr("Your words, or none")}"'
+            f' aria-label="{tr_attr("Your words above the search box")}"'
+            ' autocomplete="off">'
+            f'<button class="pill primary" type="submit">{tr_html("Set")}</button></form>'
         )
     parts.append("</div>")
 
@@ -2406,48 +2439,52 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
         folder = settings["photo_folder"]
         more.append(
             segmented(
-                "Photos from",
+                N_("Photos from"),
                 "photo_source",
                 (
-                    ("online", "Online"),
-                    ("mine", "Yours"),
+                    ("online", N_("Online")),
+                    ("mine", N_("Yours")),
                     # No folder yet: choosing one comes first.
-                    ("folder", "Folder")
+                    ("folder", N_("Folder"))
                     if folder
-                    else ("folder", "Folder…", "steed://action/newtab-folder"),
-                    ("favourites", "Saved"),
+                    else ("folder", N_("Folder…"), "steed://action/newtab-folder"),
+                    ("favourites", N_("Saved")),
                 ),
                 source,
             )
         )
         more.append('<div class="choices photo-tools">')
         more.append(
-            '<a class="pill" href="steed://action/newtab-add-photos">Add photos…</a>'
+            '<a class="pill" href="steed://action/newtab-add-photos">'
+            + tr_html("Add photos…")
+            + "</a>"
         )
         if folder:
             more.append(
-                '<a class="pill" href="steed://action/newtab-folder">Change folder…</a>'
+                '<a class="pill" href="steed://action/newtab-folder">'
+                + tr_html("Change folder…")
+                + "</a>"
             )
         more.append("</div>")
         if folder and source == "folder":
             more.append(f'<p class="folder">{escape(Path(folder).name)}</p>')
         more.append(
             segmented(
-                "Photo",
+                N_("Photo"),
                 "photo_style",
-                (("color", "Colour"), ("grayscale", "Black &amp; white")),
+                (("color", N_("Colour")), ("grayscale", N_("Black & white"))),
                 settings["photo_style"],
             )
         )
         more.append(
             segmented(
-                "New photo every",
+                N_("New photo every"),
                 "photo_every",
                 (
-                    ("new_tab", "Tab"),
-                    ("hourly", "Hour"),
-                    ("6h", "6 hours"),
-                    ("daily", "Day"),
+                    ("new_tab", N_("Tab")),
+                    ("hourly", N_("Hour")),
+                    ("6h", N_("6 hours")),
+                    ("daily", N_("Day")),
                 ),
                 settings["photo_every"],
             )
@@ -2467,17 +2504,19 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
     more.append(
         # "Errands under the search box" didn't say what they were (design
         # review, 2026-12-02).
-        segmented("Suggestions", "errands", shown, "1" if errands else "0")
+        segmented(N_("Suggestions"), "errands", shown, "1" if errands else "0")
     )
     hint = settings.get("search_hint", True)
     more.append(
-        segmented("Hint in the search box", "search_hint", shown, "1" if hint else "0")
+        segmented(
+            N_("Hint in the search box"), "search_hint", shown, "1" if hint else "0"
+        )
     )
     more.append(
         segmented(
-            "Layout",
+            N_("Layout"),
             "layout",
-            (("simple", "Simple"), ("classic", "Classic")),
+            (("simple", N_("Simple")), ("classic", N_("Classic"))),
             settings["layout"],
         )
     )
@@ -2485,25 +2524,34 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
         # Hidden, Customize is in the ☰ menu ("This button: On its own / In
         # the ☰ menu" didn't say which button: design review, 2026-12-02).
         segmented(
-            "Show settings button",
+            N_("Show settings button"),
             "gear_in_menu",
-            (("0", "Shown"), ("1", "Hidden")),
+            (("0", N_("Shown")), ("1", N_("Hidden"))),
             "1" if hidden else "0",
         )
     )
     more.append(
-        '<a class="more" href="steed://action/customize">All New Tab settings…</a>'
+        '<a class="more" href="steed://action/customize">'
+        + tr_html("All New Tab settings…")
+        + "</a>"
     )
     parts.append(
         f'<details class="more-options"{" open" if more_open else ""}>'
-        "<summary>More options</summary>" + "".join(more) + "</details>"
+        "<summary>"
+        + tr_html("More options")
+        + "</summary>"
+        + "".join(more)
+        + "</details>"
     )
     # One button (a pencil, named as you point at it): the gear and a second
     # ☰ menu of New Tab's own sat side by side (design review, 2026-12-02).
     summary = (
-        '<summary class="customize-button" title="Customize New Tab"'
-        ' aria-label="Customize New Tab">' + PENCIL + '<span class="customize-label"'
-        ' aria-hidden="true">Customize</span></summary>'
+        f'<summary class="customize-button" title="{tr_attr("Customize New Tab")}"'
+        f' aria-label="{tr_attr("Customize New Tab")}">'
+        + PENCIL
+        + '<span class="customize-label" aria-hidden="true">'
+        + tr_html("Customize")
+        + "</span></summary>"
     )
     classes = (
         "customize" + (" kept" if open_ else "") + (" hidden-button" if hidden else "")
@@ -2574,8 +2622,8 @@ body.scrim:has(main.with-sections) { --band: 410px; --band-top: 0px; }
 :root:not([data-theme=dark]) body.scrim :is(.customize-button, .profile-note, .credit) {
   background: color-mix(in srgb, var(--sheen) 78%, transparent); }
 :root:not([data-theme=dark]) body.scrim .customize-button:hover { background: color-mix(in srgb, var(--sheen) 92%, transparent); }
-:root:not([data-theme=dark]) body.scrim .credit { left: 8px; bottom: 8px; padding: 3px 9px; border-radius: var(--radius-full); opacity: 1; }
-.corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
+:root:not([data-theme=dark]) body.scrim .credit { inset-inline-start: 8px; bottom: 8px; padding: 3px 9px; border-radius: var(--radius-full); opacity: 1; }
+.corner { position: fixed; top: 14px; inset-inline-end: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
 /* One corner button, Customize: a pencil that says its name as you point
    at it, focus it, or open it. */
 .customize-button { display: flex; align-items: center; height: 38px; padding: 0 9px; border-radius: var(--radius-full);
@@ -2587,9 +2635,9 @@ body.scrim:has(main.with-sections) { --band: 410px; --band-top: 0px; }
 .customize-label { display: inline-block; max-width: 0; overflow: hidden; opacity: 0;
   transition: max-width var(--motion-popover) var(--ease-enter), opacity var(--motion-popover) var(--ease-enter),
     margin var(--motion-popover) var(--ease-enter); }
-.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-right: 14px; }
+.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-inline-end: 14px; }
 .customize-button:hover .customize-label, .customize-button:focus-visible .customize-label,
-.customize[open] > .customize-button .customize-label { max-width: 120px; margin-left: 7px; opacity: 1; }
+.customize[open] > .customize-button .customize-label { max-width: 120px; margin-inline-start: 7px; opacity: 1; }
 .customize-button:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .customize-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* Shown or not (Show settings button), the panel is there for ☰ → Tools →
@@ -2611,7 +2659,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 /* Glass chips, an icon each, that read on a light or a dark photo (flat grey
    pills were about 3:1 on a dark one: design review, 2026-12-02). */
-.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding: 0 14px 0 11px;
+.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding-block: 0; padding-inline: 11px 14px;
   border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: var(--weight-label);
   color: var(--text-primary); text-decoration: none; background: var(--glass-fill); border: 1px solid var(--glass-edge);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -2623,7 +2671,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
-.credit { position: fixed; left: 16px; bottom: 12px; font-size: var(--text-xs); color: inherit; opacity: .8; text-decoration: none; }
+.credit { position: fixed; inset-inline-start: 16px; bottom: 12px; font-size: var(--text-xs); color: inherit; opacity: .8; text-decoration: none; }
 /* Incognito: one line, and what is kept behind a disclosure (design reviews:
    five centred lines were an explanation, not a design). */
 .incognito-note { margin: 18px auto 0; max-width: 520px; text-align: center; }
@@ -2642,9 +2690,9 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .customize summary { list-style: none; cursor: pointer; }
 .customize summary::-webkit-details-marker { display: none; }
 .customize[open] > .customize-button { background: var(--surface); color: var(--ink); }
-.panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
+.panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
-  box-shadow: 0 12px 40px #0003; text-align: left; font-size: calc(14px * var(--text-scale)); }
+  box-shadow: 0 12px 40px #0003; text-align: start; font-size: calc(14px * var(--text-scale)); }
 .panel h2 { font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted); margin: 14px 0 8px; } .panel h2:first-child { margin-top: 0; }
 .panel h3 { font-size: var(--text-sm); font-weight: 600; margin: 12px 0 6px; color: var(--muted); }
@@ -2666,20 +2714,20 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 :root { --customize-width: 340px; }
 /* Under the corner's right edge, whatever buttons sit beside it. */
 .corner > .customize { position: static; }
-body { transition: padding-right var(--motion-panel) var(--ease-enter); }
-body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px);
+body { transition: padding-left var(--motion-panel) var(--ease-enter), padding-right var(--motion-panel) var(--ease-enter); }
+body:has(.corner > .customize[open]) { padding-inline-end: calc(var(--customize-width) + 42px);
   --band-shift: calc((var(--customize-width) + 42px) / -2); }
 @keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
 html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
   animation: customize-in var(--motion-panel) var(--ease-enter); }
 @media (max-width: 719px) {
-  body:has(.corner > .customize[open]) { padding-right: 0; --band-shift: 0px; }
+  body:has(.corner > .customize[open]) { padding-inline-end: 0; --band-shift: 0px; }
   body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
-  .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
+  .corner > .customize > .panel { position: fixed; inset-inline-start: 12px; inset-inline-end: 12px; top: auto; bottom: 12px;
     width: auto; max-height: 50vh; }
 } .panel .folder { width: 100%; margin: 2px 0 0; font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }
 /* Which profile, once there are several (top left, opposite the corner). */
-.profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
+.profile-note { position: fixed; top: 18px; inset-inline-start: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
   font-size: var(--text-sm); font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
 /* Your most visited sites: a letter tile each, removable with its ×. */
 .top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
@@ -2699,12 +2747,12 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 /* Dark words in light mode: a soft light around them, never a dark one. */
 :root:not([data-theme=dark]) body.scrim .top-sites .name {
   text-shadow: 0 0 6px color-mix(in srgb, var(--sheen) 80%, transparent); }
-.top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+.top-sites .remove { position: absolute; top: -6px; inset-inline-end: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; font-size: var(--text-sm); line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
 /* Pin keeps a site's tile, first: on hover, and always shown once pinned. */
-.top-sites .pin { position: absolute; top: -6px; left: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+.top-sites .pin { position: absolute; top: -6px; inset-inline-start: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites .pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -2731,7 +2779,7 @@ html:not([data-effects=minimal]) .ghost-tile > span::after {
 /* Asked once, where the tiles would be: top sites, off since before they were
    on by default. */
 .top-sites-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
-  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding: 8px 10px 8px 16px;
+  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding-block: 8px; padding-inline: 16px 10px;
   border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(10px);
   color: var(--ink); font-size: calc(14px * var(--text-scale)); }
@@ -2879,7 +2927,7 @@ body.glass .panel .steed-segmented > a { color: inherit; }
   color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
 body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
 .more-options > summary::-webkit-details-marker { display: none; }
-.more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
+.more-options > summary::after { content: "›"; margin-inline-start: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }
 .more-options h3 { margin: 12px 0 6px; }
 /* Arrivals are quick and never blurred: a blurred name read as a page still
@@ -2908,7 +2956,7 @@ html[data-effects=minimal] .onboard { --slide: 0px; }
 html:has(body.onboarding) { scrollbar-gutter: stable; }
 /* Four dots (Look, You, Your things, Agent) and the way out. */
 .onboard-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 30px; }
-.progress { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin: 0 0 0 -4px; }
+.progress { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin-block: 0; margin-inline: -4px 0; }
 .progress .pip { display: flex; align-items: center; justify-content: center; min-width: 20px; height: 32px; padding: 0 4px;
   border-radius: var(--radius-full); text-decoration: none; }
 .progress .pip::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full);
@@ -2958,7 +3006,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .answer-caption { font-size: var(--text-sm); line-height: 1.4; color: var(--text-secondary); }
 .step .answer.on { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent) 8%, var(--raised));
   box-shadow: 0 0 0 1px var(--accent-fill), 0 14px 30px -20px var(--accent-fill); }
-.step .answer.on::after { content: "✓"; position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+.step .answer.on::after { content: "✓"; position: absolute; top: 12px; inset-inline-end: 12px; display: grid; place-items: center;
   width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--accent-fill); color: var(--on-accent);
   font-size: var(--text-xs); font-weight: var(--weight-display); }
 .step p.sets { font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); margin: 10px 0 0;
@@ -2975,7 +3023,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .tile:hover .tile-art { transform: translateY(-3px); }
 /* The chosen background: a ring in the accent colour and a check. */
 .step .tile.on .tile-art { border-color: var(--bg); box-shadow: 0 0 0 3px var(--accent-fill), 0 14px 30px -18px var(--accent-fill); }
-.step .tile.on .tile-art::after { content: "✓"; position: absolute; top: 10px; right: 10px; display: grid;
+.step .tile.on .tile-art::after { content: "✓"; position: absolute; top: 10px; inset-inline-end: 10px; display: grid;
   place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--accent-fill);
   color: var(--on-accent); font-size: var(--text-md); font-weight: var(--weight-display); }
 .step .tile:not(.on) .tile-art { opacity: .78; }
@@ -3012,17 +3060,17 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .switch-text span { font-size: var(--text-sm); color: var(--text-secondary); }
 .step .track { position: relative; width: 44px; height: 26px; border-radius: var(--radius-full); flex: none;
   background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background-color var(--motion-micro) var(--ease-enter); }
-.step .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--radius-full);
+.step .knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: var(--radius-full);
   background: var(--knob); box-shadow: var(--elevation-1); transition: left var(--motion-popover) var(--ease-enter); }
 .step .switch.on .track { background: var(--accent-fill); }
-.step .switch.on .knob { left: 21px; }
+.step .switch.on .knob { inset-inline-start: 21px; }
 .step .switch .state { width: 2.2em; font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--text-secondary); }
 .step .switch.on .state { color: var(--text-primary); }
 /* The look: its choices on the left, a small live browser on the right. */
 .step.look .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; margin-top: 18px; }
 @media (max-width: 760px) { .step.look .split { grid-template-columns: minmax(0, 1fr); } .step .preview { display: none; } }
 .looks { display: grid; gap: 6px; }
-.step .answer.look { flex-direction: row; align-items: center; gap: 14px; min-height: 0; padding: 7px 44px 7px 10px; }
+.step .answer.look { flex-direction: row; align-items: center; gap: 14px; min-height: 0; padding-block: 7px; padding-inline: 10px 44px; }
 .step .answer.look .look-text { display: flex; flex-direction: column; gap: 2px; }
 .step .answer.look.on::after { top: 50%; transform: translateY(-50%); }
 /* Each look drawn in its own tokens: corners, lines and accent. */
@@ -3042,7 +3090,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .mini-tabs { position: relative; display: flex; gap: 4px; }
 .mini-tabs i, .mini-tabs::before { width: 54px; height: 16px; border-radius: calc(var(--radius-control) - 3px) calc(var(--radius-control) - 3px) 0 0; }
 .mini-tabs i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.mini-tabs::before { content: ""; position: absolute; left: 0; top: 0; background: var(--canvas);
+.mini-tabs::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; background: var(--canvas);
   box-shadow: inset 0 2px 0 var(--accent); animation: mini-tabs 7.5s var(--ease-enter) infinite; }
 @keyframes mini-tabs { 0%, 28% { transform: none; } 33%, 61% { transform: translateX(58px); }
   66%, 94% { transform: translateX(116px); } 100% { transform: none; } }
@@ -3078,7 +3126,7 @@ html[data-effects=minimal] .mini-tabs::before { animation: none; }
 .step .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 .step > .actions:last-of-type { position: sticky; bottom: 0; z-index: 2; padding: 16px 0 18px;
   margin-bottom: -18px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
-.step .actions .back { margin-right: auto; padding: 8px 4px; color: var(--text-secondary); font-size: var(--text-sm);
+.step .actions .back { margin-inline-end: auto; padding: 8px 4px; color: var(--text-secondary); font-size: var(--text-sm);
   font-weight: var(--weight-label); text-decoration: none; }
 .step .actions .back:hover { color: var(--text-primary); }
 /* Beside the dots, so it is in reach on every screen: a button you see,
@@ -3124,7 +3172,7 @@ SIMPLE_PAGE = (
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';'
     " style-src 'unsafe-inline'; img-src data:; form-action steed:; base-uri 'none';"
     " object-src 'none'\">"
-    '<title>New tab</title><style>$css</style><style id="steed-live">$live</style>'
+    '<title>$title</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
     '<div class="corner">$panel</div>$note'
     '<main class="$main">$wordmark$search$errands$sections</main>'
@@ -3132,7 +3180,7 @@ SIMPLE_PAGE = (
 )
 SEARCH_FORM = (
     '<form class="search" action="steed://action/search" method="get">'
-    '<label class="sr-only" for="query">Search or enter a web address</label>'
+    '<label class="sr-only" for="query">$label</label>'
     '<input id="query" name="q"$placeholder autocomplete="off" maxlength="4096"'
     " autofocus required>"
     "</form>"
@@ -3161,7 +3209,7 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
   body:has(main.with-sections) .credit { position: static; }
 }
 .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
-  margin-top: 24px; text-align: left; }
+  margin-top: 24px; text-align: start; }
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
@@ -3170,7 +3218,7 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
 /* A card's own actions: icon buttons, named on hover (underlined "Add ·
    Manage all" links were squeezed into the header: design review,
    2026-12-02). */
-.section-actions { display: flex; gap: 2px; margin-right: -6px; }
+.section-actions { display: flex; gap: 2px; margin-inline-end: -6px; }
 .card-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control);
   color: var(--text-secondary);
   transition: background-color var(--motion-micro) var(--ease-enter), color var(--motion-micro) var(--ease-enter); }
@@ -3197,7 +3245,7 @@ body.glass .card p, body.glass .card .arrow { color: inherit; opacity: .8; }
 # bookmarks its bar shows: as in Chrome, those of the profile it was opened
 # from ("belongs to none of your profiles" beside Work's bookmarks read as a
 # leak: power, round 10).
-INCOGNITO_WHY = (
+INCOGNITO_WHY = N_(
     "Extensions don't run here, and it uses none of your profiles' history or "
     "sign-ins, so their buttons aren't shown. Its bookmarks bar shows the "
     "bookmarks of the profile you opened it from, and bookmarks you save here "
@@ -3207,21 +3255,32 @@ INCOGNITO_WHY = (
 
 def incognito_bookmarks(title):
     """Whose bookmarks an incognito window shows, named (its badge says it)."""
-    return (
-        f"Bookmarks: {title}'s, the profile this window was opened from; "
-        "Ctrl+D saves there."
+    return fill(
+        tr(
+            "Bookmarks: {profile}'s, the profile this window was opened from; "
+            "Ctrl+D saves there."
+        ),
+        profile=title,
     )
 
 
 # Under incognito's search box: one line, and the rest when asked.
-INCOGNITO_NOTE = (
-    '<div class="incognito-note"><p class="incognito-line">'
-    "Nothing from this window is saved.</p>"
-    '<details class="incognito-kept"><summary>What’s kept?</summary><p>'
-    "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window. Files you"
-    " download stay where you save them. " + INCOGNITO_WHY + "</p></details></div>"
-)
+def incognito_note():
+    return (
+        '<div class="incognito-note"><p class="incognito-line">'
+        + tr_html("Nothing from this window is saved.")
+        + '</p><details class="incognito-kept"><summary>'
+        + tr_html("What’s kept?")
+        + "</summary><p>"
+        + tr_html(
+            "Steed keeps no history of what you open here, and forgets its cookies"
+            " and site data when you close your last incognito window. Files you"
+            " download stay where you save them."
+        )
+        + " "
+        + tr_html(INCOGNITO_WHY)
+        + "</p></details></div>"
+    )
 
 
 def twelve_hour():
@@ -3236,7 +3295,10 @@ def clock_text(now, twelve):
     it on time the same way)."""
     hour, minutes = now.tm_hour, f"{now.tm_min:02d}"
     if twelve:
-        return f"{hour % 12 or 12}:{minutes} {'AM' if hour < 12 else 'PM'}"
+        return fill(
+            tr("{time} AM") if hour < 12 else tr("{time} PM"),
+            time=f"{hour % 12 or 12}:{minutes}",
+        )
     return f"{hour:02d}:{minutes}"
 
 
@@ -3244,8 +3306,8 @@ def greeting(now):
     """Good morning (5 to noon), afternoon (to 6) or evening."""
     hour = now.tm_hour
     if 5 <= hour < 12:
-        return "Good morning"
-    return "Good afternoon" if 12 <= hour < 18 else "Good evening"
+        return tr("Good morning")
+    return tr("Good afternoon") if 12 <= hour < 18 else tr("Good evening")
 
 
 def hero_html(settings, now=None):
@@ -3260,9 +3322,17 @@ def hero_html(settings, now=None):
         now = time.localtime() if now is None else now
         twelve = twelve_hour()
         text = clock_text(now, twelve) if choice == "clock" else greeting(now)
+        # The page's script keeps the greeting up with the time, in these.
+        said = (
+            f' data-morning="{tr_attr("Good morning")}"'
+            f' data-afternoon="{tr_attr("Good afternoon")}"'
+            f' data-evening="{tr_attr("Good evening")}"'
+            if choice == "greeting"
+            else f' data-am="{tr_attr("{time} AM")}" data-pm="{tr_attr("{time} PM")}"'
+        )
         return (
             f'<h1 class="wordmark {choice}" data-hero="{choice}"'
-            f' data-hour12="{int(twelve)}">{text}</h1>'
+            f' data-hour12="{int(twelve)}"{said}>{escape(text)}</h1>'
         )
     return '<h1 class="wordmark">Steed</h1>'
 
@@ -3276,11 +3346,11 @@ ERRAND_ICONS = {
     "form": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
 }
 ERRANDS = (
-    ("price", "Watch a price"),
-    ("tabs", "Summarise my tabs"),
+    ("price", N_("Watch a price")),
+    ("tabs", N_("Summarise my tabs")),
     # Round 11 (ai): "from my notes" promised notes Steed has no place for;
     # it asks for your details when you start it.
-    ("form", "Fill a form for me"),
+    ("form", N_("Fill a form for me")),
 )
 
 
@@ -3445,7 +3515,7 @@ def top_sites_row(settings, entries, private, icons=None):
     found = top_sites(entries, hidden, TOP_SITES - len(pinned))
     if not found and not pinned:
         # Six ghost tiles where they will appear (shimmering, by CSS).
-        said = "The sites you visit most will appear here."
+        said = tr_attr("The sites you visit most will appear here.")
         ghosts = "".join(
             f'<span class="ghost-tile" style="--i: {number}"><span class="face">'
             '</span><span class="label"></span></span>'
@@ -3472,10 +3542,11 @@ def top_sites_row(settings, entries, private, icons=None):
     def tile(site, address, on):
         if on:
             pin = "topsite-unpin?" + urlencode({"site": site})
-            said = f"Unpin {site} from New Tab"
+            said = fill(tr("Unpin {site} from New Tab"), site=site)
         else:
             pin = "topsite-pin?" + urlencode({"site": site, "address": address})
-            said = f"Pin {site} to New Tab"
+            said = fill(tr("Pin {site} to New Tab"), site=site)
+        remove = escape(fill(tr("Remove {site} from top sites"), site=site))
         marked = ' class="pinned"' if on else ""
         return (
             f"<li{marked}>"
@@ -3487,14 +3558,16 @@ def top_sites_row(settings, entries, private, icons=None):
             f' title="{escape(said)}" aria-label="{escape(said)}"'
             f' aria-pressed="{"true" if on else "false"}">{PIN_ICON}</a>'
             f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
-            f' title="Remove {escape(site)} from top sites"'
-            f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
+            f' title="{remove}"'
+            f' aria-label="{remove}">×</a></li>'
         )
 
     tiles = "".join(tile(site, address, True) for site, address in pinned) + "".join(
         tile(site, address, False) for site, address in found
     )
-    return f'<ul class="top-sites" aria-label="Your top sites">{tiles}</ul>'
+    return (
+        f'<ul class="top-sites" aria-label="{tr_attr("Your top sites")}">{tiles}</ul>'
+    )
 
 
 def errand_links(settings, private, ready=True):
@@ -3503,11 +3576,11 @@ def errand_links(settings, private, ready=True):
     if private or not ready or not settings.get("errands", True):
         return ""
     return (
-        '<nav class="errands" aria-label="Ask your assistant">'
+        f'<nav class="errands" aria-label="{tr_attr("Ask your assistant")}">'
         + "".join(
             f'<a href="steed://action/errand?name={name}">'
             f'<svg viewBox="0 0 24 24" aria-hidden="true">{ERRAND_ICONS[name]}</svg>'
-            f"<span>{label}</span></a>"
+            f"<span>{tr_html(label)}</span></a>"
             for name, label in ERRANDS
         )
         + "</nav>"

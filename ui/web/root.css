@@ -1,5 +1,8 @@
 :root {
   color-scheme: light;
+  /* Right to left (a language written that way): what can't be said with
+     logical properties (an inset shadow's side, a slide) turns with it. */
+  --inline-sign: 1;
   --bg: #f5f7fb; --surface: #ffffff; --ink: #202b40; --muted: #5d6c83;
   --border: #dce3ee; --accent: #355ed6; --accent-hover: #284db9; --on-accent: #ffffff;
   --soft: #edf1fc; --green: #167a5c; --green-soft: #e8f5ef;
@@ -18,6 +21,8 @@
   --shadow: none;
 }
 :root { --card: var(--surface); --hover: var(--soft); }
+/* Right to left, inset shadows' sides and slides turn (--inline-sign). */
+:root[dir=rtl] { --inline-sign: -1; }
 /* ---- Design tokens: one source for every Steed page, menu, dialog and
    popover (docs/design-system.md). Roles are built from the palette above,
    so your own --bg, --surface, --ink, --muted, --border and --accent (Style,

@@ -160,7 +160,7 @@ def lumen_settings(value):
 # home each; the other is an exact mirror: docs/configuration.md, "Where each
 # setting lives"). Browser colours: from New Tab's background (its photo or
 # colour) or neutral greys, whatever it is.
-BROWSER_COLOURS_LABEL = "Browser colours"
+BROWSER_COLOURS_LABEL = N_("Browser colours")
 BROWSER_COLOURS = (
     ("photo", N_("From the background")),
     ("neutral", N_("Neutral greys")),

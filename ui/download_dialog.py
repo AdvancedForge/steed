@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.i18n import N_, fill, tr, trn
 from services.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import InputDialog as QInputDialog
@@ -56,7 +57,7 @@ def choose_download_destination(suggested, parent=None, config=None):
         return download_manager.free_path(download_manager.download_folder(), suggested)
     directory = download_manager.download_folder()
     path, _ = QFileDialog.getSaveFileName(
-        parent, "Save download", str(directory / Path(suggested).name)
+        parent, tr("Save download"), str(directory / Path(suggested).name)
     )
     return path
 
@@ -102,21 +103,38 @@ def size(count):
         if count >= scale:
             value = count / scale
             return f"{value:.1f} {unit}" if value < 10 else f"{value:,.0f} {unit}"
-    return f"{count} byte{'s' * (count != 1)}"
+    return fill(trn("{n} byte", "{n} bytes", count), n=count)
 
 
 COLUMNS = ["Name", "Profile", "Progress", "Status", "Destination", "Problem"]
+# The columns' headings, in the language Steed is shown in.
+HEADINGS = {
+    "Name": N_("Name"),
+    "Profile": N_("Profile"),
+    "Progress": N_("Progress"),
+    "Status": N_("Status"),
+    "Destination": N_("Destination"),
+    "Problem": N_("Problem"),
+}
 # What can be done with a download, by the label people see.
 ACTIONS = (
-    ("Open", "open"),
-    ("Show in folder", "reveal"),
-    ("Pause", "pause"),
-    ("Resume", "resume"),
-    ("Cancel", "cancel"),
-    ("Retry", "retry"),
-    ("Copy path", "copy_path"),
-    ("Add to library…", "library"),
+    (N_("Open"), "open"),
+    (N_("Show in folder"), "reveal"),
+    (N_("Pause"), "pause"),
+    (N_("Resume"), "resume"),
+    (N_("Cancel"), "cancel"),
+    (N_("Retry"), "retry"),
+    (N_("Copy path"), "copy_path"),
+    (N_("Add to library…"), "library"),
 )
+# A download's state as its Status column says it.
+STATES = {
+    "Requested": N_("Requested"),
+    "InProgress": N_("In progress"),
+    "Completed": N_("Completed"),
+    "Cancelled": N_("Cancelled"),
+    "Interrupted": N_("Interrupted"),
+}
 
 
 class DownloadDialog(HtmlSettingsDialog):
@@ -132,23 +150,25 @@ class DownloadDialog(HtmlSettingsDialog):
         self.page_for = page_for
         # Returns the task service that owns the agent file library, if any.
         self.tasks = tasks
-        self.setWindowTitle("Downloads")
+        self.setWindowTitle(tr("Downloads"))
         self.resize(850, 420)
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search filenames, profiles and destinations")
-        self.search.setAccessibleName("Search downloads")
+        self.search.setPlaceholderText(
+            tr("Search filenames, profiles and destinations")
+        )
+        self.search.setAccessibleName(tr("Search downloads"))
         self.search.setClearButtonEnabled(True)
         layout.addWidget(self.search)
         self.search.setFocus()  # Opening Downloads lands here.
         self.table = QTableWidget(0, len(COLUMNS))
-        self.table.setProperty("empty_title", "Nothing downloaded yet")
-        self.table.setProperty("empty", "Files you download appear here.")
+        self.table.setProperty("empty_title", tr("Nothing downloaded yet"))
+        self.table.setProperty("empty", tr("Files you download appear here."))
         self.table.setProperty("empty_icon", "downloads")
-        self.table.setProperty("empty_action", "Open Downloads folder")
+        self.table.setProperty("empty_action", tr("Open Downloads folder"))
         self.table.empty_action = open_download_folder
         self.table.setProperty("row_icons", True)  # Each file's kind.
-        self.table.setHorizontalHeaderLabels(COLUMNS)
+        self.table.setHorizontalHeaderLabels([tr(HEADINGS[c]) for c in COLUMNS])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         # Double-click opens a finished file; right-click offers the rest.
@@ -161,12 +181,12 @@ class DownloadDialog(HtmlSettingsDialog):
         for label, action in ACTIONS:
             if action == "library" and tasks is None:
                 continue
-            button = QPushButton(label)
+            button = QPushButton(tr(label))
             button.setAutoDefault(False)
             button.clicked.connect(lambda checked=False, a=action: self.perform(a))
             buttons.addWidget(button)
             self.action_buttons[action] = button
-        close = QPushButton("Close")
+        close = QPushButton(tr("Close"))
         close.setAutoDefault(False)
         close.clicked.connect(self.reject)
         buttons.addWidget(close)
@@ -197,15 +217,20 @@ class DownloadDialog(HtmlSettingsDialog):
             progress = (
                 size(record.total or record.received)
                 if record.state == "DownloadCompleted"
-                else f"{size(record.received)} of {size(record.total)}"
+                else fill(
+                    tr("{done} of {total}"),
+                    done=size(record.received),
+                    total=size(record.total),
+                )
                 if record.total > 0
-                else f"{size(record.received)} (size unknown)"
+                else fill(tr("{done} (size unknown)"), done=size(record.received))
             )
+            state = record.state.removeprefix("Download")
             values = (
                 record.name,
                 profile_title(record.profile),
                 progress,
-                "Paused" if record.paused else record.state.removeprefix("Download"),
+                tr("Paused") if record.paused else tr(STATES.get(state, state)),
                 record.path,
                 record.error,
             )
@@ -273,7 +298,7 @@ class DownloadDialog(HtmlSettingsDialog):
         labels = dict((action, label) for label, action in ACTIONS)
         menu = QMenu(self)
         for action in self.available():
-            menu.addAction(labels[action], lambda a=action: self.perform(a))
+            menu.addAction(tr(labels[action]), lambda a=action: self.perform(a))
         if menu.isEmpty():
             return
         from ui.html_menu import show_context_menu
@@ -303,9 +328,11 @@ class DownloadDialog(HtmlSettingsDialog):
             if not self.manager.can_retry(key) or page is None:
                 QMessageBox.information(
                     self,
-                    "Download",
-                    "Only failed or cancelled web downloads from a profile that is "
-                    "open can be tried again.",
+                    tr("Download"),
+                    tr(
+                        "Only failed or cancelled web downloads from a profile that is "
+                        "open can be tried again."
+                    ),
                 )
                 return
             self.manager.retry(key, page)
@@ -315,7 +342,7 @@ class DownloadDialog(HtmlSettingsDialog):
                 action == "open" and record.state != "DownloadCompleted"
             ):
                 QMessageBox.warning(
-                    self, "Download", "The completed file is not available."
+                    self, tr("Download"), tr("The completed file is not available.")
                 )
                 return
             if action == "reveal":
@@ -336,13 +363,13 @@ class DownloadDialog(HtmlSettingsDialog):
         if private:
             QMessageBox.warning(
                 self,
-                "Add to library",
-                "Downloads from incognito windows are not added to the library.",
+                tr("Add to library"),
+                tr("Downloads from incognito windows are not added to the library."),
             )
             return
         if record.state != "DownloadCompleted" or not path.is_file():
             QMessageBox.warning(
-                self, "Add to library", "The completed file is not available."
+                self, tr("Add to library"), tr("The completed file is not available.")
             )
             return
         library = self.tasks().library
@@ -350,8 +377,8 @@ class DownloadDialog(HtmlSettingsDialog):
         if not folders:
             QMessageBox.information(
                 self,
-                "Add to library",
-                "Create a folder in the agent File Library first.",
+                tr("Add to library"),
+                tr("Create a folder in the agent File Library first."),
             )
             return
         labels = [
@@ -359,7 +386,12 @@ class DownloadDialog(HtmlSettingsDialog):
             for folder in folders
         ]
         label, accepted = QInputDialog.getItem(
-            self, "Add to library", "Copy into library folder:", labels, 0, False
+            self,
+            tr("Add to library"),
+            tr("Copy into library folder:"),
+            labels,
+            0,
+            False,
         )
         if not accepted or label not in labels:
             return
@@ -369,15 +401,16 @@ class DownloadDialog(HtmlSettingsDialog):
             name = library.available_path(folder["id"], name)
             library.import_files(folder["id"], [(name, data)])
         except (OSError, ValueError) as error:
-            QMessageBox.warning(self, "Add to library", str(error))
+            QMessageBox.warning(self, tr("Add to library"), str(error))
             return
         QMessageBox.information(
             self,
-            "Add to library",
-            f"Copied to {folder['name']}/{name}."
+            tr("Add to library"),
+            fill(tr("Copied to {path}."), path=f"{folder['name']}/{name}")
             + (
                 ""
                 if folder["enabled"]
-                else " Agents can use it once that folder's access is turned on."
+                else " "
+                + tr("Agents can use it once that folder's access is turned on.")
             ),
         )
