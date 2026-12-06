@@ -1866,6 +1866,56 @@ class FrameTests(WindowBase):
         for frame in frames:
             self.wait(lambda frame=frame: self.frame_data(frame, "marked") == "yes")
 
+    def test_navigation_events_for_frames(self):
+        """webNavigation's events for each frame the extension's content
+        scripts run in, in Chrome's order, with the ids its frame list and
+        messages use and the frame above it as parent."""
+        self.extensions.install(self.name, FIXTURES / "frames")
+        self.wait(lambda: self.extensions.installed(self.name))
+        url = self.url + "frames"
+        tab = self.window._new_tab(url=url, return_tab=True)
+        self.wait(lambda: not tab.page().isLoading() and tab.title() == "Frames")
+        self.wait(lambda: len(all_frames(tab.page())) == 5)
+        frames = all_frames(tab.page())
+        where = {}
+        for frame in frames:
+            self.wait(lambda frame=frame: self.frame_data(frame, "where"))
+            where[frame.url().toString() or "about:blank"] = json.loads(
+                self.frame_data(frame, "where")
+            )
+        top = where.pop(url)
+        nest = where[f"http://localhost:{self.server.server_port}/nest"]["frame"]
+        stages = [
+            "onBeforeNavigate",
+            "onCommitted",
+            "onDOMContentLoaded",
+            "onCompleted",
+        ]
+
+        def heard():
+            webengine.run_script(
+                tab.page(),
+                "delete document.documentElement.dataset.heard;"
+                " window.postMessage({ask: 'heard'}, '*')",
+                world=webengine.PAGE_WORLD,
+            )
+            self.wait(lambda: self.frame_data(frames[0], "heard"))
+            return json.loads(self.frame_data(frames[0], "heard"))
+
+        self.wait(lambda: len(heard()) >= len(stages) * len(where))
+        events = heard()
+        for address, found in where.items():
+            mine = [e for e in events if e["frameId"] == found["frame"]]
+            self.assertEqual([e["event"] for e in mine], stages, address)
+            for event in mine:
+                self.assertEqual(event["tabId"], top["tab"], address)
+                self.assertEqual(event["url"], address)
+                self.assertEqual(
+                    event["parentFrameId"], nest if address.endswith("?deep") else 0
+                )
+                self.assertEqual(event["frameType"], "sub_frame")
+            self.assertEqual(mine[1]["transitionType"], "auto_subframe")
+
     def test_scripts_it_injects_reach_frames(self):
         self.extensions.install(self.name, FIXTURES / "frames")
         self.wait(lambda: self.extensions.installed(self.name))

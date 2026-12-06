@@ -1747,8 +1747,13 @@ extension.
   give each tab's top frame and the frames the extension's content scripts
   run in, with their parent frames, so Vimium's link hints reach into
   frames. A frame whose page above has none of the extension's scripts is
-  listed only when the top page has them. Navigation events are sent for top
-  frames only.
+  listed only when the top page has them. Frames the content scripts run in
+  (`all_frames`) also get before-navigate, committed, DOM-content-loaded and
+  completed, in Chrome's order, with the ids the frame list and
+  `tabs.sendMessage` use and the frame above as parent; before-navigate comes
+  as the frame's page starts (Steed learns of a frame from the script
+  there), and a frame that loads another page gets a new id. Frames without
+  the extension's scripts get none.
 - Errors: uncaught errors and `console.error` in the background, and errors in
   its pages, are kept (the latest 50); Manage extensions shows them under
   **Errors…**.
