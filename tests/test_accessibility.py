@@ -225,6 +225,24 @@ class AccessibilityTests(unittest.TestCase):
             self.window._close_tab_object(tab)
         self.report()
 
+    def test_a_chosen_rows_quiet_words_still_read(self):
+        # A chosen row of History (or any list) is tinted in the accent: its
+        # time and site, in the quietest ink, read at 3.9:1 there. They take
+        # the secondary ink while chosen.
+        for address, title in (
+            ("https://one.example/", "One"),
+            ("https://two.example/", "Two"),
+        ):
+            self.window.history.record(address, title)
+        tab, host = self.in_tab("history")
+        page = host.surface.page
+        rows = "[...document.querySelectorAll('tr[data-row]')]"
+        self.wait(lambda: self.run_js(page, rows + ".length") == 2)
+        self.run_js(page, rows + "[0].click(); true")
+        self.wait(lambda: self.run_js(page, rows + "[0].ariaSelected") == "true")
+        self.audit("history", page)
+        self.report()
+
     def test_window_surfaces(self):
         window = self.window
         window._new_tab(url="about:blank")
