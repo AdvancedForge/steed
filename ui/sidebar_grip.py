@@ -1,8 +1,9 @@
 """The agent sidebar's inner edge: a grip you can see, drag and reach from
 the keyboard, as Chrome's side panel has (its resize handle).
 
-Drag it, or Tab to it and use ← and → (Shift: further), Home for the
-narrowest and End for the widest. The width it is left at is remembered for
+Drag it, or Tab to it (it is between the page and the sidebar in the Tab
+order: BrowserWindow.focus_leaving) and use ← and → (Shift: further), Home
+for the narrowest and End for the widest. The width it is left at is remembered for
 every window and after a restart (BrowserWindow.remember_sidebar_width, the
 layout's sidebar width: Style → Layout shows the same number).
 """
@@ -117,6 +118,22 @@ class SidebarGrip(QWidget):
         self.resize_to(width)
         self.saving.start()
         event.accept()
+
+    def focusNextPrevChild(self, next):
+        """Between the page and the sidebar in the window's Tab order: Tab
+        goes on to the sidebar's first control, Shift+Tab back to the page's
+        last one."""
+        window = self.window_of()
+        surface = getattr(self.dock, "surface", None)
+        view = getattr(surface, "view", None)
+        if next and view is not None and view.isVisible():
+            view.setFocus(Qt.FocusReason.TabFocusReason)
+            return True
+        page = window.page_view_in_front() if window is not None else None
+        if not next and page is not None:
+            page.setFocus(Qt.FocusReason.BacktabFocusReason)
+            return True
+        return super().focusNextPrevChild(next)
 
     def focusOutEvent(self, event):
         if self.saving.isActive():

@@ -411,6 +411,37 @@ class TipTests(unittest.TestCase):
         self.assertTrue(area.contains(tip.geometry()), (area, tip.geometry()))
         tip.dismiss()
 
+    def test_a_tip_beside_the_sidebar_follows_when_it_is_dragged_wider(self):
+        # Dragged wider, the sidebar ran under the tip beside it, which
+        # stayed where it was (walk, round 19): a tip follows the page area.
+        from PyQt6.QtCore import QRect, Qt
+
+        from ui import tips
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        window.resize(1280, 800)
+        stays = patch.object(tips, "SHOW_MS", 10 * 60 * 1000)  # Not timed out.
+        stays.start()
+        self.addCleanup(stays.stop)
+        window._toggle_agent_sidebar(True)
+        panel = window.agent_sidebar
+        self.wait(lambda: panel.isVisible() and panel.width() > 0)
+        tip = getattr(window, "_tip", None) or tips.offer(window, "agent", panel)
+        self.assertIsNotNone(tip)
+        window.resizeDocks([panel], [600], Qt.Orientation.Horizontal)
+        self.wait(lambda: panel.width() == 600)
+
+        def clear():
+            chat = QRect(panel.mapTo(window, panel.rect().topLeft()), panel.size())
+            return not chat.intersects(tip.geometry())
+
+        self.wait(clear)
+        page = window.tab_container
+        area = QRect(page.mapTo(window, page.rect().topLeft()), page.size())
+        self.assertTrue(area.contains(tip.geometry()), (area, tip.geometry()))
+        tip.dismiss()
+
     def test_asking_the_agent_retires_the_tip_that_teaches_it(self):
         # The tip ("select text…, choose Ask Agent") popped up right after
         # the person had just done exactly that.

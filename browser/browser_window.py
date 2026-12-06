@@ -7086,6 +7086,14 @@ class BrowserWindow(QMainWindow):
             and not self.live_bar.isHidden()
         ):
             QTimer.singleShot(0, self._place_live_bar)
+        if kind in (QEvent.Type.Resize, QEvent.Type.Move) and watched is getattr(
+            self, "tab_container", None
+        ):
+            # A tip over the page follows it (TipBubble.follow): the sidebar
+            # dragged wider ran under one that stayed put (walk, round 19).
+            tip = getattr(self, "_tip", None)
+            if tip is not None and not sip.isdeleted(tip) and hasattr(tip, "follow"):
+                QTimer.singleShot(0, tip.follow)
         if (
             kind
             in (
@@ -8050,6 +8058,54 @@ class BrowserWindow(QMainWindow):
         elif getattr(self, "_edge_held", False):
             self._edge_held = False
             QTimer.singleShot(0, self._sidebar_dragged)
+
+    def focus_leaving(self, view, next):
+        """The keyboard leaves a page with Tab or Shift+Tab (webengine.View):
+        Tab past the last control of the page in front, or Shift+Tab past the
+        agent sidebar's first, lands on the sidebar's grip, between the two
+        (the window's own order went from one straight to the other).
+        Anywhere else the grip is not on the way. None when there is no grip
+        to mind (the window's Tab order applies)."""
+        sidebar = getattr(self, "agent_sidebar", None)
+        grip = getattr(sidebar, "grip", None)
+        if (
+            self._closing
+            or grip is None
+            or sip.isdeleted(grip)
+            or not grip.isVisible()
+            or sip.isdeleted(view)
+        ):
+            return None
+        if view is sidebar.surface.view and not next:
+            grip.setFocus(Qt.FocusReason.BacktabFocusReason)
+            return True
+        if next and self.tab_container.isAncestorOf(view) and view.isVisible():
+            grip.setFocus(Qt.FocusReason.TabFocusReason)
+            return True
+        # On past it otherwise: Tab past the sidebar's last control, Shift+
+        # Tab past the page's first (the grip may follow either in Qt's own
+        # order, and went back and forth with them).
+        from PyQt6.QtWebEngineWidgets import QWebEngineView
+
+        grip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        try:
+            return QWebEngineView.focusNextPrevChild(view, next)
+        finally:
+            grip.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def page_view_in_front(self):
+        """The view of the page in front (a website, or Steed's page in its
+        tab), for the keyboard; None without one."""
+        if self._closing or not self.tabs:
+            return None
+        tab = self.tabs[self.current_tab_index]
+        if tab.workspace_name:
+            surface = getattr(tab.workspace_controller, "surface", None)
+        else:
+            panel = tab.native_panel or tab.reader_panel
+            surface = getattr(panel, "surface", None)
+        view = getattr(surface, "view", None)
+        return view if view is not None and view.isVisible() else tab
 
     def _sidebar_dragged(self):
         """The agent sidebar's edge (or a chatbot website's beside it) was

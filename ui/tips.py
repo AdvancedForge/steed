@@ -71,6 +71,7 @@ class TipBubble(QWidget):
     def __init__(self, window, key, anchor, text=None, action=None, chrome=False):
         super().__init__(window)
         self.window_, self.key = window, key
+        self.anchor = anchor  # What it is about, to follow (follow).
         self.chrome = chrome
         self.fits = True
         colors = getattr(getattr(window, "address_bar", None), "colors", {}) or {}
@@ -233,6 +234,18 @@ class TipBubble(QWidget):
         x = max(12, min(point.x(), window.width() - self.width() - 12))
         y = max(12, min(point.y(), window.height() - self.height() - 12))
         self.move(x, y)
+
+    def follow(self):
+        """The page area moved or changed size (the agent sidebar dragged
+        wider, the window resized): the tip goes where it belongs now, beside
+        the sidebar rather than under it. One in the window's bars that no
+        longer fits there stays where it was."""
+        if sip.isdeleted(self) or not self.isVisible():
+            return
+        if self.chrome:
+            self._place_in_chrome(self.anchor)
+        else:
+            self._place(self.anchor)
 
     def _fade(self, value):
         if not sip.isdeleted(self.effect):
