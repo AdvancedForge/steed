@@ -1238,8 +1238,8 @@ printer, it goes to the print system
 (CUPS's `lp`) with the dialog's other choices: copies and collating,
 two-sided, black and white, and what you set under Options and Properties
 (pages per sheet, odd or even pages, the printer's own settings); the PDF is
-removed once `lp` has it, and the status bar says it was sent, or what the
-print system answered. `print_with` in steed:config chooses another way:
+removed once `lp` has it, and a note says it was sent, or what the print
+system answered. `print_with` in steed:config chooses another way:
 **Pages drawn as pictures** (Qt WebEngine's own way, at 300 dpi: for a printer
 that mis-prints PDFs, and what Steed does when the computer has no `lp`) or
 **Your own command** (`print_command`, given the PDF: `{file}`, `{printer}`,

@@ -6180,6 +6180,11 @@ class BrowserWindow(QMainWindow):
             else:
                 text = tr("The page could not be printed.")
             self.status_bar.showMessage(text, 8000)
+            # A note too: the status bar is hidden unless asked for, and a
+            # print system's refusal said only there went unseen.
+            from ui.notifications import show_toast
+
+            show_toast(self, text)
 
         # Everything the dialog chose is read now, while it is the dialog's.
         folder = printing.new_folder()

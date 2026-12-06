@@ -801,6 +801,13 @@ class PrinterTests(unittest.TestCase):
     def sent(self):
         return json.loads((self.out / "argv.json").read_text())
 
+    def notes(self):
+        return [
+            toast.title.text()
+            for toast in getattr(self.window, "_toasts", None) or ()
+            if not sip.isdeleted(toast) and toast.isVisible()
+        ]
+
     def test_a_printer_gets_the_pages_pdf_with_the_dialogs_choices(self):
         import re
 
@@ -821,6 +828,8 @@ class PrinterTests(unittest.TestCase):
             self.window.status_bar.currentMessage(),
             "Sent “Recipe” to Steed test printer.",
         )
+        # Said in a note as well: the status bar is hidden unless asked for.
+        self.assertIn("Sent “Recipe” to Steed test printer.", self.notes())
         argv = self.sent()
         self.assertEqual(argv[1:5], ["-d", "Steed test printer", "-t", "Recipe"])
         options = [argv[i + 1] for i, word in enumerate(argv) if word == "-o"]
@@ -856,6 +865,10 @@ class PrinterTests(unittest.TestCase):
         self.assertEqual(
             self.window.status_bar.currentMessage(),
             "The page could not be printed: lp: The printer or class does not exist.",
+        )
+        self.assertIn(
+            "The page could not be printed: lp: The printer or class does not exist.",
+            self.notes(),
         )
         self.wait(lambda: not Path(self.sent()[-1]).parent.exists())
 
