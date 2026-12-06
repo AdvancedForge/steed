@@ -291,3 +291,172 @@ else:
         ):
             self.assertEqual(worker_bootstrap.main(), 70)
             execute.assert_not_called()
+
+
+class SweepTests(unittest.TestCase):
+    """At start, Steed ends the worker sandboxes a Steed that is gone left
+    running (killed in a worker's first milliseconds, before bwrap's
+    --die-with-parent held its sandbox), and only those."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.temp = Path(self.directory.name)
+        self.processes = []
+        self.addCleanup(self.stop_processes)
+
+    def stop_processes(self):
+        for process in self.processes:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+
+    def fake(self, argv0, folder, extra=()):
+        """A process whose command looks as worker_command's would (a real
+        Python, named argv0, that only sleeps), naming folder's sdk."""
+        python = getattr(sys, "_base_executable", sys.executable)
+        argv = [
+            argv0,
+            "-c",
+            "import time; time.sleep(60)",
+            "--unshare-all",
+            "--ro-bind",
+            str(folder / "package"),
+            "/package",
+            "--ro-bind",
+            str(folder / "sdk"),
+            "/sdk",
+            *extra,
+            "/sdk/bootstrap.py",
+            "main.py",
+        ]
+        process = subprocess.Popen(argv, executable=python)
+        self.processes.append(process)
+        deadline = time.monotonic() + 5
+        while Path(f"/proc/{process.pid}/cmdline").read_bytes().split(b"\0")[
+            0
+        ] != os.fsencode(argv0):
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.01)
+        return process
+
+    def folder(self, name):
+        folder = self.temp / name
+        for part in ("package", "sdk"):
+            (folder / part).mkdir(parents=True)
+        (folder / "package" / "main.py").write_text("pass")
+        return folder
+
+    def test_a_sandbox_whose_steed_is_gone_is_ended_and_nothing_else(self):
+        from services.local_worker import (
+            FOLDER,
+            _end,
+            _start_ticks,
+            folder_prefix,
+            sweep_orphaned_sandboxes,
+        )
+
+        # A worker's folder names this Steed: its number and when it started.
+        mark = FOLDER.fullmatch(folder_prefix() + "abc123")
+        self.assertEqual(int(mark[1]), os.getpid())
+        self.assertEqual(int(mark[2]), _start_ticks(os.getpid()))
+        ended = subprocess.Popen([sys.executable, "-c", "pass"])
+        ended.wait()  # A Steed that is gone.
+        gone_steed = self.folder(f"steed-worker-{ended.pid}-1-dead01")
+        live_steed = self.folder(folder_prefix() + "live01")
+        not_steeds = self.folder("other-worker-x1")
+        orphan = self.fake("/usr/bin/bwrap", gone_steed)
+        held = self.fake("/usr/bin/bwrap", live_steed)
+        other = self.fake("/usr/bin/bwrap", not_steeds)
+        # Not bwrap, though it names the folder of a Steed that is gone.
+        named = self.fake("/usr/bin/python3", gone_steed)
+        # The sweep sees these processes and this Steed only (any other
+        # sandbox on this computer is left to Steed's own sweep).
+        proc = self.temp / "proc"
+        proc.mkdir()
+        for pid in (os.getpid(), *(p.pid for p in (orphan, held, other, named))):
+            (proc / str(pid)).symlink_to(f"/proc/{pid}")
+
+        def sweep():
+            return sweep_orphaned_sandboxes(proc=proc, temp=self.temp, end=_end)
+
+        self.assertEqual(sweep(), 1)
+        self.assertTrue(gone(orphan.pid))
+        for process in (held, other, named):
+            self.assertIsNone(process.poll())
+            self.assertFalse(gone(process.pid, wait=0))
+        # The folder of the Steed that is gone goes with it; the rest stay.
+        self.assertFalse(gone_steed.exists())
+        self.assertTrue(live_steed.exists() and not_steeds.exists())
+        self.assertEqual(sweep(), 0)
+
+    def test_a_worker_folder_names_the_steed_that_made_it(self):
+        from services.local_worker import FOLDER
+
+        created, original = [], tempfile.TemporaryDirectory
+
+        def directory(*args, **kwargs):
+            result = original(*args, **kwargs)
+            created.append(result.name)
+            return result
+
+        with patch("services.local_worker.tempfile.TemporaryDirectory", directory):
+            run_worker({"main.py": b"pass"}, "main.py", threading.Event(), dict)
+        found = FOLDER.fullmatch(Path(created[0]).name)
+        self.assertEqual(int(found[1]), os.getpid())
+
+    def test_an_older_steeds_sandbox_is_ended_once_the_system_holds_it(self):
+        # Folders from before they named their Steed: a sandbox is left behind
+        # only once handed to the first process or the service manager,
+        # never while a Steed (or its bwrap) holds it. A stand-in /proc.
+        from services.local_worker import sweep_orphaned_sandboxes
+
+        proc = self.temp / "proc"
+        me = os.getuid()
+
+        def process(pid, argv, parent, comm="bwrap", uid=me, started=7):
+            entry = proc / str(pid)
+            entry.mkdir(parents=True)
+            (entry / "cmdline").write_bytes(
+                b"".join(os.fsencode(part) + b"\0" for part in argv)
+            )
+            (entry / "stat").write_text(
+                f"{pid} ({comm}) S {parent} " + " ".join(["0"] * 17) + f" {started} 0"
+            )
+            (entry / "status").write_text(f"Name:\t{comm}\nUid:\t{uid}\t{uid}\n")
+            (entry / "comm").write_text(comm + "\n")
+
+        def bwrap(folder):
+            return [
+                "/usr/bin/bwrap",
+                "--ro-bind",
+                f"/tmp/{folder}/sdk",
+                "/sdk",
+                "/sdk/bootstrap.py",
+                "main.py",
+            ]
+
+        process(1, ["/sbin/init"], 0, comm="systemd")
+        process(600, ["/usr/lib/systemd/systemd", "--user"], 1, comm="systemd")
+        process(500, ["python3", "main.py"], 1, comm="python3")
+        process(101, bwrap("steed-worker-old1"), 1)  # Handed to the system.
+        process(103, bwrap("steed-worker-old1"), 101)  # Its sandbox's first.
+        process(104, bwrap("steed-worker-old2"), 600)  # To the service manager.
+        process(102, bwrap("steed-worker-old3"), 500)  # A Steed holds it.
+        process(105, bwrap("steed-worker-old4"), 1, uid=me + 1)  # Not yours.
+        process(777, ["python3", "main.py"], 1, comm="python3", started=42)
+        process(106, bwrap("steed-worker-777-42-live"), 777)  # Its Steed runs.
+        process(107, bwrap("steed-worker-778-42-gone"), 600)  # Its Steed is gone.
+        process(108, bwrap("steed-worker-777-41-gone"), 600)  # 777 is another now.
+        process(109, ["/usr/bin/bwrap", "--ro-bind", "/tmp/x/sdk", "/sdk"], 1)
+        ended = []
+
+        def end(pid, argv, where):
+            ended.append(pid)
+
+        found = sweep_orphaned_sandboxes(proc=proc, temp=self.temp, end=end)
+        self.assertEqual(sorted(ended), [101, 103, 104, 107, 108])
+        self.assertEqual(found, 4)
+        # Never with the real /proc's processes unless it signals them itself.
+        with self.assertRaises(ValueError):
+            sweep_orphaned_sandboxes(proc=proc, temp=self.temp)

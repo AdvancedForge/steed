@@ -569,7 +569,9 @@ The menu bar has six categories, in this order:
   Reopen closed tab only when closed individually); quitting keeps all windows.
   Move a tab with **Move tab to new window** or **Move tab to window**, by
   dragging it onto another window's tab strip, or by dropping it outside every
-  window to tear it off. Tabs move only between windows of the same profile and
+  window to tear it off: its new window opens where you let go, with the tab
+  under the pointer (as in Chrome) and the whole window on that screen, or
+  maximized if the window it came from is. Tabs move only between windows of the same profile and
   a window's last tab stays. The page itself moves, keeping its back/forward
   history, scroll position, form input and running scripts. Steed's own pages,
   tabs shared with an agent, and tabs with Developer tools open instead reopen
@@ -1216,10 +1218,21 @@ read in the window you used last, not counting incognito windows.
 
 **Print…** in the ☰ menu (also under Tools; Ctrl+P) opens the system print dialog (printers, page
 range, and Print to File for a PDF); a page's own Print button opens the same
-dialog. Print to File writes the engine's own PDF, as Chrome's Save as PDF
-does (with the paper, margins and pages you chose): its text stays text you
-can search and copy, and pictures go in as the page had them, so a long
-recipe is a few megabytes rather than a picture of every page. Right-click a selection → **Search … for "…"** searches it with your
+dialog. Steed prints as Chrome and Firefox do on Linux: the engine makes the
+page's own PDF, with the paper, margins, orientation and pages you chose. Its
+text stays text you can search and copy, and pictures go in as the page had
+them, so a long recipe is a few megabytes rather than a picture of every page.
+Print to File saves that PDF. On a printer, it goes to the print system
+(CUPS's `lp`) with the dialog's other choices: copies and collating,
+two-sided, black and white, and what you set under Options and Properties
+(pages per sheet, odd or even pages, the printer's own settings); the PDF is
+removed once `lp` has it, and the status bar says it was sent, or what the
+print system answered. `print_with` in steed:config chooses another way:
+**Pages drawn as pictures** (Qt WebEngine's own way, at 300 dpi: for a printer
+that mis-prints PDFs, and what Steed does when the computer has no `lp`) or
+**Your own command** (`print_command`, given the PDF: `{file}`, `{printer}`,
+`{copies}` and `{title}` are filled in, and the file goes last when there is
+no `{file}`). Right-click a selection → **Search … for "…"** searches it with your
 search engine in a tab beside the page; **Open link in new window** opens a real
 window.
 
@@ -2814,10 +2827,9 @@ as the width (`vertical_width` 56); dragged out again they are the narrowest
 tabs with titles (160 px). Moving tabs between the top and the side draws them
 plainly in their new place until the strip has drawn them there, so the
 sidebar is never empty for that moment.
-Dictation's tip sits in one row in the toolbar beside the address bar, never
-over the page (in a window too narrow for that it waits for another time);
-the tabs' tip is a bar above the page that covers nothing, and stays until
-you answer it or go to another tab.
+The tabs' tip and dictation's are bars above the page that cover nothing
+(neither the tabs, the address bar nor the page), and stay until you answer
+them or go to another tab.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot, with **New
 tab** on its own row above it once there are more tabs than fit) lists every

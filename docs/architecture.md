@@ -165,6 +165,14 @@ engine means another version of that one module. It provides:
   the other `PAGE_ACTIONS`, `menu_action`, `find_text`; `set_options(settings,
   javascript=False, …)` with Steed names for each engine setting;
   `private_profile`, `stored_profile`, `set_keep_session_cookies`; `versions()`.
+- **Deleting a private profile:** `release_profile(profile)`, once its pages
+  are gone. Qt WebEngine's profile destructor runs every task the engine has
+  ready, and goes on while more are ready, so whatever the open pages keep
+  sending runs inside it (seconds for a page logging in a loop; a busy page
+  held a test's tearDown in `html_surface.dispose`). A window closing calls
+  `keep_profiles()` before it disposes its Steed pages and `release_kept()`
+  after its own tabs are gone: their profiles go then, with no work of the
+  window's pages left to run.
 
 Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 `history`, zoom, `loadFinished`, `urlChanged`, `titleChanged` and the like) are

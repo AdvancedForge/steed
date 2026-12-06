@@ -1,8 +1,11 @@
 """Bounded, network-isolated Python worker with a typed pipe broker."""
 
 import json
+import logging
 import os
+import re
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -24,6 +27,12 @@ MAX_WORKERS = 2
 WALL_SECONDS = 20
 MAX_RPC = 512
 MAX_STDERR = 65536
+PROC = Path("/proc")
+# A worker's folder names the Steed that made it: its process number and when
+# that process started. A sandbox left running once that Steed is gone (Steed
+# killed in a worker's first milliseconds, before bwrap's --die-with-parent
+# held it) is known for Steed's own by it, and nothing else is.
+FOLDER = re.compile(r"steed-worker-(?:(\d+)-(\d+)-)?[A-Za-z0-9_]+")
 
 
 @dataclass(frozen=True)
@@ -140,6 +149,173 @@ def _children(pid):
     return found
 
 
+def _start_ticks(pid, proc=PROC):
+    """When a process started (clock ticks since boot), or None if it is gone."""
+    try:
+        stat = (proc / str(pid) / "stat").read_text()
+        return int(stat.rpartition(")")[2].split()[19])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def folder_prefix():
+    """A worker folder's name begins with this Steed's own mark (FOLDER)."""
+    pid = os.getpid()
+    return f"steed-worker-{pid}-{_start_ticks(pid) or 0}-"
+
+
+def _argv(entry):
+    try:
+        raw = (entry / "cmdline").read_bytes()
+    except OSError:
+        return None
+    return [os.fsdecode(part) for part in raw.split(b"\0")[:-1]]
+
+
+def _uid(entry):
+    try:
+        for line in (entry / "status").read_text().splitlines():
+            if line.startswith("Uid:"):
+                return int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def _parent(entry):
+    try:
+        return int((entry / "stat").read_text().rpartition(")")[2].split()[1])
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def sandbox_folder(argv):
+    """The worker folder of a Steed worker sandbox (bwrap as worker_command
+    starts it), or None for any other process."""
+    if not argv or Path(argv[0]).name != "bwrap" or "/sdk/bootstrap.py" not in argv:
+        return None
+    for index in range(len(argv) - 2):
+        if argv[index] == "--ro-bind" and argv[index + 2] == "/sdk":
+            sdk = Path(argv[index + 1])
+            if sdk.name == "sdk" and FOLDER.fullmatch(sdk.parent.name):
+                return sdk.parent
+    return None
+
+
+def _steed_gone(folder, proc):
+    """Whether the Steed a worker folder names has ended (a process of that
+    number that started at another moment is another process)."""
+    found = FOLDER.fullmatch(folder.name)
+    return found[1] is not None and _start_ticks(int(found[1]), proc) != int(found[2])
+
+
+def _left_to_the_system(parent, proc):
+    """A sandbox of a Steed from before folders named their Steed: left
+    behind only once it was handed to the system (its parent is the first
+    process or the desktop's service manager), never while a Steed holds it."""
+    if parent == 1:
+        return True
+    try:
+        return (proc / str(parent) / "comm").read_text().strip() == "systemd"
+    except OSError:
+        return False
+
+
+def _end(pid, argv, proc):
+    """SIGKILL pid, if it is still the process that had argv."""
+    try:
+        handle = os.pidfd_open(pid)
+    except OSError:
+        return False
+    try:
+        if _argv(proc / str(pid)) != argv:
+            return False  # Ended, and its number given to another process.
+        signal.pidfd_send_signal(handle, signal.SIGKILL)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(handle)
+
+
+def sweep_orphaned_sandboxes(proc=PROC, temp=None, end=None):
+    """End the worker sandboxes a Steed that is gone left running, and
+    remove their folders; returns how many sandboxes were ended.
+
+    Only Steed's own: bwrap processes of this user started as
+    worker_command starts them, in a worker folder whose Steed has ended
+    (FOLDER), or, for an older Steed's unmarked folder, once the system
+    holds the sandbox. Every process of such a sandbox is ended (the
+    sandbox's first process takes the rest with it)."""
+    if end is None:
+        if proc != PROC:
+            raise ValueError("a stand-in /proc needs a stand-in end")
+        end = _end
+    me = os.getuid()
+    sandboxes = {}
+    for entry in proc.iterdir():
+        if not entry.name.isdigit() or _uid(entry) != me:
+            continue
+        argv = _argv(entry)
+        folder = sandbox_folder(argv)
+        if folder is None:
+            continue
+        found = sandboxes.setdefault(folder, {"processes": [], "orphaned": False})
+        found["processes"].append((int(entry.name), argv))
+        parent = _parent(entry)
+        if _steed_gone(folder, proc) or (
+            FOLDER.fullmatch(folder.name)[1] is None
+            and _left_to_the_system(parent, proc)
+        ):
+            found["orphaned"] = True
+    ended = 0
+    for found in sandboxes.values():
+        if found["orphaned"]:
+            for pid, argv in found["processes"]:
+                end(pid, argv, proc)
+            ended += 1
+    # Their folders, and any other a Steed that is gone left (its package
+    # and the libraries it was given).
+    holding = {folder for folder, found in sandboxes.items() if not found["orphaned"]}
+    root = Path(temp or tempfile.gettempdir())
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        entries = []
+    for entry in entries:
+        if not FOLDER.fullmatch(entry.name) or entry in holding:
+            continue
+        try:
+            info = entry.lstat()
+        except OSError:
+            continue
+        if (
+            info.st_uid == me
+            and entry.is_dir()
+            and not entry.is_symlink()
+            and _steed_gone(entry, proc)
+        ):
+            shutil.rmtree(entry, ignore_errors=True)
+    return ended
+
+
+def sweep_in_background():
+    """At start: sweep_orphaned_sandboxes on a thread of its own."""
+
+    def sweep():
+        try:
+            ended = sweep_orphaned_sandboxes()
+        except Exception:
+            logging.exception("Could not look for worker sandboxes left behind")
+            return
+        if ended:
+            logging.info(
+                "Ended %d worker sandbox(es) a closed Steed left running", ended
+            )
+
+    threading.Thread(target=sweep, name="steed-worker-sweep", daemon=True).start()
+
+
 def stop_sandbox(process):
     """Kill a worker's bwrap and the sandbox it made, whenever it is stopped.
 
@@ -191,7 +367,7 @@ def run_worker(
         != environment.sha256
     ):
         return WorkerOutcome("failed", "worker_environment_changed")
-    with tempfile.TemporaryDirectory(prefix="steed-worker-") as directory:
+    with tempfile.TemporaryDirectory(prefix=folder_prefix()) as directory:
         root = Path(directory)
         package, sdk = root / "package", root / "sdk"
         package.mkdir(mode=0o700)

@@ -143,7 +143,9 @@ class DevToolsHost(QObject):
             sip.delete(self.separate)
             self.separate = None
         if self.profile is not None:
-            sip.delete(self.profile)
+            # Once the window's pages are gone, while it closes (as Steed's
+            # own pages': webengine.keep_profiles).
+            webengine.release_profile(self.profile)
             self.profile = None
 
     # ---------- Internals ----------

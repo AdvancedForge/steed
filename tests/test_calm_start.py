@@ -309,8 +309,6 @@ class TipTests(unittest.TestCase):
         # neither the tabs, the toolbar nor the page, in a narrow window too.
         from PyQt6.QtCore import QPoint, QRect
 
-        from ui import tips
-
         window = self.window
 
         def box(widget):
@@ -352,12 +350,40 @@ class TipTests(unittest.TestCase):
         window.set_side_tabs(True)
         self.wait(lambda: window._tip is None)
         window.set_side_tabs(False)
-        # A tip about the address bar sits over its bar, not the page.
+
+    def test_the_dictation_tip_is_a_bar_above_the_page_not_over_the_address(self):
+        # Over the toolbar, the Lots of tabs tip hid the address bar's reader
+        # and star buttons (everyday walk, round 18); the dictation tip sat
+        # there too, over the address field and the address you were
+        # reading. It is a bar above the page as well, covering nothing.
+        from PyQt6.QtCore import QPoint, QRect
+
+        from browser.browser_window import DICTATION_TIP_AFTER
+
+        window = self.window
+
+        def box(widget):
+            return QRect(widget.mapTo(window, QPoint(0, 0)), widget.size())
+
         window.resize(1280, 800)
-        self.wait(lambda: window.width() >= 1200)
+        tab = window._new_tab(url="about:blank", return_tab=True)
+        self.wait(lambda: window.tab_bar.width() > 1000)
         page_top = box(window.tab_container).top()
-        bubble = tips.offer(window, "dictation", window.address_bar, chrome=True)
-        self.assertLess(bubble.geometry().bottom(), page_top)
+        window._web_loads = DICTATION_TIP_AFTER - 1  # Good few sites so far.
+        tab.setHtml("<title>Site</title><p>Words", QUrl("https://site.test/"))
+        self.wait(lambda: getattr(window, "_tip", None) is not None)
+        tip = window._tip
+        self.assertEqual(tip.key, "dictation")
+        self.assertTrue(getattr(tip, "bar", False))
+        # Laid out: the page below it.
+        self.wait(lambda: box(window.tab_container).top() > box(tip).bottom())
+        for part in (window.tab_bar, window.address_bar, window.tab_container):
+            self.assertFalse(box(tip).intersects(box(part)), part)
+        tip.ok_button.click()
+        self.app.processEvents()
+        self.assertIsNone(window._tip)
+        self.assertIn("dictation", window.config.get("tips_seen"))
+        self.wait(lambda: box(window.tab_container).top() == page_top)
 
     def test_a_tip_about_the_agent_panel_stays_off_its_chat(self):
         # Wider than the panel, it spilled over the toolbar beside it and

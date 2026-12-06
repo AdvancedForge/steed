@@ -936,6 +936,17 @@ maintained document bundle. Missing isolation support fails the run;
 there is no host-execution fallback. A separate-kernel VM remains a possible future
 deployment option.
 
+A worker's sandbox ends with its worker, and with Steed through bwrap's
+`--die-with-parent`; bwrap takes that hold a few milliseconds after it starts,
+so a Steed killed in a worker's first milliseconds could leave the sandbox
+running. A worker's temporary folder names the Steed that made it
+(`steed-worker-<process>-<start time>-…`), and at start Steed ends the sandboxes
+whose Steed has ended, and removes their folders: only bwrap processes of your
+user started as Steed starts them, in such a folder. A sandbox in an unmarked
+folder from an older Steed is ended only once the system holds it (its parent
+is the first process or the desktop's service manager), never while a Steed or
+its bwrap holds it.
+
 1. Request `actions: ["workspace", "worker"]` with a sufficient operation budget.
    Add `artifact` or exact `app` capabilities only when needed. Ordinary task
    approval permits execution requests; it does not approve arbitrary packages.

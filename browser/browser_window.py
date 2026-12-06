@@ -6127,6 +6127,19 @@ class BrowserWindow(QMainWindow):
             # a page while it was made (everyday walk, round 18).
             self._print_to_pdf_file(tab, printer)
             return
+        from browser import printing
+
+        chosen = printing.way(self.config, printer)
+        if chosen != "pictures":
+            # A printer: the engine's own PDF, handed to the print system
+            # with the dialog's choices, as Chrome and Firefox print. Drawn
+            # by the engine, each page was a 1200 dpi picture: about half a
+            # gigabyte of memory a page (everyday walk, round 18).
+            self._print_through_system(tab, printer, chosen)
+            return
+        # Drawn as pictures (chosen, or no print command): at 300 dpi, sharp
+        # on paper, not the printer's 1200 (0.5 GB an A4 page).
+        printer.setResolution(printing.PICTURE_DPI)
         # The printer must outlive the job, which finishes later.
         tab._printer = printer
 
@@ -6134,10 +6147,59 @@ class BrowserWindow(QMainWindow):
             tab.printFinished.disconnect(finished)
             tab._printer = None
             if not ok:
-                self.status_bar.showMessage("The page could not be printed.", 5000)
+                self.status_bar.showMessage(tr("The page could not be printed."), 5000)
 
         tab.printFinished.connect(finished)
         tab.print(printer)
+
+    def _print_through_system(self, tab, printer, chosen):
+        """The page's PDF, with the paper, margins, orientation and pages
+        chosen in the print dialog, to the printer through its command (lp,
+        or your own); the PDF goes once the command has ended."""
+        from browser import printing
+
+        title = tab.title() or tab.url().toString()
+        name = printing.destination(printer)
+
+        def said(ok, words=""):
+            if self._closing or sip.isdeleted(self):
+                return
+            if ok:
+                text = fill(
+                    tr("Sent “{title}” to {printer}."), title=title[:60], printer=name
+                )
+            elif words:
+                text = fill(tr("The page could not be printed: {reason}"), reason=words)
+            else:
+                text = tr("The page could not be printed.")
+            self.status_bar.showMessage(text, 8000)
+
+        # Everything the dialog chose is read now, while it is the dialog's.
+        folder = printing.new_folder()
+        path = str(Path(folder) / "page.pdf")
+        argv = printing.command(chosen, self.config, printer, title, path)
+        if argv is None:
+            printing.remove_folder(folder)
+            said(False, tr("the print command could not be read"))
+            return
+
+        def made(data):
+            pdf = bytes(data) if data is not None else b""
+            if not pdf:
+                printing.remove_folder(folder)
+                said(False)
+                return
+            Path(path).write_bytes(pdf)
+            # The job outlives this window: closing it mid-job must not stop
+            # the command that is handing the pages to the printer.
+            job = printing.PrintJob(argv, folder, QApplication.instance())
+            job.done.connect(said)
+            job.start()
+
+        self.status_bar.showMessage(
+            fill(tr("Printing “{title}”…"), title=title[:60]), 4000
+        )
+        tab.page().printToPdf(made, printer.pageLayout(), printer.pageRanges())
 
     def _print_to_pdf_file(self, tab, printer):
         """The page as a PDF file, with the paper, margins, orientation and
@@ -10753,11 +10815,10 @@ class BrowserWindow(QMainWindow):
                 # Dictation is for later: after a good few pages, not the first.
                 self._web_loads = getattr(self, "_web_loads", 0) + 1
                 if self._web_loads >= DICTATION_TIP_AFTER:
+                    # A bar above the page, as the Lots of tabs tip: over the
+                    # toolbar it covered the address you were reading.
                     QTimer.singleShot(
-                        1500,
-                        lambda: tips.offer(
-                            self, "dictation", self.address_bar, chrome=True
-                        ),
+                        1500, lambda: tips.offer(self, "dictation", bar=True)
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()
@@ -12042,13 +12103,39 @@ class BrowserWindow(QMainWindow):
     def _tear_off_tab(self, index):
         from PyQt6.QtGui import QCursor
 
+        point = QCursor.pos()
         # Released over this window (or a cancelled drag): nothing to do.
-        if self.frameGeometry().contains(QCursor.pos()):
+        if self.frameGeometry().contains(point):
             return
         if 0 <= index < len(self.tabs):
             window = self._move_tab(self.tabs[index])
-            if window is not None:
-                window.move(QCursor.pos())
+            if window is not None and not (
+                window.isMaximized() or window.isFullScreen()
+            ):
+                window.move(self._torn_off_place(window, point))
+
+    def _torn_off_place(self, window, point):
+        """Where a window torn off at point goes, as in Chrome and Firefox:
+        its tab under the pointer, and the whole window on the screen there.
+        Put with its corner at the pointer, a tab let go near the screen's
+        edge opened a window mostly off the screen."""
+        from PyQt6.QtGui import QGuiApplication
+
+        strip = self.tab_bar  # Laid out as the new window's will be.
+        grab = strip.mapTo(self, QPoint(0, 0)) + QPoint(
+            min(60, strip.width() // 2), min(18, strip.height() // 2)
+        )
+        grab += self.geometry().topLeft() - self.frameGeometry().topLeft()
+        place = point - grab
+        screen = QGuiApplication.screenAt(point) or self.screen()
+        if screen is None:
+            return place
+        area = screen.availableGeometry()
+        size = window.frameGeometry().size()
+        return QPoint(
+            max(area.left(), min(place.x(), area.right() + 1 - size.width())),
+            max(area.top(), min(place.y(), area.bottom() + 1 - size.height())),
+        )
 
     def _pinned_count(self):
         return sum(1 for tab in self.tabs if tab.pinned)
@@ -13346,6 +13433,10 @@ class BrowserWindow(QMainWindow):
             event.accept()
             return
         self._closing = True
+        # Steed's own pages disposed below give up their engine profiles at the
+        # end, once this window's pages are gone: deleting a profile runs the
+        # engine work of every page still open (webengine.keep_profiles).
+        kept_profiles = webengine.keep_profiles()
         if self.__dict__.get("_margin_notes") is not None:
             self._margin_notes.close()  # Their questions stop.
         if self._dictation is not None:
@@ -13458,6 +13549,7 @@ class BrowserWindow(QMainWindow):
             job.dispose()
             for page in job.findChildren(webengine.Page):
                 sip.delete(page)
+        webengine.release_kept(kept_profiles)
         self.profile_manager.close()
 
         event.accept()

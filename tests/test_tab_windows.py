@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import tab_manager
@@ -444,6 +444,117 @@ class TabWindowTests(unittest.TestCase):
         # Nothing is left to reopen, in either window.
         self.assertFalse(root.restore_tab_action.isEnabled())
         self.assertFalse(other.restore_tab_action.isEnabled())
+
+    def strip_js(self, window, code):
+        results = []
+        window.tab_bar.surface.page.runJavaScript(code, results.append)
+        self.wait(lambda: bool(results))
+        return results[0]
+
+    def drag_out(self, window, tab):
+        """Drag a tab out of its window's strip and let it go where no strip
+        takes it (the strip's dragend, its drop effect "none")."""
+        strip = window.tab_bar
+        self.wait(lambda: strip.surface.ready)
+        tab_id = strip.records[window.tabs.index(tab)]["id"]
+        self.wait(
+            lambda: self.strip_js(
+                window, f"!!document.querySelector('.tab[data-id=\"{tab_id}\"]')"
+            )
+        )
+        asked = []
+        strip.detach_requested.connect(asked.append)
+        effect = self.strip_js(
+            window,
+            "(() => { const tab = document.querySelector("
+            f"'.tab[data-id=\"{tab_id}\"]'); const data = new DataTransfer();"
+            " const fire = type => tab.dispatchEvent(new DragEvent(type,"
+            " {bubbles: true, cancelable: true, dataTransfer: data}));"
+            " fire('dragstart'); fire('dragend'); return data.dropEffect; })()",
+        )
+        self.assertEqual(effect, "none")
+        self.wait(lambda: bool(asked))
+        strip.detach_requested.disconnect(asked.append)
+
+    def test_a_tab_dragged_out_of_the_strip_tears_off_into_a_new_window(self):
+        # Let go where no tab strip takes it, a tab opens in a window of its
+        # own where it was let go, as in Chrome and Firefox, with its page
+        # (history, scroll and all); let go over its own window, it stays.
+        from PyQt6.QtGui import QCursor
+
+        root = self.root()
+        root.resize(400, 300)
+        root.move(380, 450)
+        page = (
+            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
+        ).as_uri() + "#torn"
+        tab = root._new_tab(url=page, return_tab=True)
+        self.wait(lambda: tab.title() == "Codec test")
+        tab.setUrl(QUrl(page + "-again"))
+        self.wait(lambda: tab.url().fragment() == "torn-again")
+        root._new_tab(url="about:blank")
+        count = len(root.tabs)
+        with patch.object(QCursor, "pos", return_value=root.frameGeometry().center()):
+            self.drag_out(root, tab)
+        self.settle()
+        self.assertIs(tab.browser_window, root)
+        self.assertEqual(len(root.tabs), count)
+        outside = QPoint(60, 60)  # Up and to the left of the window.
+        self.assertFalse(root.frameGeometry().contains(outside))
+        with patch.object(QCursor, "pos", return_value=outside):
+            self.drag_out(root, tab)
+            self.wait(lambda: tab not in root.tabs)
+        other = tab.browser_window
+        self.windows.append(other)
+        self.assertIsNot(other, root)
+        self.assertEqual(other.tabs, [tab])  # Only the tab, the page itself.
+        self.assertTrue(tab.history().canGoBack())
+        self.assertEqual(len(root.tabs), count - 1)
+        self.assertTrue(other.frameGeometry().contains(outside))  # Let go there.
+        self.assertNotIn(page + "-again", self.urls(root))
+        # Its window's only tab, dragged out: it stays (nothing to leave).
+        with patch.object(QCursor, "pos", return_value=QPoint(5, 5)):
+            self.drag_out(other, tab)
+        self.settle()
+        self.assertEqual(other.tabs, [tab])
+        self.assertFalse(other._closing)
+
+    def test_a_torn_off_tab_lands_under_the_pointer_on_the_screen(self):
+        # As in Chrome and Firefox: the tab is under the pointer in its new
+        # window, and the window is on the screen. Put with its corner at
+        # the pointer, a tab let go near the screen's edge opened a window
+        # mostly off the screen.
+        from PyQt6.QtGui import QCursor
+
+        root = self.root()
+        root.resize(400, 300)
+        root.move(380, 450)
+        for name in ("one", "two"):
+            root._new_tab(url=f"about:blank#{name}")
+        self.settle()
+
+        def tear_off(point):
+            tab = root.tabs[-1]
+            with patch.object(QCursor, "pos", return_value=point):
+                self.drag_out(root, tab)
+                self.wait(lambda: tab not in root.tabs)
+            other = tab.browser_window
+            self.windows.append(other)
+            self.settle()
+            return other
+
+        other = tear_off(QPoint(60, 60))
+        strip = other.tab_bar
+        self.assertTrue(
+            QRect(strip.mapToGlobal(QPoint(0, 0)), strip.size()).contains(
+                QPoint(60, 60)
+            )
+        )
+        area = other.screen().availableGeometry()
+        corner = QPoint(area.right() - 5, area.bottom() - 5)
+        other = tear_off(corner)
+        self.assertTrue(area.contains(other.frameGeometry()), other.frameGeometry())
+        self.assertTrue(other.frameGeometry().contains(corner))
 
     def test_drag_tokens_move_tabs_and_forged_tokens_do_nothing(self):
         root = self.root()
