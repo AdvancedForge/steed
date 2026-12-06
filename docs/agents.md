@@ -1753,6 +1753,10 @@ lifetime and each frame's authority must be checked before exposing its content.
    the task a recognizable objective so you can choose it in Steed.
 3. Open **Agents → Agent sidebar**, or press `Ctrl+Shift+A`. Select the connected
    chat from the list (**Chats** in a narrow sidebar). The dock can move between the left and right sides.
+   Its inner edge has a grip: drag it, or Tab to it and use ← and →
+   (Shift: further; Home for the narrowest, End for the widest), from 300 to
+   800 px. The width you leave it at is kept for every window and the next
+   start (the layout's sidebar width, which Style → Layout shows too).
 4. Type a message and press **Enter** or **Send**. Only the submitted
    text is shared. Unsent drafts remain in that window and are not sent when
    changing tasks or hiding the sidebar. Messages have an 8 KiB UTF-8 limit.

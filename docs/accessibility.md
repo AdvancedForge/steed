@@ -29,6 +29,10 @@ the tab map. Websites are the websites' own.
   jump to a choice, `Escape` closes it without choosing. Lists of rows
   (History, Bookmarks, Downloads) move with `↑` `↓`; `Enter` opens a row
   and the menu key or `Shift+F10` gives its menu.
+- **The agent sidebar's width.** Its grip, on the edge beside the page,
+  comes next in the Tab order after the sidebar's last control: ← and →
+  move the edge (Shift: further), Home and End give the narrowest and the
+  widest; screen readers call it "Agent sidebar width".
 - **Escape** closes what it opened: menus, glass lists, dialogs, the command
   palette, the tab map and New Tab's customize panel.
 - **Menus.** The ☰ button opens the browser menu; the arrow keys move, letters

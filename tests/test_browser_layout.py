@@ -641,6 +641,83 @@ class BrowserLayoutTests(unittest.TestCase):
         self.wait_for(lambda: other.agent_sidebar.isVisible())
         self.wait_for(lambda: other.agent_sidebar.width() == width)
 
+    def test_the_sidebar_has_a_grip_to_drag_or_reach_from_the_keyboard(self):
+        # Its edge had no grip to see, and nothing the keyboard could reach
+        # (roadmap, round 18): a grip on its inner edge, as Chrome's side
+        # panel has, dragged or moved with the arrow keys.
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtTest import QTest
+
+        from browser.layout_preferences import preferences_from_config
+
+        window = self.window()
+        window.resize(1280, 800)
+        window.show()
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        self.wait_for(lambda: sidebar.isVisible() and sidebar.width() == 320)
+        QTest.qWait(300)
+        grip = sidebar.grip
+        # On its inner edge: the left of a sidebar on the right.
+        self.assertTrue(grip.isVisible())
+        self.assertLess(
+            grip.mapTo(sidebar, QPoint()).x(),
+            sidebar.surface.mapTo(sidebar, QPoint()).x(),
+        )
+        # It shows: a pill in its middle, not a bare strip.
+        image = grip.grab().toImage()
+        middle = image.pixelColor(image.width() // 2, image.height() // 2)
+        top = image.pixelColor(image.width() // 2, 2)
+        self.assertNotEqual(middle.name(), top.name())
+        # Named for screen readers; Tab reaches it.
+        self.assertEqual(grip.accessibleName(), "Agent sidebar width")
+        self.assertEqual(grip.focusPolicy(), Qt.FocusPolicy.StrongFocus)
+        # The keyboard: ← widens a sidebar on the right (Shift: further), →
+        # narrows it, Home is the narrowest; what it is left at is kept.
+        grip.setFocus()
+        QTest.keyClick(grip, Qt.Key.Key_Left)
+        self.wait_for(lambda: sidebar.width() == 336)
+        QTest.keyClick(grip, Qt.Key.Key_Left, Qt.KeyboardModifier.ShiftModifier)
+        self.wait_for(lambda: sidebar.width() == 400)
+        QTest.keyClick(grip, Qt.Key.Key_Right)
+        self.wait_for(lambda: sidebar.width() == 384)
+        self.wait_for(
+            lambda: preferences_from_config(window.config).sidebar_width == 384
+        )
+        QTest.keyClick(grip, Qt.Key.Key_Home)
+        self.wait_for(lambda: sidebar.width() == 300)
+        # The pointer: dragged 60 px to the left, 60 px wider, and kept.
+        start = grip.mapToGlobal(grip.rect().center())
+        QTest.mousePress(grip, Qt.MouseButton.LeftButton, pos=grip.rect().center())
+        for step in range(1, 4):
+            QTest.mouseMove(grip, grip.mapFromGlobal(start - QPoint(20 * step, 0)))
+            QTest.qWait(30)
+        QTest.mouseRelease(
+            grip,
+            Qt.MouseButton.LeftButton,
+            pos=grip.mapFromGlobal(start - QPoint(60, 0)),
+        )
+        self.wait_for(lambda: sidebar.width() == 360)
+        self.wait_for(
+            lambda: preferences_from_config(window.config).sidebar_width == 360
+        )
+        # Docked on the left, it is on its right edge, and → widens it.
+        preferences = window.layout_preferences
+        preferences.set_sidebar("left", 360)
+        window.apply_layout(preferences)
+        self.wait_for(
+            lambda: (
+                grip.mapTo(sidebar, QPoint()).x()
+                > sidebar.surface.mapTo(sidebar, QPoint()).x()
+            )
+        )
+        grip.setFocus()
+        QTest.keyClick(grip, Qt.Key.Key_Right)
+        self.wait_for(lambda: sidebar.width() == 376)
+        # As a tab it has no edge to drag.
+        window._open_agent_tab()
+        self.wait_for(lambda: not grip.isVisible())
+
     def test_populated_sidebar_honors_bounds_and_survives_tab_presentation(self):
         window = self.window()
         window.show()

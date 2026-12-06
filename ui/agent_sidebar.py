@@ -370,7 +370,21 @@ class AgentSidebar(QDockWidget):
         self.surface = HtmlSurface("agents", self, edit_menu=True)
         self.surface.command.connect(self._on_command)
         self.surface.reloading.connect(self._reload_context)
-        self.setWidget(self.surface)
+        # Its inner edge: a grip to drag, or to reach with Tab and the arrow
+        # keys (ui/sidebar_grip), beside the page; none while it is a tab.
+        from PyQt6.QtWidgets import QHBoxLayout, QWidget
+
+        from ui.sidebar_grip import SidebarGrip
+
+        holder = QWidget(self)
+        row = QHBoxLayout(holder)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(0)
+        self.grip = SidebarGrip(self)
+        row.addWidget(self.grip)
+        row.addWidget(self.surface, 1)
+        self.setWidget(holder)
+        self.dockLocationChanged.connect(lambda _area: self.place_grip())
         self.service.changed.connect(self.refresh)
         opened = getattr(self.service, "page_opened", None)
         if opened is not None:
@@ -380,6 +394,24 @@ class AgentSidebar(QDockWidget):
             self.providers.changed.connect(self.refresh)
             self.providers.requested.connect(self._request_added)
         self.refresh()
+
+    def place_grip(self):
+        """The grip on the sidebar's inner edge (its left when docked on the
+        right), shown only while it is docked."""
+        window = self.browser_window
+        if window is None or sip.isdeleted(window) or sip.isdeleted(self):
+            return
+        area = window.dockWidgetArea(self)
+        docked = area in (
+            Qt.DockWidgetArea.LeftDockWidgetArea,
+            Qt.DockWidgetArea.RightDockWidgetArea,
+        )
+        row = self.widget().layout()
+        row.removeWidget(self.grip)
+        row.insertWidget(
+            1 if area == Qt.DockWidgetArea.LeftDockWidgetArea else 0, self.grip
+        )
+        self.grip.setVisible(docked and not self.isFloating())
 
     def _agent_name(self, task_id):
         names = getattr(self.providers, "agent_names", None) or {}
@@ -543,6 +575,7 @@ class AgentSidebar(QDockWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
+        self.place_grip()  # Docked, or a tab now.
         timer = getattr(self, "_sleep_timer", None)
         if timer is not None:
             timer.stop()

@@ -1800,6 +1800,18 @@ msgstr "{amount} $"
 msgid "Your sidebar agent ({name})"
 msgstr "L'agent de votre panneau ({name})"
 
+#: ui/sidebar_grip.py
+msgid "Drag to make the agent sidebar wider or narrower"
+msgstr ""
+
+#: ui/sidebar_grip.py
+msgid "Agent sidebar width"
+msgstr ""
+
+#: ui/sidebar_grip.py
+msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
+msgstr ""
+
 #: ui/synced_tabs.py
 msgid "Set up Sync to see your other computers' tabs"
 msgstr "Configurez la synchronisation pour voir les onglets de vos autres ordinateurs"
