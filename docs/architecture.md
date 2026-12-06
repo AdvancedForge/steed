@@ -458,6 +458,32 @@ sharing stays inactive until a profile switch or explicit site opt-in. With
 `global_cookie_sharing_mode` set to `off` (a new install's choice), nothing is
 shared on switching either; only sites opted in from the cookie list are.
 
+### The third-party cookie filter and the IO thread
+
+Qt WebEngine calls a cookie store's filter (`setCookieFilter`) on its IO
+thread, for every cookie and storage-access check. A Python filter freed while
+that thread was about to call it crashed Steed in `PyObject_CallObject` under
+`QWebEngineCookieStorePrivate::canAccessCookies` (three core dumps in
+full-suite runs, December 2026). So (`webengine.block_third_party_cookies`,
+`tests/test_cookie_filter.py`):
+
+- A profile that never blocks third-party cookies has no Python filter.
+- A store gets one `CookieFilter` the first time it blocks, installed once and
+  never replaced; settings and Storage Access grants swap its rules, an
+  immutable tuple, in one assignment. Every filter stays in
+  `webengine.COOKIE_FILTERS` for the life of the process.
+- Qt still frees the store's own hold on its filter with the profile. Engine
+  profiles go through `webengine.delete_profiles`: pages first, then, while
+  every cookie is allowed, Steed waits (events running, up to 3 seconds) until
+  the engine hasn't asked the filter for 0.3 seconds. That narrows the window
+  rather than closing it: a page that went can in principle still ask later.
+- Cookie signals (`cookieAdded`, `cookieRemoved`) arrive on the Qt thread;
+  a slot that keeps the cookie keeps a copy (`QNetworkCookie(cookie)`), as the
+  one it is handed is gone when the slot returns.
+- At quit `main()` deletes the application (`qt_cleanup.finish`) before
+  Python's own end, which stops the engine and its threads while Python is
+  whole; tests do the same in `qt_test_support.shutdown`.
+
 ### Filter-list compilation
 
 The browser starts with bootstrap rules while cached full lists compile on a

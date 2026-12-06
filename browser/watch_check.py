@@ -227,13 +227,12 @@ def _checker_class():
 
         def release(self):
             """Pages go before profiles."""
-            from PyQt6 import sip
             from PyQt6.QtCore import QEvent
 
+            from browser import webengine
+
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-            for profile in self.profiles.values():
-                if not sip.isdeleted(profile):
-                    sip.delete(profile)
+            webengine.delete_profiles(list(self.profiles.values()))
             self.profiles.clear()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
@@ -323,6 +322,7 @@ def run(config):
 
     prepare_engine_environment()
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    made = QApplication.instance() is None
     app = QApplication.instance() or QApplication(["steed-watch-check"])
     app.setApplicationName("Custom Browser")
     app.setOrganizationName("CustomBrowser")
@@ -343,9 +343,13 @@ def run(config):
         beat.stop()
         checker.release()
         checker.deleteLater()
-        from browser.qt_cleanup import release_leftovers
+        from browser.qt_cleanup import finish, release_leftovers
 
-        release_leftovers(app)
+        # Its own application goes before Python's end (see qt_cleanup).
+        if made:
+            finish(app)
+        else:
+            release_leftovers(app)
     return code
 
 

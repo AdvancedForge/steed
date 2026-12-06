@@ -48,3 +48,17 @@ def release_leftovers(app=None):
                 sip.delete(item)
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     gc.collect()
+
+
+def finish(app=None):
+    """At quit: release_leftovers, then delete the application while Python
+    is whole. Its going stops the web engine and its threads, so none of them
+    calls into Python once the interpreter has started shutting down (the IO
+    thread calls the cookie filters: webengine.COOKIE_FILTERS); left to
+    Python's own end, the application went in the middle of it."""
+    app = app or QCoreApplication.instance()
+    if app is None or sip.isdeleted(app):
+        return
+    release_leftovers(app)
+    if sip.ispyowned(app):
+        sip.delete(app)

@@ -81,7 +81,8 @@ def smoke_test() -> None:
                 )
                 result = main.main()
             for app in applications:
-                sip.delete(app)
+                if not sip.isdeleted(app):  # main() lets it go itself.
+                    sip.delete(app)
     if result != 0 or failures or not rendered:
         raise RuntimeError(
             f"Startup smoke check failed: exit={result}, errors={failures}"

@@ -25,6 +25,7 @@ reaching past it):
 
 import os
 import re
+import time
 import weakref
 from pathlib import Path
 
@@ -421,14 +422,6 @@ def cookie_store(profile):
     return profile.cookieStore()
 
 
-def _first_party_cookie(request) -> bool:
-    return not request.thirdParty
-
-
-def _any_cookie(request) -> bool:
-    return True
-
-
 def _site(host: str) -> str:
     host = host.lower()
     return host[4:] if host.startswith("www.") else host
@@ -438,13 +431,41 @@ def _within(host: str, site: str) -> bool:
     return host == site or host.endswith("." + site)
 
 
-def _first_party_cookie_except(allowed: frozenset, pairs: frozenset = frozenset()):
-    """Third-party cookies only on pages of an allowed site (its host or a
-    parent domain, www. aside), and for a frame's site on a page's site
-    paired in pairs (both with their subdomains)."""
+# Every cookie filter Steed installed, kept for the life of the process. The
+# engine calls a cookie store's filter on its IO thread; a filter freed while
+# it did (replaced with setCookieFilter, or let go with its store) crashed
+# Steed in PyObject_CallObject under QWebEngineCookieStorePrivate::
+# canAccessCookies (December 2026). So a store gets one filter, installed once
+# and never replaced or freed: what it allows changes by swapping its rules, an
+# immutable tuple, in one assignment. Qt still frees the store's own hold on
+# it with its profile, so a profile with one goes only once the engine has
+# stopped asking it (delete_profiles).
+COOKIE_FILTERS = []
+# delete_profiles: how long a filter must have gone unasked, and the longest
+# Steed waits for that (pages that just went can still ask for a moment).
+FILTER_QUIET_S = 0.3
+FILTER_WAIT_S = 3.0
+# Rules that let every cookie through (no filter installed yet).
+ALLOW_ALL = (False, frozenset(), frozenset())
 
-    def allow(request) -> bool:
-        if not request.thirdParty:
+
+class CookieFilter:
+    """One cookie store's third-party cookie filter. rules: (block, sites
+    whose pages keep third-party cookies, (frame's site, page's site) pairs
+    whose frames keep theirs), each a frozenset of hosts without www."""
+
+    __slots__ = ("rules", "asked")
+
+    def __init__(self, rules=ALLOW_ALL):
+        self.rules = rules
+        self.asked = 0.0  # When the engine last asked (time.monotonic()).
+
+    def __call__(self, request) -> bool:
+        self.asked = time.monotonic()
+        # One read: the IO thread sees the rules before or after a change,
+        # never half of one.
+        block, allowed, pairs = self.rules
+        if not block or not request.thirdParty:
             return True
         site = _site(request.firstPartyUrl.host())
         if any(_within(site, each) for each in allowed):
@@ -454,8 +475,6 @@ def _first_party_cookie_except(allowed: frozenset, pairs: frozenset = frozenset(
         embedded = _site(request.origin.host())
         return any(_within(embedded, e) and _within(site, top) for e, top in pairs)
 
-    return allow
-
 
 def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> None:
     """Refuse cookies another site sets or reads inside a page (ads, trackers,
@@ -463,30 +482,30 @@ def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> Non
     allowed (host names, as the site menu keeps them) keep third-party ones
     too. pairs: (frame's site, page's site) whose frames keep their cookies
     on that site's pages only, as Chrome's Storage Access grants. Steed's
-    own cookie writes (sharing, restoring) are not filtered."""
+    own cookie writes (sharing, restoring) are not filtered.
+
+    A profile that never blocked has no filter at all (no Python call per
+    cookie); the first time one blocks, its store gets its CookieFilter, and
+    from then on only the filter's rules change (see COOKIE_FILTERS)."""
     allowed = frozenset(_site(host) for host in allowed) if block else frozenset()
     pairs = (
         frozenset((_site(e), _site(top)) for e, top in pairs) if block else frozenset()
     )
     state = (block, allowed, pairs)
-    if (
-        getattr(profile, "steed_third_party", (False, frozenset(), frozenset()))
-        == state
-    ):
+    if getattr(profile, "steed_third_party", ALLOW_ALL) == state:
         return
     profile.steed_third_party = state
     profile.setProperty("steed_third_party_blocked", block)
-    # PyQt keeps None as a filter that fails every cookie, so a profile that
-    # never blocked has no filter at all (no Python call per cookie), and one
-    # that stops blocking lets every cookie through. The filter only reads a
-    # frozen set, whichever thread the engine calls it on.
-    store = cookie_store(profile)
+    current = getattr(profile, "steed_cookie_filter", None)
+    if current is not None:
+        current.rules = state
+        return
     if not block:
-        store.setCookieFilter(_any_cookie)
-    elif allowed or pairs:
-        store.setCookieFilter(_first_party_cookie_except(allowed, pairs))
-    else:
-        store.setCookieFilter(_first_party_cookie)
+        return
+    current = CookieFilter(state)
+    COOKIE_FILTERS.append(current)
+    profile.steed_cookie_filter = current
+    cookie_store(profile).setCookieFilter(current)
 
 
 def devtools_of(page):
@@ -809,6 +828,41 @@ def private_profile(parent=None):
 _kept_profiles = None
 
 
+def delete_profiles(profiles) -> None:
+    """Delete engine profiles whose pages are gone (on the Qt thread). Those
+    with a cookie filter go once the engine has stopped asking it: Qt frees a
+    store's hold on its filter with the profile, and the IO thread, still
+    asking for a page that had just gone, called it there and crashed (the
+    stress test in tests/test_cookie_filter.py). Meanwhile Steed's events run
+    (user input aside) for up to FILTER_WAIT_S, and every cookie is allowed."""
+    from PyQt6.QtCore import QCoreApplication, QEventLoop
+
+    profiles = [p for p in profiles if p is not None and not sip.isdeleted(p)]
+    filters = [
+        f
+        for f in (getattr(p, "steed_cookie_filter", None) for p in profiles)
+        if f is not None
+    ]
+    for each in filters:
+        each.rules = ALLOW_ALL
+    end = time.monotonic() + FILTER_WAIT_S
+    while filters and time.monotonic() < end:
+        if time.monotonic() - max(f.asked for f in filters) >= FILTER_QUIET_S:
+            break
+        QCoreApplication.processEvents(
+            QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents, 20
+        )
+        time.sleep(0.01)  # The IO thread has Python meanwhile.
+    for profile in profiles:
+        if not sip.isdeleted(profile):
+            sip.delete(profile)
+
+
+def delete_profile(profile) -> None:
+    """delete_profiles for one."""
+    delete_profiles([profile])
+
+
 def keep_profiles():
     """From now, release_profile keeps the profiles it is given, until
     release_kept(the value returned): a window closing, before its pages go."""
@@ -821,7 +875,7 @@ def release_profile(profile) -> None:
     """Delete a private profile whose pages are gone (on the Qt thread): now,
     or, while a window closes, once its pages are gone too."""
     if _kept_profiles is None:
-        sip.delete(profile)
+        delete_profile(profile)
     else:
         profile.setParent(None)  # Kept whatever its owner does meanwhile.
         _kept_profiles.append(profile)
@@ -831,9 +885,7 @@ def release_kept(outer) -> None:
     """Delete the profiles kept since keep_profiles() returned outer."""
     global _kept_profiles
     kept, _kept_profiles = _kept_profiles or [], outer
-    for profile in kept:
-        if not sip.isdeleted(profile):
-            sip.delete(profile)
+    delete_profiles(kept)
 
 
 def stored_profile(name: str, parent, *, storage, cache, keep_session_cookies: bool):

@@ -515,8 +515,8 @@ class StorageAccessPairTests(unittest.TestCase):
 
         from PyQt6.QtCore import QUrl
 
-        allow = webengine._first_party_cookie_except(
-            frozenset(), frozenset({("idp.example", "rp.example")})
+        allow = webengine.CookieFilter(
+            (True, frozenset(), frozenset({("idp.example", "rp.example")}))
         )
 
         def asks(page, frame, third_party=True):

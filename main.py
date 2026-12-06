@@ -191,10 +191,10 @@ def main() -> int:
     from services.dictation import stop_shared
 
     stop_shared()
-    # Before the application goes: see qt_cleanup.
-    from browser.qt_cleanup import release_leftovers
+    # The application goes now, before Python's own end: see qt_cleanup.
+    from browser.qt_cleanup import finish
 
-    release_leftovers(app)
+    finish(app)
     return code
 
 
