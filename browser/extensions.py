@@ -121,14 +121,16 @@ ENGINE_APIS = {
 }
 # The ones Steed itself carries out for extensions (extension_shim.js,
 # extension_bridge.py and extension_data.py): page menus, notifications,
-# scripts and styles in tabs, navigation events with each tab's frames, and
-# the profile's bookmarks, history and recently closed tabs.
+# scripts and styles in tabs, navigation events with each tab's frames, the
+# profile's bookmarks, history and recently closed tabs, and searches with
+# its search engine.
 STEED_APIS = {
     "bookmarks",
     "contextMenus",
     "history",
     "notifications",
     "scripting",
+    "search",
     "sessions",
     "webNavigation",
 }

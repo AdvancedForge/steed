@@ -374,6 +374,8 @@ class Bridges(QObject):
             self._rules(key, message)
         elif kind == "data":
             self.data.handle(key, message)
+        elif kind == "search":
+            self._search(key, message)
 
     def _answer(self, key, ask, value=None, error=None):
         message = {"type": "answer", "ask": ask, "value": value}
@@ -542,6 +544,68 @@ class Bridges(QObject):
         window._new_tab(url=allowed[0] if allowed else None)
         if message.get("active") is False and before in window.tabs:
             window._switch_tab(window.tabs.index(before))
+        self._answer(key, ask, None)
+
+    # -- chrome.search, with the profile's search engine
+
+    def _search(self, key, message):
+        """Search for the words with the profile's search engine, in the tab
+        asked for, the one the window shows, a new tab or a new window, as
+        Chrome's search.query does; only for an extension asking for it."""
+        from urllib.parse import quote
+
+        from browser.config import DEFAULT_SEARCH_ENGINE
+
+        name, extension_id = key
+        ask = message.get("ask")
+        entry = next(
+            (e for e in self.extensions.installed(name) if e["id"] == extension_id),
+            None,
+        )
+        asked = (self.manifest(entry) or {}).get("permissions") if entry else None
+        text = message.get("text")
+        disposition = message.get("disposition")
+        tab_id = message.get("tabId")
+        windows = self.windows(name)
+        window = next((w for w in windows if w.isActiveWindow()), None) or (
+            windows[0] if windows else None
+        )
+        tab = None
+        if not isinstance(asked, list) or "search" not in asked:
+            error = 'The extension must ask for the "search" permission.'
+        elif not isinstance(text, str) or not text.strip():
+            error = "Empty text parameter."
+        elif tab_id is not None and disposition is not None:
+            error = "Cannot set both 'disposition' and 'tabId'."
+        elif disposition not in (None, "CURRENT_TAB", "NEW_TAB", "NEW_WINDOW"):
+            error = f"Invalid disposition: {disposition}."
+        elif window is None:
+            error = "No Steed window of this profile is open."
+        elif tab_id is not None:
+            tab = self.browser_tab(name, extension_id, tab_id)
+            error = None if tab is not None else f"No tab with id: {tab_id}."
+        else:
+            error = None
+        if error:
+            self._answer(key, ask, error=error)
+            return
+        engine = window.config.get("search_engine", DEFAULT_SEARCH_ENGINE)
+        url = engine + quote(text.strip(), safe="")
+        if disposition == "NEW_WINDOW":
+            opened = window._open_window(name)
+            if len(opened.tabs) == 1:
+                opened.tabs[0].setUrl(QUrl(url))
+            else:
+                opened._new_tab(url=url)
+        elif disposition == "NEW_TAB":
+            window._new_tab(url=url)
+        else:
+            if tab is None and window.tabs:
+                tab = window.tabs[window.current_tab_index]
+            if tab is None:
+                window._new_tab(url=url)
+            else:
+                tab.setUrl(QUrl(url))
         self._answer(key, ask, None)
 
     # -- network rules (declarativeNetRequest's dynamic and session rules)

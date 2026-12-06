@@ -265,8 +265,8 @@ class InspectTests(unittest.TestCase):
                     "search",
                 ],
             )  # fmt: skip
-            # Its bookmarks, history and recently closed tabs Steed gives,
-            # and says so before adding it.
+            # Its bookmarks, history, recently closed tabs and searches Steed
+            # gives, and says so before adding it.
             self.assertEqual(
                 inspect(vimium)["permissions"],
                 [
@@ -279,9 +279,12 @@ class InspectTests(unittest.TestCase):
                     "Run scripts in pages",
                 ],
             )
-            missing = inspect(vimium)["unsupported"]
-            self.assertEqual(missing, ["search"])
-            self.assertEqual(ext.missing_words(missing), "your search engine")
+            self.assertEqual(inspect(vimium)["unsupported"], [])
+            missing = inspect(write_extension(root / "id", permissions=["identity"]))
+            self.assertEqual(missing["unsupported"], ["identity"])
+            self.assertEqual(
+                ext.missing_words(missing["unsupported"]), "signing in to Google"
+            )
             self.assertEqual(
                 ext.missing_words(["search", "cookies", "downloads"]),
                 "your search engine, cookies or downloads",
@@ -2101,6 +2104,62 @@ class DataTests(WindowBase):
         self.wait(lambda: any(t.url().toString() == self.url for t in self.window.tabs))
         self.assertEqual(self.value(page, "chrome.sessions.getRecentlyClosed()"), [])
 
+    def test_search_with_the_profiles_search_engine(self):
+        """chrome.search.query searches with the profile's search engine, in a
+        new tab or the one shown, for an extension asking for it; others have
+        no chrome.search, as in Chrome."""
+        self.window.config.set("search_engine", self.url + "find?q=")
+        for folder, permissions in (
+            (self.root / "searching", ["search"]),
+            (self.root / "plain", ["storage"]),
+        ):
+            write_extension(
+                folder,
+                folder.name,
+                permissions=permissions,
+                background={"service_worker": "bg.js"},
+            )
+            (folder / "bg.js").write_text("// Searches are made here.")
+            (folder / "page.html").write_text(f"<title>{folder.name}</title>")
+            self.extensions.install(self.name, folder)
+        self.wait(lambda: len(self.extensions.installed(self.name)) == 2)
+        bridges = self.extensions.bridges
+        pages = {}
+        for entry in self.extensions.installed(self.name):
+            self.wait(lambda entry=entry: (self.name, entry["id"]) in bridges.pages)
+            url = f"chrome-extension://{entry['id']}/page.html"
+            tab = self.window._new_tab(url=url, return_tab=True)
+            self.wait(lambda tab=tab: not tab.page().isLoading() and tab.title())
+            pages[tab.title()] = tab
+        self.assertEqual(
+            self.evaluate(pages["plain"].page(), "typeof chrome.search"), "undefined"
+        )
+        tab = pages["searching"]
+        page = tab.page()
+        found = QUrl(self.url + "find?q=steed%20tabs%20%26%20more").toString()
+        self.value(
+            page,
+            "chrome.search.query({text: 'steed tabs & more', disposition: 'NEW_TAB'})",
+        )
+        self.wait(lambda: any(t.url().toString() == found for t in self.window.tabs))
+        self.assertIn(tab, self.window.tabs)
+        # Chrome's answers to what it can't do.
+        self.assertEqual(
+            self.call(page, "chrome.search.query({text: ' '})"),
+            {"error": "Empty text parameter."},
+        )
+        self.assertEqual(
+            self.call(
+                page,
+                "chrome.search.query({text: 'x', tabId: 7, disposition: 'NEW_TAB'})",
+            ),
+            {"error": "Cannot set both 'disposition' and 'tabId'."},
+        )
+        # By default in the tab the window shows: this page's.
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.evaluate(page, "chrome.search.query({text: 'here'}); 1")
+        self.wait(lambda: tab.url() == QUrl(self.url + "find?q=here"))
+
     def test_only_for_extensions_asking(self):
         """Without the permission it has none of them, and Steed refuses."""
         self.extensions.install(self.name, FIXTURES / "frames")
@@ -2123,7 +2182,10 @@ class DataTests(WindowBase):
                 ("search", entry["id"]),
                 {"type": "data", "ask": 2, "api": "bookmarks", "method": "getTree"},
             )
-        self.assertEqual(len(answers), 4)
+            bridges._received(
+                (self.name, entry["id"]), {"type": "search", "ask": 3, "text": "x"}
+            )
+        self.assertEqual(len(answers), 5)
         for _args, keywords in answers:
             self.assertIn("error", keywords)
 

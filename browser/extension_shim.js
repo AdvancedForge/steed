@@ -15,7 +15,9 @@
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
 // - bookmarks, history, sessions: Steed's own, for extensions asking for them
-//   (extension_data.py); search fails.
+//   (extension_data.py).
+// - search: Steed searches with the profile's search engine, for extensions
+//   asking for it.
 // - webNavigation: events from Steed; getAllFrames lists each tab's top frame
 //   and the frames the content scripts run in (each placed by the frame
 //   above it: see contentBridge).
@@ -516,6 +518,9 @@
 
   const strings = (value) => (Array.isArray(value) ? value.filter((x) => typeof x === "string") : []);
   const asked = strings(manifest.permissions);
+  // Whether the manifest asks for a permission (in the background, where
+  // "asked" is also its count of questions to Steed).
+  const wants = (permission) => asked.includes(permission);
   const granted = {
     permissions: asked.filter((p) => !p.includes("://") && p !== "<all_urls>"),
     origins: [...strings(manifest.host_permissions), ...asked.filter((p) => p.includes("://") || p === "<all_urls>")],
@@ -658,7 +663,9 @@
     }
   };
   const dataEvent = (message) => dataEvents[message.api]?.[message.name]?.dispatch(...(message.args || []));
-  add("search", { query: unavailable("search.query") });
+  // Searching with the profile's search engine: Steed opens the results.
+  // As in Chrome, only an extension asking for it has chrome.search.
+  if (wants("search")) add("search", { query: unavailable("search.query") });
   add("sidePanel", {
     setOptions: quiet(undefined),
     getOptions: quiet({}),
@@ -1220,6 +1227,14 @@
           frameId, parentFrameId: Math.max(known.parent, 0), url: known.url, errorOccurred: false,
           processId: -1, frameType: "sub_frame", documentLifecycle: "active",
         }));
+    if (wants("search")) {
+      own("search", {
+        query: (...args) =>
+          settle(args, ([info = {}]) =>
+            askSteed({ type: "search", text: info.text, disposition: info.disposition, tabId: info.tabId }),
+          ),
+      });
+    }
     own("webNavigation", {
       getAllFrames: (...args) =>
         settle(args, ([details = {}]) => {
@@ -1295,7 +1310,7 @@
     // Pages' calls of these, made here.
     const callable = {
       contextMenus: true, action: true, scripting: true, runtime: true, offscreen: true, declarativeNetRequest: true,
-      bookmarks: true, history: true, sessions: true,
+      bookmarks: true, history: true, sessions: true, search: true,
     };
     const runtimeCalls = new Set(["openOptionsPage", "getContexts"]);
 
@@ -1401,6 +1416,7 @@
     replace(chrome.runtime, "openOptionsPage", call("runtime", "openOptionsPage"));
     replace(chrome.runtime, "getContexts", call("runtime", "getContexts"));
     dataApis(call);
+    own("search", calls("search", ["query"]));
     chrome.runtime.onMessage.addListener((message) => {
       if (ours(message) && message.__steed === "event") dataEvent(message);
     });

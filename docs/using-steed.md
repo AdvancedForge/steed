@@ -1571,9 +1571,9 @@ dialogs: its icon (small and crisp), "Add uBlock Origin Lite?", then first
 what it can do in plain words ("Read and change everything on all websites",
 "See the addresses and titles of your tabs", "See and reopen your recently
 closed tabs"…) and, plainly, what Steed
-doesn't give extensions that it asks for ("Vimium will install and run. Steed
-doesn't give extensions your search engine yet, so only the parts of it that
-need it won't work"),
+doesn't give extensions that it asks for (for one asking for downloads: "…
+will install and run. Steed doesn't give extensions downloads, so only the
+parts of it that need it won't work"),
 then what it is, which profile it goes in and its version, with **Add
 extension** and Cancel. uBlock Origin Lite, for one, asks for user
 scripts: its built-in lists still block, and only its custom filters need
@@ -1720,7 +1720,10 @@ content scripts:
     brings back; their addresses and titles only for an extension with the
     `tabs` permission, as in Chrome), `restore` (in the profile's window) and
     `getDevices` (none: Steed's sync does not share open tabs).
-- **search** fails.
+- **search**: for an extension asking for it (others have no
+  `chrome.search`, as in Chrome), `search.query` searches for the words with
+  the search engine you chose in Settings: in the tab the window shows, the
+  tab named by `tabId`, a new tab or a new window (`disposition`).
 
 Scripts Steed injects for an extension (`executeScript` and registered
 content scripts, outside `world: "MAIN"`) get a small `chrome` object:
