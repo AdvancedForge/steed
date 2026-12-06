@@ -9,6 +9,8 @@ ContentSettingsManagerQt::AllowStorageAccess (three core dumps in full-suite
 runs, December 2026). Made-up sites under localhost, a local server.
 """
 
+import subprocess
+import sys
 import threading
 import time
 import unittest
@@ -219,3 +221,70 @@ class StressTests(unittest.TestCase):
         sip.delete(view)
         webengine.delete_profile(profile)
         self.assertTrue(sip.isdeleted(profile))
+
+
+QUIT = r"""
+import sys, threading, time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from http.server import ThreadingHTTPServer
+from browser.webengine import prepare_engine_environment
+prepare_engine_environment()
+from PyQt6 import sip
+from PyQt6.QtCore import QObject, QUrl
+from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWebEngineWidgets import QWebEngineView
+from browser import webengine
+from browser.qt_cleanup import finish
+from test_cookie_filter import Sites
+app = QApplication(["steed-quit-check"])
+server = ThreadingHTTPServer(("127.0.0.1", 0), Sites)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+directory = TemporaryDirectory(ignore_cleanup_errors=True)
+holder = QObject()
+root = Path(directory.name)
+profile = webengine.stored_profile(
+    "quit", holder, storage=root / "s", cache=root / "c", keep_session_cookies=False
+)
+webengine.block_third_party_cookies(profile, True)
+page = webengine.Page(profile)
+view = QWebEngineView()
+view.setPage(page)
+view.show()
+page.setUrl(QUrl(f"http://rp.localhost:{server.server_port}/"))
+end = time.monotonic() + 3
+while time.monotonic() < end:
+    app.processEvents()
+    time.sleep(0.005)
+# As Steed quits: pages, then profiles, then the application, while Python
+# is whole.
+view.setPage(None)
+sip.delete(page)
+sip.delete(view)
+webengine.delete_profile(profile)
+sip.delete(holder)
+finish(app)
+print("engine gone before Python's end:", sip.isdeleted(app), flush=True)
+"""
+
+
+class QuitTests(unittest.TestCase):
+    def test_the_engine_goes_before_python_ends(self):
+        # The engine's IO thread calls the cookie filters: it must have
+        # stopped before the interpreter starts shutting down, or it would
+        # call into a Python that is going.
+        tests = Path(__file__).resolve().parent
+        env = {
+            **__import__("os").environ,
+            "PYTHONPATH": f"{tests.parent}:{tests}",
+            "QT_QPA_PLATFORM": "offscreen",
+        }
+        done = subprocess.run(
+            [sys.executable, "-X", "faulthandler", "-c", QUIT],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr[-3000:])
+        self.assertIn("engine gone before Python's end: True", done.stdout)

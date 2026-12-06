@@ -322,6 +322,7 @@ def run(config):
 
     prepare_engine_environment()
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
+    made = QApplication.instance() is None
     app = QApplication.instance() or QApplication(["steed-watch-check"])
     app.setApplicationName("Custom Browser")
     app.setOrganizationName("CustomBrowser")
@@ -342,9 +343,13 @@ def run(config):
         beat.stop()
         checker.release()
         checker.deleteLater()
-        from browser.qt_cleanup import release_leftovers
+        from browser.qt_cleanup import finish, release_leftovers
 
-        release_leftovers(app)
+        # Its own application goes before Python's end (see qt_cleanup).
+        if made:
+            finish(app)
+        else:
+            release_leftovers(app)
     return code
 
 

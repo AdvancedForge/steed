@@ -480,6 +480,9 @@ full-suite runs, December 2026). So (`webengine.block_third_party_cookies`,
 - Cookie signals (`cookieAdded`, `cookieRemoved`) arrive on the Qt thread;
   a slot that keeps the cookie keeps a copy (`QNetworkCookie(cookie)`), as the
   one it is handed is gone when the slot returns.
+- At quit `main()` deletes the application (`qt_cleanup.finish`) before
+  Python's own end, which stops the engine and its threads while Python is
+  whole; tests do the same in `qt_test_support.shutdown`.
 
 ### Filter-list compilation
 
