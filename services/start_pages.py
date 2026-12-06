@@ -2388,8 +2388,8 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
         for color in SWATCHES:
             on = " on" if settings["color"] == color else ""
             parts.append(
-                f'<a class="swatch{on}" translate="no"'
-                f' style="background:{color}" title="{color}"'
+                f'<a class="swatch{on}" style="background:{color}"'
+                f' translate="no" title="{color}"'
                 f' aria-label="{color}"'
                 f' href="steed://action/newtab-set?color={quote(color, safe="")}"></a>'
             )
