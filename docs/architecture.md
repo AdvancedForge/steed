@@ -263,7 +263,13 @@ They can't freeze, so where a mode freezes background tabs (Memory saver, after
 2 minutes) they sleep then instead of at the unload time: frozen, a web tab
 saves CPU but keeps its memory, and a sleeping Steed page frees about 80 MB
 (its page, its process and its drawing) and comes back at once.
-A Steed page you typed into stays loaded until it is reloaded or closed. The
+A Steed page you typed into sleeps all the same: what you typed is kept (in
+Steed's memory, never on disk) and put back in its fields when it wakes, as
+typing puts it there (Settings' search finds again what it found). It stays
+loaded instead for a password field, a file, rich text, a field the page made
+after it loaded (an editor opened with a click would not be there again), more
+than 256 KB of text, and anything typed on the Passwords page (a password shown
+as text, a one-time code secret). The
 empty page under a Steed page doesn't wait for that: it goes a second after it
 loads, in front or not (`page_sleep.release_under`; `BrowserTab.page_released`
 keeps the engine from loading it again when its tab is shown, and the tab's
@@ -520,8 +526,11 @@ saved (both in its card). Only what you changed is saved: unrelated edits from
 another window are preserved, and competing changes to the same setting are
 refused with a message. Saved layouts act at once (save what is committed under
 a name, use one, delete one). Reset keeps committed named layouts. Sidebar
-width is saved there; dragging the dock only resizes it for that window and
-session.
+width is saved there, and so is the width you drag the agent sidebar's edge to
+(as Chrome keeps its side panel's): every window opens the sidebar that wide
+from then on, and after a restart. A drag is saved quietly, without laying the
+windows out again or taking the place of the layout **Recover previous layout**
+brings back.
 
 Settings stay reachable when controls are hidden. Menus cannot be hidden at all,
 `Layout settings…` (Style's Layout section) sits beside `Settings…` in Tools, `Reset layout` stays in

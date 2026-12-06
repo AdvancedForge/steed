@@ -32,28 +32,95 @@ from PyQt6.QtWidgets import (
 from browser import webengine
 from browser.config import Config
 
-# Whether you typed into the page since it loaded: a page with what you typed
-# is never put to sleep (it would come back without it).
+# Whether you typed into the page since it loaded, and the fields you typed
+# into; and where a field is (__steedPlace): its id, or its place under the
+# nearest element with one, the same each time the page shows its state.
 TYPING_WATCH = """(() => {
   if (window.__steedTyped !== undefined) return;
   window.__steedTyped = false;
+  window.__steedFields = new Set();
+  window.__steedPlace = field => {
+    if (field.id) return '#' + CSS.escape(field.id);
+    const steps = [];
+    let node = field;
+    while (node.parentElement && node !== document.body && !node.id) {
+      const parent = node.parentElement;
+      const same = [...parent.children].filter(child => child.tagName === node.tagName);
+      steps.unshift(node.tagName.toLowerCase() + ':nth-of-type(' + (same.indexOf(node) + 1) + ')');
+      node = parent;
+    }
+    if (node !== document.body && !node.id) return '';
+    return (node === document.body ? 'body' : '#' + CSS.escape(node.id)) + ' > ' + steps.join(' > ');
+  };
   document.addEventListener('input', event => {
     const field = event.target;
     if (field && (field.isContentEditable || field.tagName === 'TEXTAREA'
-        || (field.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test(field.type))))
+        || (field.tagName === 'INPUT' && !/^(checkbox|radio|button|submit)$/.test(field.type)))) {
       window.__steedTyped = true;
+      window.__steedFields.add(field);
+    }
   }, true);
 })()"""
 
-# Asked before the page sleeps: whether you typed into it, and where it and
-# its scrolling parts were scrolled to (to come back there).
-SLEEP_CHECK = """(() => ({
-  typed: window.__steedTyped !== false,
-  scroll: [[null, (document.scrollingElement || document.body).scrollTop]].concat(
-    Array.from(document.querySelectorAll('[id]'))
-      .filter(element => element.scrollTop > 0)
-      .map(element => [element.id, element.scrollTop]))
-}))()"""
+# Where the page's fields are once it has shown its state, just after it
+# loads: a draft in one of them can come back when the page wakes (a field
+# made later, an editor opened with a click say, would not be there).
+DRAFT_PLACES = """(() => {
+  if (window.__steedPlace)
+    window.__steedPlaces = new Set([...document.querySelectorAll('input, textarea')]
+      .map(window.__steedPlace).filter(Boolean));
+})()"""
+
+# The most of what you typed a sleeping page keeps (characters); more stays
+# loaded.
+DRAFT_LIMIT = 256 * 1024
+
+# Asked before the page sleeps: whether it must stay loaded for what you typed
+# (typed), what you typed to put back when it wakes (drafts: [place, text]),
+# and where it and its scrolling parts were scrolled to (to come back there).
+# It stays loaded for a password, a file, rich text, or a field that would not
+# be there again.
+SLEEP_CHECK = (
+    """(() => {
+  const fields = window.__steedFields, places = window.__steedPlaces;
+  let typed = window.__steedTyped !== false, size = 0;
+  const drafts = [];
+  if (typed && fields && places) {
+    typed = false;
+    for (const field of fields) {
+      if (!field.isConnected) continue;
+      const place = window.__steedPlace(field);
+      size += String(field.value || '').length;
+      if (field.isContentEditable || field.type === 'password' || field.type === 'file'
+          || !place || !places.has(place) || size > LIMIT) { typed = true; break; }
+      drafts.push([place, String(field.value)]);
+    }
+  }
+  return {
+    typed,
+    drafts: typed ? [] : drafts,
+    scroll: [[null, (document.scrollingElement || document.body).scrollTop]].concat(
+      Array.from(document.querySelectorAll('[id]'))
+        .filter(element => element.scrollTop > 0)
+        .map(element => [element.id, element.scrollTop]))
+  };
+})()"""
+).replace("LIMIT", str(DRAFT_LIMIT))
+
+# Woken, the page gets what you had typed back, as typing would put it there
+# (an input event, so the page shows what goes with it); it counts as typed.
+DRAFT_RESTORE = """(drafts => {
+  for (const [place, value] of drafts) {
+    let field = null;
+    try { field = document.querySelector(place); } catch (_) {}
+    if (!field || !('value' in field)) continue;
+    window.__steedTyped = true;
+    if (window.__steedFields) window.__steedFields.add(field);
+    if (field.value === value) continue;
+    field.value = value;
+    field.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+})"""
 
 
 # A Steed page shown on its own, in a tab: its plain way back into Settings,
@@ -220,6 +287,8 @@ class HtmlSurface(QWidget):
         # shown again; see sleep().
         self.asleep = False
         self._scroll_back = None
+        # What you had typed, kept while the page sleeps (sleep, _ready).
+        self._drafts = None
         self._transparent = False
         self._painted = None  # The page's own background, once it has drawn.
         self.generation = ""
@@ -513,6 +582,12 @@ class HtmlSurface(QWidget):
         if self.settings_link:
             webengine.run_in(self.page, SETTINGS_LINK)
         self.publish(self._state, force=True)
+        # In order after the page has shown its state: where its fields are,
+        # then, woken, what you had typed in them.
+        webengine.run_in(self.page, DRAFT_PLACES)
+        drafts, self._drafts = self._drafts, None
+        if drafts:
+            webengine.run_in(self.page, DRAFT_RESTORE + "(" + json.dumps(drafts) + ")")
 
     def show_settings_link(self):
         """Give the page its link back into Settings, now and after reloads."""
@@ -710,11 +785,13 @@ class HtmlSurface(QWidget):
         self.wake()
         QTimer.singleShot(0, lambda: None if sip.isdeleted(self) else self.fit())
 
-    def sleep(self, scroll=None):
+    def sleep(self, scroll=None, drafts=None):
         """Free the page and its process while hidden (Memory saver unloading
         Steed's own page in a background tab). Its controller and state stay:
-        shown again, the page loads the same document, gets its last state
-        and goes back to scroll (see SLEEP_CHECK). False if it can't sleep."""
+        shown again, the page loads the same document, gets its last state,
+        goes back to scroll and gets drafts (what you had typed: [place,
+        text], see SLEEP_CHECK) back in its fields. False if it can't
+        sleep."""
         if self.disposed or self.asleep or not self.ready or self.isVisible():
             return False
         self.asleep = True
@@ -731,6 +808,7 @@ class HtmlSurface(QWidget):
         self.timeout.stop()
         self.slow.stop()
         self._scroll_back = scroll
+        self._drafts = drafts or None
         self.stack.setCurrentWidget(self.fallback)
         self.notice.setText("Loading…")
         self.retry.hide()

@@ -46,6 +46,26 @@ GROUP_COLORS = {
     "orange": "#f08a24",
     "grey": "#5c6f84",
 }
+# Your own colour, beyond the nine: #rrggbb (as containers take one).
+_OWN_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def group_color_value(color) -> str:
+    """A group's colour as saved: one of GROUP_COLORS' names, your own colour
+    as #rrggbb, or "" (automatic) when it is neither."""
+    if isinstance(color, str):
+        color = color.strip().lower()
+        if color in GROUP_COLORS or _OWN_COLOR.match(color):
+            return color
+    return ""
+
+
+def group_color_hex(color) -> str:
+    """The colour a group's choice draws in (#rrggbb), "" for automatic."""
+    value = group_color_value(color)
+    return GROUP_COLORS.get(value, value)
+
+
 MAX_SAVED_GROUPS = 50
 MAX_SAVED_TABS = 200
 MAX_SAVED_ICON = 8 * 1024
@@ -92,11 +112,10 @@ def _saved_group(item):
     ]
     if not tabs:
         return None
-    color = item.get("color", "")
     return {
         "group_id": item["group_id"],
         "name": item["name"][:100],
-        "color": color if color in GROUP_COLORS else "",
+        "color": group_color_value(item.get("color", "")),
         "tabs": tabs,
         "saved_at": str(item.get("saved_at", ""))[:40],
     }
@@ -290,12 +309,11 @@ class TabManager(QObject):
                 and isinstance(item.get("group_id"), str)
                 and isinstance(item.get("name"), str)
             ):
-                color = item.get("color", "")
                 group = TabGroup(
                     item["group_id"],
                     item["name"],
                     bool(item.get("collapsed", False)),
-                    color if color in GROUP_COLORS else "",
+                    group_color_value(item.get("color", "")),
                 )
                 self.groups[group.group_id] = group
 

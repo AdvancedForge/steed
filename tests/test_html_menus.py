@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 import test_html_settings as fixtures
 from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtGui import QColor
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QDialog,
@@ -1694,6 +1695,53 @@ class HtmlMenuTests(unittest.TestCase):
         menu.close()
         self.wait_for(lambda: window._html_menu is None)
         self.assertEqual(len(CALLBACK_ERRORS), errors)
+
+    def test_the_container_picker_shows_each_containers_colour(self):
+        # Ctrl+. (New tab in container…) listed the containers by name alone:
+        # Steed's menu panel dropped their colour dots (roadmap, round 17).
+        from browser.containers import color_hex
+        from ui import container_tabs
+
+        window = self.window()
+        container_tabs.pick(window)
+        menu = window._html_menu
+        self.ready(menu)
+        dots = (
+            "[...document.querySelectorAll('nav img.icon')]"
+            ".filter(i => getComputedStyle(i).display !== 'none' && i.complete)"
+        )
+        self.wait_for(lambda: self.value(menu, dots + ".length") == 4)
+        self.assertEqual(
+            self.value(
+                menu,
+                dots + ".map(i => i.closest('button').querySelector('.label')"
+                ".textContent)",
+            ),
+            ["Personal", "Work", "Banking", "Shopping"],
+        )
+        # Each dot is its container's colour (Personal: blue, Work: orange).
+        middle = self.value(
+            menu,
+            dots + ".map(i => { const c = document.createElement('canvas');"
+            " c.width = c.height = 32; const g = c.getContext('2d');"
+            " g.drawImage(i, 0, 0, 32, 32);"
+            " return [...g.getImageData(16, 16, 1, 1).data].slice(0, 3); })",
+        )
+        for found, key in zip(middle, ("blue", "orange", "green", "pink"), strict=True):
+            wanted = QColor(color_hex(key))
+            self.assertEqual(found, [wanted.red(), wanted.green(), wanted.blue()])
+        # New container… has an icon too (a panel shows icons on every row or
+        # on none).
+        self.assertTrue(
+            self.value(
+                menu,
+                "[...document.querySelectorAll('nav button')].filter(b =>"
+                " b.querySelector('.label').textContent === 'New container…')"
+                ".every(b => getComputedStyle(b.querySelector('.icon')).display"
+                " !== 'none')",
+            )
+        )
+        menu.close()
 
     def test_footer_maps_profile_category_to_settings_profile(self):
         window = self.window()

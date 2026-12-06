@@ -17,7 +17,8 @@ use another profile.
 
 - **A new tab in a container**: **Tabs → Containers** lists them (click
   one), or press **`Ctrl+.`** (Firefox's containers add-on uses the same
-  key) for **New tab in container…**: a menu at the tab strip; type a
+  key) for **New tab in container…**: a menu at the tab strip, each
+  container with a dot of its colour (as in every container menu); type a
   container's first letter and Enter, or click it. The command palette finds
   them too (`Tabs › Containers › Work`), and **Keyboard shortcuts…** can give
   any of them a key of your own.

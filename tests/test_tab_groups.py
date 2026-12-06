@@ -24,6 +24,26 @@ class PaletteTests(unittest.TestCase):
         self.assertEqual(colors["Work"], AUTOMATIC[0])
         self.assertEqual(colors["News"], AUTOMATIC[1])
 
+    def test_a_colour_of_your_own_stands_out_from_the_strip(self):
+        # Your own colour is moved, keeping its hue, until it stands out from
+        # what the strip shows behind it (3:1 for its dot and edge; 4.5:1
+        # where it colours the tabs' text); the nine stay as they are.
+        from ui.contrast import TEXT, contrast
+
+        records = [{"group": "Work"}, {"group": "Fun"}]
+        dark = ["#202124"]
+        chosen = {"Work": "#202125", "Fun": GROUP_COLORS["grey"]}
+        shown = group_palette(records, chosen, against=dark)
+        self.assertGreaterEqual(contrast(shown["Work"], dark[0]), 3)
+        self.assertEqual(shown["Fun"], GROUP_COLORS["grey"])
+        text = group_palette(records, chosen, against=dark, ratio=TEXT)
+        self.assertGreaterEqual(contrast(text["Work"], dark[0]), TEXT)
+        # Already clear of the strip, or nothing known behind it: as chosen.
+        self.assertEqual(
+            group_palette(records, {"Work": "#ff00aa"}, against=dark)["Work"], "#ff00aa"
+        )
+        self.assertEqual(group_palette(records, chosen)["Work"], "#202125")
+
     def test_the_first_automatic_colour_is_the_browsers_accent(self):
         # A first group was a flat blue whatever the theme (everyday review).
         records = [{"group": name} for name in ("Work", "News")]
@@ -248,6 +268,61 @@ class GroupTests(unittest.TestCase):
         self.assertEqual(again.groups[group.group_id].color, "red")
         self.window.set_group_color(group.group_id, "")
         self.assertEqual(self.window.tab_bar.group_colors, {})
+
+    def test_a_colour_of_your_own(self):
+        # Beyond the nine, any colour (as a container takes one, round 18):
+        # the group menu's Colour ▸ Your own colour…, or the group box.
+        from PyQt6.QtWidgets import QDialog
+
+        from ui.html_dialog import HtmlDialog
+
+        window = self.window
+        group, tabs = self.grouped("Work", ["https://example.org/a"])
+        window.set_group_color(group.group_id, "#12AB34")
+        self.assertEqual(group.color, "#12ab34")
+        self.assertEqual(window.tab_bar.group_colors, {"Work": "#12ab34"})
+        stored = json.loads(window.tab_manager.groups_file.read_text())
+        self.assertEqual(stored[0]["color"], "#12ab34")
+        again = TabManager(window.tab_manager.profile_dir)
+        self.assertEqual(again.groups[group.group_id].color, "#12ab34")
+        window.set_group_color(group.group_id, "#12ab3")  # Not a colour.
+        self.assertEqual(group.color, "#12ab34")
+        # The menu: each colour with its dot, and your own, ticked.
+        with patch.object(window, "_show_html_menu") as shown:
+            window._show_group_menu("Work", QPoint(0, 0))
+        colours = next(
+            a.menu() for a in shown.call_args.args[0].actions() if a.text() == "Colour"
+        )
+        self.assertTrue(colours.property("steed_images"))
+        self.assertFalse(
+            next(a for a in colours.actions() if a.text() == "Red").icon().isNull()
+        )
+        own = next(a for a in colours.actions() if a.text() == "Your own colour…")
+        self.assertTrue(own.isChecked())
+        with patch("ui.prompts.InputDialog.getText", return_value=("#5B2A86", True)):
+            own.trigger()
+        self.assertEqual(group.color, "#5b2a86")
+        with patch("ui.prompts.InputDialog.getText", return_value=("purple-ish", True)):
+            own.trigger()
+        self.assertEqual(group.color, "#5b2a86")
+        # Saved and reopened, it keeps it.
+        saved = window.save_and_close_group(group.group_id)
+        self.assertEqual(saved["color"], "#5b2a86")
+        reopened = window.open_saved_group(saved["group_id"])
+        self.assertEqual(reopened.color, "#5b2a86")
+
+        # The group box: your own, typed below the list.
+        def answer(host):
+            box = host.source
+            self.assertEqual(box.own.text(), "#5b2a86")
+            box.own.setText("#C0FFEE")
+            host.done(QDialog.DialogCode.Accepted)  # Closed, as Done does.
+            return QDialog.DialogCode.Accepted
+
+        member = next(t for t in window.tabs if t.group_id == reopened.group_id)
+        with patch.object(HtmlDialog, "exec", answer):
+            window._handle_group_rename_request(window.tabs.index(member))
+        self.assertEqual(reopened.color, "#c0ffee")
 
     def test_save_and_close_then_reopen(self):
         group, tabs = self.grouped(

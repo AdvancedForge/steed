@@ -154,6 +154,22 @@ msgid_plural "{name} ({n} tabs)"
 msgstr[0] ""
 msgstr[1] ""
 
+#: browser/browser_window.py
+msgid "Your own colour…"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Group colour"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Your own colour, as #rrggbb:"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Choose a colour like #336699."
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "New tab"
 msgstr ""
@@ -233,6 +249,10 @@ msgstr ""
 
 #: browser/browser_window.py ui/web/settings.js
 msgid "Delete"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
 msgstr ""
 
 #: browser/containers.py
@@ -1191,6 +1211,14 @@ msgstr ""
 msgid "Routines…"
 msgstr ""
 
+#: ui/group_dialog.py
+msgid "Your own colour (below)"
+msgstr ""
+
+#: ui/group_dialog.py
+msgid "Your own colour, as #rrggbb"
+msgstr ""
+
 #: ui/html_menu.py ui/web/menu.html
 msgid "Browser menu"
 msgstr ""
@@ -1923,6 +1951,18 @@ msgstr ""
 msgid "Your sidebar agent ({name})"
 msgstr ""
 
+#: ui/sidebar_grip.py
+msgid "Drag to make the agent sidebar wider or narrower"
+msgstr ""
+
+#: ui/sidebar_grip.py
+msgid "Agent sidebar width"
+msgstr ""
+
+#: ui/sidebar_grip.py
+msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
+msgstr ""
+
 #: ui/sync_dialog.py
 msgid "History from"
 msgstr ""
@@ -2426,6 +2466,18 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "Five things worth knowing; the rest waits in the Agents menu."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show the sites you visit most here?"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show them"
+msgstr ""
+
+#: services/start_pages.py
+msgid "No thanks"
 msgstr ""
 
 #: services/welcome_questions.py

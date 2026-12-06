@@ -44,7 +44,13 @@ from browser.profile_manager import ProfileManager, registry_open
 from browser.shortcuts import shown as shown_keys
 from browser.shortcuts import with_keys
 from browser.site_settings import site_key
-from browser.tab_manager import GROUP_COLORS, TabManager, TabState
+from browser.tab_manager import (
+    GROUP_COLORS,
+    TabManager,
+    TabState,
+    group_color_hex,
+    group_color_value,
+)
 from browser.webengine import (
     SiteCompatibilityInterceptor,
     configure_web_settings,
@@ -7023,6 +7029,11 @@ class BrowserWindow(QMainWindow):
         kind = event.type()
         if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
             BrowserWindow.input_at = monotonic()
+        if kind in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.MouseButtonRelease,
+        ) and watched is getattr(self, "dock_host", None):
+            self._dock_edge_mouse(event)
         if (
             kind in (QEvent.Type.Resize, QEvent.Type.Move)
             and watched is getattr(self, "tab_container", None)
@@ -7989,6 +8000,67 @@ class BrowserWindow(QMainWindow):
         ):
             self._frame_changed()
         return super().event(event)
+
+    def _dock_edge_mouse(self, event):
+        """A press on the dock host itself, not on the pages or a panel, is
+        on a panel's edge (the dock host's separator), held to drag it; let
+        go, a dragged sidebar's width is remembered (_sidebar_dragged)."""
+        if event.type() == QEvent.Type.MouseButtonPress:
+            self._edge_held = (
+                event.button() == Qt.MouseButton.LeftButton
+                and self.dock_host.childAt(event.position().toPoint()) is None
+            )
+        elif getattr(self, "_edge_held", False):
+            self._edge_held = False
+            QTimer.singleShot(0, self._sidebar_dragged)
+
+    def _sidebar_dragged(self):
+        """The agent sidebar's edge (or a chatbot website's beside it) was
+        dragged: its width is remembered."""
+        preferences = getattr(self, "layout_preferences", None)
+        if self._closing or preferences is None:
+            return
+        for dock in (
+            getattr(self, "agent_sidebar", None),
+            getattr(self, "web_chat_dock", None),
+        ):
+            if (
+                dock is not None
+                and not sip.isdeleted(dock)
+                and dock.isVisible()
+                and not dock.isFloating()
+                and self.dockWidgetArea(dock)
+                in (
+                    Qt.DockWidgetArea.LeftDockWidgetArea,
+                    Qt.DockWidgetArea.RightDockWidgetArea,
+                )
+                and dock.width() != preferences.sidebar_width
+            ):
+                self.remember_sidebar_width(dock.width())
+                return
+
+    def remember_sidebar_width(self, width):
+        """The width you gave the agent sidebar, kept in the layout (Style →
+        Layout's sidebar width, 300 to 800 px): every window opens it so wide,
+        now and after a restart, as Chrome keeps its side panel's. Saved
+        without laying the windows out again; each takes it the next time it
+        docks the sidebar."""
+        from browser.layout_preferences import (
+            clean_width,
+            preferences_from_config,
+            save_preferences,
+        )
+
+        width = clean_width(int(width))
+        saved = preferences_from_config(self.config)
+        if saved.sidebar_width != width:
+            saved.set_sidebar(saved.sidebar_side, width)
+            save_preferences(self.config, saved)
+        for owner in self.profile_manager.registry.owners:
+            window = owner.parent()
+            preferences = getattr(window, "layout_preferences", None)
+            if preferences is not None and preferences.sidebar_width != width:
+                preferences.set_sidebar(preferences.sidebar_side, width)
 
     def _frame_changed(self):
         """Moved, resized or maximized: saved with its tabs (a moment later,
@@ -11805,18 +11877,32 @@ class BrowserWindow(QMainWindow):
             "New tab in group",
             lambda: self._new_tab_in_group(group, members),
         )
+        from ui.container_tabs import dot
+
+        # Each colour with its dot (a ring for Automatic), then your own.
         colors = menu.addMenu("Colour")
+        colors.setProperty("steed_images", True)
         automatic = colors.addAction("Automatic")
+        automatic.setProperty("steed_icon", "ring")
         automatic.setCheckable(True)
         automatic.setChecked(not group.color)
         automatic.triggered.connect(lambda: self.set_group_color(group.group_id, ""))
-        for key in GROUP_COLORS:
+        for key, value in GROUP_COLORS.items():
             action = colors.addAction(key.title())
+            action.setIcon(dot(value))
             action.setCheckable(True)
             action.setChecked(group.color == key)
             action.triggered.connect(
                 lambda _=False, key=key: self.set_group_color(group.group_id, key)
             )
+        own = colors.addAction(tr("Your own colour…"))
+        if group.color.startswith("#"):
+            own.setIcon(dot(group.color))
+            own.setCheckable(True)
+            own.setChecked(True)
+        else:
+            own.setProperty("steed_icon", "brush")
+        own.triggered.connect(lambda: self._ask_group_color(group.group_id))
         menu.addSeparator()
         save = menu.addAction(
             "Save and close group", lambda: self.save_and_close_group(group.group_id)
@@ -12522,13 +12608,35 @@ class BrowserWindow(QMainWindow):
             current.name if current else "",
             current.color if current else "",
         )
-        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 300)
+        box.popup_anchor, box.popup_size = self._beside_tab(tab), (420, 340)
         try:
             if box.exec() != QDialog.DialogCode.Accepted:
                 return None
-            return box.name.text().strip(), box.color.currentData() or ""
+            return box.name.text().strip(), box.chosen_color()
         finally:
             box.deleteLater()
+
+    def _ask_group_color(self, group_id):
+        """The group menu's Your own colour…: any colour, as #rrggbb (as a
+        container takes one); the tab strip keeps it readable."""
+        from ui.prompts import InputDialog
+
+        group = self.tab_manager.groups.get(group_id)
+        if group is None:
+            return
+        text, ok = InputDialog.getText(
+            self,
+            tr("Group colour"),
+            tr("Your own colour, as #rrggbb:"),
+            text=group.color if group.color.startswith("#") else "",
+        )
+        if not ok or group_id not in self.tab_manager.groups:
+            return
+        color = group_color_value(text)
+        if not color.startswith("#"):
+            self.status_bar.showMessage(tr("Choose a colour like #336699."), 5000)
+            return
+        self.set_group_color(group_id, color)
 
     def _set_tab_group_existing(self, tab_index: int, group_name: str):
         if 0 <= tab_index < len(self.tabs) and self.tabs[tab_index].pinned:
@@ -12588,9 +12696,9 @@ class BrowserWindow(QMainWindow):
         )
         self.tab_bar.set_group_colors(
             {
-                group.name: GROUP_COLORS[group.color]
+                group.name: group_color_hex(group.color)
                 for group in self.tab_manager.groups.values()
-                if group.color in GROUP_COLORS
+                if group_color_hex(group.color)
             }
         )
         if (
@@ -12657,11 +12765,12 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
 
     def set_group_color(self, group_id, color):
+        # One of the nine by name, or your own as #rrggbb.
         if group_id not in self.tab_manager.groups or (
-            color and color not in GROUP_COLORS
+            color and not group_color_value(color)
         ):
             return
-        self.tab_manager.groups[group_id].color = color
+        self.tab_manager.groups[group_id].color = group_color_value(color)
         self.tab_manager.save_groups()
         self._sync_tab_group_labels()
 
@@ -12952,7 +13061,7 @@ class BrowserWindow(QMainWindow):
         while name in names:
             name, number = f"{saved['name']} {number}", number + 1
         group = self.tab_manager.ensure_group(name)
-        group.color = saved["color"]
+        group.color = group_color_value(saved["color"])
         self.tab_manager.save_groups()
         opened = []
         self._restoring_tabs = True
@@ -14990,6 +15099,23 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(
                 f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
             )
+        elif action == "topsites-offer" and params in (
+            [("show", "1")],
+            [("show", "0")],
+        ):
+            # New Tab's one-time offer (profiles that saved its settings
+            # while top sites were off by default).
+            show = params[0][1] == "1"
+            try:
+                pages.answer_top_sites_offer(profile, show)
+            except (ValueError, OSError) as error:
+                self.status_bar.showMessage(str(error), 5000)
+                return
+            if not show:
+                self.status_bar.showMessage(
+                    tr("Top sites stay off. Customize on New Tab turns them on."),
+                    5000,
+                )
         elif action in ("topsite-pin", "topsite-unpin") and params:
             # A tile's Pin keeps it on New Tab, first; Unpin lets it go back
             # to its place by your visits.

@@ -1418,18 +1418,88 @@ class MemoryModeTests(unittest.TestCase):
         self.wait(
             lambda: js("document.getElementById('settings-content').scrollTop") == 300
         )
-        # Typed into, a page stays loaded.
-        js(
-            "(() => { const f = document.getElementById('home_page');"
-            " f.value = 'https://half.example/'; f.dispatchEvent(new Event('input',"
-            " {bubbles: true})); return true; })()"
+
+        # Typed into, it sleeps all the same (it stayed loaded until closed or
+        # reloaded: roadmap, round 18): what you typed comes back in its
+        # fields, as typed (Settings' search, which only the page knew, finds
+        # again what it found).
+        def typed(field, text):
+            js(
+                f"(() => {{ const f = document.getElementById('{field}');"
+                f" f.value = '{text}'; f.dispatchEvent(new Event('input',"
+                " {bubbles: true})); return true; })()"
+            )
+
+        def unload_behind():
+            self.window._switch_tab(self.window.tabs.index(history))
+            self.wait(lambda: not history.workspace_controller.surface.asleep)
+            memory_modes.free_now([self.window])
+
+        typed("settings-search", "proxy")
+        typed("home_page", "https://half.example/")
+        unload_behind()
+        self.wait(lambda: surface.asleep)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+        self.wait(
+            lambda: (
+                js(
+                    "[document.getElementById('settings-search').value,"
+                    " document.getElementById('home_page').value,"
+                    " document.body.classList.contains('searching')]"
+                )
+                == ["proxy", "https://half.example/", True]
+            )
         )
-        self.window._switch_tab(self.window.tabs.index(history))
-        self.wait(lambda: not history.workspace_controller.surface.asleep)
-        memory_modes.free_now([self.window])
+        # Still yours: asleep again, it comes back again.
+        unload_behind()
+        self.wait(lambda: surface.asleep)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        self.wait(lambda: surface.ready and not surface.asleep)
+        self.wait(
+            lambda: js("document.getElementById('settings-search').value") == "proxy"
+        )
+        # A field the page made since it loaded (an editor opened with a
+        # click would not be there again), or a password, keeps it loaded.
+        js(
+            "(() => { const f = document.createElement('input'); f.id = 'later';"
+            " document.body.append(f); return true; })()"
+        )
+        typed("later", "kept")
+        unload_behind()
         self.settle(1.5)
         self.assertFalse(surface.asleep)
         self.assertGreater(webengine.renderer_pid(surface.page), 0)
+        self.window._switch_tab(self.window.tabs.index(tab))
+        js(
+            "(() => { document.getElementById('later').remove();"
+            " document.getElementById('home_page').type = 'password'; return true; })()"
+        )
+        typed("home_page", "made-up")
+        unload_behind()
+        self.settle(1.5)
+        self.assertFalse(surface.asleep)
+
+    def test_the_passwords_page_typed_into_stays_loaded(self):
+        # What you type on the Passwords page (a password shown as text, a
+        # one-time code secret) is never kept outside it: typed into, it
+        # stays loaded, as Steed's pages all did.
+        tab = self.window._new_tab(url="steed:passwords", return_tab=True)
+        surface = tab.workspace_controller.surface
+        self.wait(lambda: surface.ready)
+        self.assertEqual(surface.label, "passwords")
+        done = []
+        surface.page.runJavaScript(
+            "(() => { const f = document.getElementById('search');"
+            " f.value = 'example'; f.dispatchEvent(new Event('input',"
+            " {bubbles: true})); return true; })()",
+            done.append,
+        )
+        self.wait(lambda: done)
+        self.window._new_tab(url="about:blank#front", return_tab=True)
+        memory_modes.free_now([self.window])
+        self.settle(1.5)
+        self.assertFalse(surface.asleep)
 
     def test_in_memory_saver_steed_pages_sleep_when_web_tabs_freeze(self):
         # Memory saver froze background web tabs after 2 minutes, but Steed's

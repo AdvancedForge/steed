@@ -873,6 +873,71 @@ class SimpleNewTabTests(unittest.TestCase):
             (True, False, ["news.example"]),
         )
 
+    def test_top_sites_kept_off_from_the_old_default_are_offered_once(self):
+        # Profiles that saved New Tab's settings before November 30 (top
+        # sites off by default then) keep "top_sites": false, which can't be
+        # told from a choice: New Tab offers them once rather than turning
+        # them on behind your back, or never saying they exist.
+        from browser.utils import save_json
+
+        def from_before():
+            settings = dict(self.pages.state("global")["settings"])
+            settings.pop("top_sites_offered", None)  # Unknown then.
+            save_json(
+                self.pages.path("global"),
+                {"version": 1, "settings": {**settings, "top_sites": False}},
+            )
+            self.pages._states.clear()
+
+        offer = 'class="top-sites-offer"'
+        # A new profile: on, nothing to offer; turned off, never asked.
+        self.assertNotIn(offer, self.pages.render("global", "newtab").decode())
+        self.pages.set_from_page("global", [("top_sites", "0")])
+        self.assertNotIn(offer, self.pages.render("global", "newtab").decode())
+        from_before()
+        html = self.pages.render("global", "newtab").decode()
+        self.assertIn(offer, html)
+        self.assertIn("Show the sites you visit most here?", html)
+        self.assertNotIn(offer, self.pages.render("search", "newtab").decode())
+        tab = self.window._new_tab(url="steed:newtab", return_tab=True)
+        self.loaded(tab)
+        self.assertEqual(
+            self.js(
+                tab,
+                "[...document.querySelectorAll('.top-sites-offer a')].map(a =>"
+                " [a.textContent, a.offsetHeight > 0])",
+            ),
+            [["Show them", True], ["No thanks", True]],
+        )
+        # No thanks: they stay off, and it isn't asked again (All New Tab
+        # settings keeps the answer).
+        self.window._start_page_action(
+            tab, QUrl("steed://action/topsites-offer?show=0")
+        )
+        settings = self.pages.state("global")["settings"]
+        self.assertEqual(
+            (settings["top_sites"], settings["top_sites_offered"]), (False, True)
+        )
+        self.assertNotIn(offer, self.pages.render("global", "newtab").decode())
+        from ui.start_page_dialog import StartPageDialog
+
+        dialog = StartPageDialog(self.pages, "global", self.window)
+        self.addCleanup(dialog.deleteLater)
+        dialog.save()
+        self.assertTrue(self.pages.state("global")["settings"]["top_sites_offered"])
+        # Show them: on, the tiles' place shows at once.
+        from_before()
+        self.window._start_page_action(
+            tab, QUrl("steed://action/topsites-offer?show=1")
+        )
+        settings = self.pages.state("global")["settings"]
+        self.assertEqual(
+            (settings["top_sites"], settings["top_sites_offered"]), (True, True)
+        )
+        html = self.pages.render("global", "newtab").decode()
+        self.assertNotIn(offer, html)
+        self.assertIn('class="top-sites ghosts"', html)
+
     def test_until_you_visit_sites_six_ghost_tiles_wait_for_them(self):
         # "The sites you visit most will appear here." was a lonely line of
         # text (design review, 2026-12-02): six ghost tiles show what will

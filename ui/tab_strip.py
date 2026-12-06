@@ -62,10 +62,16 @@ def ordered_colors(names, palette=GROUP_COLORS):
     return colors
 
 
-def group_palette(records, chosen, accent=None):
+def group_palette(records, chosen, accent=None, against=(), ratio=None):
     """Each group's colour: its own choice, or the next automatic colour; the
     first automatic one is the browser's accent (accent, #rrggbb) when known,
-    so a first group matches the theme rather than a flat blue."""
+    so a first group matches the theme rather than a flat blue. A colour of
+    your own (not one of the nine) is moved just far enough, keeping its
+    hue, to stand out from against (what the strip shows behind it): 3:1 for
+    the group's dot and edge, or ratio (4.5:1 where it colours the text)."""
+    from browser.tab_manager import GROUP_COLORS as NAMED
+    from ui.contrast import LARGE, readable
+
     palette = GROUP_COLORS
     if isinstance(accent, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
         palette = (accent, *GROUP_COLORS[1:])
@@ -73,7 +79,15 @@ def group_palette(records, chosen, accent=None):
         (r["group"] for r in records if r["group"] and r["group"] not in chosen),
         palette,
     )
-    return {**automatic, **chosen}
+    named = set(NAMED.values())
+    against = [color for color in against if HEX.match(color or "")]
+    shown = {
+        name: color
+        if color in named or not against or not HEX.match(color or "")
+        else readable(color, against, ratio or LARGE)
+        for name, color in chosen.items()
+    }
+    return {**automatic, **shown}
 
 
 def site_of(url):
@@ -150,18 +164,12 @@ def icon_tone(icon, size=32):
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-def inactive_ink(chrome):
-    """The text of tabs at rest: a quiet tone of the toolbar's ink, at least
-    4.5:1 on everything the strip shows behind it (its colour, the
-    toolbar's, the light's base and each glow over it). Muted text at 74%
-    read faintly on photo colours (design review); "" when nothing is known."""
+def strip_behind(chrome):
+    """What the strip shows behind its tabs (#rrggbb each): its colour, the
+    toolbar's, the light's base and each glow over it; [] when not known."""
     from ui.chrome_style import mix
-    from ui.contrast import TEXT, readable
 
     palette = chrome.get("palette") or {}
-    ink = palette.get("ink")
-    if not HEX.match(ink or ""):
-        ink = "#e8edf6" if chrome.get("dark") else "#202b40"
     behind = [
         color
         for color in (palette.get("strip"), chrome.get("toolbar"))
@@ -175,6 +183,22 @@ def inactive_ink(chrome):
             color = glow[3] if isinstance(glow, (list, tuple)) and len(glow) > 3 else ""
             if isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{8}$", color):
                 behind.append(mix(base, "#" + color[3:], int(color[1:3], 16) / 255))
+    return behind
+
+
+def inactive_ink(chrome):
+    """The text of tabs at rest: a quiet tone of the toolbar's ink, at least
+    4.5:1 on everything the strip shows behind it (strip_behind). Muted text
+    at 74% read faintly on photo colours (design review); "" when nothing is
+    known."""
+    from ui.chrome_style import mix
+    from ui.contrast import TEXT, readable
+
+    palette = chrome.get("palette") or {}
+    ink = palette.get("ink")
+    if not HEX.match(ink or ""):
+        ink = "#e8edf6" if chrome.get("dark") else "#202b40"
+    behind = strip_behind(chrome)
     if not behind:
         return ""
     return readable(mix(ink, behind[0], 0.22), behind, TEXT)
@@ -703,6 +727,7 @@ class TabStrip(QWidget):
             self.records,
             self.group_colors,
             self.chrome.get("palette", {}).get("accent"),
+            strip_behind(self.chrome),
         )
         sites = ordered_colors(r["site"] for r in self.records)
         tabs = []

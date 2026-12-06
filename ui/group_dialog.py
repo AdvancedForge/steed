@@ -13,14 +13,20 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.i18n import tr
+from browser.tab_manager import group_color_value
 from ui.html_dialog import HtmlSettingsDialog, needs_selection
 from ui.prompts import InputDialog as QInputDialog
+
+# The colour box's last choice: your own colour, typed as #rrggbb.
+OWN = "own"
 
 
 class GroupNameDialog(HtmlSettingsDialog):
     """A tab's group in one small box, opening at the tab: its name and its
     colour, as Chrome's group editor (the first group took a sub-menu, a
-    name box and no colour: everyday review, round 8)."""
+    name box and no colour: everyday review, round 8). Beyond the nine
+    colours, your own as #rrggbb, as a container takes one."""
 
     def __init__(self, parent, colors, name="", color=""):
         super().__init__(parent)
@@ -36,8 +42,22 @@ class GroupNameDialog(HtmlSettingsDialog):
         self.color.addItem("Automatic (matches Steed's colours)", "")
         for key in colors:
             self.color.addItem(key.title(), key)
-        self.color.setCurrentIndex(max(0, self.color.findData(color)))
+        self.color.addItem(tr("Your own colour (below)"), OWN)
         layout.addWidget(self.color)
+        self.own = QLineEdit()
+        self.own.setPlaceholderText(tr("Your own colour, as #rrggbb"))
+        # Typing a colour chooses it.
+        self.own.textEdited.connect(
+            lambda text: (
+                text.strip() and self.color.setCurrentIndex(self.color.findData(OWN))
+            )
+        )
+        layout.addWidget(self.own)
+        if color.startswith("#"):
+            self.own.setText(color)
+            self.color.setCurrentIndex(self.color.findData(OWN))
+        else:
+            self.color.setCurrentIndex(max(0, self.color.findData(color)))
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -45,6 +65,15 @@ class GroupNameDialog(HtmlSettingsDialog):
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def chosen_color(self):
+        """The colour chosen: a name, your own as #rrggbb, or "" (automatic,
+        or your own left empty or not a colour)."""
+        chosen = self.color.currentData() or ""
+        if chosen == OWN:
+            value = group_color_value(self.own.text())
+            return value if value.startswith("#") else ""
+        return chosen
 
 
 class GroupDialog(HtmlSettingsDialog):
@@ -88,7 +117,11 @@ class GroupDialog(HtmlSettingsDialog):
     def refresh(self):
         self.list.clear()
         for group in self.browser.tab_manager.groups.values():
-            notes = [group.color.title()] if group.color else []
+            notes = (
+                [group.color if group.color.startswith("#") else group.color.title()]
+                if group.color
+                else []
+            )
             if group.collapsed:
                 notes.append("collapsed")
             item = QListWidgetItem(

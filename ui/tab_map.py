@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from browser.tab_clusters import cluster, repeated_parts, site_of, split_title
 from ui.html_surface import HtmlSurface
-from ui.tab_strip import GROUP_COLORS, group_palette
+from ui.tab_strip import GROUP_COLORS, group_palette, strip_behind
 
 # A hidden map keeps its page this long for a quick reopen, then frees it.
 RELEASE_MS = 60000
@@ -244,6 +244,7 @@ class TabMap(QWidget):
             records,
             strip.group_colors,
             strip.chrome.get("palette", {}).get("accent"),
+            strip_behind(strip.chrome),
         )
         current = (
             window.tabs[window.current_tab_index].tab_id

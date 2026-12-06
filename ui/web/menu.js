@@ -21,6 +21,8 @@ function fitLabels() {
 // Line icons (24px grid, drawn in the row's ink) for the items people look for.
 const ICONS = {
   plus: 'M12 5v14M5 12h14',
+  // An empty ring: "none" among colour dots (No container, Automatic).
+  ring: 'M12 18.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   keyboard: 'M3 7h18v10H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8',
   speaker: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
