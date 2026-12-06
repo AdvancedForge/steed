@@ -100,35 +100,57 @@ class CommandPaletteTests(unittest.TestCase):
     def test_the_palette_is_as_tall_as_its_results(self):
         # "Export settings" found one command, under which the palette stood
         # 440 px tall, empty down to its footer (round 18's walk): it fits
-        # its results, up to its full height, where the rest scroll.
+        # its results, up to its full height, where the rest scroll. Each
+        # change is waited for until the palette has settled on it: its
+        # height follows the page a moment later, which is long under load
+        # (the height read just after opening was sometimes already fitted).
         palette = self.opened()
-        full = palette.height()
+        full = palette.full_height
+        rows = "document.querySelectorAll('#results li').length"
         gap = (
             "document.querySelector('footer').getBoundingClientRect().top"
             " - [...document.querySelectorAll('#results li')].at(-1)"
             ".getBoundingClientRect().bottom"
         )
-        self.js(
-            palette,
-            "(q => { q.value = 'Export settings';"
-            " q.dispatchEvent(new Event('input')); })(document.getElementById('query'));"
-            " true",
-        )
+
+        def search(text):
+            self.js(
+                palette,
+                f"(q => {{ q.value = {text!r}; q.dispatchEvent(new Event('input'));"
+                " })(document.getElementById('query')); true",
+            )
+
+        def fitted_to_one():
+            return (
+                self.js(palette, rows) == 1
+                and palette.height() < full - 100
+                and 0 <= self.js(palette, gap) < 24
+            )
+
+        search("Export settings")
+        self.wait(fitted_to_one)
+        # Many: its full height, scrolling.
+        search(">")
         self.wait(
             lambda: (
-                self.js(palette, "document.querySelectorAll('#results li').length") == 1
+                palette.height() == full
+                and self.js(
+                    palette,
+                    "(l => l.scrollHeight > l.clientHeight)"
+                    "(document.getElementById('results'))",
+                )
             )
         )
-        self.wait(lambda: palette.height() < full - 100)
-        self.wait(lambda: self.js(palette, gap) < 24)
-        self.assertGreaterEqual(self.js(palette, gap), 0)
-        # Many: its full height, scrolling.
-        self.js(
-            palette,
-            "(q => { q.value = '>'; q.dispatchEvent(new Event('input')); })"
-            "(document.getElementById('query')); true",
-        )
-        self.wait(lambda: palette.height() == full)
+        search("Export settings")
+        self.wait(fitted_to_one)
+        # Opened again (at its full height) for what it fitted before: it
+        # fits again. The page sent nothing new, as its own height had not
+        # changed, and the palette stayed 440 px tall.
+        palette.hide()
+        self.wait(lambda: not palette.isVisible())
+        palette = self.opened()
+        search("Export settings")
+        self.wait(fitted_to_one)
         palette.hide()
 
     def test_steed_pages_are_written_as_the_address_bar_writes_them(self):
