@@ -445,11 +445,13 @@ class ProviderFrameTests(WindowTestCase):
         # The site menu lists it, to take it back.
         self.window._switch_tab(self.window.tabs.index(tab))
         self.window._show_site_menu()
-        granted = next(
-            action
+        frames = next(
+            action.menu()
             for action in self.window.site_menu.actions()
-            if action.text() == "idp.localhost may use its cookies here"
+            if action.text() == "Frames allowed their cookies"
         )
+        (granted,) = frames.actions()
+        self.assertEqual(granted.text(), "idp.localhost")
         self.assertTrue(granted.isChecked())
         granted.setChecked(False)
         self.window.site_menu.close()

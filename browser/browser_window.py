@@ -9397,18 +9397,26 @@ class BrowserWindow(QMainWindow):
                 "Allowed on every site: Block third-party cookies is off in "
                 "Settings → Privacy & security"
             )
-        if self.config.get("block_third_party_cookies", False):
+        if (
+            self.config.get("block_third_party_cookies", False)
+            and (values["storage_access"])
+        ):
             # Sites you let use their cookies here when they asked (Storage
-            # Access): one item each, to take it back.
+            # Access): one item each, by its name alone (a long one fits), to
+            # take it back.
+            frames = menu.addMenu(tr("Frames allowed their cookies"))
             for embedded in values["storage_access"]:
-                granted = menu.addAction(
-                    fill(tr("{site} may use its cookies here"), site=embedded)
-                )
+                granted = frames.addAction(embedded)
+                granted.setProperty("steed_user_text", True)
                 granted.setCheckable(True)
                 granted.setChecked(True)
                 granted.setStatusTip(
-                    tr(
-                        "You allowed it when it asked, to sign you in; uncheck to take it back"
+                    fill(
+                        tr(
+                            "{site}'s frames may use its cookies here: you allowed "
+                            "it when it asked. Uncheck to take it back"
+                        ),
+                        site=embedded,
                     )
                 )
                 granted.toggled.connect(

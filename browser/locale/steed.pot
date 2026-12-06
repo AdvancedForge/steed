@@ -120,12 +120,12 @@ msgid "Extensions"
 msgstr ""
 
 #: browser/browser_window.py
-#, python-brace-format
-msgid "{site} may use its cookies here"
+msgid "Frames allowed their cookies"
 msgstr ""
 
 #: browser/browser_window.py
-msgid "You allowed it when it asked, to sign you in; uncheck to take it back"
+#, python-brace-format
+msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
 msgstr ""
 
 #: browser/browser_window.py

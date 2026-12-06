@@ -58,8 +58,8 @@ profiles, and forgets its own when its last window closes.
   note, "idp.example asks to use its cookies here", and clicking it lets
   that provider use its cookies on that site, and no other provider or site
   (Chrome's way: the pair embedded site × page site; each with its
-  subdomains), then loads the page again. The site menu lists each one
-  ("idp.example may use its cookies here"), to take it back, and **Reset
+  subdomains), then loads the page again. The site menu's **Frames allowed
+  their cookies** lists each one by its name, to take it back, and **Reset
   settings for this site** forgets them; **Allow third-party cookies** in
   the same menu still lets every frame on the site keep its cookies. Unlike
   Chrome's grant, Steed's doesn't end after 30 days, and the provider's
