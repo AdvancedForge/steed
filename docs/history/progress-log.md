@@ -7,6 +7,41 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**What the roadmap still had — December 6, 2026.** Round 19 took the
+roadmap's leftover lists, one agent per area, then walked the result in the
+reviewers' sandbox and fixed what the walk found:
+- *Printing and windows*: printers get the page's own PDF through the print
+  system (with copies, sides, paper and colour) instead of 1200 dpi pictures;
+  Print to File offers the page's title in Downloads and says where it saved;
+  a torn-off tab lands under the pointer; Dictation's tip is a bar above the
+  page; closing a window no longer runs a busy page's work inside a profile's
+  deletion; Steed ends its own orphaned worker sandboxes at startup.
+- *Accessibility*: a Text size setting (follows the desktop, or 90–200%) for
+  Steed's pages, menus, palette, sidebar, tab strip and the window's own bars;
+  every page reflows at 300%; More contrast reaches the toolbar and tab titles;
+  the address bar's hint reads at 4.5:1; lists tell screen readers what is
+  selected.
+- *Extensions*: chrome.search and frame navigation events; uBlock Origin's
+  current YouTube scriptlets; a rule that moves a site's redirect loads it
+  afresh.
+- *Agents and watches*: a watch notification sent while Steed is closed opens
+  its page when clicked; history can sync, sealed with the sync passphrase;
+  notes between steps are told apart for Codex and other agents too; pausing
+  mid-reply is tested against recorded Codex and Claude Code streams; no task
+  page or background check can fall back to Qt's notification tray.
+- *Interface*: the agent sidebar has a grip (mouse, Tab and arrow keys) and
+  keeps its width; Memory saver keeps a typed draft and unloads the page; a
+  group can take any colour; the container picker shows its dots; old profiles
+  get a one-time offer of top sites; tips move with the page area.
+- *Containers and sign-in*: Clear data for this site and Forget site reach
+  containers, and domain-wide cookies are cleared too; extensions can run in
+  container tabs (opt-in); the sign-in note allows one provider on one site.
+- *Translation*: right-to-left layouts; Settings' section list fits its
+  longest name; the page menu finds the engine's items by what they do; New
+  Tab, History, Bookmarks, Downloads, the toolbar, dialogs and error pages are
+  marked for translation (about 1,900 texts remain).
+Full suite 266/266 and the five smokes before each merge to main.
+
 **What four walkthroughs found — December 5, 2026.** Round 18 walked Steed
 the way four kinds of reviewer would (everyday, AI, power user and designer,
 about 1,000 actions in the reviewers' sandbox) to catch what was plainly
