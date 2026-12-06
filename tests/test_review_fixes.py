@@ -266,14 +266,14 @@ class WindowTests(unittest.TestCase):
     def test_incognito_says_why_extensions_and_profiles_are_missing(self):
         # The incognito window dropped the extensions and profile buttons
         # without a word (round 8, power).
-        from services.start_pages import INCOGNITO_NOTE, INCOGNITO_WHY
+        from services.start_pages import INCOGNITO_WHY, incognito_note
 
         window = self.window
         window._switch_to_profile("search")
         bar = window.address_bar
         self.assertFalse(bar.buttons["extensions"].isVisibleTo(window))
         self.assertIn(INCOGNITO_WHY, bar.profile_btn.toolTip())
-        self.assertIn("Extensions don't run here", INCOGNITO_NOTE)
+        self.assertIn("Extensions don't run here", incognito_note())
 
     def test_the_tab_menu_keeps_close_in_reach(self):
         self.window._new_tab(url="about:blank")

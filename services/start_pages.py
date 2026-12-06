@@ -182,12 +182,18 @@ def profile_title(name):
 # button, Settings → Profile, Style, New Tab): "Global profile" went
 # unexplained (round 8; both design reviews, 2026-12-02). Global is the
 # profile Steed comes with, whichever profile it starts with.
-GLOBAL_EXPLAINED = "Global is the profile Steed comes with."
+GLOBAL_EXPLAINED = N_("Global is the profile Steed comes with.")
 # What profiles are, where they first appear (the profile button, Settings →
 # Profile): "Global" and "Global (this window)" went unexplained.
-PROFILES_EXPLAINED = (
-    "Each profile keeps its own sign-ins, history and tabs. " + GLOBAL_EXPLAINED
-)
+PROFILES_KEEP = N_("Each profile keeps its own sign-ins, history and tabs.")
+PROFILES_EXPLAINED = PROFILES_KEEP + " " + GLOBAL_EXPLAINED
+
+
+def profiles_explained():
+    """PROFILES_EXPLAINED in the language Steed is shown in."""
+    return tr(PROFILES_KEEP) + " " + tr(GLOBAL_EXPLAINED)
+
+
 # Which profiles a setting is for, in the same words wherever it is said:
 # "this profile only" or "every profile" (Settings' Colours said "this
 # profile's windows" over a footer saying "every profile").
@@ -1259,18 +1265,20 @@ class StartPages(QObject):
             if module == "bookmarks":
                 cards.append(
                     section(
-                        "Bookmarks",
+                        tr_html("Bookmarks"),
                         [(b["title"], b["url"]) for b in state["bookmarks"][:24]],
-                        "Save a page with Ctrl+D.",
-                        card_button("bookmark", "Add a bookmark", "add")
-                        + card_button("bookmarks", "Manage all bookmarks", "more"),
+                        tr("Save a page with Ctrl+D."),
+                        card_button("bookmark", tr_attr("Add a bookmark"), "add")
+                        + card_button(
+                            "bookmarks", tr_attr("Manage all bookmarks"), "more"
+                        ),
                     )
                 )
             elif module == "recent":
                 entries = self.registry.closed_tabs.entries(profile)[:10]
                 cards.append(
                     section(
-                        "Recently closed",
+                        tr_html("Recently closed"),
                         [
                             (
                                 c.state.title or c.state.url,
@@ -1279,16 +1287,16 @@ class StartPages(QObject):
                             )
                             for c in entries
                         ],
-                        "Tabs you close will appear here during this session.",
+                        tr("Tabs you close will appear here during this session."),
                     )
                 )
             elif module == "history":
                 entries = self.registry.get_history(profile).entries()[:10]
                 cards.append(
                     section(
-                        "Recent visits",
+                        tr_html("Recent visits"),
                         [(e.title, e.url) for e in entries],
-                        "Your recent visits will appear here.",
+                        tr("Your recent visits will appear here."),
                     )
                 )
             elif module == "news":
@@ -1343,12 +1351,16 @@ class StartPages(QObject):
                 # The box says what it is for (More options can hide that);
                 # incognito's always does.
                 else Template(SEARCH_FORM).substitute(
-                    placeholder=' placeholder="Search or enter a web address"'
+                    placeholder=' placeholder="'
+                    + tr_attr("Search or enter a web address")
+                    + '"'
                     if private or settings["search_hint"]
-                    else ""
+                    else "",
+                    label=tr_html("Search or enter a web address"),
                 ),
                 sections=f'<div class="sections">{sections}</div>' if sections else "",
                 theme="dark" if dark else "light",
+                title=tr_html("New tab"),
                 effects=level(self.registry.config),
                 contrast=contrast(self.registry.config),
                 css=css,
@@ -1359,7 +1371,7 @@ class StartPages(QObject):
                 svg=REFRACT_SVG if glass else "",
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
-                errands=INCOGNITO_NOTE
+                errands=incognito_note()
                 if private
                 else errand_links(settings, private, agents and self.assistant_ready())
                 + self._top_sites(profile, settings, private),
@@ -1670,10 +1682,10 @@ class StartPages(QObject):
         feed = self.state(profile)["settings"]["feed"]
         items, status = self.news.snapshot(profile, feed)
         return section(
-            "News",
+            tr_html("News"),
             items,
             status,
-            card_button("refresh-news", "Refresh the news", "refresh"),
+            card_button("refresh-news", tr_attr("Refresh the news"), "refresh"),
             identifier="news",
         )
 
@@ -2255,12 +2267,15 @@ LIGHT_DISMISS = """(() => {
       const now = new Date(), hour = now.getHours();
       if (hero.dataset.hero === "clock") {
         const minutes = String(now.getMinutes()).padStart(2, "0");
+        // "{time} AM" in the language Steed is shown in (hero_html).
         hero.textContent = twelve
-          ? `${hour % 12 || 12}:${minutes} ${hour < 12 ? "AM" : "PM"}`
+          ? (hour < 12 ? hero.dataset.am : hero.dataset.pm)
+              .replace("{time}", `${hour % 12 || 12}:${minutes}`)
           : `${String(hour).padStart(2, "0")}:${minutes}`;
       } else {
-        hero.textContent = hour >= 5 && hour < 12 ? "Good morning"
-          : hour >= 12 && hour < 18 ? "Good afternoon" : "Good evening";
+        // In the language Steed is shown in (hero_html's data-morning…).
+        hero.textContent = hour >= 5 && hour < 12 ? hero.dataset.morning
+          : hour >= 12 && hour < 18 ? hero.dataset.afternoon : hero.dataset.evening;
       }
     };
     say();
@@ -2296,74 +2311,85 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
             )
             links.append(
                 f'<a role="radio" aria-checked="{str(on).lower()}"{reach}'
-                f' href="{address}">{text}</a>'
+                f' href="{address}">{tr_html(text)}</a>'
             )
         return (
             f'<div class="setting"><span class="setting-label" id="{ident}">'
-            f"{label}</span>"
+            f"{tr_html(label)}</span>"
             f'<div class="steed-segmented" role="radiogroup" aria-labelledby="{ident}">'
             + "".join(links)
             + "</div></div>"
         )
 
-    shown = (("1", "Shown"), ("0", "Hidden"))
+    shown = (("1", N_("Shown")), ("0", N_("Hidden")))
 
     def tile(label, href, kind, current):
         on = " on" if current else ""
         return (
             f'<a class="tile {kind}{on}" role="button"'
             f' aria-pressed="{str(bool(current)).lower()}"'
-            f' href="{href}"><span class="tile-art"></span><span>{label}</span></a>'
+            f' href="{href}"><span class="tile-art"></span><span>{tr_html(label)}</span></a>'
         )
 
     background = settings["background"]
     parts = [
         '<div class="tiles">',
         tile(
-            "Photo",
+            N_("Photo"),
             "steed://action/newtab-set?background=photo",
             "photo",
             background == "photo",
         ),
         tile(
-            "Colour",
+            N_("Colour"),
             "steed://action/newtab-set?background=color",
             "colour",
             background == "color",
         ),
         tile(
-            "Your image", "steed://action/newtab-image", "image", background == "image"
+            N_("Your image"),
+            "steed://action/newtab-image",
+            "image",
+            background == "image",
         ),
         "</div>",
     ]
     if background == "photo":
         parts.append(
             '<div class="choices quick">'
-            '<a class="pill primary" href="steed://action/newtab-photo">New photo</a>'
+            '<a class="pill primary" href="steed://action/newtab-photo">'
+            + tr_html("New photo")
+            + "</a>"
         )
         if photo is not None:
             saved = photo["favourite"] or photo["source"] == "favourites"
             parts.append(
-                '<span class="pill on">♥ Saved</span>'
+                '<span class="pill on">♥ ' + tr_html("Saved") + "</span>"
                 if saved
-                else '<a class="pill" href="steed://action/newtab-favourite">♡ Save</a>'
+                else '<a class="pill" href="steed://action/newtab-favourite">♡ '
+                + tr_html("Save")
+                + "</a>"
             )
             if photo["source"] == "online":
                 parts.append(
-                    '<a class="pill" href="steed://action/newtab-block">Skip this one</a>'
+                    '<a class="pill" href="steed://action/newtab-block">'
+                    + tr_html("Skip this one")
+                    + "</a>"
                 )
         parts.append("</div>")
     if background == "color":
         parts.append('<div class="swatches">')
         parts.append(
             f'<a class="swatch theme{" on" if not settings["color"] else ""}"'
-            ' href="steed://action/newtab-set?color=" title="Follow the theme"'
-            ' aria-label="Follow the theme"></a>'
+            ' href="steed://action/newtab-set?color="'
+            f' title="{tr_attr("Follow the theme")}"'
+            f' aria-label="{tr_attr("Follow the theme")}"></a>'
         )
         for color in SWATCHES:
             on = " on" if settings["color"] == color else ""
             parts.append(
-                f'<a class="swatch{on}" style="background:{color}" title="{color}"'
+                f'<a class="swatch{on}" translate="no"'
+                f' style="background:{color}" title="{color}"'
                 f' aria-label="{color}"'
                 f' href="steed://action/newtab-set?color={quote(color, safe="")}"></a>'
             )
@@ -2371,21 +2397,24 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
     parts.append('<div class="look">')
     parts.append(
         segmented(
-            "Liquid glass", "glass", (("1", "On"), ("0", "Off")), "1" if glass else "0"
+            N_("Liquid glass"),
+            "glass",
+            (("1", N_("On")), ("0", N_("Off"))),
+            "1" if glass else "0",
         )
     )
     top = settings.get("top_sites", True)
-    parts.append(segmented("Top sites", "top_sites", shown, "1" if top else "0"))
+    parts.append(segmented(N_("Top sites"), "top_sites", shown, "1" if top else "0"))
     hero = settings.get("hero", "name")
     parts.append(
         segmented(
-            "Above the search box",
+            N_("Above the search box"),
             "hero",
             (
                 ("name", "Steed"),
-                ("clock", "Clock"),
-                ("greeting", "Greeting"),
-                ("words", "Words"),
+                ("clock", N_("Clock")),
+                ("greeting", N_("Greeting")),
+                ("words", N_("Words")),
             ),
             hero,
         )
@@ -2396,9 +2425,11 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
             '<form class="hero-words" action="steed://action/newtab-set" method="get">'
             '<input type="hidden" name="hero" value="words">'
             f'<input name="hero_text" value="{escape(settings.get("hero_text", ""))}"'
-            f' maxlength="{MAX_HERO_TEXT}" placeholder="Your words, or none"'
-            ' aria-label="Your words above the search box" autocomplete="off">'
-            '<button class="pill primary" type="submit">Set</button></form>'
+            f' maxlength="{MAX_HERO_TEXT}"'
+            f' placeholder="{tr_attr("Your words, or none")}"'
+            f' aria-label="{tr_attr("Your words above the search box")}"'
+            ' autocomplete="off">'
+            f'<button class="pill primary" type="submit">{tr_html("Set")}</button></form>'
         )
     parts.append("</div>")
 
@@ -2408,48 +2439,52 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
         folder = settings["photo_folder"]
         more.append(
             segmented(
-                "Photos from",
+                N_("Photos from"),
                 "photo_source",
                 (
-                    ("online", "Online"),
-                    ("mine", "Yours"),
+                    ("online", N_("Online")),
+                    ("mine", N_("Yours")),
                     # No folder yet: choosing one comes first.
-                    ("folder", "Folder")
+                    ("folder", N_("Folder"))
                     if folder
-                    else ("folder", "Folder…", "steed://action/newtab-folder"),
-                    ("favourites", "Saved"),
+                    else ("folder", N_("Folder…"), "steed://action/newtab-folder"),
+                    ("favourites", N_("Saved")),
                 ),
                 source,
             )
         )
         more.append('<div class="choices photo-tools">')
         more.append(
-            '<a class="pill" href="steed://action/newtab-add-photos">Add photos…</a>'
+            '<a class="pill" href="steed://action/newtab-add-photos">'
+            + tr_html("Add photos…")
+            + "</a>"
         )
         if folder:
             more.append(
-                '<a class="pill" href="steed://action/newtab-folder">Change folder…</a>'
+                '<a class="pill" href="steed://action/newtab-folder">'
+                + tr_html("Change folder…")
+                + "</a>"
             )
         more.append("</div>")
         if folder and source == "folder":
             more.append(f'<p class="folder">{escape(Path(folder).name)}</p>')
         more.append(
             segmented(
-                "Photo",
+                N_("Photo"),
                 "photo_style",
-                (("color", "Colour"), ("grayscale", "Black &amp; white")),
+                (("color", N_("Colour")), ("grayscale", N_("Black & white"))),
                 settings["photo_style"],
             )
         )
         more.append(
             segmented(
-                "New photo every",
+                N_("New photo every"),
                 "photo_every",
                 (
-                    ("new_tab", "Tab"),
-                    ("hourly", "Hour"),
-                    ("6h", "6 hours"),
-                    ("daily", "Day"),
+                    ("new_tab", N_("Tab")),
+                    ("hourly", N_("Hour")),
+                    ("6h", N_("6 hours")),
+                    ("daily", N_("Day")),
                 ),
                 settings["photo_every"],
             )
@@ -2469,17 +2504,19 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
     more.append(
         # "Errands under the search box" didn't say what they were (design
         # review, 2026-12-02).
-        segmented("Suggestions", "errands", shown, "1" if errands else "0")
+        segmented(N_("Suggestions"), "errands", shown, "1" if errands else "0")
     )
     hint = settings.get("search_hint", True)
     more.append(
-        segmented("Hint in the search box", "search_hint", shown, "1" if hint else "0")
+        segmented(
+            N_("Hint in the search box"), "search_hint", shown, "1" if hint else "0"
+        )
     )
     more.append(
         segmented(
-            "Layout",
+            N_("Layout"),
             "layout",
-            (("simple", "Simple"), ("classic", "Classic")),
+            (("simple", N_("Simple")), ("classic", N_("Classic"))),
             settings["layout"],
         )
     )
@@ -2487,25 +2524,34 @@ def customize_panel(settings, open_=False, glass=False, photo=None, more_open=Fa
         # Hidden, Customize is in the ☰ menu ("This button: On its own / In
         # the ☰ menu" didn't say which button: design review, 2026-12-02).
         segmented(
-            "Show settings button",
+            N_("Show settings button"),
             "gear_in_menu",
-            (("0", "Shown"), ("1", "Hidden")),
+            (("0", N_("Shown")), ("1", N_("Hidden"))),
             "1" if hidden else "0",
         )
     )
     more.append(
-        '<a class="more" href="steed://action/customize">All New Tab settings…</a>'
+        '<a class="more" href="steed://action/customize">'
+        + tr_html("All New Tab settings…")
+        + "</a>"
     )
     parts.append(
         f'<details class="more-options"{" open" if more_open else ""}>'
-        "<summary>More options</summary>" + "".join(more) + "</details>"
+        "<summary>"
+        + tr_html("More options")
+        + "</summary>"
+        + "".join(more)
+        + "</details>"
     )
     # One button (a pencil, named as you point at it): the gear and a second
     # ☰ menu of New Tab's own sat side by side (design review, 2026-12-02).
     summary = (
-        '<summary class="customize-button" title="Customize New Tab"'
-        ' aria-label="Customize New Tab">' + PENCIL + '<span class="customize-label"'
-        ' aria-hidden="true">Customize</span></summary>'
+        f'<summary class="customize-button" title="{tr_attr("Customize New Tab")}"'
+        f' aria-label="{tr_attr("Customize New Tab")}">'
+        + PENCIL
+        + '<span class="customize-label" aria-hidden="true">'
+        + tr_html("Customize")
+        + "</span></summary>"
     )
     classes = (
         "customize" + (" kept" if open_ else "") + (" hidden-button" if hidden else "")
@@ -3126,7 +3172,7 @@ SIMPLE_PAGE = (
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\';'
     " style-src 'unsafe-inline'; img-src data:; form-action steed:; base-uri 'none';"
     " object-src 'none'\">"
-    '<title>New tab</title><style>$css</style><style id="steed-live">$live</style>'
+    '<title>$title</title><style>$css</style><style id="steed-live">$live</style>'
     '</head><body class="$scrim">$svg'
     '<div class="corner">$panel</div>$note'
     '<main class="$main">$wordmark$search$errands$sections</main>'
@@ -3134,7 +3180,7 @@ SIMPLE_PAGE = (
 )
 SEARCH_FORM = (
     '<form class="search" action="steed://action/search" method="get">'
-    '<label class="sr-only" for="query">Search or enter a web address</label>'
+    '<label class="sr-only" for="query">$label</label>'
     '<input id="query" name="q"$placeholder autocomplete="off" maxlength="4096"'
     " autofocus required>"
     "</form>"
@@ -3199,7 +3245,7 @@ body.glass .card p, body.glass .card .arrow { color: inherit; opacity: .8; }
 # bookmarks its bar shows: as in Chrome, those of the profile it was opened
 # from ("belongs to none of your profiles" beside Work's bookmarks read as a
 # leak: power, round 10).
-INCOGNITO_WHY = (
+INCOGNITO_WHY = N_(
     "Extensions don't run here, and it uses none of your profiles' history or "
     "sign-ins, so their buttons aren't shown. Its bookmarks bar shows the "
     "bookmarks of the profile you opened it from, and bookmarks you save here "
@@ -3209,21 +3255,32 @@ INCOGNITO_WHY = (
 
 def incognito_bookmarks(title):
     """Whose bookmarks an incognito window shows, named (its badge says it)."""
-    return (
-        f"Bookmarks: {title}'s, the profile this window was opened from; "
-        "Ctrl+D saves there."
+    return fill(
+        tr(
+            "Bookmarks: {profile}'s, the profile this window was opened from; "
+            "Ctrl+D saves there."
+        ),
+        profile=title,
     )
 
 
 # Under incognito's search box: one line, and the rest when asked.
-INCOGNITO_NOTE = (
-    '<div class="incognito-note"><p class="incognito-line">'
-    "Nothing from this window is saved.</p>"
-    '<details class="incognito-kept"><summary>What’s kept?</summary><p>'
-    "Steed keeps no history of what you open here, and forgets its cookies"
-    " and site data when you close your last incognito window. Files you"
-    " download stay where you save them. " + INCOGNITO_WHY + "</p></details></div>"
-)
+def incognito_note():
+    return (
+        '<div class="incognito-note"><p class="incognito-line">'
+        + tr_html("Nothing from this window is saved.")
+        + '</p><details class="incognito-kept"><summary>'
+        + tr_html("What’s kept?")
+        + "</summary><p>"
+        + tr_html(
+            "Steed keeps no history of what you open here, and forgets its cookies"
+            " and site data when you close your last incognito window. Files you"
+            " download stay where you save them."
+        )
+        + " "
+        + tr_html(INCOGNITO_WHY)
+        + "</p></details></div>"
+    )
 
 
 def twelve_hour():
@@ -3238,7 +3295,10 @@ def clock_text(now, twelve):
     it on time the same way)."""
     hour, minutes = now.tm_hour, f"{now.tm_min:02d}"
     if twelve:
-        return f"{hour % 12 or 12}:{minutes} {'AM' if hour < 12 else 'PM'}"
+        return fill(
+            tr("{time} AM") if hour < 12 else tr("{time} PM"),
+            time=f"{hour % 12 or 12}:{minutes}",
+        )
     return f"{hour:02d}:{minutes}"
 
 
@@ -3246,8 +3306,8 @@ def greeting(now):
     """Good morning (5 to noon), afternoon (to 6) or evening."""
     hour = now.tm_hour
     if 5 <= hour < 12:
-        return "Good morning"
-    return "Good afternoon" if 12 <= hour < 18 else "Good evening"
+        return tr("Good morning")
+    return tr("Good afternoon") if 12 <= hour < 18 else tr("Good evening")
 
 
 def hero_html(settings, now=None):
@@ -3262,9 +3322,17 @@ def hero_html(settings, now=None):
         now = time.localtime() if now is None else now
         twelve = twelve_hour()
         text = clock_text(now, twelve) if choice == "clock" else greeting(now)
+        # The page's script keeps the greeting up with the time, in these.
+        said = (
+            f' data-morning="{tr_attr("Good morning")}"'
+            f' data-afternoon="{tr_attr("Good afternoon")}"'
+            f' data-evening="{tr_attr("Good evening")}"'
+            if choice == "greeting"
+            else f' data-am="{tr_attr("{time} AM")}" data-pm="{tr_attr("{time} PM")}"'
+        )
         return (
             f'<h1 class="wordmark {choice}" data-hero="{choice}"'
-            f' data-hour12="{int(twelve)}">{text}</h1>'
+            f' data-hour12="{int(twelve)}"{said}>{escape(text)}</h1>'
         )
     return '<h1 class="wordmark">Steed</h1>'
 
@@ -3278,11 +3346,11 @@ ERRAND_ICONS = {
     "form": '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
 }
 ERRANDS = (
-    ("price", "Watch a price"),
-    ("tabs", "Summarise my tabs"),
+    ("price", N_("Watch a price")),
+    ("tabs", N_("Summarise my tabs")),
     # Round 11 (ai): "from my notes" promised notes Steed has no place for;
     # it asks for your details when you start it.
-    ("form", "Fill a form for me"),
+    ("form", N_("Fill a form for me")),
 )
 
 
@@ -3447,7 +3515,7 @@ def top_sites_row(settings, entries, private, icons=None):
     found = top_sites(entries, hidden, TOP_SITES - len(pinned))
     if not found and not pinned:
         # Six ghost tiles where they will appear (shimmering, by CSS).
-        said = "The sites you visit most will appear here."
+        said = tr_attr("The sites you visit most will appear here.")
         ghosts = "".join(
             f'<span class="ghost-tile" style="--i: {number}"><span class="face">'
             '</span><span class="label"></span></span>'
@@ -3474,10 +3542,11 @@ def top_sites_row(settings, entries, private, icons=None):
     def tile(site, address, on):
         if on:
             pin = "topsite-unpin?" + urlencode({"site": site})
-            said = f"Unpin {site} from New Tab"
+            said = fill(tr("Unpin {site} from New Tab"), site=site)
         else:
             pin = "topsite-pin?" + urlencode({"site": site, "address": address})
-            said = f"Pin {site} to New Tab"
+            said = fill(tr("Pin {site} to New Tab"), site=site)
+        remove = escape(fill(tr("Remove {site} from top sites"), site=site))
         marked = ' class="pinned"' if on else ""
         return (
             f"<li{marked}>"
@@ -3489,14 +3558,16 @@ def top_sites_row(settings, entries, private, icons=None):
             f' title="{escape(said)}" aria-label="{escape(said)}"'
             f' aria-pressed="{"true" if on else "false"}">{PIN_ICON}</a>'
             f'<a class="remove" href="steed://action/topsite-remove?{urlencode({"site": site})}"'
-            f' title="Remove {escape(site)} from top sites"'
-            f' aria-label="Remove {escape(site)} from top sites">×</a></li>'
+            f' title="{remove}"'
+            f' aria-label="{remove}">×</a></li>'
         )
 
     tiles = "".join(tile(site, address, True) for site, address in pinned) + "".join(
         tile(site, address, False) for site, address in found
     )
-    return f'<ul class="top-sites" aria-label="Your top sites">{tiles}</ul>'
+    return (
+        f'<ul class="top-sites" aria-label="{tr_attr("Your top sites")}">{tiles}</ul>'
+    )
 
 
 def errand_links(settings, private, ready=True):
@@ -3505,11 +3576,11 @@ def errand_links(settings, private, ready=True):
     if private or not ready or not settings.get("errands", True):
         return ""
     return (
-        '<nav class="errands" aria-label="Ask your assistant">'
+        f'<nav class="errands" aria-label="{tr_attr("Ask your assistant")}">'
         + "".join(
             f'<a href="steed://action/errand?name={name}">'
             f'<svg viewBox="0 0 24 24" aria-hidden="true">{ERRAND_ICONS[name]}</svg>'
-            f"<span>{label}</span></a>"
+            f"<span>{tr_html(label)}</span></a>"
             for name, label in ERRANDS
         )
         + "</nav>"

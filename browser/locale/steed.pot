@@ -321,7 +321,7 @@ msgstr ""
 msgid "Choose a colour like #336699."
 msgstr ""
 
-#: browser/browser_window.py ui/commands.py
+#: browser/browser_window.py ui/commands.py services/start_pages.py
 msgid "New tab"
 msgstr ""
 
@@ -680,7 +680,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: ui/bookmarks_dialog.py
+#: ui/bookmarks_dialog.py services/start_pages.py
 msgid "Folder"
 msgstr ""
 
@@ -700,7 +700,7 @@ msgstr ""
 msgid "Could not save bookmark"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/management_pages.py ui/web/settings.html ui/web/palette.js
+#: ui/bookmarks_dialog.py ui/management_pages.py services/start_pages.py ui/web/settings.html ui/web/palette.js
 msgid "Bookmarks"
 msgstr ""
 
@@ -900,7 +900,7 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
-#: ui/command_palette.py ui/web/palette.js
+#: ui/command_palette.py services/start_pages.py ui/web/palette.js
 msgid "Tab"
 msgstr ""
 
@@ -992,7 +992,7 @@ msgstr ""
 msgid "Dictation settings…"
 msgstr ""
 
-#: ui/commands.py
+#: ui/commands.py services/start_pages.py
 msgid "Customize"
 msgstr ""
 
@@ -3118,7 +3118,7 @@ msgstr ""
 msgid "Move it here"
 msgstr ""
 
-#: ui/shortcuts_dialog.py
+#: ui/shortcuts_dialog.py services/start_pages.py
 msgid "Save"
 msgstr ""
 
@@ -3318,6 +3318,26 @@ msgstr ""
 msgid "All of Codex's (skills, goals, image making, plugin tips)"
 msgstr ""
 
+#: services/news_feed.py
+msgid "Add an RSS or Atom feed in Customize to turn on news."
+msgstr ""
+
+#: services/news_feed.py
+msgid "Loading your feed…"
+msgstr ""
+
+#: services/news_feed.py
+msgid "No articles in this feed."
+msgstr ""
+
+#: services/news_feed.py
+msgid "Feed unavailable. Check the address or try Refresh."
+msgstr ""
+
+#: services/page_style.py ui/web/settings.html
+msgid "Browser colours"
+msgstr ""
+
 #: services/page_style.py ui/web/settings.html
 msgid "From the background"
 msgstr ""
@@ -3354,6 +3374,14 @@ msgstr ""
 msgid "Red"
 msgstr ""
 
+#: services/start_pages.py ui/web/settings.html ui/web/settings.js
+msgid "Global is the profile Steed comes with."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Each profile keeps its own sign-ins, history and tabs."
+msgstr ""
+
 #: services/start_pages.py
 msgid "This profile only"
 msgstr ""
@@ -3374,6 +3402,46 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "Temporary; nothing is saved"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Save a page with Ctrl+D."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Add a bookmark"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Manage all bookmarks"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Recently closed"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Tabs you close will appear here during this session."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Recent visits"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Your recent visits will appear here."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Search or enter a web address"
+msgstr ""
+
+#: services/start_pages.py
+msgid "News"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Refresh the news"
 msgstr ""
 
 #: services/start_pages.py
@@ -3678,6 +3746,201 @@ msgid "Five things worth knowing; the rest waits in the Agents menu."
 msgstr ""
 
 #: services/start_pages.py
+msgid "Shown"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Hidden"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Your image"
+msgstr ""
+
+#: services/start_pages.py
+msgid "New photo"
+msgstr ""
+
+#: services/start_pages.py ui/web/settings.js
+msgid "Saved"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Skip this one"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Follow the theme"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Top sites"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Above the search box"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Clock"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Greeting"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Words"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Your words, or none"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Your words above the search box"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Set"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Photos from"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Online"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Yours"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Folder…"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Add photos…"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Change folder…"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Black & white"
+msgstr ""
+
+#: services/start_pages.py
+msgid "New photo every"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Hour"
+msgstr ""
+
+#: services/start_pages.py
+msgid "6 hours"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Day"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Suggestions"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Hint in the search box"
+msgstr ""
+
+#: services/start_pages.py ui/web/settings.html
+msgid "Layout"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Simple"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Classic"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Show settings button"
+msgstr ""
+
+#: services/start_pages.py
+msgid "All New Tab settings…"
+msgstr ""
+
+#: services/start_pages.py ui/web/settings.html
+msgid "More options"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Customize New Tab"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "Bookmarks: {profile}'s, the profile this window was opened from; Ctrl+D saves there."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Nothing from this window is saved."
+msgstr ""
+
+#: services/start_pages.py
+msgid "What’s kept?"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Steed keeps no history of what you open here, and forgets its cookies and site data when you close your last incognito window. Files you download stay where you save them."
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "{time} AM"
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "{time} PM"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Good morning"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Good afternoon"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Good evening"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Watch a price"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Summarise my tabs"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Fill a form for me"
+msgstr ""
+
+#: services/start_pages.py
 msgid "Show the sites you visit most here?"
 msgstr ""
 
@@ -3687,6 +3950,33 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "No thanks"
+msgstr ""
+
+#: services/start_pages.py
+msgid "The sites you visit most will appear here."
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "Unpin {site} from New Tab"
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "Pin {site} to New Tab"
+msgstr ""
+
+#: services/start_pages.py
+#, python-brace-format
+msgid "Remove {site} from top sites"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Your top sites"
+msgstr ""
+
+#: services/start_pages.py
+msgid "Ask your assistant"
 msgstr ""
 
 #: services/welcome_questions.py
@@ -4502,10 +4792,6 @@ msgid "The Style page's Theme is this same setting."
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Browser colours"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "From New Tab's photo or colour, or neutral greys whatever it is."
 msgstr ""
 
@@ -4795,10 +5081,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "New pages use the choice. It uses DuckDuckGo's autoconsent (MPL-2.0), which knows about 1,600 consent tools and recognises unknown banners by their buttons, where the site can't see it."
-msgstr ""
-
-#: ui/web/settings.html
-msgid "More options"
 msgstr ""
 
 #: ui/web/settings.html
@@ -5422,10 +5704,6 @@ msgid "Colours, light, type and motion"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Layout"
-msgstr ""
-
-#: ui/web/settings.html
 msgid "Toolbar, menus and sidebar"
 msgstr ""
 
@@ -5621,10 +5899,6 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "View → Developer tools"
-msgstr ""
-
-#: ui/web/settings.html ui/web/settings.js
-msgid "Global is the profile Steed comes with."
 msgstr ""
 
 #: ui/web/settings.html
@@ -5905,10 +6179,6 @@ msgstr ""
 
 #: ui/web/settings.js
 msgid "Delete profile"
-msgstr ""
-
-#: ui/web/settings.js
-msgid "Saved"
 msgstr ""
 
 #: ui/web/settings.js

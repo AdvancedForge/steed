@@ -551,6 +551,34 @@ class TranslationGuardTests(unittest.TestCase):
         self.assertEqual(data["lang"], i18n.PSEUDO_LONG)
         self.assertEqual(self.script_prose("error"), [], "error.js: shown text")
 
+    def test_every_word_of_new_tab_is_marked(self):
+        # New Tab (built in Python, Steed's most seen page) said "Search or
+        # enter a web address", Customize and its choices in English in
+        # every language: every word is marked now, in each of its looks.
+        from browser.browser_window import BrowserWindow
+
+        window = BrowserWindow()
+        self.windows.append(window)
+        pages = window.profile_manager.registry.start_pages
+        profile = window.profile_manager.current_profile_name
+        found = []
+        for changes in (
+            {"hero": "greeting", "background": "photo"},
+            {"hero": "clock", "background": "color", "layout": "classic"},
+            {"hero": "words", "background": "image", "photo_source": "folder"},
+        ):
+            state = pages.state(profile)
+            state["settings"].update(changes)
+            pages._commit(profile, state)
+            pages.keep_open.add(profile)
+            pages.keep_more.add(profile)
+            page = pages.render(profile, "newtab").decode()
+            self.assertIn('class="customize kept"', page)
+            found += texts(page)
+        found += texts(pages.render("search", "newtab").decode())
+        self.assertGreater(len(found), 80)
+        self.assertEqual(unmarked(found), [], "New Tab: tr_html()/tr_attr()")
+
     def test_steeds_menus_own_words_are_marked(self):
         # Steed's HTML menus: their title, Back and "Open in Settings", and
         # the zoom row's tips (the items are the Qt menus', above).
