@@ -7040,6 +7040,14 @@ class BrowserWindow(QMainWindow):
             and not self.live_bar.isHidden()
         ):
             QTimer.singleShot(0, self._place_live_bar)
+        if kind in (QEvent.Type.Resize, QEvent.Type.Move) and watched is getattr(
+            self, "tab_container", None
+        ):
+            # A tip over the page follows it (TipBubble.follow): the sidebar
+            # dragged wider ran under one that stayed put (walk, round 19).
+            tip = getattr(self, "_tip", None)
+            if tip is not None and not sip.isdeleted(tip) and hasattr(tip, "follow"):
+                QTimer.singleShot(0, tip.follow)
         if (
             kind
             in (
