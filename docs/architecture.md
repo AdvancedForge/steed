@@ -472,11 +472,18 @@ full-suite runs, December 2026). So (`webengine.block_third_party_cookies`,
   never replaced; settings and Storage Access grants swap its rules, an
   immutable tuple, in one assignment. Every filter stays in
   `webengine.COOKIE_FILTERS` for the life of the process.
-- Qt still frees the store's own hold on its filter with the profile. Engine
-  profiles go through `webengine.delete_profiles`: pages first, then, while
-  every cookie is allowed, Steed waits (events running, up to 3 seconds) until
-  the engine hasn't asked the filter for 0.3 seconds. That narrows the window
-  rather than closing it: a page that went can in principle still ask later.
+- Qt frees the store's own hold on its filter with the profile, or, while a
+  page of it is left, only as that page goes. Engine profiles go through
+  `webengine.delete_profiles`: one without a filter at once (nothing of
+  Python's is left to call); one with a filter allows every cookie, its pages
+  still left go first (every page is noted under its profile as it is made,
+  with the renderer processes it used), and it goes once none of those
+  processes runs and neither a page of it went nor its filter was asked in
+  the last 0.3 seconds (events running meanwhile, at most 3 seconds). The
+  stress test that closes windows while a page of their profile outlives
+  them crashed every run before this. A message a renderer sent just before
+  it ended can in principle still reach the IO thread later, so the window
+  is very small rather than closed.
 - Cookie signals (`cookieAdded`, `cookieRemoved`) arrive on the Qt thread;
   a slot that keeps the cookie keeps a copy (`QNetworkCookie(cookie)`), as the
   one it is handed is gone when the slot returns.

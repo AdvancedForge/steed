@@ -23,6 +23,7 @@ reaching past it):
   page actions, find, tab sleep states and crash reasons, as functions here.
 """
 
+import itertools
 import os
 import re
 import time
@@ -99,6 +100,10 @@ class Page(QWebEnginePage):
     # and an answer waiting to see that the banner went.
     cookie_banner = None
     cookie_banner_pending = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _track_page(self)
 
     def acceptNavigationRequest(self, url, kind, main_frame):
         return self.navigation_allowed(url, NAVIGATIONS.get(kind, "other"), main_frame)
@@ -441,8 +446,8 @@ def _within(host: str, site: str) -> bool:
 # it with its profile, so a profile with one goes only once the engine has
 # stopped asking it (delete_profiles).
 COOKIE_FILTERS = []
-# delete_profiles: how long a filter must have gone unasked, and the longest
-# Steed waits for that (pages that just went can still ask for a moment).
+# delete_profiles: how long a filter must have gone unasked (its renderer
+# processes ended), and the longest Steed waits for that.
 FILTER_QUIET_S = 0.3
 FILTER_WAIT_S = 3.0
 # Rules that let every cookie through (no filter installed yet).
@@ -828,32 +833,90 @@ def private_profile(parent=None):
 _kept_profiles = None
 
 
+_PAGE_KEYS = itertools.count()
+
+
+def _track_page(page) -> None:
+    """Note a page under its profile, and the renderer processes it used: a
+    profile with a cookie filter goes only after them (delete_profiles)."""
+    profile = page.profile()
+    if profile is None or sip.isdeleted(profile):
+        return
+    pages = getattr(profile, "steed_pages", None)
+    if pages is None:
+        pages = profile.steed_pages = {}
+        profile.steed_renderers = set()
+        profile.steed_page_gone = [0.0]  # When its last page went.
+    renderers, gone = profile.steed_renderers, profile.steed_page_gone
+    key = next(_PAGE_KEYS)
+    pages[key] = weakref.ref(page)
+    page.renderProcessPidChanged.connect(
+        lambda pid: renderers.add(int(pid)) if pid > 0 else None
+    )
+
+    def went(*_):
+        pages.pop(key, None)
+        gone[0] = time.monotonic()
+
+    page.destroyed.connect(went)
+
+
+def _renderer_alive(pid) -> bool:
+    """Whether a renderer process (Qt WebEngine's, by its command line) runs."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as found:
+            return b"--type=renderer" in found.read()
+    except OSError:
+        return False
+
+
+def _quiet(profile) -> bool:
+    """None of a profile's renderer processes running, and neither a page of
+    it gone nor its cookie filter asked in the last FILTER_QUIET_S (what a
+    page that went had under way is over): the engine can no longer ask."""
+    if any(_renderer_alive(pid) for pid in getattr(profile, "steed_renderers", ())):
+        return False
+    last = max(
+        profile.steed_cookie_filter.asked,
+        getattr(profile, "steed_page_gone", [0.0])[0],
+    )
+    return time.monotonic() - last >= FILTER_QUIET_S
+
+
 def delete_profiles(profiles) -> None:
-    """Delete engine profiles whose pages are gone (on the Qt thread). Those
-    with a cookie filter go once the engine has stopped asking it: Qt frees a
-    store's hold on its filter with the profile, and the IO thread, still
-    asking for a page that had just gone, called it there and crashed (the
-    stress test in tests/test_cookie_filter.py). Meanwhile Steed's events run
-    (user input aside) for up to FILTER_WAIT_S, and every cookie is allowed."""
+    """Delete engine profiles (on the Qt thread), their pages first.
+
+    A profile without a cookie filter goes at once: nothing of Python's is
+    left for the engine to call. One with a filter allows every cookie, its
+    pages still left go (Qt would otherwise free the profile's store, filter
+    and all, only as the last of them went, whenever that is), and it goes
+    once the engine can no longer ask it (_quiet; events run meanwhile, user
+    input aside, at most FILTER_WAIT_S): the IO thread, still asking for a
+    page that had just gone, called into the freed store and crashed
+    (tests/test_cookie_filter.py)."""
     from PyQt6.QtCore import QCoreApplication, QEventLoop
 
-    profiles = [p for p in profiles if p is not None and not sip.isdeleted(p)]
-    filters = [
-        f
-        for f in (getattr(p, "steed_cookie_filter", None) for p in profiles)
-        if f is not None
-    ]
-    for each in filters:
-        each.rules = ALLOW_ALL
+    waiting = []
+    for profile in profiles:
+        if profile is None or sip.isdeleted(profile):
+            continue
+        holder = getattr(profile, "steed_cookie_filter", None)
+        if holder is None:
+            sip.delete(profile)
+            continue
+        holder.rules = ALLOW_ALL
+        for ref in list(getattr(profile, "steed_pages", {}).values()):
+            page = ref()
+            if page is not None and not sip.isdeleted(page):
+                sip.delete(page)
+        waiting.append(profile)
     end = time.monotonic() + FILTER_WAIT_S
-    while filters and time.monotonic() < end:
-        if time.monotonic() - max(f.asked for f in filters) >= FILTER_QUIET_S:
-            break
+    while waiting and time.monotonic() < end and not all(map(_quiet, waiting)):
         QCoreApplication.processEvents(
             QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents, 20
         )
         time.sleep(0.01)  # The IO thread has Python meanwhile.
-    for profile in profiles:
+    for profile in waiting:
         if not sip.isdeleted(profile):
             sip.delete(profile)
 
@@ -1263,6 +1326,7 @@ def background_page(profile, parent):
     page.newWindowRequested.connect(lambda request: None)
     page.setLifecycleState(QWebEnginePage.LifecycleState.Active)
     _HIDDEN_PAGES.add(page)
+    _track_page(page)
     return page
 
 
