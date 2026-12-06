@@ -23,7 +23,6 @@ reaching past it):
   page actions, find, tab sleep states and crash reasons, as functions here.
 """
 
-import itertools
 import os
 import re
 import time
@@ -31,7 +30,7 @@ import weakref
 from pathlib import Path
 
 from PyQt6 import QtWebEngineCore, sip
-from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QUrl
+from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSlot
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
@@ -833,32 +832,63 @@ def private_profile(parent=None):
 _kept_profiles = None
 
 
-_PAGE_KEYS = itertools.count()
+class _PageWatch(QObject):
+    """A profile's pages, counted as they come and go, and the renderer
+    processes they used, from Qt signals delivered to this object's own slots
+    (it is a child of the profile, so it goes with it). A Python function
+    connected to a page's destroyed() ran after PyQt had let go of it, as the
+    page went (a SIGSEGV in test_routines, December 2026): pages get no
+    Python function of their own here."""
+
+    def __init__(self, profile):
+        super().__init__(profile)
+        self.pages = []  # Weak references, to delete those left.
+        self.live = 0
+        self.gone = 0.0  # When a page of it last went.
+        self.renderers = set()
+
+    def watch(self, page):
+        self.pages = [
+            ref for ref in self.pages if ref() is not None and not sip.isdeleted(ref())
+        ]
+        self.pages.append(weakref.ref(page))
+        self.live += 1
+        page.destroyed.connect(self.went)
+        page.renderProcessPidChanged.connect(self.renderer)
+
+    def left(self):
+        """The pages of the profile still there."""
+        found = [ref() for ref in self.pages]
+        return [page for page in found if page is not None and not sip.isdeleted(page)]
+
+    @pyqtSlot()
+    def went(self):
+        self.live -= 1
+        self.gone = time.monotonic()
+
+    @pyqtSlot("qint64")
+    def renderer(self, pid):
+        if pid > 0:
+            self.renderers.add(int(pid))
+
+
+def _default_profile(profile) -> bool:
+    """Qt's own default profile, made by Qt (Steed's are made in Python): it
+    never gets a cookie filter, and its wrappers come and go, so nothing is
+    kept on them."""
+    return profile.parent() is None and not sip.ispyowned(profile)
 
 
 def _track_page(page) -> None:
     """Note a page under its profile, and the renderer processes it used: a
     profile with a cookie filter goes only after them (delete_profiles)."""
     profile = page.profile()
-    if profile is None or sip.isdeleted(profile):
+    if profile is None or sip.isdeleted(profile) or _default_profile(profile):
         return
-    pages = getattr(profile, "steed_pages", None)
-    if pages is None:
-        pages = profile.steed_pages = {}
-        profile.steed_renderers = set()
-        profile.steed_page_gone = [0.0]  # When its last page went.
-    renderers, gone = profile.steed_renderers, profile.steed_page_gone
-    key = next(_PAGE_KEYS)
-    pages[key] = weakref.ref(page)
-    page.renderProcessPidChanged.connect(
-        lambda pid: renderers.add(int(pid)) if pid > 0 else None
-    )
-
-    def went(*_):
-        pages.pop(key, None)
-        gone[0] = time.monotonic()
-
-    page.destroyed.connect(went)
+    watch = getattr(profile, "steed_watch", None)
+    if watch is None or sip.isdeleted(watch):
+        watch = profile.steed_watch = _PageWatch(profile)
+    watch.watch(page)
 
 
 def _renderer_alive(pid) -> bool:
@@ -874,12 +904,13 @@ def _quiet(profile) -> bool:
     """None of a profile's renderer processes running, and neither a page of
     it gone nor its cookie filter asked in the last FILTER_QUIET_S (what a
     page that went had under way is over): the engine can no longer ask."""
-    if any(_renderer_alive(pid) for pid in getattr(profile, "steed_renderers", ())):
-        return False
-    last = max(
-        profile.steed_cookie_filter.asked,
-        getattr(profile, "steed_page_gone", [0.0])[0],
-    )
+    watch = getattr(profile, "steed_watch", None)
+    if watch is not None and not sip.isdeleted(watch):
+        if watch.live > 0 or any(map(_renderer_alive, watch.renderers)):
+            return False
+        last = max(profile.steed_cookie_filter.asked, watch.gone)
+    else:
+        last = profile.steed_cookie_filter.asked
     return time.monotonic() - last >= FILTER_QUIET_S
 
 
@@ -894,7 +925,7 @@ def delete_profiles(profiles) -> None:
     input aside, at most FILTER_WAIT_S): the IO thread, still asking for a
     page that had just gone, called into the freed store and crashed
     (tests/test_cookie_filter.py)."""
-    from PyQt6.QtCore import QCoreApplication, QEventLoop
+    from PyQt6.QtCore import QCoreApplication
 
     waiting = []
     for profile in profiles:
@@ -905,16 +936,18 @@ def delete_profiles(profiles) -> None:
             sip.delete(profile)
             continue
         holder.rules = ALLOW_ALL
-        for ref in list(getattr(profile, "steed_pages", {}).values()):
-            page = ref()
-            if page is not None and not sip.isdeleted(page):
-                sip.delete(page)
+        watch = getattr(profile, "steed_watch", None)
+        for page in (
+            watch.left() if watch is not None and not sip.isdeleted(watch) else []
+        ):
+            sip.delete(page)
         waiting.append(profile)
     end = time.monotonic() + FILTER_WAIT_S
     while waiting and time.monotonic() < end and not all(map(_quiet, waiting)):
-        QCoreApplication.processEvents(
-            QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents, 20
-        )
+        # The engine's own work (posted events), not Steed's timers: this
+        # often runs while a window closes, and a timer of a part of it that
+        # had gone ran on a deleted object (test_command_palette).
+        QCoreApplication.sendPostedEvents()
         time.sleep(0.01)  # The IO thread has Python meanwhile.
     for profile in waiting:
         if not sip.isdeleted(profile):
