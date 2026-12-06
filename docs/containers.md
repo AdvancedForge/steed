@@ -53,7 +53,9 @@ container opens a tab at once. **Manage containers…** lists them, to
 **delete** one. Deleting asks first, closes its open tabs (a window left
 with none keeps a New Tab), and moves its cookies and site data aside, as a
 deleted profile's are (to `~/.custom_browser/deleted_profiles/`); you are
-signed out of the sites you used in it.
+signed out of the sites you used in it. What the engine still writes there a
+moment later on its own threads (its cache's index) is moved aside too, over
+the next few seconds.
 
 ## Always open a site in a container
 
