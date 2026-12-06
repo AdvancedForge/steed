@@ -114,8 +114,6 @@ daily-use workflow; they do not automatically block the agent milestones.
   memory-backed temporary profile loading only chosen extensions from
   Steed's copy, never their data); about 12 MB of software drawing per loaded
   tab in Steed's own process (only unloading frees it); Firefox extensions.
-  Extension redirect rules that change a main-frame redirect's address meet
-  6.11's ERR_FAILED: load such a redirect afresh, as page navigation does.
 - **Smaller, open:** profiles that turned top sites off between November 30
   and December 6 see the one-time offer too.
 - **Done since they were listed:** the Bookmarks folder tree, the three-way
