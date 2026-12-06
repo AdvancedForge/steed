@@ -10411,7 +10411,12 @@ class BrowserWindow(QMainWindow):
                     return
             if self.cookie_manager is not None:
                 self.cookie_manager.delete_cookies_for_domain(site)
-            clear = site_data.SiteDataJob(profile, origins, clear=True, parent=self)
+            # Its cookies by the store too: the cookie list reads the store a
+            # moment after it changes (later still in Memory saver), and
+            # clearing an origin leaves cookies set for the whole domain.
+            clear = site_data.SiteDataJob(
+                profile, origins, clear=True, cookie_sites=[site], parent=self
+            )
 
             def said(count, stored):
                 text = (
@@ -10514,6 +10519,7 @@ class BrowserWindow(QMainWindow):
             site_data.origins_for([site])
             + self._origins_seen(lambda other: privacy.site_of(other) == site),
             clear=True,
+            cookie_sites=[site],  # As in clear_site_data.
             parent=self,
         )
         job.finished.connect(lambda *_: job.deleteLater())

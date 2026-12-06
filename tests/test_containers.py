@@ -891,6 +891,25 @@ class ContainerSiteDataTests(WindowHarness):
         self.forgotten(work)
         self.titled(self.visit("/echo?after", "work"), "cookie none")
 
+    def test_its_cookies_for_the_whole_domain_go_from_the_profiles_own_tabs(self):
+        # The cookie list reads the store a moment after it changes (later
+        # still in Memory saver): clearing at once doesn't depend on it.
+        listed = patch.object(
+            self.window.cookie_manager, "get_cookies_for_domain", return_value=[]
+        )
+        self.signed_in("own")
+        with listed:
+            self.window.clear_site_data("www.site.localhost", ask=False)
+            self.wait(lambda: any(t.startswith("Cleared") for t in self.said))
+        self.titled(self.visit("/echo?cleared"), "cookie none")
+        tab = self.signed_in("again")
+        for other in [t for t in self.window.tabs if t is not tab]:
+            if "site.localhost" in other.url().host():
+                self.window._close_tab(self.window.tabs.index(other))
+        with listed:
+            self.forgotten(tab)
+        self.titled(self.visit("/echo?forgotten"), "cookie none")
+
     def test_a_closing_window_forgets_the_sites_cookies_in_its_containers(self):
         self.signed_in("work", "work")
         self.window._site_settings().set("www.site.localhost", "forget", "forget")
