@@ -196,6 +196,13 @@ function update(entry, node) {
     head.append(header); table.append(head, body);
     // A list drawn its own way (History's timeline: no column headings).
     if (node.variant) table.dataset.variant = node.variant;
+    // A grid (a treegrid where folders open): only there do screen readers
+    // say which rows are chosen, which a plain table's rows never announce.
+    const tree = node.rows.some(item => item.expandable || item.depth > 0);
+    table.setAttribute('role', tree ? 'treegrid' : 'grid');
+    if (node.name) table.setAttribute('aria-label', node.name);
+    else if (document.getElementById('title')) table.setAttribute('aria-labelledby', 'title');
+    if (node.multiple) table.setAttribute('aria-multiselectable', 'true');
     head.hidden = node.variant === 'timeline';
     // Rows that can be chosen (not the headings between them: History's days).
     const choosable = node.rows.filter(item => !item.heading);
@@ -208,6 +215,8 @@ function update(entry, node) {
         th.textContent = row.cells[0] || ''; tr.append(th); body.append(tr); return;
       }
       const tr = document.createElement('tr'); tr.dataset.row = row.id; tr.tabIndex = row.selected || (!node.rows.some(item => item.selected) && row === choosable[0]) ? 0 : -1; tr.setAttribute('aria-selected', row.selected);
+      // A folder says how deep it is and whether it is open.
+      if (tree) { tr.setAttribute('aria-level', (row.depth || 0) + 1); if (row.expandable) tr.setAttribute('aria-expanded', row.expanded); }
       const send = (action, value, additive = false, extra = {}) => command(action, node.id, value, {item: row.id, additive, ...extra});
       // Rows that open somewhere (bookmarks), as in Chrome: a middle-click or
       // Ctrl+click opens one in a new tab behind (Shift: in front), Shift
@@ -341,7 +350,25 @@ function update(entry, node) {
       element.append(empty);
     }
     if (restoreFocus) [...body.children].find(row => row.dataset.row === focusedRow)?.focus();
+    // How many rows are chosen, said aloud as it changes where several can be.
+    const picked = choosable.filter(item => item.selected).length;
+    if (node.multiple && !document.getElementById('steed-announce')) announce('');
+    if (node.multiple && entry.picked !== undefined && picked !== entry.picked && (picked > 1 || entry.picked > 1)) {
+      announce(steedT.n('{n} selected', '{n} selected', picked));
+    }
+    entry.picked = picked;
   }
+}
+// Said to a screen reader without moving the keyboard (a polite status,
+// kept for the page's life so each change is heard).
+function announce(text) {
+  let region = document.getElementById('steed-announce');
+  if (!region) {
+    region = document.createElement('p'); region.id = 'steed-announce'; region.className = 'sr-only';
+    region.setAttribute('role', 'status'); region.setAttribute('aria-live', 'polite');
+    document.body.append(region);
+  }
+  region.textContent = text;
 }
 // One main action per row of buttons: the one marked primary, else, beside a
 // Cancel (or Later), the first button that neither warns nor stays quiet.

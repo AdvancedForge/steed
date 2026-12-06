@@ -4271,6 +4271,12 @@ msgstr "Un effort moindre coûte moins (la réflexion est facturée comme sortie
 msgid "Its answer is checked: when it isn't the shape the job asked for (or the model doesn't answer), your sidebar agent can answer instead."
 msgstr "Sa réponse est vérifiée : quand elle n'a pas la forme demandée par la tâche (ou que le modèle ne répond pas), l'agent de votre panneau peut répondre à sa place."
 
+#: ui/web/dialog.js
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] ""
+msgstr[1] ""
+
 #: ui/web/palette.js
 msgid "Commands and settings"
 msgstr "Commandes et paramètres"

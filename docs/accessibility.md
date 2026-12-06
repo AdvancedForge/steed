@@ -62,7 +62,11 @@ Every control on Steed's pages has a role and a name: native buttons, links
 and fields, or ARIA where a control is Steed's own (the segmented controls
 are radio groups named by their label, the glass lists combo boxes with a
 listbox, the tab strip a tablist of tabs, menus a menu of menu items named by
-their title). Icon buttons carry a name ("Close the agent sidebar", "Search
+their title). Lists of rows (History, Downloads, Bookmarks, Cookies and the
+other management lists) are grids named by their page (Bookmarks' folders a
+treegrid whose rows say their depth and whether they are open), so a screen
+reader says which row is chosen as the arrows move; where Ctrl+click
+chooses several, how many is said ("3 selected"). Icon buttons carry a name ("Close the agent sidebar", "Search
 tabs", "Move Search bar up"). What changes on its own is announced: a
 setting's "Saved" tick and the toasts at the foot of a page are status
 messages, agent replies arrive in a log (`role="log"`, announced politely as
@@ -109,7 +113,8 @@ Tab, Welcome, the tab strip, the agent sidebar, the tab map, the command
 palette, the menu and six dialogs). It fails on a control without an
 accessible name, a role a person operates that can't take the keyboard,
 something that takes the keyboard inside `aria-hidden`, a positive
-`tabindex`, an ARIA reference to a missing id, a page without a language,
+`tabindex`, `aria-selected` where screen readers never announce it (a plain
+table's row), an ARIA reference to a missing id, a page without a language,
 and text under 4.5:1 (3:1 large). It walks the main pages with `Tab`:
 each stop must show the focus and none may hold it. The window's Qt controls
 must have names, F6 must go round the window, More contrast and the
@@ -141,9 +146,6 @@ QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
   steed:config's rows and an empty list's message are cut off at the right.
 - **More contrast in the toolbar.** Contrast: More changes Steed's pages, not
   the Qt toolbar's colours.
-- **Lists of rows** (History, Bookmarks, Downloads) are tables whose rows
-  take the keyboard and say `aria-selected`, which screen readers announce
-  only in a grid; a grid with row navigation would announce selection.
 - **The address bar's own buttons** (site, star, Reader view) are named for
   screen readers but are not in the `Tab` order (keyboard routes above).
 - **Forced colours** can't be seen in this engine on Linux, so those rules are

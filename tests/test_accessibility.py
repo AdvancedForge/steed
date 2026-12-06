@@ -243,6 +243,70 @@ class AccessibilityTests(unittest.TestCase):
         self.audit("history", page)
         self.report()
 
+    def test_lists_of_rows_say_which_are_chosen(self):
+        # History, Downloads, Bookmarks… were plain tables whose rows said
+        # aria-selected, which screen readers announce only in a grid: they
+        # are grids now (treegrids where folders open), named by their page,
+        # and where Ctrl+click chooses several, how many is said aloud.
+        history = self.window.history
+        for address, title in (
+            ("https://one.example/", "One"),
+            ("https://two.example/", "Two"),
+            ("https://three.example/", "Three"),
+        ):
+            history.record(address, title)
+        tab, host = self.in_tab("history")
+        page = host.surface.page
+        rows = "[...document.querySelectorAll('tr[data-row]')]"
+        self.wait(lambda: self.run_js(page, rows + ".length") == 3)
+        grid = "document.querySelector('table')"
+        self.assertEqual(self.run_js(page, grid + ".getAttribute('role')"), "grid")
+        self.assertEqual(
+            self.run_js(page, grid + ".getAttribute('aria-multiselectable')"), "true"
+        )
+        self.assertEqual(
+            self.run_js(page, grid + ".getAttribute('aria-labelledby')"), "title"
+        )
+        said = "document.getElementById('steed-announce')?.textContent ?? null"
+        self.assertEqual(self.run_js(page, said), "")
+        self.run_js(page, rows + "[0].click(); true")
+        self.wait(lambda: self.run_js(page, rows + "[0].ariaSelected") == "true")
+        self.run_js(
+            page,
+            rows + "[1].dispatchEvent(new MouseEvent('click',"
+            " {bubbles: true, ctrlKey: true})); true",
+        )
+        self.wait(lambda: self.run_js(page, said) == "2 selected")
+        self.assertEqual(
+            self.run_js(page, rows + ".map(r => r.ariaSelected)"),
+            ["true", "true", "false"],
+        )
+        self.audit("history", page, themes=False)
+        self.window._close_tab_object(tab)
+        # Bookmarks' folders: a treegrid whose rows say their depth and
+        # whether they are open.
+        pages = self.window.profile_manager.registry.start_pages
+        profile = self.window.profile_manager.current_profile_name
+        pages.add_bookmark(profile, "https://bbc.example/", "BBC", folder="News")
+        tab, host = self.in_tab("bookmarks")
+        page = host.surface.page
+        folders = "document.querySelector('[role=treegrid]')"
+        self.wait(lambda: self.run_js(page, "!!" + folders))
+        self.assertEqual(
+            self.run_js(page, folders + ".getAttribute('aria-label')"),
+            "Bookmark folders",
+        )
+        self.assertEqual(
+            self.run_js(
+                page,
+                f"[...{folders}.querySelectorAll('tr[aria-expanded]')]"
+                ".map(r => [r.getAttribute('aria-level'), r.ariaExpanded])",
+            )[0],
+            ["1", "true"],
+        )
+        self.audit("bookmarks", page, themes=False)
+        self.report()
+
     def test_window_surfaces(self):
         window = self.window
         window._new_tab(url="about:blank")
