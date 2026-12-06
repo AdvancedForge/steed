@@ -3248,7 +3248,7 @@ msgid "Standard"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "More makes quiet text and lines full strength and the focus ring thicker on Steed's pages and menus."
+msgid "More makes quiet text, lines and the focus ring stronger on Steed's pages, menus, toolbar and tabs."
 msgstr ""
 
 #: ui/web/settings.html

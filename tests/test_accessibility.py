@@ -537,6 +537,36 @@ class AccessibilityTests(unittest.TestCase):
         with patch.object(lumen, "desktop_contrast", return_value="more"):
             self.assertEqual(lumen.contrast(window.config), "standard")
 
+    def test_more_contrast_reaches_the_toolbar_and_the_tabs(self):
+        # Contrast: More changed Steed's pages, not the window's own bars:
+        # the toolbar's quiet text, the address field's edge (none) and the
+        # tab strip, whose colours come from the toolbar's, stayed standard.
+        from ui.contrast import contrast
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        strip = window.tab_bar.surface.page
+        muted = (
+            "getComputedStyle(document.documentElement)"
+            ".getPropertyValue('--muted').trim()"
+        )
+        self.wait(lambda: bool(self.run_js(strip, muted)))
+        before, sheet = self.run_js(strip, muted), window.address_bar.styleSheet()
+        window.config.set("contrast", "more")
+        window._settings_changed()
+        colors = window._shown_colors
+        self.assertGreaterEqual(contrast(colors["muted"], colors["toolbar"]), 7)
+        self.assertGreaterEqual(contrast(colors["border"], colors["field"]), 3)
+        more = window.address_bar.styleSheet()
+        self.assertIn(f"border: 1px solid {colors['border']}", more)
+        self.assertIn(f"border: 3px solid {colors['accent']}", more)
+        self.wait(lambda: self.run_js(strip, muted) == colors["muted"])
+        self.assertNotEqual(before, colors["muted"])
+        window.config.set("contrast", "standard")
+        window._settings_changed()
+        self.assertEqual(window.address_bar.styleSheet(), sheet)
+        self.wait(lambda: self.run_js(strip, muted) == before)
+
     def test_the_desktops_less_motion_reaches_steeds_pages(self):
         # "Steed also follows your desktop's reduce-motion setting" (Settings
         # → View) wasn't so: the engine never reports it to Steed's pages.

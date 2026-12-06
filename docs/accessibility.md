@@ -84,7 +84,11 @@ Browser menu…), with their tooltips as descriptions.
   turned while Steed runs, it follows at the latest when you come back to
   Steed's window), *More* or *Standard*. More makes quiet text and lines near full
   strength (lines at 3:1 against the page), glass solid and the focus ring
-  3 px on every Steed page, menu, dialog, New Tab and Welcome. It sits above
+  3 px on every Steed page, menu, dialog, New Tab and Welcome, and in the
+  window's own bars: the toolbar's quiet text at 7:1, the address field
+  solid with its edge always shown (3:1) and a 3 px ring when it has the
+  keyboard, and the tab strip's quiet text and lines (disabled buttons
+  keep their quiet colour). It sits above
   your own colours on purpose. The engine never tells Steed's pages about
   high contrast on Linux (`prefers-contrast` and `forced-colors` stay off,
   even with Chromium's `--force-high-contrast`), so Steed passes the
@@ -144,8 +148,6 @@ QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
   don't zoom with `Ctrl++`.
 - **Reflow at 300%.** Around 390 CSS pixels wide, Style's accent row,
   steed:config's rows and an empty list's message are cut off at the right.
-- **More contrast in the toolbar.** Contrast: More changes Steed's pages, not
-  the Qt toolbar's colours.
 - **The address bar's own buttons** (site, star, Reader view) are named for
   screen readers but are not in the `Tab` order (keyboard routes above).
 - **Forced colours** can't be seen in this engine on Linux, so those rules are

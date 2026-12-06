@@ -350,8 +350,8 @@ SETTINGS = (
       "How much animation and light Steed's own pages and menus show.",
       choices=_choices(EFFECTS)),
     S("contrast", "choice", "auto",
-      "How strongly Steed's pages set text and lines apart (More: quiet text "
-      "at full strength).",
+      "How strongly Steed's pages, toolbar and tabs set text and lines apart "
+      "(More: quiet text at full strength).",
       choices=_choices(CONTRAST)),
     S("devtools_side", "choice", "right",
       "Where Developer tools open.", choices=_choices(SIDES)),

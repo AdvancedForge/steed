@@ -9,7 +9,13 @@ from pathlib import Path
 
 from qt_test_support import application
 
-from ui.chrome_style import browser_colors, page_colors, tint_colors
+from ui.chrome_style import (
+    browser_colors,
+    more_contrast,
+    page_colors,
+    tint_colors,
+    toolbar_stylesheet,
+)
 from ui.contrast import (
     DARK_TEXT,
     LARGE,
@@ -111,6 +117,33 @@ class PaletteTests(unittest.TestCase):
                     if ratio < need:
                         failures.append((dark, tint, name, against, round(ratio, 2)))
         self.assertEqual(failures, [])
+
+    def test_more_contrast_bars_read_whatever_the_photo(self):
+        # Contrast: More reached Steed's pages, not the window's own bars.
+        # There too, quiet text is near full strength (7:1) and lines and
+        # the address field's edge read at 3:1, on the bar and the field,
+        # while disabled text keeps its quiet colour.
+        failures = []
+        for dark in (False, True):
+            for tint in tints():
+                toolbar, accent = tint_colors(tint, dark)
+                standard = browser_colors(toolbar, dark, accent)
+                colors = more_contrast(standard)
+                for name, against, need in (
+                    ("muted", "toolbar", 7),
+                    ("muted", "field", 7),
+                    ("border", "toolbar", LARGE),
+                    ("border", "field", LARGE),
+                ):
+                    ratio = contrast(colors[name], colors[against])
+                    if ratio < need:
+                        failures.append((dark, tint, name, against, round(ratio, 2)))
+                self.assertEqual(colors["disabled"], standard["muted"])
+        self.assertEqual(failures, [])
+        sheet = toolbar_stylesheet({**colors, "lumen": True})
+        self.assertIn(f"border: 1px solid {colors['border']}", sheet)
+        self.assertIn(f"border: 3px solid {colors['accent']}", sheet)
+        self.assertNotIn("border: 3px", toolbar_stylesheet(standard))
 
     def test_dark_pages_stay_dark_with_a_bright_photo(self):
         for tint in ("#ffd23f", "#e0901c", "#ffffcc", "#80ffff"):

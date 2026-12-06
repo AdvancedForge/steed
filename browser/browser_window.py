@@ -69,6 +69,7 @@ from ui.chrome_style import (
     bar_stylesheet,
     browser_colors,
     menu_stylesheet,
+    more_contrast,
     scrollbar_stylesheet,
 )
 from ui.devtools import DevToolsHost, DevToolsUnavailable
@@ -2482,6 +2483,10 @@ class BrowserWindow(QMainWindow):
         colors["lumen"] = True
         from ui import lumen
 
+        # More contrast (Settings → View → Contrast, or the desktop's) for
+        # the toolbar, the address field and the tab strip, as for the pages.
+        if lumen.contrast(self.config) == "more":
+            colors = more_contrast(colors)
         colors["glide"] = not glass and lumen.level(self.config) != "minimal"
         if glass and not {"toolbar", "strip"} & set(chosen):
             colors.update(self._frost(profile, colors, dark))

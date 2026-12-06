@@ -129,7 +129,14 @@ class FindBar(QWidget):
                 (self.next_button, "down"),
                 (self.close_button, "close"),
             ):
-                button.setIcon(icon(name, colors["ink"], 16, disabled=colors["muted"]))
+                button.setIcon(
+                    icon(
+                        name,
+                        colors["ink"],
+                        16,
+                        disabled=colors.get("disabled", colors["muted"]),
+                    )
+                )
         frame = (
             f"border: 1px solid {colors['border']}; border-radius: 12px;"
             if self.floating
@@ -149,7 +156,7 @@ class FindBar(QWidget):
                 padding: 4px 12px; }}
             #findBar QPushButton:hover {{ background: {colors["hover"]}; }}
             #findBar QPushButton:pressed {{ background: {colors["pressed"]}; }}
-            #findBar QPushButton:disabled {{ color: {colors["muted"]}; }}
+            #findBar QPushButton:disabled {{ color: {colors.get("disabled", colors["muted"])}; }}
             """
         )
 
