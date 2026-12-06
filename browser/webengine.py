@@ -184,6 +184,19 @@ class View(QWebEngineView):
         """Return a View for the new window, tab, background_tab or dialog."""
         return None
 
+    def focusNextPrevChild(self, next):
+        """Tab past the page's last control (or Shift+Tab past its first):
+        its window may say where the keyboard goes (focus_leaving: the agent
+        sidebar's grip sits between the page and the sidebar), else the
+        window's Tab order does."""
+        from PyQt6.QtWidgets import QWidget
+
+        route = getattr(QWidget.window(self), "focus_leaving", None)
+        handled = route(self, next) if callable(route) else None
+        if handled is not None:
+            return handled
+        return super().focusNextPrevChild(next)
+
 
 def is_view(widget) -> bool:
     return isinstance(widget, QWebEngineView)

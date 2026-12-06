@@ -718,6 +718,103 @@ class BrowserLayoutTests(unittest.TestCase):
         window._open_agent_tab()
         self.wait_for(lambda: not grip.isVisible())
 
+    def test_tab_reaches_the_sidebars_grip_between_the_page_and_the_sidebar(self):
+        # Shift+Tab from the sidebar's first control went to the page's last
+        # link, and Tab from that link straight to the sidebar: the grip was
+        # only reached past the sidebar's last control (walk, round 19). It
+        # sits between the page and the sidebar in the window's Tab order.
+        from PyQt6.QtTest import QTest
+        from PyQt6.QtWidgets import QApplication
+
+        from browser import webengine
+
+        window = self.window()
+        window.resize(1280, 800)
+        window.show()
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        grip = sidebar.grip
+        self.wait_for(lambda: sidebar.surface.ready and grip.isVisible())
+        tab = window.tabs[window.current_tab_index]
+        loaded = []
+        tab.loadFinished.connect(loaded.append)
+        tab.setHtml(
+            "<title>Links</title><a id=first href='#one'>first</a>"
+            " <a id=last href='#two'>last</a>"
+        )
+        self.wait_for(lambda: loaded)
+
+        def run(page, script):
+            found = []
+            webengine.run_script(page, script, found.append, world=webengine.PAGE_WORLD)
+            self.wait_for(lambda: found)
+            return found[0]
+
+        def active(page):
+            return run(page, "document.activeElement && document.activeElement.id")
+
+        def key(name, shift=False):
+            modifiers = (
+                Qt.KeyboardModifier.ShiftModifier
+                if shift
+                else Qt.KeyboardModifier.NoModifier
+            )
+            QTest.keyClick(QApplication.focusWidget(), name, modifiers)
+
+        def sidebar_has_keyboard():
+            focus = QApplication.focusWidget()
+            return focus is not None and sidebar.surface.view.isAncestorOf(focus)
+
+        # Tab from the page's last link: the grip.
+        tab.setFocus()
+        run(tab.page(), "document.getElementById('last').focus(); true")
+        self.wait_for(lambda: active(tab.page()) == "last")
+        key(Qt.Key.Key_Tab)
+        self.wait_for(lambda: QApplication.focusWidget() is grip)
+        # Tab from the grip: the sidebar's first control.
+        key(Qt.Key.Key_Tab)
+        self.wait_for(sidebar_has_keyboard)
+        first = run(
+            sidebar.surface.page,
+            "(() => { const all = [...document.querySelectorAll('button, a[href],"
+            " input, select, textarea, [tabindex]')].filter(e => e.tabIndex >= 0"
+            " && !e.disabled && e.offsetParent); return all[0] &&"
+            " all[0] === document.activeElement; })()",
+        )
+        self.assertTrue(first)
+        # Shift+Tab back: the grip, then the page's last link.
+        key(Qt.Key.Key_Tab, shift=True)
+        self.wait_for(lambda: QApplication.focusWidget() is grip)
+        key(Qt.Key.Key_Tab, shift=True)
+        self.wait_for(lambda: active(tab.page()) == "last")
+        focus = QApplication.focusWidget()
+        self.assertTrue(focus is tab or tab.isAncestorOf(focus))
+
+        # It is only between the two: Shift+Tab past the page's first link,
+        # or Tab past the sidebar's last control, goes on past it.
+        def leaves(view):
+            focus = QApplication.focusWidget()
+            return (
+                focus is not None and focus is not view and not view.isAncestorOf(focus)
+            )
+
+        run(tab.page(), "document.getElementById('first').focus(); true")
+        self.wait_for(lambda: active(tab.page()) == "first")
+        key(Qt.Key.Key_Tab, shift=True)
+        self.wait_for(lambda: leaves(tab))
+        self.assertIsNot(QApplication.focusWidget(), grip)
+        grip.setFocus()
+        self.wait_for(lambda: QApplication.focusWidget() is grip)
+        key(Qt.Key.Key_Tab)  # Into the sidebar from the grip…
+        self.wait_for(sidebar_has_keyboard)
+        for _ in range(40):  # …and on through its controls, and out.
+            key(Qt.Key.Key_Tab)
+            QTest.qWait(50)
+            if not sidebar_has_keyboard():
+                break
+        self.wait_for(lambda: leaves(sidebar.surface.view))
+        self.assertIsNot(QApplication.focusWidget(), grip)
+
     def test_populated_sidebar_honors_bounds_and_survives_tab_presentation(self):
         window = self.window()
         window.show()
