@@ -5,6 +5,7 @@ starting, it stops."""
 
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -19,11 +20,28 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QObject
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import watch_check
+from browser import watch_check, watch_notice
 from browser.config import DATA_ENV
 from services import watches
 
 ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+# A D-Bus of a test's own, which starts nothing by itself: no real
+# notification service can turn up on it.
+BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC
+ "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:dir={folder}</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"""
 
 
 class Shop(BaseHTTPRequestHandler):
@@ -110,7 +128,7 @@ class CheckTests(unittest.TestCase):
     def saved(self):
         return json.loads((self.data / "watches.json").read_text())
 
-    def check(self, wait=True):
+    def check(self, wait=True, changes=None):
         environment = dict(
             os.environ,
             QT_QPA_PLATFORM="offscreen",
@@ -118,6 +136,11 @@ class CheckTests(unittest.TestCase):
             HOME=self.folder.name,
         )
         environment.pop(DATA_ENV, None)
+        for key, value in (changes or {}).items():
+            if value is None:
+                environment.pop(key, None)
+            else:
+                environment[key] = value
         self.process = subprocess.Popen(
             [sys.executable, "-m", "browser.watch_check", "--data-dir", str(self.data)],
             cwd=ROOT,
@@ -214,6 +237,182 @@ class CheckTests(unittest.TestCase):
         self.assertFalse(watch_check.stop_running(lock))
         time.sleep(0.5)
         self.assertIsNone(self.process.poll())  # Never signalled.
+
+
+class ClickTests(unittest.TestCase):
+    """What a check while Steed is closed found: its notification opens
+    Steed at the watch's page when clicked (browser.watch_notice waits for
+    the click once the check has quit), and where the desktop's
+    notifications can't be clicked, it says what to do in Steed instead."""
+
+    setUpClass = classmethod(CheckTests.setUpClass.__func__)
+    tearDownClass = classmethod(CheckTests.tearDownClass.__func__)
+    save = CheckTests.save
+    check = CheckTests.check
+    configure = CheckTests.configure
+
+    def setUp(self):
+        CheckTests.setUp(self)
+        folder = Path(self.folder.name)
+        (folder / "bus.conf").write_text(BUS_CONFIG.format(folder=folder))
+        self.bus = subprocess.Popen(
+            [
+                "dbus-daemon",
+                "--config-file",
+                str(folder / "bus.conf"),
+                "--print-address=1",
+                "--nofork",
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        self.address = self.bus.stdout.readline().strip()
+        self.assertTrue(self.address.startswith("unix:"), self.address)
+        self.record = folder / "shown.jsonl"
+        self.opened = folder / "opened.txt"
+        self.service = None
+
+    def tearDown(self):
+        # The notification service first: what waits for a click goes with it.
+        for process in (self.service, self.bus):
+            if process is None:
+                continue
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=10)
+            process.stdout.close()
+        CheckTests.tearDown(self)
+
+    def serve(self, how):
+        self.service = subprocess.Popen(
+            [
+                sys.executable,
+                str(FIXTURES / "fake_notifications.py"),
+                self.address,
+                str(self.record),
+                how,
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(self.service.stdout.readline().strip(), "ready")
+
+    def look(self, **changes):
+        """A check, on the test's bus, with Steed's stand-in noting what it
+        is asked to open."""
+        opener = (
+            "import sys; open(sys.argv[1], 'a').write(' '.join(sys.argv[2:]) + '\\n')"
+        )
+        self.check(
+            changes={
+                "DBUS_SESSION_BUS_ADDRESS": self.address,
+                watch_notice.OPEN_ENV: shlex.join(
+                    [sys.executable, "-c", opener, str(self.opened)]
+                ),
+                "STEED_NO_DESKTOP_NOTIFICATIONS": None,
+                "INVOCATION_ID": None,
+                **changes,
+            }
+        )
+
+    def wait_for(self, predicate, what):
+        end = time.monotonic() + WAIT_SECONDS
+        while not predicate():
+            self.assertLess(time.monotonic(), end, what)
+            time.sleep(0.05)
+
+    def shown(self, count=1):
+        def lines():
+            if not self.record.exists():
+                return []
+            return [json.loads(x) for x in self.record.read_text().splitlines()]
+
+        self.wait_for(lambda: len(lines()) >= count, "nothing was shown")
+        return lines()
+
+    def gone(self, pid):
+        self.wait_for(lambda: not Path(f"/proc/{pid}").exists(), "it is still waiting")
+
+    def test_clicking_a_watchs_notification_opens_steed_at_its_page(self):
+        self.serve("click")
+        self.save(watch(self.url))
+        self.look()
+        (shown,) = self.shown()
+        self.assertEqual(shown["summary"], "Kettle")
+        self.assertEqual(
+            shown["body"], "“$59” is now “$44”. Click to open the page in Steed."
+        )
+        self.assertIn("default", shown["actions"])
+        self.wait_for(self.opened.exists, "Steed was not opened")
+        self.assertEqual(self.opened.read_text().split(), [self.url])
+        # Clicked: nothing is left waiting.
+        self.gone(shown["pid"])
+
+    def test_a_notification_closed_unclicked_opens_nothing(self):
+        self.serve("close")
+        self.save(watch(self.url, then="compare prices", then_mode="now"))
+        self.look()
+        (shown,) = self.shown()
+        self.assertEqual(
+            shown["body"],
+            "“$59” is now “$44”. Click to open it in Steed, where your agent "
+            "starts on: compare prices",
+        )
+        self.gone(shown["pid"])
+        self.assertFalse(self.opened.exists())
+
+    def test_where_notifications_cant_be_clicked_they_say_what_to_do(self):
+        self.serve("text-only")
+        self.save(watch(self.url, then="compare prices"))
+        self.look()
+        (shown,) = self.shown()
+        self.assertEqual(
+            shown["body"],
+            "“$59” is now “$44”. Open Steed to have your agent start on: "
+            "compare prices",
+        )
+        self.assertEqual(shown["actions"], [])
+        self.gone(shown["pid"])  # Nothing to wait for.
+        self.assertFalse(self.opened.exists())
+
+    def test_under_a_timer_it_waits_in_a_scope_of_its_own(self):
+        # The timer's service ends as the check quits, and everything it
+        # started with it: what waits for a click starts in a scope of its
+        # own (systemd-run --scope; a stand-in here, noting how it was run).
+        folder = Path(self.folder.name) / "bin"
+        folder.mkdir()
+        scoped = Path(self.folder.name) / "scoped.txt"
+        stand_in = folder / "systemd-run"
+        stand_in.write_text(
+            f"#!{sys.executable}\n"
+            "import os, sys\n"
+            f"open({str(scoped)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "rest = sys.argv[sys.argv.index('--') + 1:]\n"
+            "os.execvp(rest[0], rest)\n"
+        )
+        stand_in.chmod(0o755)
+        self.serve("click")
+        self.save(watch(self.url))
+        self.look(
+            INVOCATION_ID="0123456789abcdef",
+            PATH=f"{folder}{os.pathsep}{os.environ.get('PATH', '')}",
+        )
+        (shown,) = self.shown()
+        self.wait_for(self.opened.exists, "Steed was not opened")
+        self.assertEqual(self.opened.read_text().split(), [self.url])
+        (line,) = scoped.read_text().splitlines()
+        self.assertTrue(line.startswith("--user --scope --quiet -- "), line)
+        self.assertTrue(line.endswith(f"-m {watch_notice.MODULE}"), line)
+        self.gone(shown["pid"])
+
+    def test_steed_opens_on_its_own_data_folder(self):
+        with patch.dict(os.environ, {watch_notice.OPEN_ENV: ""}):
+            command = watch_notice.open_command(self.data, "https://shop.example/")
+        self.assertEqual(Path(command[0]).name, "steed")
+        self.assertEqual(
+            command[1:],
+            ["--data-dir", str(self.data.resolve()), "https://shop.example/"],
+        )
 
 
 class HeldTests(unittest.TestCase):

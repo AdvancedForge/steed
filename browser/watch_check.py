@@ -8,8 +8,10 @@ web engine starts, so most runs take a moment and little memory. Otherwise
 it takes the lock (so Steed and it, or two of it, never check at once),
 reads the due watches with Steed's own WatchService, each in its own
 profile with that profile's sign-ins, ad blocking and scripts (incognito is
-never watched), says what it found on the desktop, and quits. A watch's
-Then… waits for Steed, which shows what was found when it opens.
+never watched), and quits, handing what it found to browser.watch_notice,
+which says so on the desktop and opens Steed at a watch's page when you
+click its notification. A watch's Then… waits for Steed, which shows what
+was found when it opens.
 
 Steed starting meanwhile asks it to stop (stop_running): it quits within
 seconds, and Steed looks again at the watch it was reading.
@@ -165,7 +167,6 @@ def _checker_class():
             self.profiles = {}
             self._tasks = SimpleNamespace(agents_paused=agents_held(config))
             self.adblock = None
-            self.notifier = None
             self.began = time.monotonic()
             self.looking = False
             self.finished = False
@@ -233,27 +234,35 @@ def _checker_class():
         # ----- Telling you -----
 
         def _fired(self, watch, summary):
-            then = watch.get("then")
-            if then and watch.get("then_mode") == "now":
-                summary += f" Your agent starts on it when you open Steed: {then}"
-            elif then:
-                summary += f" Open Steed to have your agent start on: {then}"
-            self.notify(watch["title"], summary)
+            from browser.watch_notice import notice
+            from ui.notifications import plain_text
 
-        def _signed_out(self, watch):
             self.notify(
-                f"Sign in again to keep watching {watch['title']}",
-                "The page now asks you to sign in. Open it in Steed and sign "
-                "in; watching picks up where it left off.",
-                kind="needs_me",
+                notice(
+                    "news",
+                    watch["title"],
+                    watch.get("url", ""),
+                    plain_text(summary),
+                    plain_text(watch.get("then") or ""),
+                    watch.get("then_mode"),
+                )
             )
 
-        def notify(self, summary, body, kind="news"):
+        def _signed_out(self, watch):
+            from browser.watch_notice import notice
+
+            self.notify(notice("needs_me", watch["title"], watch.get("url", "")))
+
+        def notify(self, told):
             """On the desktop, as Settings → General → Notifications says;
-            "only inside Steed" waits for Steed (the Watches page)."""
-            from ui.notifications import GAPS, plain_text, settings
+            "only inside Steed" waits for Steed (the Watches page). Shown as
+            the check quits, by browser.watch_notice, which opens the page
+            in Steed when you click it."""
+            from browser.watch_notice import MOST
+            from ui.notifications import GAPS, settings
 
             where, often = settings(self.config)
+            kind = told["kind"]
             if where != "desktop" or (often == "needs_me" and kind != "needs_me"):
                 return
             now = time.time()
@@ -261,11 +270,8 @@ def _checker_class():
             gap = GAPS.get(often)
             if kind != "needs_me" and gap and now - last < gap:
                 return
-            if self.notifier is None:
-                from ui.desktop_notify import DesktopNotifier
-
-                self.notifier = DesktopNotifier(self)
-            if self.notifier.notify(plain_text(summary), plain_text(body)):
+            if len(_told) < MOST:
+                _told.append(told)
                 write_state(self.config.config_dir, notified=now)
 
     return Checker
@@ -284,6 +290,9 @@ def _session_bus():
 # Asked to stop (Steed is starting, or systemd stops it): from the moment
 # the lock is taken, before the engine runs too.
 _asked = {"stop": False, "then": None}
+# What this check tells you on the desktop (browser.watch_notice.notice),
+# handed to browser.watch_notice once it has let go of the lock.
+_told = []
 
 
 def _stop_asked(*_):
@@ -343,6 +352,9 @@ def main(argv=None):
         "--data-dir", help="Steed's data folder (default: ~/.custom_browser)"
     )
     args = parser.parse_args(argv)
+    # As it came (not the offscreen engine's): what shows what was found,
+    # and Steed if a click opens it, start with it.
+    environment = dict(os.environ)
     from browser.config import DATA_ENV, Config
 
     if args.data_dir:
@@ -378,6 +390,14 @@ def main(argv=None):
         for number, handler in previous.items():
             signal.signal(number, handler)
         lock.unlock()
+        if _told:
+            bus = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+            if bus:
+                environment.setdefault("DBUS_SESSION_BUS_ADDRESS", bus)
+            from browser.watch_notice import hand_off
+
+            hand_off(config.config_dir, list(_told), environment)
+            _told.clear()
 
 
 if __name__ == "__main__":

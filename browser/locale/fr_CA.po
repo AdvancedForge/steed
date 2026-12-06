@@ -250,6 +250,38 @@ msgstr "Côté gauche"
 msgid "Right side"
 msgstr "Côté droit"
 
+#: browser/watch_notice.py
+msgid "Sign in again to keep watching {title}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "The page now asks you to sign in. Click to open it in Steed and sign in; watching picks up where it left off."
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "The page now asks you to sign in. Open it in Steed and sign in; watching picks up where it left off."
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "{found} Click to open it in Steed, where your agent starts on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "{found} Your agent starts on it when you open Steed: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "{found} Click to open it in Steed, which then offers to have your agent start on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "{found} Open Steed to have your agent start on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "{found} Click to open the page in Steed."
+msgstr ""
+
 #: ui/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"

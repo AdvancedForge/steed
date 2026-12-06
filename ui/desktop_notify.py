@@ -8,7 +8,7 @@ STEED_NO_DESKTOP_NOTIFICATIONS is set (the tests set it).
 
 import os
 
-from PyQt6.QtCore import QMetaType, QObject, QVariant, pyqtSlot
+from PyQt6.QtCore import QMetaType, QObject, QVariant, pyqtSignal, pyqtSlot
 from PyQt6.QtDBus import QDBusConnection, QDBusMessage
 
 SERVICE = "org.freedesktop.Notifications"
@@ -18,6 +18,10 @@ LIMIT = 40  # Callbacks kept for notifications not yet clicked or closed.
 
 
 class DesktopNotifier(QObject):
+    # A notification with a callback was clicked or closed (callbacks holds
+    # those still waiting).
+    settled = pyqtSignal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.bus = QDBusConnection.sessionBus()
@@ -31,8 +35,22 @@ class DesktopNotifier(QObject):
                 SERVICE, PATH, INTERFACE, "NotificationClosed", self._closed
             )
 
-    def notify(self, summary, body="", on_click=None, replaces=0):
-        """Show a notification; returns its id (0 when none could be shown)."""
+    def can_click(self):
+        """Whether the notification service reports clicks (its "actions"
+        capability); some show text only."""
+        if not self.available:
+            return False
+        reply = self.bus.call(
+            QDBusMessage.createMethodCall(SERVICE, PATH, INTERFACE, "GetCapabilities")
+        )
+        if reply.type() != QDBusMessage.MessageType.ReplyMessage:
+            return False
+        found = reply.arguments()
+        return bool(found) and "actions" in (found[0] or [])
+
+    def notify(self, summary, body="", on_click=None, replaces=0, expire_ms=8000):
+        """Show a notification; returns its id (0 when none could be shown).
+        expire_ms -1 leaves how long it shows to the desktop."""
         if not self.available:
             return 0
         message = QDBusMessage.createMethodCall(SERVICE, PATH, INTERFACE, "Notify")
@@ -48,7 +66,7 @@ class DesktopNotifier(QObject):
                     ["default", "Open"] if on_click else [], QMetaType.Type.QStringList
                 ),
                 {},
-                _typed(8000, QMetaType.Type.Int),
+                _typed(int(expire_ms), QMetaType.Type.Int),
             ]
         )
         reply = self.bus.call(message)
@@ -80,10 +98,13 @@ class DesktopNotifier(QObject):
         callback = self.callbacks.pop(int(identity), None)
         if callback is not None and action == "default":
             callback()
+        if callback is not None:
+            self.settled.emit()
 
     @pyqtSlot("uint", "uint")
     def _closed(self, identity, _reason):
-        self.callbacks.pop(int(identity), None)
+        if self.callbacks.pop(int(identity), None) is not None:
+            self.settled.emit()
 
 
 def _typed(value, kind):
