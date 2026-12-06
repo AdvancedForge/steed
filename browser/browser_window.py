@@ -8091,11 +8091,9 @@ class BrowserWindow(QMainWindow):
         # On past it otherwise: Tab past the sidebar's last control, Shift+
         # Tab past the page's first (the grip may follow either in Qt's own
         # order, and went back and forth with them).
-        from PyQt6.QtWebEngineWidgets import QWebEngineView
-
         grip.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         try:
-            return QWebEngineView.focusNextPrevChild(view, next)
+            return view.default_focus_step(next)
         finally:
             grip.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
