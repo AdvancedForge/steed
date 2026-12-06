@@ -23,14 +23,14 @@ button:hover:enabled { background: none; border-color: transparent; }
 .tail { display: flex; align-items: center; gap: 6px; flex: none; height: var(--row); }
 /* More tabs than fit: arrows either side scroll them, and a button lists them
    all; the + moves out of the scrolled row so it stays in reach. */
-.scroll, .all-tabs { flex: none; width: 24px; height: 28px; margin-bottom: 4px; display: grid; place-items: center; color: var(--muted); border-radius: 8px; }
+.scroll, .all-tabs { flex: none; width: calc(24px * var(--icon-scale)); height: calc(28px * var(--icon-scale)); margin-bottom: 4px; display: grid; place-items: center; color: var(--muted); border-radius: 8px; }
 .pos-bottom .scroll { margin: 4px 0 0; }
 .all-tabs { margin: 0; }
-.scroll svg, .all-tabs svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scroll svg, .all-tabs svg { flex: none; width: calc(16px * var(--icon-scale)); height: calc(16px * var(--icon-scale)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Search tabs: a magnifier along the top; in side tabs, where there is
    room, a search pill with its words and its key. */
 .all-tabs .label, .all-tabs .key { display: none; }
-.vertical .all-tabs { flex: 1; width: auto; height: 30px; display: flex; align-items: center; gap: 8px; padding-block: 0; padding-inline: 10px 8px;
+.vertical .all-tabs { flex: 1; width: auto; height: calc(30px * var(--icon-scale)); display: flex; align-items: center; gap: 8px; padding-block: 0; padding-inline: 10px 8px;
   border-radius: var(--radius-control, 10px); background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .vertical .all-tabs .label { display: block; flex: 1; text-align: start; font-size: calc(12px * var(--text-scale)); }
 .vertical .all-tabs .key { display: block; padding: 1px 5px; border-radius: var(--radius-chip, 6px); border: 1px solid var(--border);
@@ -76,17 +76,17 @@ button:hover:enabled { background: none; border-color: transparent; }
 .title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .tab.active .title { font-weight: 600; }
-.favicon { flex: none; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 4px; }
-.favicon img { width: 16px; height: 16px; }
+.favicon { flex: none; width: calc(16px * var(--icon-scale)); height: calc(16px * var(--icon-scale)); display: grid; place-items: center; border-radius: 4px; }
+.favicon img { width: calc(16px * var(--icon-scale)); height: calc(16px * var(--icon-scale)); }
 .favicon.backed { background: var(--ink); border-radius: 5px; box-shadow: 0 0 0 2px var(--ink); }
 .favicon.letter { background: var(--soft); color: var(--tab-accent); font-size: calc(10px * var(--text-scale)); font-weight: 700; }
-.favicon.loading { border: 2px solid var(--soft); border-top-color: var(--tab-accent); border-radius: 50%; width: 14px; height: 14px; animation: spin .8s linear infinite; }
+.favicon.loading { border: 2px solid var(--soft); border-top-color: var(--tab-accent); border-radius: 50%; width: calc(14px * var(--icon-scale)); height: calc(14px * var(--icon-scale)); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.close, .audio { flex: none; width: 20px; height: 20px; display: grid; place-items: center; font-size: calc(15px * var(--text-scale)); line-height: 1; color: var(--muted); border-radius: 50%; }
+.close, .audio { flex: none; width: calc(20px * var(--icon-scale)); height: calc(20px * var(--icon-scale)); display: grid; place-items: center; font-size: calc(15px * var(--text-scale)); line-height: 1; color: var(--muted); border-radius: 50%; }
 .audio { font-size: calc(11px * var(--text-scale)); }
 .close:hover, .audio:hover { background: var(--soft) !important; color: var(--ink); }
 .close-hover .tab:not(:hover) .close, .close-never .close, .close-active .tab:not(.active) .close { visibility: hidden; width: 0; margin-inline-start: -7px; }
-.close-hover .tab.active .close { visibility: visible; width: 20px; margin-inline-start: 0; }
+.close-hover .tab.active .close { visibility: visible; width: calc(20px * var(--icon-scale)); margin-inline-start: 0; }
 
 /* ---- Styles ---- */
 .style-rounded.horizontal .tab { border-radius: 10px 10px 0 0; }
@@ -140,7 +140,7 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .pinned-row { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
 .tab.pinned { flex: none; width: calc(var(--row) + 6px); min-width: 0; max-width: none; padding: 0; justify-content: center; }
 .vertical .tab.pinned { width: calc(var(--row) + 6px); }
-.tab.pinned .favicon { width: 18px; height: 18px; }
+.tab.pinned .favicon { width: calc(18px * var(--icon-scale)); height: calc(18px * var(--icon-scale)); }
 .tab.pinned.noisy::after { content: ""; position: absolute; inset-inline-end: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--tab-accent); }
 
 /* ---- Containers ---- */
@@ -217,16 +217,16 @@ button:hover:enabled { background: none; border-color: transparent; }
 .vertical .group-chip:hover:enabled { background: var(--soft); filter: none; }
 
 /* ---- New tab, drag feedback ---- */
-.new-tab { flex: none; width: 28px; height: 28px; margin: 0 2px 4px; display: grid; place-items: center; font-size: calc(19px * var(--text-scale)); font-weight: 400; color: var(--muted); border-radius: 8px;
+.new-tab { flex: none; width: calc(28px * var(--icon-scale)); height: calc(28px * var(--icon-scale)); margin: 0 2px 4px; display: grid; place-items: center; font-size: calc(19px * var(--text-scale)); font-weight: 400; color: var(--muted); border-radius: 8px;
   transition: background-color var(--motion-micro, 120ms), color var(--motion-micro, 120ms); }
-.new-tab .plus { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.new-tab .plus { width: calc(16px * var(--icon-scale)); height: calc(16px * var(--icon-scale)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .new-tab .label { display: none; }
 .pos-bottom .new-tab { margin: 4px 2px 0; }
 .style-pill.horizontal .new-tab { margin: 0 2px; }
 /* Side tabs: a row like a tab's, its + in a small rounded box, its words. */
 .vertical .new-tab { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--row); justify-content: flex-start;
   padding-inline-start: 8px; margin: 2px 0 0; border-radius: var(--radius-control, 10px); font-size: calc(12.5px * var(--text-scale)); }
-.vertical .new-tab .plus { box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: var(--radius-chip, 6px);
+.vertical .new-tab .plus { box-sizing: border-box; width: calc(22px * var(--icon-scale)); height: calc(22px * var(--icon-scale)); padding: 3px; border-radius: var(--radius-chip, 6px);
   border: 1px solid var(--border); }
 .vertical .new-tab .label { display: block; }
 .vertical .new-tab:hover:enabled .plus { border-color: var(--tab-accent); color: var(--tab-accent); }
@@ -390,7 +390,7 @@ html.lumen.motion .tab.entering { animation: tab-in .34s var(--stride); }
 
 /* Tabs without an icon: Steed's pages get their own glyph, other sites a
    quiet globe (never a letter). */
-.favicon.glyph svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9;
+.favicon.glyph svg { width: calc(16px * var(--icon-scale)); height: calc(16px * var(--icon-scale)); fill: none; stroke: currentColor; stroke-width: 1.9;
   stroke-linecap: round; stroke-linejoin: round; }
 .favicon.glyph.steed { color: var(--tab-accent); }
 .favicon.glyph.site { color: var(--muted); }

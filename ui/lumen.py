@@ -183,11 +183,23 @@ def apply_text_size(app, config):
         app.setFont(font)
 
 
+def icon_scale(config):
+    """How much larger the toolbar's and tabs' icons are drawn: as large as
+    a chosen Text size; following the desktop, their own size (1)."""
+    value = str(config.get("text_size", "auto"))
+    if value in TEXT_SIZES and value != "auto":
+        return int(value) / 100
+    return 1.0
+
+
 def text_size_css(config):
     """The rule that sizes the words on a Steed page (root.css's tokens are
-    13 px and so on times --text-scale); before your own CSS, so yours can
-    set another."""
-    return f":root {{ --text-scale: {text_scale(config):g}; }}\n"
+    13 px and so on times --text-scale) and the tab strip's icons
+    (--icon-scale); before your own CSS, so yours can set others."""
+    return (
+        f":root {{ --text-scale: {text_scale(config):g};"
+        f" --icon-scale: {icon_scale(config):g}; }}\n"
+    )
 
 
 def site_color(icon):

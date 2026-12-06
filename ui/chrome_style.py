@@ -346,7 +346,10 @@ def toolbar_stylesheet(colors, density="comfortable"):
         + ";"
     )
     # Density (the design tokens' --row): Compact, Comfortable, Airy.
-    button = {"compact": 28, "airy": 36}.get(density, 32)
+    # Larger with a chosen Text size (icon_scale), as their icons are.
+    button = round(
+        {"compact": 28, "airy": 36}.get(density, 32) * colors.get("icon_scale", 1.0)
+    )
     radius = button // 2
     return (
         f"""
