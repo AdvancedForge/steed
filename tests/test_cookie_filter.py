@@ -295,6 +295,63 @@ class WindowStressTests(unittest.TestCase):
                 self.assertTrue(went_first)
 
 
+class PageWatchTests(unittest.TestCase):
+    """Pages are noted under their profile through a watcher's own slots,
+    never a Python function of the page's: one connected to a page's
+    destroyed() ran freed code as the page went (test_routines, full suite,
+    December 2026; not reproduced alone)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def test_pages_going_as_routines_let_them_go_are_counted(self):
+        import gc
+
+        from PyQt6.QtCore import QTimer
+
+        directory = TemporaryDirectory(ignore_cleanup_errors=True)
+        keep_directory(directory)
+        holder = QObject()
+        root = Path(directory.name)
+        profile = webengine.stored_profile(
+            "watched",
+            holder,
+            storage=root / "storage",
+            cache=root / "cache",
+            keep_session_cookies=False,
+        )
+        webengine.block_third_party_cookies(profile, True)
+        owner = QObject()
+        done = []
+
+        def one():
+            # As routines read a page: a background page, let go of from a
+            # slot of its own once it has loaded, its wrapper soon unused.
+            page = webengine.background_page(profile, owner)
+
+            def finish():
+                if not sip.isdeleted(page):
+                    page.deleteLater()
+                done.append(True)
+                gc.collect()
+
+            page.loadFinished.connect(lambda ok: QTimer.singleShot(0, finish))
+            page.setUrl(QUrl("data:text/html,<title>read</title>text"))
+
+        for _ in range(60):
+            one()
+        end = time.monotonic() + WAIT_SECONDS
+        while (len(done) < 60 or profile.steed_watch.live) and time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.001)
+        self.assertEqual(len(done), 60)
+        self.assertEqual(profile.steed_watch.live, 0)
+        self.assertEqual(profile.steed_watch.left(), [])
+        webengine.delete_profile(profile)
+        self.assertTrue(sip.isdeleted(profile))
+
+
 QUIT = r"""
 import sys, threading, time
 from pathlib import Path

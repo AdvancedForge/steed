@@ -477,9 +477,13 @@ full-suite runs, December 2026). So (`webengine.block_third_party_cookies`,
   `webengine.delete_profiles`: one without a filter at once (nothing of
   Python's is left to call); one with a filter allows every cookie, its pages
   still left go first (every page is noted under its profile as it is made,
-  with the renderer processes it used), and it goes once none of those
+  with the renderer processes it used, through the slots of a watcher object
+  that is a child of the profile: a Python function connected to a page's
+  own `destroyed()` ran freed code as the page went), and it goes once none of those
   processes runs and neither a page of it went nor its filter was asked in
-  the last 0.3 seconds (events running meanwhile, at most 3 seconds). The
+  the last 0.3 seconds (at most 3 seconds; meanwhile the engine's posted work
+  runs, but not Steed's timers: this often runs while a window closes, and a
+  timer of a part of it that had gone ran on a deleted object). The
   stress test that closes windows while a page of their profile outlives
   them crashed every run before this. A message a renderer sent just before
   it ended can in principle still reach the IO thread later, so the window
