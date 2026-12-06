@@ -12094,13 +12094,39 @@ class BrowserWindow(QMainWindow):
     def _tear_off_tab(self, index):
         from PyQt6.QtGui import QCursor
 
+        point = QCursor.pos()
         # Released over this window (or a cancelled drag): nothing to do.
-        if self.frameGeometry().contains(QCursor.pos()):
+        if self.frameGeometry().contains(point):
             return
         if 0 <= index < len(self.tabs):
             window = self._move_tab(self.tabs[index])
-            if window is not None:
-                window.move(QCursor.pos())
+            if window is not None and not (
+                window.isMaximized() or window.isFullScreen()
+            ):
+                window.move(self._torn_off_place(window, point))
+
+    def _torn_off_place(self, window, point):
+        """Where a window torn off at point goes, as in Chrome and Firefox:
+        its tab under the pointer, and the whole window on the screen there.
+        Put with its corner at the pointer, a tab let go near the screen's
+        edge opened a window mostly off the screen."""
+        from PyQt6.QtGui import QGuiApplication
+
+        strip = self.tab_bar  # Laid out as the new window's will be.
+        grab = strip.mapTo(self, QPoint(0, 0)) + QPoint(
+            min(60, strip.width() // 2), min(18, strip.height() // 2)
+        )
+        grab += self.geometry().topLeft() - self.frameGeometry().topLeft()
+        place = point - grab
+        screen = QGuiApplication.screenAt(point) or self.screen()
+        if screen is None:
+            return place
+        area = screen.availableGeometry()
+        size = window.frameGeometry().size()
+        return QPoint(
+            max(area.left(), min(place.x(), area.right() + 1 - size.width())),
+            max(area.top(), min(place.y(), area.bottom() + 1 - size.height())),
+        )
 
     def _pinned_count(self):
         return sum(1 for tab in self.tabs if tab.pinned)

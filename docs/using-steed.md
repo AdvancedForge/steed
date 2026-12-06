@@ -569,7 +569,9 @@ The menu bar has six categories, in this order:
   Reopen closed tab only when closed individually); quitting keeps all windows.
   Move a tab with **Move tab to new window** or **Move tab to window**, by
   dragging it onto another window's tab strip, or by dropping it outside every
-  window to tear it off. Tabs move only between windows of the same profile and
+  window to tear it off: its new window opens where you let go, with the tab
+  under the pointer (as in Chrome) and the whole window on that screen, or
+  maximized if the window it came from is. Tabs move only between windows of the same profile and
   a window's last tab stays. The page itself moves, keeping its back/forward
   history, scroll position, form input and running scripts. Steed's own pages,
   tabs shared with an agent, and tabs with Developer tools open instead reopen

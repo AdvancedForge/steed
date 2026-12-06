@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import tab_manager
@@ -518,6 +518,43 @@ class TabWindowTests(unittest.TestCase):
         self.settle()
         self.assertEqual(other.tabs, [tab])
         self.assertFalse(other._closing)
+
+    def test_a_torn_off_tab_lands_under_the_pointer_on_the_screen(self):
+        # As in Chrome and Firefox: the tab is under the pointer in its new
+        # window, and the window is on the screen. Put with its corner at
+        # the pointer, a tab let go near the screen's edge opened a window
+        # mostly off the screen.
+        from PyQt6.QtGui import QCursor
+
+        root = self.root()
+        root.resize(400, 300)
+        root.move(380, 450)
+        for name in ("one", "two"):
+            root._new_tab(url=f"about:blank#{name}")
+        self.settle()
+
+        def tear_off(point):
+            tab = root.tabs[-1]
+            with patch.object(QCursor, "pos", return_value=point):
+                self.drag_out(root, tab)
+                self.wait(lambda: tab not in root.tabs)
+            other = tab.browser_window
+            self.windows.append(other)
+            self.settle()
+            return other
+
+        other = tear_off(QPoint(60, 60))
+        strip = other.tab_bar
+        self.assertTrue(
+            QRect(strip.mapToGlobal(QPoint(0, 0)), strip.size()).contains(
+                QPoint(60, 60)
+            )
+        )
+        area = other.screen().availableGeometry()
+        corner = QPoint(area.right() - 5, area.bottom() - 5)
+        other = tear_off(corner)
+        self.assertTrue(area.contains(other.frameGeometry()), other.frameGeometry())
+        self.assertTrue(other.frameGeometry().contains(corner))
 
     def test_drag_tokens_move_tabs_and_forged_tokens_do_nothing(self):
         root = self.root()
