@@ -10372,8 +10372,12 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def clear_site_data(self, host, ask=True):
-        """Everything one site stores (asking first, with how much)."""
+        """Everything one site stores (asking first, with how much), in the
+        profile's containers too, as Firefox clears a site in every
+        container (ui/container_tabs.clear_site)."""
         from browser import privacy, site_data
+        from browser.i18n import number
+        from ui import container_tabs
 
         site = privacy.site_of(host)
         profile = self.profile_manager.current_profile
@@ -10384,25 +10388,56 @@ class BrowserWindow(QMainWindow):
 
         def measured(usage, _errors):
             measure.deleteLater()
-            size = site_data.human_size(sum(usage.values()))
+            here = sum(usage.values())
+            size = site_data.human_size(here)
             if ask:
+                question = (
+                    tr(
+                        "{site} stores {size} here, besides its cookies. Clear "
+                        "its cookies and stored data, in your containers too? "
+                        "You will be signed out of it."
+                    )
+                    if container_tabs.keys_with_data(self)
+                    else tr(
+                        "{site} stores {size} here, besides its cookies. Clear "
+                        "its cookies and stored data? You will be signed out of it."
+                    )
+                )
                 reply = QMessageBox.question(
-                    self,
-                    "Clear site data",
-                    f"{site} stores {size} here, besides its cookies. Clear its "
-                    "cookies and stored data? You will be signed out of it.",
+                    self, tr("Clear site data"), fill(question, site=site, size=size)
                 )
                 if reply != QMessageBox.StandardButton.Yes:
                     return
             if self.cookie_manager is not None:
                 self.cookie_manager.delete_cookies_for_domain(site)
             clear = site_data.SiteDataJob(profile, origins, clear=True, parent=self)
-            clear.finished.connect(
-                lambda _u, _e: (
-                    self.status_bar.showMessage(f"Cleared {site} ({size}).", 6000),
-                    clear.deleteLater(),
+
+            def said(count, stored):
+                text = (
+                    trn(
+                        "Cleared {site} ({size}), in {n} container too.",
+                        "Cleared {site} ({size}), in {n} containers too.",
+                        count,
+                    )
+                    if count
+                    else tr("Cleared {site} ({size}).")
                 )
-            )
+                self.status_bar.showMessage(
+                    fill(
+                        text,
+                        site=site,
+                        size=site_data.human_size(here + stored),
+                        n=number(count),
+                    ),
+                    6000,
+                )
+
+            def cleared(*_):
+                clear.deleteLater()
+                container_tabs.clear_site(self, site, origins, said)
+
+            clear.finished.connect(cleared)
+            clear.failed.connect(cleared)
             clear.start()
 
         measure.finished.connect(measured)

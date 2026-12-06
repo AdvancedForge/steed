@@ -91,7 +91,8 @@ tab whose container was deleted since comes back in none.
 | Global cookie sharing | Not in containers | The point of a container is its own sign-ins |
 | Agents | Agents act with the profile's own sign-ins, never a container's: a tab in a container is not offered for **Give tab control** (Steed says how to reopen it outside the container), and agents' own pages open in the profile's own storage. Asking your agent about the page in front still reads it, as you asked. | Containers often hold banking or a second account; handing one over should be a choice you make by reopening the tab |
 | Clear browsing data, clear on exit | Clears the containers that keep anything too: their cache, and cookies and site data (of the sites visited in the time range; all of them for all time). On exit, their cookies and cache (their other site data waits for the next clear: no hidden pages run while Steed closes) | Clearing a profile should leave nothing signed in behind |
-| Clear data for this site, Forget site when tabs close | The profile's own data only | Not yet for containers: delete the container, or clear browsing data |
+| Clear data for this site | Clears the site in the profile's own tabs and in every container that keeps anything (its cookies, wherever they were set from, and its stored data); the question says "in your containers too" when there are any | As Firefox clears a site in every container: signing out of a site signs you out of it everywhere |
+| Forget site when tabs close | The profile's own data only | Not yet for containers: delete the container, or clear browsing data |
 
 ## Memory
 

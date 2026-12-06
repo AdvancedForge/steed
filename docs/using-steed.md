@@ -1148,7 +1148,8 @@ five seconds for site data).
 
 The site menu's **Clear data for this site…** shows how much a site stores
 and clears its cookies and data (it and www., and the addresses you visited
-it at). **Forget this site when its tabs close** now clears its stored data
+it at), in each of the profile's [containers](containers.md) too, as Firefox
+clears a site in every container. **Forget this site when its tabs close** now clears its stored data
 too, not only its cookies.
 
 Steed asks Chromium for this through a hidden Developer tools page (Storage

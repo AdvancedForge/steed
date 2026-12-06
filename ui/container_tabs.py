@@ -499,9 +499,9 @@ def clearing_containers(window, since, kinds, done):
     return finish
 
 
-def _engines_with_data(window):
-    """The engine profiles of this profile's containers that keep anything
-    (in use now, or with a folder from before)."""
+def keys_with_data(window):
+    """The ids of this profile's containers that keep anything (in use now,
+    or with a folder from before); none in incognito."""
     from browser.containers import FOLDER
 
     manager = window.profile_manager
@@ -509,13 +509,20 @@ def _engines_with_data(window):
     folder = store.folder(profile)
     if folder is None:
         return []
-    keys = [
+    return [
         item["id"]
         for item in store.entries(profile)
         if (profile, item["id"]) in store.engines
         or (folder / FOLDER / item["id"]).exists()
     ]
-    return [e for e in (store.engine(profile, key) for key in keys) if e is not None]
+
+
+def _engines_with_data(window):
+    """The engine profiles of this profile's containers that keep anything."""
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    engines = (store.engine(profile, key) for key in keys_with_data(window))
+    return [engine for engine in engines if engine is not None]
 
 
 def _clear_engines(window, engines, since, kinds, then):
@@ -553,6 +560,42 @@ def _clear_engines(window, engines, since, kinds, then):
 
         job.finished.connect(ended)
         job.failed.connect(ended)
+        job.start()
+
+    next_job()
+
+
+# ---------- One site's data ----------
+
+
+def clear_site(window, site, origins, done):
+    """Clear data for this site reaches the containers, as Firefox clears a
+    site in every container: the site's cookies (wherever they were set
+    from) and stored data in each container of the profile that keeps
+    anything, one at a time (each job briefly runs a hidden page);
+    done(count, stored) at the end: how many containers, and how many bytes
+    the site stored in them."""
+    from browser import site_data
+
+    engines = _engines_with_data(window)
+    pending, stored = list(engines), [0]
+
+    def next_job():
+        if not pending or window._closing:
+            done(len(engines), stored[0])
+            return
+        job = site_data.SiteDataJob(
+            pending.pop(0), origins, clear=True, cookie_sites=[site], parent=window
+        )
+
+        def ended(usage=None, _errors=None):
+            if isinstance(usage, dict):
+                stored[0] += sum(usage.values())
+            job.deleteLater()
+            next_job()
+
+        job.finished.connect(ended)
+        job.failed.connect(lambda _text: ended())
         job.start()
 
     next_job()

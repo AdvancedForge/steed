@@ -24,14 +24,20 @@ from browser.tab_manager import TabState, _parse_states
 
 
 class Pages(BaseHTTPRequestHandler):
-    """/set?who=x sets a cookie; /echo shows the cookie sent back as its title."""
+    """/set?who=x sets a cookie (&domain=d: for the domain d and its
+    subdomains); /echo shows the cookie sent back as its title."""
 
     def do_GET(self):
         parts = urlsplit(self.path)
         self.send_response(200)
         if parts.path == "/set":
-            who = parse_qs(parts.query).get("who", ["nobody"])[0]
-            self.send_header("Set-Cookie", f"who={who}; Path=/")
+            query = parse_qs(parts.query)
+            who = query.get("who", ["nobody"])[0]
+            domain = query.get("domain", [""])[0]
+            self.send_header(
+                "Set-Cookie",
+                f"who={who}; Path=/" + (f"; Domain={domain}" if domain else ""),
+            )
             title = "set " + who
         else:
             title = "cookie " + (self.headers.get("Cookie") or "none")
@@ -811,6 +817,46 @@ class ContainerClearingTests(WindowHarness):
         said = self.clear(0, ["cookies"])
         self.assertNotIn("container", said)
         self.assertEqual(self.registry.containers.engines, {})
+
+
+class ContainerSiteDataTests(WindowHarness):
+    """Clear data for this site and Forget site reach the containers. The
+    site is www.site.localhost (the engine finds every name under localhost
+    here), its cookies set for the whole of site.localhost."""
+
+    def setUp(self):
+        super().setUp()
+        self.site = f"http://www.site.localhost:{self.server.server_port}"
+        self.said = []
+        shown = self.window.status_bar.showMessage
+        self.window.status_bar.showMessage = lambda text, *rest: (
+            self.said.append(text),
+            shown(text, *rest),
+        )
+
+    def visit(self, path, container=""):
+        return self.window._new_tab(
+            url=self.site + path, return_tab=True, container=container
+        )
+
+    def signed_in(self, who, container=""):
+        tab = self.visit(f"/set?who={who}&domain=site.localhost", container)
+        self.titled(tab, f"set {who}")
+        return tab
+
+    def test_clear_data_for_this_site_clears_it_in_every_container(self):
+        self.signed_in("work", "work")
+        self.signed_in("personal", "personal")
+        self.signed_in("own")
+        # Another site in Work keeps its cookie.
+        self.titled(self.open("/set?who=other", "work"), "set other")
+        self.window.clear_site_data("www.site.localhost", ask=False)
+        self.wait(lambda: any(t.startswith("Cleared") for t in self.said))
+        for container in ("work", "personal", ""):
+            self.titled(self.visit("/echo?after", container), "cookie none")
+        self.titled(self.open("/echo?after", "work"), "cookie who=other")
+        cleared = next(t for t in self.said if t.startswith("Cleared"))
+        self.assertIn("in 2 containers too", cleared)
 
 
 class ContainerLanguageTests(WindowHarness):
