@@ -1650,7 +1650,10 @@ content scripts:
   first or third party. Actions: block, allow, allowAllRequests (everything on
   a page whose address matches), upgradeScheme, redirect (url, extensionPath,
   regexSubstitution, transform with query parameters) and setting request
-  headers. Response headers and appended or removed request headers are
+  headers. A site's own redirect that a rule moves loads afresh at the
+  address it redirects to, and the rule moves that load (Qt WebEngine fails
+  a redirect whose address a filter changes; only after a GET, so no form is
+  sent twice). Response headers and appended or removed request headers are
   skipped (a request filter cannot change them). Dynamic rules are kept in
   `steed_rules.json` in the profile's extension folder until the extension
   removes them or is uninstalled (ruleset choices in `steed_rulesets.json`);

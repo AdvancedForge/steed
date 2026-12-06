@@ -428,23 +428,32 @@ def _settle_in_its_window(tab):
 
 
 def _load_redirect_afresh(page, url) -> bool:
-    """A site redirecting to an address Steed would change (tracking removed,
-    HTTPS first) loads that address afresh, which the request filter then
-    changes as for any page. Qt WebEngine fails a redirect whose address the
-    filter changes (ERR_FAILED, after the request went out unchanged anyway).
-    Only after a GET, so no form is sent twice or lost."""
-    from browser import privacy
+    """A site redirecting to an address Steed or an extension's rule would
+    change (tracking removed, HTTPS first, an extension's redirect) loads that
+    address afresh, which the request filters then change as for any page. Qt
+    WebEngine fails a redirect whose address a filter changes (ERR_FAILED,
+    after the request went out unchanged anyway). Only after a GET, so no form
+    is sent twice or lost."""
+    from browser import extension_rules, privacy
 
     compatibility = page.site_compatibility
+    if compatibility.last_main_method != b"GET":
+        return False
     asked = url.toString()
     target = privacy.navigation(asked, compatibility.config)
-    if (
-        compatibility.last_main_method != b"GET"
-        or target == asked
+    if target != asked:
         # Never round and round: the fresh load must end where it settles.
-        or privacy.navigation(target, compatibility.config) != target
-    ):
-        return False
+        if privacy.navigation(target, compatibility.config) != target:
+            return False
+    else:
+        # An extension's rule (the profile's filter applies them first).
+        profile = page.profile()
+        target = extension_rules.navigation_target(profile, url)
+        if (
+            target is None
+            or extension_rules.navigation_target(profile, QUrl(target)) is not None
+        ):
+            return False
     # Not a failed HTTPS upgrade of the page that redirected.
     compatibility.upgraded = None
     QTimer.singleShot(0, lambda: sip.isdeleted(page) or page.setUrl(QUrl(asked)))

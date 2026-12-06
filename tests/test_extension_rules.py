@@ -350,6 +350,12 @@ class MatchingTests(unittest.TestCase):
 class Site(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path == "/start":  # A site's own redirect.
+            self.send_response(302)
+            self.send_header("Location", "/target")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if path == "/page":
             body = (
                 b"<title>Page</title><script>window.got = {};"
@@ -560,6 +566,58 @@ const dnr = chrome.declarativeNetRequest;
         self.wait(lambda: "|" in self.tab.title())
         self.assertEqual(self.tab.title(), "ads,moved|1")
         self.assertEqual(page(), {"ad": "ad.txt", "old": "new.txt", "kept": "kept.txt"})
+
+    def test_a_rule_moving_a_sites_redirect_loads_it_afresh(self):
+        """Qt WebEngine fails a redirect whose address a request filter
+        changes (ERR_FAILED): Steed loads the redirect's address afresh, and
+        the extension's rule moves that load."""
+        folder = Path(self.directory.name) / "moving"
+        folder.mkdir()
+        (folder / "manifest.json").write_text(
+            json.dumps(
+                {
+                    "manifest_version": 3,
+                    "name": "Moving",
+                    "version": "1.0",
+                    "permissions": ["declarativeNetRequest"],
+                    "host_permissions": ["<all_urls>"],
+                    "declarative_net_request": {
+                        "rule_resources": [
+                            {"id": "moves", "enabled": True, "path": "moves.json"}
+                        ]
+                    },
+                }
+            )
+        )
+        (folder / "moves.json").write_text(
+            json.dumps(
+                [
+                    {
+                        "id": 1,
+                        "action": {
+                            "type": "redirect",
+                            "redirect": {"transform": {"path": "/landed"}},
+                        },
+                        "condition": {
+                            "urlFilter": "/target",
+                            "resourceTypes": ["main_frame"],
+                        },
+                    }
+                ]
+            )
+        )
+        self.extensions.install(self.name, folder)
+        self.wait(lambda: self.extensions.installed(self.name))
+        rules = self.extensions.bridges.rules
+        self.wait(lambda: rules.index.get(self.name) and rules.index[self.name].count)
+        self.tab.setUrl(QUrl(self.base + "/start"))
+        self.wait(
+            lambda: (
+                self.tab.url().path() == "/landed"
+                and self.run_js("document.body ? document.body.innerText : ''")
+                == "landed"
+            )
+        )
 
     def test_store_downloads_do_not_pile_up_in_the_temporary_folder(self):
         import tempfile as temporary
