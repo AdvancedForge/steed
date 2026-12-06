@@ -30,6 +30,12 @@ AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_tex
     encoding="utf-8"
 )
 
+REFLOW = (Path(__file__).parent / "fixtures" / "reflow_audit.js").read_text(
+    encoding="utf-8"
+)
+# Reflow (WCAG 1.4.10): how wide a page is, in CSS pixels, at 300% on a
+# 960-pixel view.
+NARROW = 320
 # Gaps found and not fixed yet, by page: the kinds of issue the audit may
 # still find there. Take an entry out when its gap is fixed (a gap listed
 # here that the audit no longer finds fails too, so the list stays true).
@@ -306,6 +312,67 @@ class AccessibilityTests(unittest.TestCase):
         )
         self.audit("bookmarks", page, themes=False)
         self.report()
+
+    def narrow(self, surface):
+        """A page zoomed until it is NARROW CSS pixels wide (300% here)."""
+        surface.page.setZoomFactor(surface.view.width() / NARROW)
+        self.wait(lambda: abs(self.run_js(surface.page, "innerWidth") - NARROW) <= 2)
+        self.settle(0.4)
+
+    def reflows(self, name, page):
+        return [
+            f"{name}: {issue['what']} at {issue['where']}"
+            for issue in self.run_js(page, REFLOW)
+        ]
+
+    def test_steeds_pages_reflow_at_300_percent(self):
+        # At 300% on a narrow window, a few rows (Style's accents,
+        # steed:config's rows, an empty list's message) were cut off at the
+        # right: nothing on Steed's pages may make them scroll sideways or
+        # be cut off by its box (wide tables scroll in their own box).
+        self.window.resize(1000, 800)
+        self.settle(0.3)
+        problems = []
+        tab, host = self.in_tab("settings")
+        self.narrow(host.surface)
+        for section in SECTIONS:
+            self.run_js(
+                host.surface.page,
+                f"document.querySelector('[data-section={section}]').click(); true",
+            )
+            self.settle(0.3)
+            problems += self.reflows("settings " + section, host.surface.page)
+        self.window._close_tab_object(tab)
+        for name in (
+            "style",
+            "config",
+            "memory",
+            "features",
+            "userscripts",
+            "access",
+            "apps",
+            *PAGES,
+        ):
+            tab, host = self.in_tab(name)
+            self.narrow(host.surface)
+            problems += self.reflows(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        for name in ("newtab", "welcome"):
+            tab = self.window._new_tab(url="steed:" + name, return_tab=True)
+            self.wait(
+                lambda t=tab: t.url().scheme() == "steed" and not t.page().isLoading()
+            )
+            tab.setZoomFactor(tab.width() / NARROW)
+            self.wait(
+                lambda t=tab: abs(self.run_js(t.page(), "innerWidth") - NARROW) <= 2
+            )
+            self.settle(0.6)
+            problems += [
+                f"{name}: {issue['what']} at {issue['where']}"
+                for issue in self.run_js(tab.page(), REFLOW, webengine.PAGE_WORLD)
+            ]
+            self.window._close_tab_object(tab)
+        self.assertEqual(problems, [], "\n" + "\n".join(problems))
 
     def test_window_surfaces(self):
         window = self.window

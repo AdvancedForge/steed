@@ -325,3 +325,6 @@ button.control:disabled:not([data-keep="true"]) { display: none; }
 .control.picture text { font-family: var(--font-ui); font-size: var(--text-xs); fill: var(--text-secondary); }
 .control.picture text.strong { font-size: var(--text-sm); font-weight: var(--weight-label); fill: var(--text-primary); }
 .control.picture text.accent { font-weight: var(--weight-label); fill: var(--accent-text); }
+/* A page in a short window (300% zoom): its header scrolls away with it
+   rather than covering half of it (a small dialog keeps its title). */
+@media (max-height: 420px) { .workspace-page .dialog-header { position: static; } }

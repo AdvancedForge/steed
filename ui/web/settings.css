@@ -88,6 +88,18 @@ body.searching .more-toggle { display: none; }
 .review-dialog p { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .review-dialog .inline-actions { justify-content: flex-end; margin-top: 24px; }
 @media (max-width: 680px) { .settings-nav { width: 105px; padding: 17px 7px; } .settings-nav button { padding: 9px; font-size: 12px; } .settings-content { padding: 20px 16px; } .settings-card { padding: 15px; } .link-card { flex-direction: column; align-items: flex-start; } .scope-tag { display: none; } }
+/* Very narrow (300% zoom on a small window): one column that scrolls as a
+   whole, the sections in a row that wraps above it. */
+@media (max-width: 480px) {
+  .settings-shell { height: auto; min-height: 100dvh; }
+  .settings-body { flex-direction: column; }
+  .settings-nav { width: auto; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px;
+    border-right: 0; border-bottom: 1px solid var(--border); }
+  .settings-nav .settings-search { flex: 1 0 100%; }
+  .settings-nav button { min-height: 0; padding: 6px 10px; }
+  .settings-nav button[aria-current="page"]::before { display: none; }
+  .settings-content { overflow: visible; padding: 16px 12px; }
+}
 
 .warning { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
 

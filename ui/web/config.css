@@ -45,8 +45,14 @@ input[role="switch"]:checked::after { left: 17px; background: #fff; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (max-width: 860px) {
   .head { display: none; }
-  .setting { grid-template-columns: 1fr; gap: 6px; }
+  /* One column no wider than the page (a long choice or word once made it
+     wider, cut off at 300% zoom). */
+  .setting { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .default .caption { display: inline; color: var(--muted); }
   .actions { justify-content: flex-start; }
-  .record { grid-template-columns: 1fr; }
+  .record { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 480px) { .config-shell { padding: 20px 14px 120px; } }
+/* A short window (300% zoom): the search bar scrolls away with the rows
+   rather than covering half of them. */
+@media (max-height: 420px) { .toolbar { position: static; } }

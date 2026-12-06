@@ -101,9 +101,13 @@ Browser menu…), with their tooltips as descriptions.
   animation speed at instant), read from the desktop's settings portal, as
   the engine doesn't pass it on.
 - **Zoom.** `Ctrl++`, `Ctrl+-` and `Ctrl+0` zoom Steed's pages in tabs
-  as they zoom websites. Settings, Style, Memory, Agent permissions,
-  steed:config, Bookmarks and History reflow without scrolling sideways at
-  200%.
+  as they zoom websites. Every page in a tab (Settings and its sections,
+  Style, steed:config, Memory, the management pages, New Tab, Welcome)
+  reflows at 300% on a small window, about 320 CSS pixels wide: nothing
+  scrolls sideways or is cut off, except a wide table, which scrolls in its
+  own box. Settings puts its sections in a row above the page there, and on
+  a short window a page's pinned header, steed:config's search bar and
+  Style's preview scroll away with the page instead of covering half of it.
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-sm: 15px; --text-xs: 14px; }` for larger
   text, your own colours, a thicker `--focus-ring`).
@@ -124,7 +128,11 @@ each stop must show the focus and none may hold it. The window's Qt controls
 must have names, F6 must go round the window, More contrast and the
 desktop's less motion must reach the pages. A gap found and not fixed yet is
 listed in its `KNOWN`, so a new page or control that misses any of these
-fails the test.
+fails the test. `tests/fixtures/reflow_audit.js` checks every page in a tab
+at 300% on a 320-pixel-wide page: it fails on a page or a page's own
+scrolling box that scrolls sideways, anything past the window or cut off by
+its box (words ending in an ellipsis and wide tables excepted), and a pinned
+part covering more than 40% of the window.
 
 ```bash
 QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
@@ -146,8 +154,6 @@ QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
   desktop's text scaling, is the recommended fix.
 - **Zoom outside tabs.** The agent sidebar, dialogs, menus and the tab strip
   don't zoom with `Ctrl++`.
-- **Reflow at 300%.** Around 390 CSS pixels wide, Style's accent row,
-  steed:config's rows and an empty list's message are cut off at the right.
 - **The address bar's own buttons** (site, star, Reader view) are named for
   screen readers but are not in the `Tab` order (keyboard routes above).
 - **Forced colours** can't be seen in this engine on Linux, so those rules are
