@@ -788,6 +788,13 @@ class TranslationGuardTests(unittest.TestCase):
         self.assertEqual(
             found, [], "Use margin-inline, inset-inline, text-align: start"
         )
+        # Its first two :root blocks are still the light and dark palettes
+        # (page_style.palette reads them): a block for the direction put
+        # before them left every page without --bg.
+        from services.page_style import palette
+
+        self.assertEqual(palette()["bg"], "#f5f7fb")
+        self.assertEqual(palette(dark=True)["bg"], "#151b25")
 
     def test_steeds_pages_and_menus_mirror_right_to_left(self):
         from PyQt6.QtCore import Qt
