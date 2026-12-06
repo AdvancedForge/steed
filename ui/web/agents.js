@@ -1000,6 +1000,12 @@ window.steedUI = {focus() {
   visible("new-chat", next.available && next.has_provider);
   visible("task-picker", next.available && next.tasks.length > 0);
   visible("chats-toggle", next.available && next.tasks.length > 0);
+  // The chats stand in a column of their own only in a wide tab with chats
+  // to list (agents.css): in the sidebar, however wide, they fold behind
+  // "Chats" (dragged to 795 px, its × wrapped under an empty column).
+  $("workspace").classList.toggle("docked", !!next.docked);
+  $("workspace").classList.toggle("listing", !!(next.available && next.tasks.length > 0));
+  fitHead();
   renderChats(next);
   renderAgents(next);
   visible("activity", next.usable);
@@ -1274,6 +1280,25 @@ function armQuietNotice() {
   }, quietNoticeMs);
 }
 document.addEventListener("visibilitychange", armQuietNotice);
+
+// The header stays one row at any width and in any language: when its
+// words don't fit, New chat says it with its + alone (its name stays for
+// screen readers and on hover).
+function fitHead() {
+  const head = document.querySelector("#rail .rail-head");
+  if (!head) return;
+  head.classList.remove("tight");
+  const shown = [...head.children].filter(e => !e.hidden && e.offsetWidth > 0);
+  const wrapped = shown.some(a => shown.some(b => a.offsetTop >= b.offsetTop + b.offsetHeight));
+  head.classList.toggle("tight", wrapped);
+}
+let headWidth = 0;
+new ResizeObserver(entries => {
+  const width = Math.round(entries[0].contentRect.width);
+  // After this frame: fitting changes the header's height, which a
+  // ResizeObserver must not see in the same frame.
+  if (width !== headWidth) { headWidth = width; requestAnimationFrame(fitHead); }
+}).observe(document.querySelector("#rail .rail-head"));
 
 function setChatsOpen(open) {
   chatsOpen = open;

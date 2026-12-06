@@ -2568,6 +2568,61 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(sent["text"], "What can you do in Steed?")
         self.wait_for(lambda: self.value(sidebar, "$('handshake').hidden"))
 
+    def test_the_header_is_one_row_and_no_column_empty_at_any_width(self):
+        # Dragged to its widest (about 795 px), the sidebar took the agents
+        # tab's two columns: its × wrapped under "Agents" and the left column
+        # stood empty (walk, round 19). In the sidebar, chats fold behind
+        # "Chats" at any width; a tab has the two columns only with chats.
+        window, sidebar = self.loaded()
+        window.resize(1400, 900)
+        self.assertTrue(self.value(sidebar, "!!state.docked"))
+        layout = """(() => {
+          const shown = [...document.querySelectorAll('#rail .rail-head > *')]
+            .filter(e => !e.hidden && e.offsetWidth > 0);
+          const middles = shown.map(e => { const r = e.getBoundingClientRect();
+            return Math.round(r.top + r.height / 2); });
+          const rail = $('rail').getBoundingClientRect();
+          return {rows: new Set(middles).size, shown: shown.map(e => e.id || e.className),
+                  columns: getComputedStyle($('workspace')).gridTemplateColumns
+                    .split(' ').length,
+                  rail_rows: [...document.querySelectorAll('#tasks > *')]
+                    .filter(e => e.offsetHeight > 0).length,
+                  rail_height: Math.round(rail.height), width: innerWidth};
+        })()"""
+
+        def at(width):
+            window.resizeDocks([sidebar], [width], Qt.Orientation.Horizontal)
+            self.wait_for(lambda: abs(sidebar.width() - width) <= 2)
+            QTest.qWait(150)
+            return self.value(sidebar, layout)
+
+        for chats in (False, True):
+            if chats:
+                self.connect_task(sidebar)
+                self.wait_for(lambda: self.value(sidebar, "state.tasks.length > 0"))
+            for width in (300, 340, 380, 460, 600, 760, 800):
+                found = at(width)
+                with self.subTest(chats=chats, width=width):
+                    self.assertEqual(found["rows"], 1, found)
+                    self.assertEqual(found["columns"], 1, found)
+                    if chats:
+                        self.assertIn("chats-toggle", found["shown"], found)
+        # The chats in a tab: the list on the left, beside the chat.
+        window._open_agent_tab()
+        self.wait_for(lambda: self.value(sidebar, "!state.docked"))
+        self.wait_for(lambda: self.value(sidebar, "innerWidth >= 900"))
+        found = self.value(sidebar, layout)
+        self.assertEqual((found["rows"], found["columns"]), (1, 2), found)
+        self.assertGreaterEqual(found["rail_rows"], 1, found)
+        # A tab with no chats to list has no empty column.
+        self.value(
+            sidebar,
+            "const none = structuredClone(state); none.tasks = [];"
+            " window.steedUI.render(none); true",
+        )
+        found = self.value(sidebar, layout)
+        self.assertEqual((found["rows"], found["columns"]), (1, 1), found)
+
     def test_a_new_chats_question_has_room_above_the_ways_to_ask(self):
         # Round 9 (ai): with another chat going, the centred question took a
         # second line and ran into the left-aligned tips under it.
