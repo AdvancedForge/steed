@@ -1062,13 +1062,27 @@ class ContainerExtensionTests(WindowHarness):
         self.wait(lambda: self.copies() and self.copies("personal"))
         self.wait(lambda: not self.extensions.unsettled())
         # Installed again (here: narrowed to one site): the copies follow.
-        going = []
+        going, changed = [], []
         self.extensions.before_uninstall.append(
             lambda name, extension_id: going.append(extension_id)
         )
+        self.extensions.changed.connect(changed.append)
         self.extensions.set_sites("global", self.extension, ["127.0.0.1"])
-        self.wait(lambda: going and self.entry() and self.entry()["enabled"])
-        self.wait(lambda: self.copies() == {self.extension: self.entry()["path"]})
+
+        def reinstalled():
+            # Gone, installed again (changed), and a copy of the one now
+            # installed in Work; under load the profile's own may still be
+            # between the two (no entry at all).
+            entry = self.entry()
+            return (
+                going
+                and changed
+                and entry is not None
+                and entry["enabled"]
+                and self.copies() == {self.extension: entry["path"]}
+            )
+
+        self.wait(reinstalled, "the copy never followed the extension")
         self.wait(lambda: not self.extensions.unsettled())
         # Removed from the profile: its copies go first (its files go).
         self.extensions.remove("global", self.extension)
