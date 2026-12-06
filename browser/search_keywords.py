@@ -9,6 +9,8 @@ lists them all and edits them (ui/search_keywords_dialog.py).
 import re
 from urllib.parse import quote
 
+from browser.i18n import tr
+
 BUILT_IN = {
     "w": ("Wikipedia", "https://en.wikipedia.org/w/index.php?search={q}"),
     "gh": ("GitHub", "https://github.com/search?q={q}"),
@@ -30,11 +32,11 @@ def clean(keyword, name, url):
     name = " ".join(str(name).split())[:40]
     url = str(url).strip()
     if not _KEYWORD.match(keyword):
-        raise ValueError("Use a keyword of 1 to 12 letters or digits.")
+        raise ValueError(tr("Use a keyword of 1 to 12 letters or digits."))
     if not name:
-        raise ValueError("Give the search a name.")
+        raise ValueError(tr("Give the search a name."))
     if not re.match(r"^https?://", url) or "{q}" not in url or len(url) > 500:
-        raise ValueError("Use a web address with {q} where the search text goes.")
+        raise ValueError(tr("Use a web address with {q} where the search text goes."))
     return keyword, name, url
 
 

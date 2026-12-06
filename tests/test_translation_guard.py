@@ -413,7 +413,17 @@ class TranslationGuardTests(unittest.TestCase):
         self.assertEqual(unmarked([("link menu", w) for w in words]), [])
 
     # Files whose every shown word is marked: a new one fails here.
-    MARKED_FILES = ()
+    MARKED_FILES = (
+        "ui/import_dialog.py",
+        "ui/shortcuts_dialog.py",
+        "ui/search_keywords_dialog.py",
+    )
+
+    def test_finished_files_hand_qt_only_marked_words(self):
+        found = []
+        for name in self.MARKED_FILES:
+            found += self.unwrapped(ROOT / name)
+        self.assertEqual(found, [], "Shown text not in tr() (docs/translation.md)")
 
     def shown_unmarked(self, surface, names=()):
         """The words a Steed page shows that are not marked (en-XA)."""
@@ -440,6 +450,25 @@ class TranslationGuardTests(unittest.TestCase):
             lambda: self.js(host, "!document.querySelector('#controls > .loading')")
         )
         return host
+
+    def test_the_dialogs_settings_opens_are_marked(self):
+        # Import, Keyboard shortcuts and Search keywords stayed English in
+        # French (w18 walks): every word they show is marked now, their
+        # page's own (dialog.html, dialog.js) too.
+        from browser.browser_window import BrowserWindow
+
+        self.page_and_script("dialog")
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        for opener in (
+            window._open_import,
+            window.edit_shortcuts,
+            window._open_search_keywords,
+        ):
+            host = self.open_dialog(window, opener)
+            self.assertEqual(self.shown_unmarked(host.surface), [], opener.__name__)
+            host.close()
 
     def script_prose(self, name):
         """Literal sentences a page's script shows outside steedT()."""

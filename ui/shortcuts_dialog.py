@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import shortcuts
+from browser.i18n import N_, fill, tr
 from ui.html_dialog import HtmlSettingsDialog
 
 
@@ -67,7 +68,7 @@ MODIFIER_KEYS = (
     Qt.Key.Key_Super_R,
     Qt.Key.Key_unknown,
 )
-HINT = "Hold Ctrl or Alt with a letter or key (F-keys work alone). Enter saves."
+HINT = N_("Hold Ctrl or Alt with a letter or key (F-keys work alone). Enter saves.")
 
 
 def is_shortcut(key, modifiers) -> bool:
@@ -120,22 +121,22 @@ class CaptureDialog(QDialog):
         self.name = name
         # Which command already has a shortcut ("" or None for none).
         self.owner = owner or (lambda sequence: None)
-        self.setWindowTitle("Change shortcut")
+        self.setWindowTitle(tr("Change shortcut"))
         self.setMinimumWidth(400)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 16)
         layout.setSpacing(10)
-        title = QLabel(f"Press the new shortcut for “{name}”.")
+        title = QLabel(fill(tr("Press the new shortcut for “{name}”."), name=name))
         title.setWordWrap(True)
         layout.addWidget(title)
         self.edit = ShortcutEdit(QKeySequence(current))
         self.edit.setMaximumSequenceLength(1)
-        self.edit.setAccessibleName("New shortcut")
+        self.edit.setAccessibleName(tr("New shortcut"))
         self.edit.setMinimumHeight(42)
         self.edit.keySequenceChanged.connect(self._changed)
         self.edit.refused.connect(self._refused)
         layout.addWidget(self.edit)
-        self.hint = QLabel(HINT)
+        self.hint = QLabel(tr(HINT))
         self.hint.setObjectName("Hint")
         self.hint.setWordWrap(True)
         layout.addWidget(self.hint)
@@ -167,24 +168,35 @@ class CaptureDialog(QDialog):
     def _refused(self, keys):
         """A key pressed alone: not recorded, and the hint says why."""
         self.hint.setText(
-            f"{keys} alone is not a shortcut: hold Ctrl or Alt with it (F-keys "
-            "work alone). Enter saves."
+            fill(
+                tr(
+                    "{keys} alone is not a shortcut: hold Ctrl or Alt with it "
+                    "(F-keys work alone). Enter saves."
+                ),
+                keys=keys,
+            )
         )
         self._fit()
 
     def _changed(self, *_):
-        self.hint.setText(HINT)
+        self.hint.setText(tr(HINT))
         taken = self.taken()
         if taken:
             keys = self.edit.keySequence().toString(
                 QKeySequence.SequenceFormat.NativeText
             )
             self.clash.setText(
-                f"{keys} is already the shortcut for “{taken}”. Saving moves "
-                f"it here, and “{taken}” will have none."
+                fill(
+                    tr(
+                        "{keys} is already the shortcut for “{taken}”. Saving moves "
+                        "it here, and “{taken}” will have none."
+                    ),
+                    keys=keys,
+                    taken=taken,
+                )
             )
         self.clash.setVisible(bool(taken))
-        self.save.setText("Move it here" if taken else "Save")
+        self.save.setText(tr("Move it here") if taken else tr("Save"))
         self._fit()
 
     def _fit(self):
@@ -210,14 +222,14 @@ class ShortcutsDialog(HtmlSettingsDialog):
     def __init__(self, window):
         super().__init__(window)
         self.browser = window
-        self.setWindowTitle("Keyboard shortcuts")
+        self.setWindowTitle(tr("Keyboard shortcuts"))
         layout = QVBoxLayout(self)
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Find a command or shortcut")
+        self.search.setPlaceholderText(tr("Find a command or shortcut"))
         self.search.textChanged.connect(self.refresh)
         layout.addWidget(self.search)
         self.table = QTableWidget(0, 2)
-        self.table.setHorizontalHeaderLabels(["Command", "Shortcut"])
+        self.table.setHorizontalHeaderLabels([tr("Command"), tr("Shortcut")])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.itemDoubleClicked.connect(lambda _: self.change_selected())
@@ -227,12 +239,12 @@ class ShortcutsDialog(HtmlSettingsDialog):
         layout.addWidget(self.status)
         row = QHBoxLayout()
         for text, callback in (
-            ("Change…", self.change_selected),
-            ("No shortcut", self.clear_selected),
-            ("Steed's own", self.reset_selected),
-            ("Reset all", self.reset_all),
+            (N_("Change…"), self.change_selected),
+            (N_("No shortcut"), self.clear_selected),
+            (N_("Steed's own"), self.reset_selected),
+            (N_("Reset all"), self.reset_all),
         ):
-            button = QPushButton(text)
+            button = QPushButton(tr(text))
             button.clicked.connect(callback)
             row.addWidget(button)
         layout.addLayout(row)
@@ -246,7 +258,9 @@ class ShortcutsDialog(HtmlSettingsDialog):
         ]
         rows = [r for r in rows if all(w in (r[0] + " " + r[1]).lower() for w in words)]
         # What an empty list says: a search that found nothing isn't "yet".
-        self.table.setProperty("empty", "No matches" if words else "No commands")
+        self.table.setProperty(
+            "empty", tr("No matches") if words else tr("No commands")
+        )
         selected = self.selected()
         self.table.setRowCount(len(rows))
         for index, (name, keys) in enumerate(rows):
@@ -268,7 +282,13 @@ class ShortcutsDialog(HtmlSettingsDialog):
     def _set(self, name, sequence):
         taken = shortcuts.change(self.browser, name, sequence)
         self.status.setText(
-            f"“{taken}” no longer has a shortcut; it went to “{name}”." if taken else ""
+            fill(
+                tr("“{taken}” no longer has a shortcut; it went to “{name}”."),
+                taken=taken,
+                name=name,
+            )
+            if taken
+            else ""
         )
         self.refresh()
 
@@ -308,5 +328,5 @@ class ShortcutsDialog(HtmlSettingsDialog):
 
     def reset_all(self):
         shortcuts.reset(self.browser)
-        self.status.setText("Every command has Steed's own shortcut again.")
+        self.status.setText(tr("Every command has Steed's own shortcut again."))
         self.refresh()

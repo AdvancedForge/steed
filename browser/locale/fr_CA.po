@@ -416,6 +416,18 @@ msgstr "Steed ouvre maintenant les liens et pages Web des autres applications."
 msgid "Your desktop did not accept the change. Choose Steed in your system settings under Default applications."
 msgstr "Votre bureau n'a pas accepté le changement. Choisissez Steed dans les paramètres de votre système, sous Applications par défaut."
 
+#: browser/search_keywords.py
+msgid "Use a keyword of 1 to 12 letters or digits."
+msgstr ""
+
+#: browser/search_keywords.py
+msgid "Give the search a name."
+msgstr ""
+
+#: browser/search_keywords.py
+msgid "Use a web address with {q} where the search text goes."
+msgstr ""
+
 #: browser/sync.py
 msgid "History (sealed with your sync passphrase)"
 msgstr ""
@@ -1558,6 +1570,54 @@ msgstr ""
 msgid "Browser menu"
 msgstr "Menu du navigateur"
 
+#: ui/import_dialog.py ui/web/settings.html
+msgid "Import from another browser"
+msgstr "Importer d'un autre navigateur"
+
+#: ui/import_dialog.py
+msgid "Steed reads a copy of the other browser's files, so it can stay open and nothing in it changes. Imports go into this profile ({profile})."
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "{browser} — {profile}"
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "Bookmarks (duplicates are skipped)"
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "History (the latest 10,000 pages)"
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "Open tabs, as a saved group (Firefox)"
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "Passwords: export them from the other browser as a file, import it on Steed's Passwords page, then delete the file."
+msgstr ""
+
+#: ui/import_dialog.py
+msgid "No Chrome, Chromium, Brave, Edge, Vivaldi or Firefox profiles were found on this computer. You can still import a bookmarks file you exported from any browser."
+msgstr ""
+
+#: ui/import_dialog.py services/start_pages.py
+msgid "Import a bookmarks file…"
+msgstr "Importer un fichier de signets…"
+
+#: ui/import_dialog.py
+msgid "Open passwords"
+msgstr ""
+
+#: ui/import_dialog.py ui/web/settings.html
+msgid "Import"
+msgstr "Importer"
+
+#: ui/import_dialog.py ui/search_keywords_dialog.py ui/web/dialog.html
+msgid "Close"
+msgstr ""
+
 #: ui/management_pages.py ui/web/settings.html
 msgid "Settings"
 msgstr "Paramètres"
@@ -1767,6 +1827,62 @@ msgstr "Modèle par défaut de Claude Code"
 #: ui/new_chat_settings.py
 msgid "{name}'s default"
 msgstr "Modèle par défaut de {name}"
+
+#: ui/search_keywords_dialog.py ui/web/settings.html
+msgid "Search keywords"
+msgstr "Mots-clés de recherche"
+
+#: ui/search_keywords_dialog.py
+msgid "Type a keyword, a space and your search in the address bar: “w steed” searches Wikipedia. Select one to change it; add your own search with {q} where the words go."
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Keyword"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Searches"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Address"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "No keywords: add one below"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Keyword, e.g. mdn"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Name, e.g. MDN"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Save keyword"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Remove"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Bring back Steed's keywords"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "{name} (built in)"
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Remove a keyword first."
+msgstr ""
+
+#: ui/search_keywords_dialog.py
+msgid "Select a keyword to remove."
+msgstr ""
 
 #: ui/settings_dialog.py
 msgid "Profiles could not be loaded. Close and reopen settings to try again."
@@ -2234,6 +2350,86 @@ msgstr "{amount} $"
 msgid "Your sidebar agent ({name})"
 msgstr "L'agent de votre panneau ({name})"
 
+#: ui/shortcuts_dialog.py
+msgid "Hold Ctrl or Alt with a letter or key (F-keys work alone). Enter saves."
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Change shortcut"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Press the new shortcut for “{name}”."
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "New shortcut"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "{keys} alone is not a shortcut: hold Ctrl or Alt with it (F-keys work alone). Enter saves."
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "{keys} is already the shortcut for “{taken}”. Saving moves it here, and “{taken}” will have none."
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Move it here"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Save"
+msgstr ""
+
+#: ui/shortcuts_dialog.py ui/web/settings.html
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
+
+#: ui/shortcuts_dialog.py
+msgid "Find a command or shortcut"
+msgstr ""
+
+#: ui/shortcuts_dialog.py ui/web/palette.js
+msgid "Command"
+msgstr "Commande"
+
+#: ui/shortcuts_dialog.py
+msgid "Shortcut"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Change…"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "No shortcut"
+msgstr ""
+
+#: ui/shortcuts_dialog.py services/start_pages.py
+msgid "Steed's own"
+msgstr "Celle de Steed"
+
+#: ui/shortcuts_dialog.py
+msgid "Reset all"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "No matches"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "No commands"
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "“{taken}” no longer has a shortcut; it went to “{name}”."
+msgstr ""
+
+#: ui/shortcuts_dialog.py
+msgid "Every command has Steed's own shortcut again."
+msgstr ""
+
 #: ui/sidebar_grip.py
 msgid "Drag to make the agent sidebar wider or narrower"
 msgstr ""
@@ -2501,10 +2697,6 @@ msgid "Agent"
 msgstr "Agent"
 
 #: services/start_pages.py
-msgid "Steed's own"
-msgstr "Celle de Steed"
-
-#: services/start_pages.py
 msgid "Balanced, as Steed comes"
 msgstr "Équilibrée, comme Steed est livré"
 
@@ -2644,10 +2836,6 @@ msgstr "Importer d'un navigateur…"
 #: services/start_pages.py
 msgid "Chrome, Firefox and others on this computer"
 msgstr "Chrome, Firefox et d'autres sur cet ordinateur"
-
-#: services/start_pages.py
-msgid "Import a bookmarks file…"
-msgstr "Importer un fichier de signets…"
 
 #: services/start_pages.py
 msgid "Exported from any browser; passwords come from a file too"
@@ -2941,6 +3129,26 @@ msgstr "La courte liste de départ de Steed bloque les grands réseaux de public
 msgid "No ad blocking. Tools → Ad blocking turns it on again."
 msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
 
+#: ui/web/dialog.html
+msgid "Steed settings"
+msgstr ""
+
+#: ui/web/dialog.html
+msgid "Open in new tab"
+msgstr ""
+
+#: ui/web/dialog.html
+msgid "Loading…"
+msgstr ""
+
+#: ui/web/dialog.html
+msgid "Browser pages"
+msgstr ""
+
+#: ui/web/dialog.html
+msgid "Browser page"
+msgstr ""
+
 #: ui/web/menu.html
 msgid "Steed menu"
 msgstr "Menu de Steed"
@@ -3054,10 +3262,6 @@ msgid "Make Steed your default browser"
 msgstr "Faire de Steed votre navigateur par défaut"
 
 #: ui/web/settings.html
-msgid "Import from another browser"
-msgstr "Importer d'un autre navigateur"
-
-#: ui/web/settings.html
 msgid "Bookmarks, history and open tabs from Chrome, Firefox and others."
 msgstr "Les signets, l'historique et les onglets ouverts de Chrome, Firefox et d'autres."
 
@@ -3068,10 +3272,6 @@ msgstr "Aussi Brave, Edge et Vivaldi sur cet ordinateur, ou un fichier de signet
 #: ui/web/settings.html
 msgid "Import…"
 msgstr "Importer…"
-
-#: ui/web/settings.html
-msgid "Keyboard shortcuts"
-msgstr "Raccourcis clavier"
 
 #: ui/web/settings.html
 msgid "See and change every command's keys."
@@ -3108,10 +3308,6 @@ msgstr "Adresse de recherche"
 #: ui/web/settings.html
 msgid "Steed adds your search text to the end of this address, for example https://search.example/?q="
 msgstr "Steed ajoute votre recherche à la fin de cette adresse, par exemple https://search.example/?q="
-
-#: ui/web/settings.html
-msgid "Search keywords"
-msgstr "Mots-clés de recherche"
 
 #: ui/web/settings.html
 msgid "Type a keyword, a space and your search in the address bar:"
@@ -4478,10 +4674,6 @@ msgid "Files your agent can use"
 msgstr "Les fichiers que votre agent peut utiliser"
 
 #: ui/web/settings.html
-msgid "Import"
-msgstr "Importer"
-
-#: ui/web/settings.html
 msgid "From another browser or a file"
 msgstr "D'un autre navigateur ou d'un fichier"
 
@@ -4818,10 +5010,66 @@ msgid "Its answer is checked: when it isn't the shape the job asked for (or the 
 msgstr "Sa réponse est vérifiée : quand elle n'a pas la forme demandée par la tâche (ou que le modèle ne répond pas), l'agent de votre panneau peut répondre à sa place."
 
 #: ui/web/dialog.js
+msgid "Stored value unchanged; type to replace"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "this row"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Close folder"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Open folder"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Move {name} up"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Move {name} down"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Move up"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Move down"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Showing {first}–{last} of {count}"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Nothing here yet"
+msgstr ""
+
+#: ui/web/dialog.js
 msgid "{n} selected"
 msgid_plural "{n} selected"
 msgstr[0] ""
 msgstr[1] ""
+
+#: ui/web/dialog.js
+msgid "All profiles"
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "This page is the same in every profile."
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "Incognito windows keep nothing once the last one closes."
+msgstr ""
+
+#: ui/web/dialog.js
+msgid "This page shows what belongs to this profile. Switch with the profile button in the toolbar."
+msgstr ""
 
 #: ui/web/palette.js
 msgid "Commands and settings"
@@ -4890,10 +5138,6 @@ msgstr "Votre assistant répond"
 #: ui/web/palette.js
 msgid "Nothing matches “{typed}”"
 msgstr "Aucun résultat pour « {typed} »"
-
-#: ui/web/palette.js
-msgid "Command"
-msgstr "Commande"
 
 #: ui/web/palette.js
 msgid "On: click to turn off"

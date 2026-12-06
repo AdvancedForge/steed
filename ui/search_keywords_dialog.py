@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import search_keywords
+from browser.i18n import fill, tr
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import MessageBox
 
@@ -23,31 +24,35 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         self.config = config
         # Called after each change (Settings lists the keywords too).
         self.on_change = on_change
-        self.setWindowTitle("Search keywords")
+        self.setWindowTitle(tr("Search keywords"))
         self.resize(720, 460)
         layout = QVBoxLayout(self)
         notice = QLabel(
-            "Type a keyword, a space and your search in the address bar: “w steed”"
-            " searches Wikipedia. Select one to change it; add your own search"
-            " with {q} where the words go."
+            tr(
+                "Type a keyword, a space and your search in the address bar: “w steed”"
+                " searches Wikipedia. Select one to change it; add your own search"
+                " with {q} where the words go."
+            )
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["Keyword", "Searches", "Address"])
+        self.table.setHorizontalHeaderLabels(
+            [tr("Keyword"), tr("Searches"), tr("Address")]
+        )
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setProperty("empty", "No keywords: add one below")
+        self.table.setProperty("empty", tr("No keywords: add one below"))
         self.table.itemSelectionChanged.connect(self.edit_selected)
         layout.addWidget(self.table, 1)
         row = QHBoxLayout()
-        self.keyword = QLineEdit(placeholderText="Keyword, e.g. mdn")
-        self.name = QLineEdit(placeholderText="Name, e.g. MDN")
+        self.keyword = QLineEdit(placeholderText=tr("Keyword, e.g. mdn"))
+        self.name = QLineEdit(placeholderText=tr("Name, e.g. MDN"))
         self.url = QLineEdit(
             placeholderText="https://developer.mozilla.org/search?q={q}"
         )
-        self.save_button = QPushButton("Save keyword")
+        self.save_button = QPushButton(tr("Save keyword"))
         # Enter in any of the three fields saves it.
         self.save_button.setProperty("primary", True)
         self.save_button.clicked.connect(self.add)
@@ -57,11 +62,11 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         row.addWidget(self.save_button)
         layout.addLayout(row)
         buttons = QHBoxLayout()
-        self.remove_button = QPushButton("Remove")
+        self.remove_button = QPushButton(tr("Remove"))
         self.remove_button.clicked.connect(self.remove)
-        self.restore_button = QPushButton("Bring back Steed's keywords")
+        self.restore_button = QPushButton(tr("Bring back Steed's keywords"))
         self.restore_button.clicked.connect(self.restore)
-        close = QPushButton("Close")
+        close = QPushButton(tr("Close"))
         close.clicked.connect(self.accept)
         buttons.addWidget(self.remove_button)
         buttons.addWidget(self.restore_button)
@@ -83,7 +88,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         found = search_keywords.listed(self.config)
         self.table.setRowCount(len(found))
         for row, (keyword, name, url, yours) in enumerate(found):
-            label = name + ("" if yours else " (built in)")
+            label = name if yours else fill(tr("{name} (built in)"), name=name)
             for column, value in enumerate((keyword, label, url)):
                 self.table.setItem(row, column, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()
@@ -110,11 +115,13 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
                 self.keyword.text(), self.name.text(), self.url.text()
             )
         except ValueError as error:
-            MessageBox.warning(self, "Search keywords", str(error))
+            MessageBox.warning(self, tr("Search keywords"), str(error))
             return
         custom = self.custom()
         if keyword not in custom and len(custom) >= search_keywords.MAX_CUSTOM:
-            MessageBox.warning(self, "Search keywords", "Remove a keyword first.")
+            MessageBox.warning(
+                self, tr("Search keywords"), tr("Remove a keyword first.")
+            )
             return
         builtin = search_keywords.BUILT_IN.get(keyword)
         if builtin == (name, url):
@@ -133,7 +140,7 @@ class SearchKeywordsDialog(HtmlSettingsDialog):
         keyword = self.selected()
         if keyword is None:
             MessageBox.information(
-                self, "Search keywords", "Select a keyword to remove."
+                self, tr("Search keywords"), tr("Select a keyword to remove.")
             )
             return
         custom = self.custom()
