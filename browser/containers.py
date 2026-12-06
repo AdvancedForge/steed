@@ -125,6 +125,10 @@ class Containers(QObject):
         self.config = registry.config
         # (profile, container id) -> engine profile, for those in use.
         self.engines = {}
+        # (profile, container id) -> the cookies its sites set while Steed
+        # is open (a CookieManager): a site's go at once when a window
+        # closes (Forget site when tabs close).
+        self.trackers = {}
         self._states = {}
 
     # ---------- The list ----------
@@ -268,8 +272,21 @@ class Containers(QObject):
             keep_session_cookies=registry._keep_session_cookies(),
         )
         self.engines[(profile, key)] = engine
+        from browser.cookie_manager import CookieManager
+
+        self.trackers[(profile, key)] = CookieManager(engine, self)
         registry.prepare_engine(profile, engine)
         return engine
+
+    def tracked(self, profile, key):
+        """The cookies a container's sites set while Steed is open (a
+        CookieManager), or None when it is not in use."""
+        return self.trackers.get((profile, key))
+
+    def _drop_tracker(self, pair):
+        tracker = self.trackers.pop(pair, None)
+        if tracker is not None:
+            tracker.close()
 
     def owner(self, engine):
         """(profile, container id) of a container's engine profile, else None."""
@@ -312,6 +329,7 @@ class Containers(QObject):
         ]:
             from PyQt6 import sip
 
+            self._drop_tracker(pair)
             sip.delete(self.engines.pop(pair))
         return True
 
@@ -342,6 +360,8 @@ class Containers(QObject):
         first)."""
         from PyQt6 import sip
 
+        for pair in list(self.trackers):
+            self._drop_tracker(pair)
         for engine in self.engines.values():
             if not sip.isdeleted(engine):
                 sip.delete(engine)

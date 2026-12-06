@@ -858,6 +858,49 @@ class ContainerSiteDataTests(WindowHarness):
         cleared = next(t for t in self.said if t.startswith("Cleared"))
         self.assertIn("in 2 containers too", cleared)
 
+    def forgotten(self, tab):
+        """Close tab, its site set to be forgotten; wait for the clearing."""
+        from browser import site_data
+
+        self.window._site_settings().set("www.site.localhost", "forget", "forget")
+        jobs, start = [], site_data.SiteDataJob.start
+
+        def started(job):
+            jobs.append(job)
+            start(job)
+
+        with patch.object(site_data.SiteDataJob, "start", started):
+            self.window._close_tab(self.window.tabs.index(tab))
+            self.wait(lambda: jobs and all(job.done for job in jobs))
+
+    def test_forget_site_clears_each_container_when_its_last_tab_there_closes(self):
+        work = self.signed_in("work", "work")
+        personal = self.signed_in("personal", "personal")
+        # Its tab in Work stays: Work stays signed in; Personal is signed out.
+        self.forgotten(personal)
+        self.assertIn(
+            "Forgot site.localhost in Personal: its cookies and data there are "
+            "cleared.",
+            self.said,
+        )
+        self.titled(self.visit("/echo?personal", "personal"), "cookie none")
+        self.titled(self.visit("/echo?work", "work"), "cookie who=work")
+        # The last of its tabs in Work goes: Work forgets it too.
+        for tab in [t for t in self.window.tabs if t.container and t is not work]:
+            self.window._close_tab(self.window.tabs.index(tab))
+        self.forgotten(work)
+        self.titled(self.visit("/echo?after", "work"), "cookie none")
+
+    def test_a_closing_window_forgets_the_sites_cookies_in_its_containers(self):
+        self.signed_in("work", "work")
+        self.window._site_settings().set("www.site.localhost", "forget", "forget")
+        tracked = self.registry.containers.tracked("global", "work")
+        self.wait(lambda: tracked.get_cookies_for_domain("site.localhost"))
+        # As the window closes, its tabs no longer count.
+        self.window._site_left("www.site.localhost", closing=True, container="work")
+        self.wait(lambda: not tracked.get_cookies_for_domain("site.localhost"))
+        self.titled(self.visit("/echo?after", "work"), "cookie none")
+
 
 class ContainerLanguageTests(WindowHarness):
     """The Containers menu and the four defaults in the language Steed is

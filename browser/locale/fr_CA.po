@@ -1130,6 +1130,10 @@ msgstr "Activer l'accès local des agents"
 msgid "Routines…"
 msgstr "Routines…"
 
+#: ui/container_tabs.py
+msgid "Forgot {site} in {container}: its cookies and data there are cleared."
+msgstr ""
+
 #: ui/html_menu.py ui/web/menu.html
 msgid "Browser menu"
 msgstr "Menu du navigateur"

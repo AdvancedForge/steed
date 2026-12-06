@@ -6571,8 +6571,8 @@ class BrowserWindow(QMainWindow):
         tab = self.tabs.pop(index)
         if self.split_pair and tab in self.split_pair:
             self.split_pair = None  # Closing either side ends the split.
-        left = tab.url().host()
-        QTimer.singleShot(0, lambda: self._site_left(left))
+        left, kept_in = tab.url().host(), getattr(tab, "container", "")
+        QTimer.singleShot(0, lambda: self._site_left(left, container=kept_in))
         state = TabState(
             "steed:agents"
             if getattr(tab, "agent_panel", False)
@@ -10020,7 +10020,8 @@ class BrowserWindow(QMainWindow):
             self.passkey_bar.page_changed(tab)
             left, tab.site_host = getattr(tab, "site_host", ""), url.host()
             if left and left != url.host():
-                QTimer.singleShot(0, lambda: self._site_left(left))
+                kept_in = getattr(tab, "container", "")
+                QTimer.singleShot(0, lambda: self._site_left(left, container=kept_in))
             if not tab._engine_icon and tab._known_icon_host != url.host():
                 # Another site in a tab the engine gives no icons (see
                 # _fetch_tab_icon): not the last site's icon meanwhile, and
@@ -10473,8 +10474,10 @@ class BrowserWindow(QMainWindow):
             if not finished:
                 job.dispose()
 
-    def _site_left(self, host, closing=False):
-        """A site set to be forgotten has no tabs left: delete its cookies."""
+    def _site_left(self, host, closing=False, container=""):
+        """A site set to be forgotten has no tabs left in the profile's own
+        tabs, or in container: delete its cookies and data there (each
+        container keeps its own while the site has tabs in it)."""
         from browser import privacy
         from browser.site_settings import site_key
 
@@ -10491,8 +10494,16 @@ class BrowserWindow(QMainWindow):
             ):
                 continue
             for other in window.tabs:
-                if privacy.site_of(other.url().host()) == site:
+                if (
+                    privacy.site_of(other.url().host()) == site
+                    and getattr(other, "container", "") == container
+                ):
                     return
+        if container:
+            from ui import container_tabs
+
+            container_tabs.forget_site(self, site, container, closing)
+            return
         self.cookie_manager.delete_cookies_for_domain(site)
         if closing:
             return  # The window is going: cookies only, at once.
@@ -13446,8 +13457,10 @@ class BrowserWindow(QMainWindow):
         for watcher in self.findChildren(TaskWatchDialog):
             watcher.close()
 
-        for host in {tab.url().host() for tab in self.tabs}:
-            self._site_left(host, closing=True)
+        for host, kept_in in {
+            (tab.url().host(), getattr(tab, "container", "")) for tab in self.tabs
+        }:
+            self._site_left(host, closing=True, container=kept_in)
         self._clear_on_exit()
         if self.cookie_manager is not None:
             self.cookie_manager.close()

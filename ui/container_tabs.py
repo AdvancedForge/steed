@@ -599,3 +599,44 @@ def clear_site(window, site, origins, done):
         job.start()
 
     next_job()
+
+
+def forget_site(window, site, key, closing=False):
+    """Forget site when tabs close, in container key: the site's last tab
+    there went, so its cookies (wherever they were set from) and data there
+    go; the profile's own tabs and other containers keep theirs while the
+    site has tabs in them. As a window closes: only the cookies the site set
+    while Steed was open, at once, as for the profile's own tabs (no hidden
+    pages run while windows close)."""
+    from browser import privacy, site_data
+    from browser.i18n import fill, tr
+
+    manager = window.profile_manager
+    store, profile = manager.registry.containers, manager.current_profile_name
+    engine = store.engines.get((profile, key))
+    if engine is None:
+        return None  # Not in use: none of its tabs was open.
+    tracked = store.tracked(profile, key)
+    if tracked is not None:
+        tracked.delete_cookies_for_domain(site)
+    if closing:
+        return None
+    origins = site_data.origins_for([site]) + window._origins_seen(
+        lambda host: privacy.site_of(host) == site
+    )
+    job = site_data.SiteDataJob(
+        engine, origins, clear=True, cookie_sites=[site], parent=window
+    )
+    job.finished.connect(lambda *_: job.deleteLater())
+    job.failed.connect(lambda *_: job.deleteLater())
+    job.start()
+    found = store.get(profile, key)
+    window.status_bar.showMessage(
+        fill(
+            tr("Forgot {site} in {container}: its cookies and data there are cleared."),
+            site=site,
+            container=found["name"] if found else "",
+        ),
+        5000,
+    )
+    return job

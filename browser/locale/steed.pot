@@ -1148,6 +1148,11 @@ msgstr ""
 msgid "Routines…"
 msgstr ""
 
+#: ui/container_tabs.py
+#, python-brace-format
+msgid "Forgot {site} in {container}: its cookies and data there are cleared."
+msgstr ""
+
 #: ui/html_menu.py ui/web/menu.html
 msgid "Browser menu"
 msgstr ""
