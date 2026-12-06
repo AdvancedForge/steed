@@ -284,7 +284,9 @@ def check(document):
         for key, value in settings.items():
             if (
                 key not in SITE_DEFAULTS
-                or key == "forget"
+                # Yours alone: forgetting a site, and the frames you let use
+                # their cookies when they asked.
+                or key in ("forget", "storage_access")
                 or not site_value_ok(key, value)
             ):
                 raise ValueError(f"{value!r} is not a valid {key} for {host}.")

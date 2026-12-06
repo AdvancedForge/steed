@@ -174,6 +174,8 @@ class SettingsProposalTests(unittest.TestCase):
             {"search_keywords": {"add": {"x": ["X", "javascript:alert(1)"]}}},
             {"blocking": {"allow_sites": ["not a host"]}},
             {"sites": {"docs.example": {"forget": "forget"}}},
+            # Only you let a frame use its cookies, when it asks.
+            {"sites": {"docs.example": {"storage_access": ["ads.example"]}}},
             {"summary": "nothing at all"},
         ):
             with self.subTest(bad=bad), self.assertRaises(ValueError):

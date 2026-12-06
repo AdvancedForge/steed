@@ -121,7 +121,26 @@ msgstr ""
 
 #: browser/browser_window.py
 #, python-brace-format
+msgid "{site} may use its cookies here"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "You allowed it when it asked, to sign you in; uncheck to take it back"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
 msgid "Reset zoom ({percent}%)"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "{site} asks to use its cookies here"
+msgstr ""
+
+#: browser/browser_window.py
+#, python-brace-format
+msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
 msgstr ""
 
 #: browser/browser_window.py
@@ -1865,6 +1884,11 @@ msgstr ""
 #: ui/settings_dialog.py
 #, python-brace-format
 msgid "Your sidebar agent ({name})"
+msgstr ""
+
+#: ui/site_permissions.py
+#, python-brace-format
+msgid "cookies allowed for {sites}"
 msgstr ""
 
 #: ui/synced_tabs.py

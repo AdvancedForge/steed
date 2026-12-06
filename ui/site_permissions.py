@@ -252,6 +252,15 @@ def describe_site_settings(values):
     parts = [f"{LABELS[key]} blocked" for key in LABELS if values.get(key) == "block"]
     if values.get("third_party_cookies") == "allow":
         parts.append("third-party cookies allowed")
+    if values.get("storage_access"):
+        from browser.i18n import fill, tr
+
+        parts.append(
+            fill(
+                tr("cookies allowed for {sites}"),
+                sites=", ".join(values["storage_access"]),
+            )
+        )
     if "zoom" in values:
         parts.append(f"zoom {round(values['zoom'] * 100)}%")
     return " · ".join(parts)

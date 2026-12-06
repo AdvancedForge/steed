@@ -9384,6 +9384,25 @@ class BrowserWindow(QMainWindow):
                 "Allowed on every site: Block third-party cookies is off in "
                 "Settings → Privacy & security"
             )
+        if self.config.get("block_third_party_cookies", False):
+            # Sites you let use their cookies here when they asked (Storage
+            # Access): one item each, to take it back.
+            for embedded in values["storage_access"]:
+                granted = menu.addAction(
+                    fill(tr("{site} may use its cookies here"), site=embedded)
+                )
+                granted.setCheckable(True)
+                granted.setChecked(True)
+                granted.setStatusTip(
+                    tr(
+                        "You allowed it when it asked, to sign you in; uncheck to take it back"
+                    )
+                )
+                granted.toggled.connect(
+                    lambda on, embedded=embedded: self._set_storage_access(
+                        tab, host, embedded, on
+                    )
+                )
         zoom = round(values["zoom"] * 100)
         reset = menu.addAction(f"Reset zoom ({zoom}%)")
         reset.setEnabled(zoom != 100)
@@ -9913,9 +9932,10 @@ class BrowserWindow(QMainWindow):
     def _storage_access_asked(self, tab, message):
         """A frame from another site asked for its cookies (the Storage
         Access API) after a click in it, and Block third-party cookies kept
-        them from it: offer the site menu's Allow third-party cookies for the
-        page's site, as Chrome asks "Allow ... to use cookies on ...?".
-        Clicking the note allows them and loads the page again."""
+        them from it: offer to let that site's frames use them on the page's
+        site, and no other's, as Chrome asks "Allow ... to use cookies on
+        ...?" and grants the pair. Clicking the note allows it and loads the
+        page again; the site menu lists it, to take it back."""
         from browser.privacy import storage_access_asked
         from ui.notifications import dismiss_toasts, show_toast
 
@@ -9929,22 +9949,36 @@ class BrowserWindow(QMainWindow):
         frames = webengine.frames(tab.page())[1:]
         if not any(frame.url().host().lower() == site for frame in frames):
             return
+        values = self._site_settings().get(host)
         if (
             not self.config.get("block_third_party_cookies", False)
-            or self._site_settings().get(host)["third_party_cookies"] == "allow"
+            or values["third_party_cookies"] == "allow"
+            or site in values["storage_access"]
         ):
             return
         dismiss_toasts(self, "storage-access")
         show_toast(
             self,
-            f"{site} asks to use its cookies here",
-            f"It may need them to sign you in on {host}. Click to allow "
-            f"third-party cookies on {host}; the site menu turns them off again.",
-            on_click=lambda: self._set_site_setting(
-                tab, host, "third_party_cookies", "allow"
+            fill(tr("{site} asks to use its cookies here"), site=site),
+            fill(
+                tr(
+                    "It may need them to sign you in on {host}. Click to let it "
+                    "use them here: only {site}, only on {host}. The site menu "
+                    "takes it back."
+                ),
+                site=site,
+                host=host,
             ),
+            on_click=lambda: self._set_storage_access(tab, host, site, True),
             about="storage-access",
         )
+
+    def _set_storage_access(self, tab, host, site, allowed):
+        """Let site's frames use their cookies on host's pages (allowed), or
+        no longer; the page loads again."""
+        sites = set(self._site_settings().get(host)["storage_access"])
+        sites = sites | {site} if allowed else sites - {site}
+        self._set_site_setting(tab, host, "storage_access", sorted(sites))
 
     def _page_closed_itself(self, tab):
         """window.close() from a page the engine lets close: one a script

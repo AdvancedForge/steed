@@ -1,5 +1,7 @@
 """Per-site settings: zoom, JavaScript, autoplay, pop-ups and third-party
-cookies, remembered per host.
+cookies, remembered per host; and which other sites' frames may use their
+cookies in the host's pages (storage_access: what you allowed when one asked,
+the pair embedded site × page site, as Chrome's Storage Access grants are).
 
 Each profile keeps its own <profile>/site_settings.json; the incognito profile
 keeps them in memory only. A setting equal to the default is not stored, so the
@@ -8,6 +10,7 @@ file lists only what you changed.
 
 import json
 import math
+import re
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal
@@ -34,6 +37,10 @@ DEFAULTS = {
     "auto_zoom": "allow",
     "forget": "keep",
     "third_party_cookies": "block",
+    # Sites (hosts) whose frames may use their cookies in this site's pages
+    # while Block third-party cookies is on: one each time you allow one
+    # that asked (Storage Access API). Only those; not every frame.
+    "storage_access": [],
 }
 LABELS = {
     "javascript": "JavaScript",
@@ -43,6 +50,8 @@ LABELS = {
 }
 MAX_SITES = 2000
 MAX_BYTES = 1 << 20
+MAX_EMBEDDED = 50
+_HOST = re.compile(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$")
 
 
 def site_key(url) -> str | None:
@@ -61,7 +70,23 @@ def _valid(key, value) -> bool:
             and math.isfinite(value)
             and 0.25 <= value <= 5.0
         )
+    if key == "storage_access":
+        return (
+            isinstance(value, list)
+            and len(value) <= MAX_EMBEDDED
+            and all(isinstance(host, str) and _HOST.match(host) for host in value)
+        )
     return key in CHOICES and value in CHOICES[key]
+
+
+def storage_access(sites) -> list[tuple[str, str]]:
+    """(frame's site, page's site) pairs allowed to use their cookies, from
+    a store's sites."""
+    return [
+        (embedded, host)
+        for host, values in sites.items()
+        for embedded in values.get("storage_access", [])
+    ]
 
 
 class SiteSettings(QObject):
@@ -94,7 +119,9 @@ class SiteSettings(QObject):
         return result
 
     def get(self, host: str | None) -> dict:
-        return {**DEFAULTS, **self.sites.get(host or "", {})}
+        values = {**DEFAULTS, **self.sites.get(host or "", {})}
+        values["storage_access"] = list(values["storage_access"])
+        return values
 
     def changed_keys(self, host: str | None) -> dict:
         return dict(self.sites.get(host or "", {}))
@@ -107,6 +134,8 @@ class SiteSettings(QObject):
         values = dict(self.sites.get(host, {}))
         if key == "zoom":
             value = round(float(value), 3)
+        if key == "storage_access":
+            value = sorted(set(value))
         if value == DEFAULTS[key]:
             values.pop(key, None)
         else:

@@ -98,7 +98,7 @@ def profile_for(registry, name):
     scripts, your scripts and the ad blocker. ValueError when it is gone (or
     incognito): WatchService then pauses the watch, as Steed does."""
     from browser import cookie_banners, privacy, webengine
-    from browser.site_settings import SiteSettings
+    from browser.site_settings import SiteSettings, storage_access
     from browser.user_scripts import UserScripts
     from browser.utils import get_profile_path, sanitize_profile_name
     from services.profile_storage import ProfileStorage
@@ -143,6 +143,7 @@ def profile_for(registry, name):
         profile,
         bool(config.get("block_third_party_cookies", False)),
         [h for h, v in sites.items() if v.get("third_party_cookies") == "allow"],
+        storage_access(sites),
     )
     UserScripts(directory / "user_scripts.json", profile).install(profile)
     if registry.adblock is not None:

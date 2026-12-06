@@ -119,8 +119,24 @@ msgid "Extensions"
 msgstr "Extensions"
 
 #: browser/browser_window.py
+msgid "{site} may use its cookies here"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "You allowed it when it asked, to sign you in; uncheck to take it back"
+msgstr ""
+
+#: browser/browser_window.py
 msgid "Reset zoom ({percent}%)"
 msgstr "Réinitialiser le zoom ({percent} %)"
+
+#: browser/browser_window.py
+msgid "{site} asks to use its cookies here"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
+msgstr ""
 
 #: browser/browser_window.py
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
@@ -1797,6 +1813,10 @@ msgstr "{amount} $"
 #: ui/settings_dialog.py
 msgid "Your sidebar agent ({name})"
 msgstr "L'agent de votre panneau ({name})"
+
+#: ui/site_permissions.py
+msgid "cookies allowed for {sites}"
+msgstr ""
 
 #: ui/synced_tabs.py
 msgid "Set up Sync to see your other computers' tabs"

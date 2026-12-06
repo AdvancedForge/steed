@@ -413,27 +413,45 @@ def _site(host: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def _first_party_cookie_except(allowed: frozenset):
+def _within(host: str, site: str) -> bool:
+    return host == site or host.endswith("." + site)
+
+
+def _first_party_cookie_except(allowed: frozenset, pairs: frozenset = frozenset()):
     """Third-party cookies only on pages of an allowed site (its host or a
-    parent domain, www. aside)."""
+    parent domain, www. aside), and for a frame's site on a page's site
+    paired in pairs (both with their subdomains)."""
 
     def allow(request) -> bool:
         if not request.thirdParty:
             return True
         site = _site(request.firstPartyUrl.host())
-        return any(site == each or site.endswith("." + each) for each in allowed)
+        if any(_within(site, each) for each in allowed):
+            return True
+        if not pairs:
+            return False
+        embedded = _site(request.origin.host())
+        return any(_within(embedded, e) and _within(site, top) for e, top in pairs)
 
     return allow
 
 
-def block_third_party_cookies(profile, block: bool, allowed=()) -> None:
+def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> None:
     """Refuse cookies another site sets or reads inside a page (ads, trackers,
     embeds); the page's own site keeps its cookies, and pages on a site in
     allowed (host names, as the site menu keeps them) keep third-party ones
-    too. Steed's own cookie writes (sharing, restoring) are not filtered."""
+    too. pairs: (frame's site, page's site) whose frames keep their cookies
+    on that site's pages only, as Chrome's Storage Access grants. Steed's
+    own cookie writes (sharing, restoring) are not filtered."""
     allowed = frozenset(_site(host) for host in allowed) if block else frozenset()
-    state = (block, allowed)
-    if getattr(profile, "steed_third_party", (False, frozenset())) == state:
+    pairs = (
+        frozenset((_site(e), _site(top)) for e, top in pairs) if block else frozenset()
+    )
+    state = (block, allowed, pairs)
+    if (
+        getattr(profile, "steed_third_party", (False, frozenset(), frozenset()))
+        == state
+    ):
         return
     profile.steed_third_party = state
     profile.setProperty("steed_third_party_blocked", block)
@@ -444,8 +462,8 @@ def block_third_party_cookies(profile, block: bool, allowed=()) -> None:
     store = cookie_store(profile)
     if not block:
         store.setCookieFilter(_any_cookie)
-    elif allowed:
-        store.setCookieFilter(_first_party_cookie_except(allowed))
+    elif allowed or pairs:
+        store.setCookieFilter(_first_party_cookie_except(allowed, pairs))
     else:
         store.setCookieFilter(_first_party_cookie)
 
