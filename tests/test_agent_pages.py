@@ -323,5 +323,54 @@ class AgentPagesTests(unittest.TestCase):
         )
 
 
+class TaskNotificationTests(unittest.TestCase):
+    """An agent's own pages never notify you: their profile has a presenter
+    that drops each note, so none falls back to Qt WebEngine's default (a
+    tray icon's message), even from a page that holds the permission."""
+
+    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
+    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
+    setUp = fixtures.LiveTabsTests.setUp
+    tearDown = fixtures.LiveTabsTests.tearDown
+    wait_for = fixtures.LiveTabsTests.wait_for
+    command = fixtures.LiveTabsTests.command
+    task = fixtures.LiveTabsTests.task
+    value = fixtures.LiveTabsTests.value
+
+    def test_a_note_from_an_agents_own_page_goes_nowhere(self):
+        from PyQt6.QtCore import QUrl
+        from PyQt6.QtWebEngineCore import QWebEnginePermission
+
+        self.page_fixtures["/notify"] = (
+            b"<title>Ready</title><p>Notes</p><script>"
+            b"window.say = () => { const note = new Notification('Sale!');"
+            b" note.onclose = () => { document.title = 'Closed'; }; };"
+            b"</script>"
+        )
+        task = self.task()
+        grant = fixtures.fixtures.TaskProfileTests.request(
+            self, task, actions=["navigate", "read", "live", "inspect"]
+        )
+        self.service.approve_grant(task, grant.grant_id)
+        session = self.command("session.open", task_id=task, mode="live").session_id
+        page = self.service.backend._sessions[session].page
+        profile = page.profile()
+        # As if the page had the permission (its requests are refused).
+        profile.queryPermission(
+            QUrl(self.origin), QWebEnginePermission.PermissionType.Notifications
+        ).grant()
+        self.command(
+            "session.navigate",
+            task_id=task,
+            session_id=session,
+            url=self.origin + "/notify",
+        )
+        self.wait_for(lambda: page.title() == "Ready")
+        self.assertEqual(self.value(page, "Notification.permission"), "granted")
+        self.value(page, "window.say()")
+        self.wait_for(lambda: getattr(profile, "refused_notifications", 0) == 1)
+        self.wait_for(lambda: page.title() == "Closed")
+
+
 if __name__ == "__main__":
     unittest.main()

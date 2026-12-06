@@ -160,6 +160,9 @@ the last browser window closing disposes pages before their profiles. File trans
 require the scoped download/upload operations described below. Site permissions,
 document scripts, new workers, WebSockets, external URL
 schemes, and the built-in PDF viewer are unavailable in current task pages.
+A private session's profile also has a notification presenter that drops
+every website notification (should a page hold the permission all the same),
+so none falls back to Qt WebEngine's default tray-icon message.
 Ordinary browser tabs retain their existing settings. Task browsing currently
 supports document retrieval with GET/HEAD and explicitly authorized native form
 submission. Even GET/HEAD can cause website effects; a grant does not establish

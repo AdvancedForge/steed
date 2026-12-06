@@ -1,6 +1,7 @@
 """Synthetic App Server child: exercises actual IPC without models or accounts."""
 
 import json
+import os
 import socket
 import sys
 import time
@@ -18,6 +19,38 @@ def emit(value):
 
 def event(method, params):
     emit({"method": method, "params": params})
+
+
+def play(name, request_id, names):
+    """A recorded turn (fixtures/recordings/NAME.jsonl), played back: what
+    Codex sent (emit), its answer to turn/start (reply), and what Steed must
+    send meanwhile (await), answered as recorded."""
+
+    def filled(value):
+        if isinstance(value, str):
+            return names.get(value, value)
+        if isinstance(value, list):
+            return [filled(item) for item in value]
+        if isinstance(value, dict):
+            return {key: filled(item) for key, item in value.items()}
+        return value
+
+    path = os.path.join(os.path.dirname(__file__), "recordings", name + ".jsonl")
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            step = json.loads(line)
+            if "step" not in step:
+                continue
+            message = filled(step["message"])
+            if step["step"] == "emit":
+                emit(message)
+            elif step["step"] == "reply":
+                emit({"id": request_id, "result": message})
+            else:
+                asked = json.loads(sys.stdin.readline())
+                assert asked["method"] == step["method"], asked
+                assert asked["params"] == filled(step["params"]), asked
+                emit({"id": asked["id"], "result": message})
 
 
 for line in sys.stdin:
@@ -150,6 +183,10 @@ for line in sys.stdin:
             answer = "🌍" * 2500
         if params.get("model"):  # A model chosen in the chat, for this turn on.
             answer = f"[{params['model']}] {answer}"
+        if mode == "recorded" and turn_counter == 1:
+            # A turn as Codex sends it, paused mid-reply (Pause All Agents).
+            play("codex_paused_turn", request["id"], {"$thread": thread, "$turn": turn})
+            continue
         event("turn/started", {"threadId": thread, "turn": {"id": turn}})
         if mode == "model-rerouted-early":
             event(
@@ -336,6 +373,37 @@ for line in sys.stdin:
                         },
                     },
                 )
+        if mode in ("notes", "notes-plain"):
+            # A note on its way, a call to Steed's tools, then the answer.
+            # Codex says each text's phase (commentary, final_answer); with
+            # older models it says none (notes-plain).
+            note = {
+                "type": "agentMessage",
+                "id": "note",
+                "text": "Need a snapshot. Load page.inspect.",
+                "phase": "commentary" if mode == "notes" else None,
+            }
+            event("item/started", {**scope, "item": {**note, "text": ""}})
+            event(
+                "item/agentMessage/delta",
+                {**scope, "itemId": "note", "delta": note["text"]},
+            )
+            event("item/completed", {**scope, "item": note})
+            call = {
+                "type": "mcpToolCall",
+                "id": "call",
+                "server": "steed",
+                "tool": "steed_page_inspect",
+                "status": "inProgress",
+                "arguments": {},
+            }
+            if mode == "notes-plain":
+                # Without a phase, the tool call says the text was a note.
+                event("item/started", {**scope, "item": call})
+            event(
+                "item/completed",
+                {**scope, "item": {**call, "status": "completed", "error": None}},
+            )
         if mode == "tool-work":
             event(
                 "item/started",
@@ -352,10 +420,10 @@ for line in sys.stdin:
         event(
             "item/agentMessage/delta", {**scope, "itemId": "reply", "delta": answer[8:]}
         )
-        event(
-            "item/completed",
-            {**scope, "item": {"type": "agentMessage", "id": "reply", "text": answer}},
-        )
+        reply = {"type": "agentMessage", "id": "reply", "text": answer}
+        if mode == "notes":
+            reply["phase"] = "final_answer"
+        event("item/completed", {**scope, "item": reply})
         # Two model calls in this turn, each reporting its own usage.
         for _ in range(2):
             event(

@@ -165,6 +165,32 @@ class BrowsingHistory(QObject):
             self.flush()
         return gone
 
+    def merge_synced(self, visits, removed=()) -> None:
+        """What your other computers' history brings (browser.sync): pages
+        visited there later than here ({url: (time, title)}), and pages
+        deleted there after their last visit here (removed, as remove()
+        does). One entry per page still, in the order of their visits."""
+        if self._closed:
+            return
+        forget = getattr(self.memory, "forget_url", None)
+        for url in removed:
+            if self._entries.pop(url, None) is not None and forget is not None:
+                forget(url)
+        for url, (when, title) in visits.items():
+            entry = self._entry(url, title, when)
+            if entry is None or entry.url != url:
+                continue
+            old = self._entries.pop(url, None)
+            visits_now = old.visits + 1 if old is not None else 1
+            self._entries[url] = HistoryEntry(url, entry.title, entry.time, visits_now)
+        self._entries = dict(
+            sorted(self._entries.items(), key=lambda item: item[1].time)
+        )
+        while len(self._entries) > self.limit:
+            del self._entries[next(iter(self._entries))]
+        self._changed()
+        self.flush()
+
     def _changed(self) -> None:
         if self.path is not None:
             self._dirty = True

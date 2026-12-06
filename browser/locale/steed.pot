@@ -240,6 +240,14 @@ msgstr ""
 msgid "Your desktop did not accept the change. Choose Steed in your system settings under Default applications."
 msgstr ""
 
+#: browser/sync.py
+msgid "History (sealed with your sync passphrase)"
+msgstr ""
+
+#: browser/sync.py
+msgid "History waits for the sync passphrase, which seals it."
+msgstr ""
+
 #: browser/tab_appearance.py ui/web/settings.html
 msgid "Top"
 msgstr ""
@@ -254,6 +262,44 @@ msgstr ""
 
 #: browser/tab_appearance.py ui/web/settings.html
 msgid "Right side"
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "Sign in again to keep watching {title}"
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "The page now asks you to sign in. Click to open it in Steed and sign in; watching picks up where it left off."
+msgstr ""
+
+#: browser/watch_notice.py
+msgid "The page now asks you to sign in. Open it in Steed and sign in; watching picks up where it left off."
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "{found} Click to open it in Steed, where your agent starts on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "{found} Your agent starts on it when you open Steed: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "{found} Click to open it in Steed, which then offers to have your agent start on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "{found} Open Steed to have your agent start on: {then}"
+msgstr ""
+
+#: browser/watch_notice.py
+#, python-brace-format
+msgid "{found} Click to open the page in Steed."
 msgstr ""
 
 #: ui/agent_pages.py
@@ -1834,6 +1880,52 @@ msgstr ""
 #: ui/settings_dialog.py
 #, python-brace-format
 msgid "Your sidebar agent ({name})"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "History from"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "How far back history syncs"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "the last week"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "the last 30 days"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "the last 90 days"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "the last year"
+msgstr ""
+
+#: ui/sync_dialog.py
+#, python-brace-format
+msgid "the last {n} days"
+msgstr ""
+
+#: ui/sync_dialog.py
+#, python-brace-format
+msgid "History is sealed with your sync passphrase, as passwords are: up to {most} pages a profile, the latest visit anywhere counting. What pages said stays on each computer."
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "Seal history only"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "Use this passphrase for history, and leave passwords as they are"
+msgstr ""
+
+#: ui/sync_dialog.py
+msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
 msgstr ""
 
 #: ui/synced_tabs.py

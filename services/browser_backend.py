@@ -433,6 +433,11 @@ class QtBrowserBackend(QObject):
         owns_profile = profile == "private"
         if owns_profile:
             profile = webengine.private_profile(self)
+            from browser import site_notifications
+
+            # Never Qt's default presenter (a tray icon's message): a note
+            # from the agent's own pages goes nowhere.
+            site_notifications.refuse(profile)
             # Sites see the same browser as in your tabs: the engine's user
             # agent without its QtWebEngine token, or your own override.
             config = self.browser_config if self.browser_config is not None else {}

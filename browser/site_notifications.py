@@ -29,6 +29,21 @@ def install(registry, profile, *, private=False):
     )
 
 
+def refuse(profile):
+    """No website notification from this engine profile ever shows: an
+    agent's own pages (their pages are refused the permission anyway; this
+    holds should a page have it all the same). Without a presenter of its
+    own a profile falls back to Qt WebEngine's default, a tray icon's
+    message outside Steed's settings; this one closes each note at once
+    (the page hears it closed) and counts it (refused_notifications)."""
+
+    def drop(notification):
+        profile.refused_notifications = getattr(profile, "refused_notifications", 0) + 1
+        notification.close()
+
+    profile.setNotificationPresenter(drop)
+
+
 def site_of(origin):
     """example.org for https://www.example.org (else the address itself)."""
     host = origin.host()

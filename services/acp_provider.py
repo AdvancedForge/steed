@@ -120,6 +120,9 @@ class AcpProvider(AgentProvider):
         self.first_prompt = True
         self.reply = None  # [item id, text so far]
         self.replies = 0
+        # This turn's text since its last tool call: a note on its way if
+        # another tool call follows (see _working_notes).
+        self.turn_texts = []
         self.stopped = False
         self.started = False
         self.deadline = QTimer(self)
@@ -276,6 +279,7 @@ class AcpProvider(AgentProvider):
             self.first_prompt = False
         self.turn_active = True
         self.reply = None
+        self.turn_texts = []
         self._request(
             "session/prompt",
             {"sessionId": self.session_id, "prompt": blocks},
@@ -286,6 +290,7 @@ class AcpProvider(AgentProvider):
     def _turn_finished(self, result):
         self._finish_reply()
         self.turn_active = False
+        self.turn_texts = []
         reason = result.get("stopReason") if isinstance(result, dict) else None
         spent = result.get("usage") if isinstance(result, dict) else None
         if isinstance(spent, dict):
@@ -337,10 +342,22 @@ class AcpProvider(AgentProvider):
             self.activity.emit("thinking")
         elif kind in ("tool_call", "tool_call_update", "plan"):
             # Text after a tool call is a new message, as in other agents.
+            if self.reply is not None and len(self.turn_texts) < 256:
+                self.turn_texts.append(self.reply[0])
             self._finish_reply()
+            if kind == "tool_call":
+                self._working_notes()
             self.activity.emit("working")
             if kind != "plan" and update.get("status") == "failed":
                 self._tool_failed(update)
+
+    def _working_notes(self):
+        """A tool call follows text the agent wrote in this turn: that text
+        was a note on its way ("Let me open the page…"), not the answer,
+        which comes after its last tool call (as Claude Code's are told)."""
+        if self.turn_texts and self.turn_active:
+            self.interim.emit(list(self.turn_texts))
+            self.turn_texts.clear()
 
     def _tool_failed(self, update):
         """A call to Steed's tools (its server is "steed") that failed before

@@ -359,6 +359,28 @@ class ChatTests(unittest.TestCase):
             self.manager.note(task),
         )
 
+    def test_an_acp_agents_notes_between_steps_are_a_quiet_line(self):
+        # Round 18: only Claude Code's notes were told apart. An ACP agent's
+        # text that another tool call follows is a note on its way.
+        task = self.acp_chat()
+        self.service.send_message(task, "Hello")
+        self.replies(task, 2)
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.sidebar.select_task(task)
+        self.sidebar.refresh()
+        shown = [
+            (m["role"], m["text"])
+            for m in self.sidebar.state["messages"]
+            if m["role"] != "user"
+        ]
+        self.assertEqual(
+            shown,
+            [
+                ("progress", "Synthetic reply: Hello (with Steed's note)"),
+                ("agent", "Done."),
+            ],
+        )
+
     def test_acp_models_are_listed_and_the_chosen_one_is_used(self):
         from services import agent_models
 

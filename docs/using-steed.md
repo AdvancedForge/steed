@@ -2460,7 +2460,16 @@ moment); otherwise it looks at the watches that are due as Steed does, each on
 its own schedule and in its own profile with that profile's sign-ins, ad
 blocking and your scripts (never incognito), tells you on your desktop (as
 Settings → General → Notifications says; *Only inside Steed* waits for
-Steed), and quits. A timer, rather than a program left running as Chrome's
+Steed), and quits. Your extensions stay off in these checks (Qt WebEngine
+loads them switched off, and only Steed switches them on): Steed's own ad
+blocking, cookie-banner answers and your scripts already apply, while an
+extension would have to finish starting its background before every check
+could quit (a minute for some without a GPU; cut short, Qt WebEngine 6.11
+crashes), and would act for you with no window to show what it does. A page
+that reads differently with one of your extensions can be watched by the
+part you select, or changed with a user script, which does run. A page a
+check reads never shows you a website notification (its profile drops them,
+as agents' own pages do). A timer, rather than a program left running as Chrome's
 background apps are: nothing stays in memory between checks, a check missed
 while the computer slept runs when it wakes, and it goes cleanly. Steed and a
 check never run at once: they share the data folder's lock, so the check
@@ -2470,9 +2479,20 @@ your agent about a change uses your plan's usage or tokens each time it's
 checked, whether Steed is open or not; the question and the Watches page say
 so. With Pause all agents on when Steed closed, or agent features off, a
 check tells a change as it is and asks no agent; a paused watch is never
-checked. A watch's **Then…** waits for Steed, and so do automations that wait
-for a watch: the desktop notification says so ("Open Steed to have your
-agent start on: …"; clicking it opens nothing, as Steed isn't running). When
+checked. Clicking a check's notification opens Steed at the watch's page (a
+Steed already open opens it in a tab): the check quits as soon as it has
+looked, and a small program (`browser.watch_notice`, Qt's D-Bus without a
+web engine) shows what it found and waits for a click, until each
+notification is clicked or closed, for at most 30 minutes; under the timer it
+runs in a scope of its own (`systemd-run --user --scope`), as the timer's
+service ends with the check. Where the desktop's notifications can't be
+clicked (its notification service has no "actions"), they say what to do in
+Steed instead and nothing waits. `STEED_WATCH_OPEN` names another command to
+open a watch's page with (the address added at its end). A watch's
+**Then…** waits for Steed, and so do automations that wait for a watch: the
+notification says so ("Click to open it in Steed, which then offers to have
+your agent start on: …", or "Open Steed to have your agent start on: …"
+where it can't be clicked). When
 Steed opens, a note in its window says what changed while it was closed
 (click it for your watches), each Then… is offered as a notification (or
 started, with *Start without asking me first*), those automations run, and

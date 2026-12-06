@@ -48,6 +48,18 @@ notifications replace `DesktopNotifier.notify` and see every call. Set the
 variable yourself when you run a smoke script or a test Steed you don't want
 notifications from. Chromium still needs to initialize its process sandbox; a restricted container may require running the tests outside that container's sandbox.
 
+Agents in the tests are stand-ins (`tests/fixtures/fake_codex_server.py`,
+`fake_claude_code.py`, `fake_acp_agent.py`): the protocols without models or
+accounts. Pause All Agents mid-reply is also played back from recorded turns
+(`tests/fixtures/recordings/`, mode `recorded`) in the agents' own shapes:
+`tests/test_agent_recordings.py` checks each Codex message, and the
+`turn/interrupt` Steed sends, against the schema of the Codex installed here
+(`codex app-server generate-json-schema`; skipped without Codex). Claude
+Code publishes no schema, so its recording follows its stream-json output
+(stream events without Steed's `api_message_id`, the interruption as a user
+message, an `error_during_execution` result) and is not checked by a tool.
+Neither proves a real signed-in run: pausing a real reply still needs one.
+
 Qt unittest classes use `tests/qt_test_support.py` to share one QApplication
 throughout the process. Register profile fixture directories with
 `keep_directory()` so they are removed only after final engine shutdown. Do not

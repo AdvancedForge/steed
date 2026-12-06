@@ -79,6 +79,21 @@ class FakeChatApi(BaseHTTPRequestHandler):
                     }
                 ],
             }
+        elif last["content"] == "look first":
+            message = {
+                "role": "assistant",
+                "content": "Let me look at your browser.",
+                "tool_calls": [
+                    {
+                        "id": "call-4",
+                        "type": "function",
+                        "function": {
+                            "name": "steed_task_capabilities",
+                            "arguments": "{}",
+                        },
+                    }
+                ],
+            }
         elif last["content"] == "made-up tool":
             message = {
                 "role": "assistant",
@@ -301,6 +316,28 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(refusal["role"], "tool")
         self.assertIn("no tool called rm_rf", refusal["content"])
         self.assertIn(task, self.manager.chats)
+
+    def test_a_note_before_its_tool_calls_is_a_quiet_line(self):
+        # Round 18: only Claude Code's notes were told apart. A model's text
+        # sent with tool calls is a note on its way; the answer follows.
+        task = self.chat()
+        self.service.send_message(task, "look first")
+        self.replies(task, 2)
+        self.wait_for(lambda: self.manager.chats[task]["current"] is None)
+        self.sidebar.select_task(task)
+        self.sidebar.refresh()
+        shown = [
+            (m["role"], m["text"])
+            for m in self.sidebar.state["messages"]
+            if m["role"] != "user"
+        ]
+        self.assertEqual(
+            shown,
+            [
+                ("progress", "Let me look at your browser."),
+                ("agent", "Your browser: ok"),
+            ],
+        )
 
     def test_paused_agents_do_nothing_until_resumed(self):
         task = self.chat()
