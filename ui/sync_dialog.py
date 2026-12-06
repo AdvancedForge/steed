@@ -207,12 +207,18 @@ class SyncDialog(HtmlSettingsDialog):
     def kinds_changed(self, *_):
         self.service.set_kinds([k for k, box in self.kinds.items() if box.isChecked()])
         if self.service.history_waits():
-            self.status.setText(
-                tr(
-                    "History syncs once you give the sync passphrase below: it is "
+            # This line is under the passphrase field (and the folder above it).
+            if self.service.folder is None:
+                said = tr(
+                    "History syncs once you choose a sync folder and give the sync "
+                    "passphrase above: it is sealed with it, as passwords are."
+                )
+            else:
+                said = tr(
+                    "History syncs once you give the sync passphrase above: it is "
                     "sealed with it, as passwords are."
                 )
-            )
+            self.status.setText(said)
         self.seal_history.setVisible(
             not self.service.config.get("sync_passwords", False)
             and self.service.history_waits()

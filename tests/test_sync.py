@@ -612,7 +612,11 @@ class WindowTests(unittest.TestCase):
             self.assertFalse(dialog.history_days.isEnabled())
             # Off until ticked; ticked, it waits for the passphrase.
             dialog.kinds["history"].setChecked(True)
-            self.assertIn("History syncs once you give", dialog.status.text())
+            self.assertEqual(
+                dialog.status.text(),
+                "History syncs once you give the sync passphrase above: it is "
+                "sealed with it, as passwords are.",
+            )
             self.assertFalse(dialog.seal_history.isHidden())
             self.assertTrue(dialog.history_days.isEnabled())
             dialog.passphrase.setText("correct horse")
@@ -645,6 +649,37 @@ class WindowTests(unittest.TestCase):
             # Unticked with passwords off: the key goes from this computer.
             dialog.kinds["history"].setChecked(False)
             self.assertIsNone(self.service.key.get())
+        finally:
+            dialog.deleteLater()
+
+    def test_the_history_note_points_to_where_the_passphrase_is(self):
+        # Round 19 (walk): "give the sync passphrase below" sat under the
+        # passphrase field, with no folder chosen (so the field was off).
+        from ui.sync_dialog import SyncDialog
+
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            layout = dialog.layout()
+
+            def place(widget):
+                for index in range(layout.count()):
+                    item = layout.itemAt(index)
+                    if item.widget() is widget or (
+                        item.layout() is not None and item.layout().indexOf(widget) >= 0
+                    ):
+                        return index
+                return -1
+
+            # The note goes where the status is: under the passphrase field.
+            self.assertGreater(place(dialog.status), place(dialog.passphrase))
+            self.assertGreater(place(dialog.passphrase), place(dialog.folder))
+            dialog.kinds["history"].setChecked(True)
+            self.assertFalse(dialog.passphrase.isEnabled())
+            self.assertEqual(
+                dialog.status.text(),
+                "History syncs once you choose a sync folder and give the sync "
+                "passphrase above: it is sealed with it, as passwords are.",
+            )
         finally:
             dialog.deleteLater()
 
