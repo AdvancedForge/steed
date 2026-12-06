@@ -82,7 +82,9 @@ Browser menu…), with their tooltips as descriptions.
 
 - **Text contrast.** Every text on Steed's pages reads at 4.5:1 or more (3:1
   for large text) in light and dark; the audit below measures each page's
-  text against what is actually behind it.
+  text against what is actually behind it. The empty address bar's hint
+  ("Enter URL or search…") does too, in the toolbar's quiet colour, still
+  lighter than what you type.
 - **More contrast.** Settings → View → Contrast: *Follow the desktop* (the
   default: on while your desktop's high contrast is on, as Qt reads it;
   turned while Steed runs, it follows at the latest when you come back to

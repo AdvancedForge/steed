@@ -891,6 +891,40 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(window.address_bar.styleSheet(), sheet)
         self.wait(lambda: self.run_js(strip, muted) == before)
 
+    def drawn_words(self, field):
+        """How the words drawn in a field (its hint when empty) read against
+        its fill: the strongest ink inside its edge, past its magnifier."""
+        from ui.contrast import contrast
+
+        image = field.grab(field.contentsRect().adjusted(4, 4, -4, -4)).toImage()
+        colours = {}
+        for y in range(image.height()):
+            for x in range(36, image.width() // 2):
+                colour = image.pixelColor(x, y).name()
+                colours[colour] = colours.get(colour, 0) + 1
+        fill = max(colours, key=colours.get)
+        return max(contrast(colour, fill) for colour in colours)
+
+    def test_the_address_bars_hint_reads_at_standard_contrast(self):
+        # Steed's text reads at 4.5:1 everywhere, but the empty address bar's
+        # "Enter URL or search…" drew in Qt's half-faded ink: about 3.3:1.
+        # It takes the toolbar's quiet colour, still lighter than what you
+        # type, in light and dark.
+        window = self.window
+        window._new_tab(url="about:blank")
+        field = window.address_bar.address_input
+        for dark in (False, True):
+            self.dark(dark)
+            field.clear()
+            window.tabs[0].setFocus()
+            self.settle(0.3)
+            hint = self.drawn_words(field)
+            self.assertGreaterEqual(hint, 4.5, "dark" if dark else "light")
+            field.setText(field.placeholderText())  # The same words, typed.
+            self.settle(0.2)
+            self.assertGreater(self.drawn_words(field), hint)
+        self.dark(False)
+
     def test_more_contrast_reaches_resting_tabs_and_the_address_hint(self):
         # Sandbox walk, round 19: with Contrast More the resting tabs'
         # titles and the empty address bar's "Enter URL or search…" looked
@@ -921,17 +955,7 @@ class AccessibilityTests(unittest.TestCase):
         self.settle(0.3)
 
         def hint():
-            """The darkest ink drawn in the empty field against its fill."""
-            # Inside its edge, past its magnifier, where the words are.
-            image = field.grab(field.contentsRect().adjusted(4, 4, -4, -4)).toImage()
-            colours = {}
-            for y in range(image.height()):
-                for x in range(36, image.width() // 2):
-                    colour = image.pixelColor(x, y).name()
-                    colours[colour] = colours.get(colour, 0) + 1
-            fill = max(colours, key=colours.get)
-            ink = min(colours, key=lambda c: QColor(c).lightness())
-            return contrast(ink, fill)
+            return self.drawn_words(field)
 
         def title():
             red, green, blue = (

@@ -335,9 +335,16 @@ def toolbar_stylesheet(colors, density="comfortable"):
     # 3 px, as on Steed's pages.
     edge = colors["border"] if more else "transparent"
     ring = 3 if more else 2
-    # Its hint ("Enter URL or search…") in the quiet text's 7:1, not Qt's
-    # half-faded ink.
-    hint = f"\n  placeholder-text-color: {colors['muted']};" if more else ""
+    # Its hint ("Enter URL or search…") in the quiet text's colour, 4.5:1 on
+    # the field (7:1 with More contrast), not Qt's half-faded ink (3.3:1),
+    # still lighter than what you type.
+    from ui.contrast import TEXT, readable
+
+    hint = (
+        "\n  placeholder-text-color: "
+        + readable(colors["muted"], [colors["field"], colors["toolbar"]], TEXT)
+        + ";"
+    )
     # Density (the design tokens' --row): Compact, Comfortable, Airy.
     button = {"compact": 28, "airy": 36}.get(density, 32)
     radius = button // 2
