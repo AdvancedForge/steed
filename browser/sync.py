@@ -38,6 +38,7 @@ import nacl.secret
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import extensions, search_keywords
+from browser.i18n import N_
 from browser.password_vault import MEMLIMIT, OPSLIMIT, VaultError, master_key
 from browser.reading_list import ReadingList, _entry
 from browser.tab_manager import _saved_group
@@ -63,6 +64,7 @@ KINDS = {
     "settings": "Settings",
     "style": "Style (each profile's colours, fonts and CSS)",
     "tabs": "Open tabs (listed on the others under Tabs from other devices)",
+    "history": N_("History (sealed with your sync passphrase)"),
 }
 DEFAULT_KINDS = (
     "bookmarks",
@@ -607,6 +609,100 @@ def _passkeys_of(vault):
     )
 
 
+# ------------------------------------------------------------------ history
+
+# How far back history syncs, in days (Sync… or steed:config's
+# sync_history_days), and how many pages a profile's history sends at most:
+# each computer's file is read whole, so it stays small.
+HISTORY_DAYS = 30
+MAX_HISTORY = 5000
+
+
+def history_days(config):
+    value = config.get("sync_history_days", HISTORY_DAYS)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return HISTORY_DAYS
+    return max(1, min(365, int(value)))
+
+
+def _history_record(url, record):
+    """A page's record from another computer, if this Steed would keep it:
+    an address its history takes as it is, the time of its last visit and
+    its title then (or, deleted, None)."""
+    from browser.browsing_history import BrowsingHistory
+
+    if not _valid(record) or not isinstance(url, str):
+        return False
+    if record["d"] is not None and not (
+        isinstance(record["d"], dict) and isinstance(record["d"].get("title"), str)
+    ):
+        return False
+    entry = BrowsingHistory._entry(url, "")
+    return entry is not None and entry.url == url
+
+
+def history_records(history, cutoff, most=MAX_HISTORY):
+    """A profile's pages visited since cutoff (the latest most), each a
+    record whose time is its last visit: so the latest visit anywhere wins,
+    and a deletion made after it."""
+    recent = sorted(
+        (entry for entry in history.entries() if entry.time >= cutoff),
+        key=lambda entry: entry.time,
+        reverse=True,
+    )[:most]
+    return {e.url: {"m": e.time, "d": {"title": e.title}} for e in recent}
+
+
+def merge_history(device, local, mine, theirs, now, cutoff, most=MAX_HISTORY):
+    """History's records after this sync: each page's latest event on any
+    computer, a visit or a deletion, by when it happened. A page this
+    computer sent before and no longer has was deleted here (a dated
+    marker), unless it only grew too old to send. Not two changes to tell
+    apart, so no conflicts: a page visited after it was deleted elsewhere
+    stays, and one deleted after its last visit goes everywhere."""
+    records = dict(local)
+    floor = cutoff
+    if len(local) >= most:
+        floor = max(floor, min(record["m"] for record in local.values()))
+    for url, old in _dict(mine).items():
+        if url in records or not _history_record(url, old):
+            continue
+        if old["d"] is None:
+            records[url] = old  # Deleted before: carried.
+        elif old["m"] >= floor:
+            records[url] = {"m": now, "d": None}  # Deleted here since.
+    theirs = [
+        (dev, {u: r for u, r in _dict(found).items() if _history_record(u, r)})
+        for dev, found in theirs
+    ]
+    merged = merge([(device, records), *theirs], now)
+    live = sorted(
+        (r["m"], u)
+        for u, r in merged.items()
+        if r["d"] is not None and r["m"] >= cutoff
+    )[-most:]
+    gone = sorted((r["m"], u) for u, r in merged.items() if r["d"] is None)[-most:]
+    return {u: merged[u] for _, u in live + gone}
+
+
+def apply_history(history, merged, cutoff):
+    """Bring this computer's history in step with merged: pages visited
+    elsewhere since, and deletions made elsewhere after a page's last visit
+    here. Whether anything changed."""
+    current = {entry.url: entry for entry in history.entries()}
+    visits, removed = {}, []
+    for url, record in merged.items():
+        here = current.get(url)
+        if record["d"] is None:
+            if here is not None and here.time <= record["m"]:
+                removed.append(url)
+        elif record["m"] >= cutoff and (here is None or here.time < record["m"]):
+            visits[url] = (record["m"], record["d"]["title"])
+    if visits or removed:
+        history.merge_synced(visits, removed)
+    return bool(visits or removed)
+
+
 # ------------------------------------------------------- tabs on other computers
 
 MAX_TAB_WINDOWS = 20
@@ -700,12 +796,16 @@ def read_device(path):
     return data
 
 
-def sync_folder(folder, device, name, sources, *, key=None, now=None):
+def sync_folder(
+    folder, device, name, sources, *, key=None, now=None, history_days=HISTORY_DAYS
+):
     """Merge this computer's items with the other computers' files.
 
     sources: {"global": {kind: Collection}, "profiles": {profile: {kind:
     Collection}}, "vaults": {profile: vault or None}, "tabs": {profile:
-    windows open here}, when open tabs sync}. Returns a summary."""
+    windows open here}, when open tabs sync, "history": {profile:
+    BrowsingHistory}, when history syncs (sealed with key, as passwords
+    are)}. Returns a summary."""
     now = time.time() if now is None else now
     folder = Path(folder)
     if not folder.is_dir():
@@ -819,6 +919,25 @@ def sync_folder(folder, device, name, sources, *, key=None, now=None):
             )
             # Sealing again would differ (a new nonce); keep it while unchanged.
             section[kind] = sealed if merged == mine else seal(key, merged)
+        history = sources.get("history", {}).get(profile)
+        sealed = mine_all.get("history")
+        if history is not None and key is None:
+            if isinstance(sealed, str):
+                section["history"] = sealed  # Carried until it can be opened.
+        elif history is not None:
+            mine = unseal(key, sealed) if isinstance(sealed, str) else None
+            theirs = []
+            for dev, s in theirs_all:
+                if isinstance(s.get("history"), str):
+                    opened = unseal(key, s["history"])
+                    if opened is not None:
+                        theirs.append((dev, opened))
+            cutoff = now - history_days * 24 * 3600
+            local = history_records(history, cutoff)
+            merged = merge_history(device, local, mine, theirs, now, cutoff)
+            if apply_history(history, merged, cutoff):
+                changed.append(f"{profile}: history")
+            section["history"] = sealed if merged == mine else seal(key, merged)
     if "tabs" in sources:
         # Not merged: each computer says what it has open.
         tabs = {p: tab_windows(w) for p, w in sources["tabs"].items()}
@@ -927,21 +1046,37 @@ class SyncService(QObject):
         self.config.set("sync_folder", str(folder) if folder else "")
         self.configure()
 
-    def set_passphrase(self, passphrase):
-        """Check (or create) the folder's passphrase and keep its key."""
+    def set_passphrase(self, passphrase, passwords=True):
+        """Check (or create) the folder's passphrase and keep its key; with
+        passwords, passwords sync from now on (history, when ticked, is
+        sealed with the same key)."""
         if self.folder is None:
             raise VaultError("Choose a sync folder first.")
         self.key.store(passphrase_key(self.folder, passphrase))
-        self.config.set("sync_passwords", True)
+        if passwords:
+            self.config.set("sync_passwords", True)
+
+    def sealing(self):
+        """Whether anything needs the passphrase's key: passwords, or history."""
+        return bool(self.config.get("sync_passwords", False)) or (
+            "history" in chosen_kinds(self.config)
+        )
 
     def stop_passwords(self):
-        self.key.forget()
         self.config.set("sync_passwords", False)
+        if not self.sealing():
+            self.key.forget()
 
     def set_kinds(self, kinds):
         """Sync only these; an unticked kind neither leaves nor reaches here."""
         self.config.set("sync_kinds", [k for k in KINDS if k in set(kinds)])
+        if not self.sealing():
+            self.key.forget()
         self.soon()
+
+    def history_waits(self):
+        """History is ticked, but there is no passphrase to seal it with."""
+        return "history" in chosen_kinds(self.config) and self.key.get() is None
 
     def sources(self):
         config = self.config
@@ -973,6 +1108,10 @@ class SyncService(QObject):
         result = {"global": found, "profiles": collections, "vaults": vaults}
         if "tabs" in kinds:
             result["tabs"] = {name: open_tabs(path) for name, path in profiles.items()}
+        if "history" in kinds:
+            result["history"] = {
+                name: self.registry.get_history(name) for name in profiles
+            }
         return result
 
     def other_tabs(self, profile):
@@ -1076,9 +1215,14 @@ class SyncService(QObject):
             return self.status
         self._running = True
         try:
-            key = self.key.get() if self.config.get("sync_passwords") else None
+            key = self.key.get() if self.sealing() else None
             result = sync_folder(
-                folder, self.device(), socket.gethostname(), self.sources(), key=key
+                folder,
+                self.device(),
+                socket.gethostname(),
+                self.sources(),
+                key=key,
+                history_days=history_days(self.config),
             )
         except (OSError, VaultError) as error:
             self.status = f"Not synced: {error}"
@@ -1096,6 +1240,12 @@ class SyncService(QObject):
             if events:
                 count = len(events)
                 self.status += f" {count} thing{'s' * (count != 1)} to look at below."
+            if self.history_waits():
+                from browser.i18n import tr
+
+                self.status += " " + tr(
+                    "History waits for the sync passphrase, which seals it."
+                )
         finally:
             self._running = False
         self.synced.emit(self.status)

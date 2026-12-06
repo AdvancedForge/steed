@@ -3,6 +3,7 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -14,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import sync
+from browser.i18n import fill, tr
 from browser.password_vault import VaultError
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -48,14 +50,40 @@ class SyncDialog(HtmlSettingsDialog):
         self.kinds = {}
         chosen = sync.chosen_kinds(service.config)
         for kind, name in sync.KINDS.items():
-            box = QCheckBox(name)
+            box = QCheckBox(tr(name))
             box.setChecked(kind in chosen)
             box.toggled.connect(self.kinds_changed)
             self.kinds[kind] = box
             layout.addWidget(box)
+        row = QHBoxLayout()
+        row.addWidget(QLabel(tr("History from")))
+        self.history_days = QComboBox()
+        self.history_days.setAccessibleName(tr("How far back history syncs"))
+        days = sync.history_days(service.config)
+        choices = [
+            (7, tr("the last week")),
+            (30, tr("the last 30 days")),
+            (90, tr("the last 90 days")),
+            (365, tr("the last year")),
+        ]
+        if days not in dict(choices):  # Yours, from steed:config.
+            choices.append((days, fill(tr("the last {n} days"), n=days)))
+        for value, label in sorted(choices):
+            self.history_days.addItem(label, value)
+        self.history_days.setCurrentIndex(self.history_days.findData(days))
+        self.history_days.currentIndexChanged.connect(self.days_changed)
+        row.addWidget(self.history_days)
+        row.addStretch(1)
+        layout.addLayout(row)
         history = QLabel(
-            "History is not synced: it is private, and this first version has no "
-            "way to seal it."
+            fill(
+                tr(
+                    "History is sealed with your sync passphrase, as passwords are: "
+                    "up to {most} pages a profile, the latest visit anywhere "
+                    "counting. What pages said stays on each computer."
+                ),
+                most=f"{sync.MAX_HISTORY:,}",
+            )
         )
         history.setWordWrap(True)
         history.setProperty("role", "note")
@@ -77,6 +105,13 @@ class SyncDialog(HtmlSettingsDialog):
         self.start_passwords.setAutoDefault(False)
         self.start_passwords.clicked.connect(self.sync_passwords)
         row.addWidget(self.start_passwords)
+        self.seal_history = QPushButton(tr("Seal history only"))
+        self.seal_history.setToolTip(
+            tr("Use this passphrase for history, and leave passwords as they are")
+        )
+        self.seal_history.setAutoDefault(False)
+        self.seal_history.clicked.connect(self.history_passphrase)
+        row.addWidget(self.seal_history)
         self.stop_passwords = QPushButton("Stop syncing passwords")
         self.stop_passwords.setAutoDefault(False)
         self.stop_passwords.clicked.connect(self.no_passwords)
@@ -125,6 +160,9 @@ class SyncDialog(HtmlSettingsDialog):
         self.passphrase.setEnabled(folder is not None)
         self.start_passwords.setVisible(not on)
         self.start_passwords.setEnabled(folder is not None)
+        self.seal_history.setVisible(not on and self.service.history_waits())
+        self.seal_history.setEnabled(folder is not None)
+        self.history_days.setEnabled(self.kinds["history"].isChecked())
         self.stop_passwords.setVisible(on)
         self.status.setText(self.service.status)
         self.show_events()
@@ -168,6 +206,33 @@ class SyncDialog(HtmlSettingsDialog):
 
     def kinds_changed(self, *_):
         self.service.set_kinds([k for k, box in self.kinds.items() if box.isChecked()])
+        if self.service.history_waits():
+            self.status.setText(
+                tr(
+                    "History syncs once you give the sync passphrase below: it is "
+                    "sealed with it, as passwords are."
+                )
+            )
+        self.seal_history.setVisible(
+            not self.service.config.get("sync_passwords", False)
+            and self.service.history_waits()
+        )
+        self.history_days.setEnabled(self.kinds["history"].isChecked())
+
+    def days_changed(self, *_):
+        self.service.config.set("sync_history_days", self.history_days.currentData())
+        self.service.soon()
+
+    def history_passphrase(self):
+        """The passphrase seals history; passwords stay as they are."""
+        try:
+            self.service.set_passphrase(self.passphrase.text(), passwords=False)
+        except VaultError as error:
+            self.status.setText(str(error))
+            return
+        self.passphrase.clear()
+        self.service.run()
+        self.refresh()
 
     def choose(self):
         folder = QFileDialog.getExistingDirectory(self, "Sync folder")

@@ -344,6 +344,150 @@ class AutofillSyncTests(PasswordTests):
         self.assertEqual(a.autofill("addresses"), [])
 
 
+class HistoryTests(unittest.TestCase):
+    """History travels sealed with the sync passphrase's key, as passwords
+    do, and merges by when things happened: the latest visit anywhere
+    counts, and a deletion made after a page's last visit reaches the
+    others."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.folder = self.root / "shared"
+        self.folder.mkdir()
+        self.key = sync.passphrase_key(self.folder, "correct horse", *FAST)
+        self.histories = []
+
+    def tearDown(self):
+        for history in self.histories:
+            history.close()
+
+    def history(self, name, *visits):
+        """A computer's history: (address, title, time) visits, newest last."""
+        from browser.browsing_history import BrowsingHistory
+
+        path = self.root / name / "history.json"
+        path.parent.mkdir()
+        path.write_text(
+            json.dumps(
+                [
+                    {"url": url, "title": title, "time": when, "visits": 1}
+                    for url, title, when in reversed(visits)
+                ]
+            )
+        )
+        history = BrowsingHistory(path)
+        self.histories.append(history)
+        return history
+
+    def run_sync(self, device, history, now, key="key", days=30):
+        return sync.sync_folder(
+            self.folder,
+            device,
+            device,
+            {"profiles": {"global": {}}, "history": {"global": history}},
+            key=self.key if key == "key" else key,
+            now=now,
+            history_days=days,
+        )
+
+    @staticmethod
+    def pages(history):
+        return {e.url: (e.title, e.time) for e in history.entries()}
+
+    def test_history_travels_sealed_and_merges_by_when_it_happened(self):
+        day = 24 * 3600
+        start = 100 * day
+        a = self.history(
+            "a",
+            ("https://x.example/", "X on a", start + 10),
+            ("https://y.example/", "Y", start + 20),
+        )
+        b = self.history(
+            "b",
+            ("https://z.example/", "Z", start + 15),
+            ("https://x.example/", "X on b", start + 30),
+        )
+        self.run_sync("a" * 32, a, start + 100)
+        self.run_sync("b" * 32, b, start + 101)
+        self.run_sync("a" * 32, a, start + 102)
+        expected = {
+            "https://x.example/": ("X on b", start + 30),  # The latest visit.
+            "https://y.example/": ("Y", start + 20),
+            "https://z.example/": ("Z", start + 15),
+        }
+        self.assertEqual(self.pages(a), expected)
+        self.assertEqual(self.pages(b), expected)
+        # The folder holds nothing readable.
+        for path in (self.folder / "steed-sync").iterdir():
+            self.assertNotIn("example", path.read_text())
+        # Deleted on a after its last visit: it goes from b too.
+        a.remove("https://y.example/")
+        self.run_sync("a" * 32, a, start + 200)
+        self.run_sync("b" * 32, b, start + 201)
+        self.assertNotIn("https://y.example/", self.pages(b))
+        # Deleted on a, but visited on b since: it stays, and comes back.
+        a.remove("https://z.example/")
+        self.run_sync("a" * 32, a, start + 300)
+        b.merge_synced({"https://z.example/": (start + 350, "Z again")})
+        self.run_sync("b" * 32, b, start + 400)
+        self.run_sync("a" * 32, a, start + 401)
+        self.assertEqual(self.pages(a)["https://z.example/"], ("Z again", start + 350))
+        self.assertEqual(self.pages(b)["https://z.example/"], ("Z again", start + 350))
+        # Cleared on b: every page goes from a (none was visited since).
+        b.clear()
+        self.run_sync("b" * 32, b, start + 500)
+        self.run_sync("a" * 32, a, start + 501)
+        self.assertEqual(self.pages(a), {})
+
+    def test_only_recent_pages_travel_and_growing_old_deletes_nothing(self):
+        day = 24 * 3600
+        now = 400 * day
+        a = self.history(
+            "a",
+            ("https://old.example/", "Old", now - 40 * day),
+            ("https://new.example/", "New", now - day),
+        )
+        b = self.history("b", ("https://there.example/", "There", now - 2 * day))
+        self.run_sync("a" * 32, a, now)
+        self.run_sync("b" * 32, b, now + 1)
+        self.assertEqual(
+            set(self.pages(b)), {"https://new.example/", "https://there.example/"}
+        )
+        # Weeks later "new" is too old to send: b keeps it all the same.
+        later = now + 35 * day
+        self.run_sync("a" * 32, a, later)
+        self.run_sync("b" * 32, b, later + 1)
+        self.assertIn("https://new.example/", self.pages(b))
+        self.assertIn("https://old.example/", self.pages(a))
+        # A longer reach (sync_history_days) sends older pages too.
+        self.run_sync("a" * 32, a, later + 2, days=90)
+        self.run_sync("b" * 32, b, later + 3, days=90)
+        self.assertIn("https://old.example/", self.pages(b))
+
+    def test_without_the_passphrase_nothing_is_read_or_written(self):
+        a = self.history("a", ("https://x.example/", "X", 1000.0))
+        b = self.history("b")
+        self.run_sync("a" * 32, a, 2000, key=None)
+        own = self.folder / "steed-sync" / f"device-{'a' * 32}.json"
+        self.assertNotIn("history", json.loads(own.read_text())["profiles"]["global"])
+        self.run_sync("a" * 32, a, 2001)
+        sealed = json.loads(own.read_text())["profiles"]["global"]["history"]
+        # A key that isn't the folder's opens nothing.
+        self.run_sync("b" * 32, b, 2002, key=nacl.utils.random(32))
+        self.assertEqual(self.pages(b), {})
+        # Without the key again, what a sent is kept as it was.
+        self.run_sync("a" * 32, a, 2003, key=None)
+        self.assertEqual(
+            json.loads(own.read_text())["profiles"]["global"]["history"], sealed
+        )
+
+
 class WindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -450,6 +594,57 @@ class WindowTests(unittest.TestCase):
             dialog.set_folder("")
             self.assertIsNone(self.service.folder)
             self.assertFalse(self.service.timer.isActive())
+        finally:
+            dialog.deleteLater()
+
+    def test_history_syncs_sealed_once_ticked_and_given_the_passphrase(self):
+        from browser.browsing_history import BrowsingHistory
+        from ui.sync_dialog import SyncDialog
+
+        name = self.window.profile_manager.current_profile_name
+        history = self.registry.get_history(name)
+        history.record("https://here.example/", "Here")
+        key = sync.passphrase_key(self.folder, "correct horse", *FAST)
+        dialog = SyncDialog(self.service, self.window)
+        try:
+            dialog.set_folder(str(self.folder))
+            self.assertTrue(dialog.seal_history.isHidden())
+            self.assertFalse(dialog.history_days.isEnabled())
+            # Off until ticked; ticked, it waits for the passphrase.
+            dialog.kinds["history"].setChecked(True)
+            self.assertIn("History syncs once you give", dialog.status.text())
+            self.assertFalse(dialog.seal_history.isHidden())
+            self.assertTrue(dialog.history_days.isEnabled())
+            dialog.passphrase.setText("correct horse")
+            dialog.history_passphrase()
+            # Passwords stay as they were; history goes sealed.
+            self.assertFalse(self.registry.config.get("sync_passwords", False))
+            self.assertTrue(dialog.seal_history.isHidden())
+            own = self.folder / "steed-sync" / f"device-{self.service.device()}.json"
+            self.assertIsInstance(
+                json.loads(own.read_text())["profiles"][name]["history"], str
+            )
+            self.assertNotIn("here.example", own.read_text())
+            # Another computer's visit arrives, and this one's reaches it.
+            other = BrowsingHistory(None)
+            self.addCleanup(other.close)
+            other.merge_synced({"https://there.example/": (time.time() - 60, "There")})
+            sync.sync_folder(
+                self.folder,
+                "f" * 32,
+                "laptop",
+                {"profiles": {name: {}}, "history": {name: other}},
+                key=key,
+            )
+            self.assertIn("https://here.example/", [e.url for e in other.entries()])
+            dialog.sync_now()
+            self.assertIn("https://there.example/", [e.url for e in history.entries()])
+            # How far back: a choice of its own, kept in the settings.
+            dialog.history_days.setCurrentIndex(dialog.history_days.findData(90))
+            self.assertEqual(self.registry.config.get("sync_history_days"), 90)
+            # Unticked with passwords off: the key goes from this computer.
+            dialog.kinds["history"].setChecked(False)
+            self.assertIsNone(self.service.key.get())
         finally:
             dialog.deleteLater()
 

@@ -645,6 +645,9 @@ SETTINGS = (
                              "search_keywords", "extensions"],
       "What syncs between your computers, each ticked in Sync.",
       choices=_module_choices("browser.sync", "KINDS"), page="sync", fixed=True),
+    S("sync_history_days", "int", 30,
+      "How many days of history sync, when History is ticked in Sync.",
+      low=1, high=365, page="sync"),
 )
 
 RECORDS = tuple(

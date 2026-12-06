@@ -85,8 +85,8 @@ change, and with **Sync now**.
 **What syncs** is yours to tick, each on its own: **Bookmarks**, **Saved tab
 groups**, the **Reading list** (with its offline articles), **Search
 keywords** and **Extensions from the Chrome Web Store** (ticked from the
-start, as they synced before there was a choice), and **Settings**, **Style**
-and **Open tabs**, which wait for your tick. An unticked kind neither leaves this
+start, as they synced before there was a choice), and **Settings**, **Style**,
+**Open tabs** and **History**, which wait for your tick. An unticked kind neither leaves this
 computer nor arrives here; ticking it again later merges as a first sync does
 (below).
 
@@ -108,8 +108,8 @@ than 25 tabs offers **Open all in a new window**. These are not merged: each
 computer only says what it has open, and its list stays until its next sync.
 Like bookmarks, the addresses lie readable in the sync folder, so tick it only
 for a folder you trust. Unticked, this computer's tabs leave the folder at the
-next sync and the list stays empty. **History** is not synced: it is private, and this
-first version has no way to seal it (see below).
+next sync and the list stays empty. **History** syncs sealed, as passwords
+do (below).
 
 Each computer writes only its own file, `steed-sync/device-<id>.json`, and
 reads the others'. Every item carries the time it last changed, and deletions
@@ -143,12 +143,22 @@ keyring, or for the session without one. A profile's passwords sync while its
 vault is unlocked. Logins match by site and username. **Stop syncing
 passwords** forgets the key on this computer.
 
-**Why history doesn't sync yet.** It could travel the way passwords do: sealed
-with the sync passphrase's key, so the folder (and Dropbox or Nextcloud behind
-it) holds nothing readable. What that needs beyond the passwords' code: a
-sealed section per profile kept small (history runs to tens of thousands of
-visits, and each computer's file is read whole, at most 64 MiB), so only recent
-visits or a digest of each page's latest visit; merging by address with each
-visit's time; clearing history on one computer reaching the others as dated
-markers; and the agents' search over pages you read (the page text kept for
-Find a page I saw) staying on each computer.
+**History** syncs once you tick it and give the sync passphrase: it is sealed
+with the same key as passwords (Argon2id, then XSalsa20-Poly1305), so the
+folder (and Dropbox or Nextcloud behind it) holds no readable address or
+title. **Seal history only** under the passphrase uses it for history and
+leaves passwords as they are; until there is one, Sync… says history waits
+for it. Each profile sends the pages it visited in **the last 30 days** (the
+choice beside it: the last week, 30 or 90 days, or the last year; any number
+of days from 1 to 365 as `sync_history_days` in steed:config), at most
+5,000 a profile, each with the time of its last visit and its title then:
+each computer's file is read whole, so it stays small. Pages merge by
+address and by when things happened, so there are no conflicts to list: the
+latest visit on any computer counts (with its title), a page deleted on one
+computer after its last visit goes from the others too (clearing history
+deletes each page it sent), and a page visited somewhere after it was
+deleted elsewhere stays, and comes back. A page that only grows too old to
+send is never deleted elsewhere. What pages said (the text kept for Find a
+page I saw, and the agents' search over pages you read) stays on each
+computer. Unticking History stops sending it; with passwords not syncing
+either, the key is forgotten on this computer.
