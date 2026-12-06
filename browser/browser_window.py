@@ -6174,6 +6174,8 @@ class BrowserWindow(QMainWindow):
         title = tab.title() or tab.url().toString()
         name = printing.destination(printer)
 
+        printing_text = fill(tr("Printing “{title}”…"), title=title[:60])
+
         def said(ok, words=""):
             if self._closing or sip.isdeleted(self):
                 return
@@ -6185,11 +6187,13 @@ class BrowserWindow(QMainWindow):
                 text = fill(tr("The page could not be printed: {reason}"), reason=words)
             else:
                 text = tr("The page could not be printed.")
-            self.status_bar.showMessage(text, 8000)
-            # A note too: the status bar is hidden unless asked for, and a
-            # print system's refusal said only there went unseen.
+            # Said once, in a note: not in the status line too, whose own
+            # note at the window's foot said it a second time (round 19);
+            # "Printing …" there is done with now.
             from ui.notifications import show_toast
 
+            if self.status_bar.currentMessage() == printing_text:
+                self.status_bar.clearMessage()
             show_toast(self, text)
 
         # Everything the dialog chose is read now, while it is the dialog's.
@@ -6214,9 +6218,7 @@ class BrowserWindow(QMainWindow):
             job.done.connect(said)
             job.start()
 
-        self.status_bar.showMessage(
-            fill(tr("Printing “{title}”…"), title=title[:60]), 4000
-        )
+        self.status_bar.showMessage(printing_text, 4000)
         tab.page().printToPdf(made, printer.pageLayout(), printer.pageRanges())
 
     def _offer_pdf_file(self, dialog, tab):
@@ -6249,12 +6251,13 @@ class BrowserWindow(QMainWindow):
         def finished(_path, ok):
             if self._closing or sip.isdeleted(self):
                 return
+            # Said once, in a note that says where (and shows it): not in the
+            # status line too, whose own note at the window's foot said
+            # "Saved …" a second time (round 19's walk).
             if not ok:
                 text = fill(tr("“{name}” could not be saved."), name=Path(path).name)
-                self.status_bar.showMessage(text, 6000)
                 show_toast(self, text, tr("Check that its folder exists and is yours."))
                 return
-            self.status_bar.showMessage(f"Saved {Path(path).name}.", 6000)
 
             def reveal():
                 from ui.download_dialog import reveal_file

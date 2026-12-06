@@ -259,7 +259,7 @@ class WindowTests(unittest.TestCase):
         ):
             self.window.print_page(self.tab)
         drawn.assert_not_called()
-        self.wait(lambda: "Saved recipe.pdf" in self.window.status_bar.currentMessage())
+        self.wait(lambda: "Saved “recipe.pdf”" in visible_notes(self.window))
         data = path.read_bytes()
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertIn(b"/Font", data)  # Its words are text, not a picture.
@@ -294,13 +294,6 @@ class WindowTests(unittest.TestCase):
             printer.setOutputFileName(field.text())
             return QPrintDialog.DialogCode.Accepted
 
-        def notes():
-            return [
-                (toast.title.text(), toast.body.text())
-                for toast in getattr(self.window, "_toasts", None) or ()
-                if not sip.isdeleted(toast) and toast.isVisible()
-            ]
-
         for _ in range(2):
             with (
                 patch.object(QPrintDialog, "exec", as_offered),
@@ -310,11 +303,13 @@ class WindowTests(unittest.TestCase):
             drawn.assert_not_called()
             path = offered[-1]
             self.wait(lambda path=path: path.exists() and path.stat().st_size)
-            saved = (
-                f"Saved “{path.name}”",
-                f"In {downloads}. Click to show it in its folder.",
-            )
-            self.wait(lambda saved=saved: saved in notes())
+            saved = f"Saved “{path.name}”"
+            self.wait(lambda saved=saved: saved in visible_notes(self.window))
+            note = visible_notes(self.window, bodies=True)[saved]
+            self.assertEqual(note, f"In {downloads}. Click to show it in its folder.")
+            # Said once (round 19's walk: the note, and "Saved ….pdf." again
+            # at the window's foot from the hidden status bar).
+            self.assertEqual(said_at_the_foot(self.window), "")
         first, second = offered
         self.assertEqual(first.name, "Cookies_ a recipe.pdf")
         self.assertNotEqual(second, first)  # Never over the first.
@@ -720,6 +715,25 @@ class WindowTests(unittest.TestCase):
                     self.assertTrue(action.statusTip())
 
 
+def visible_notes(window, bodies=False):
+    """The notes showing in a window's top-right corner: their titles (with
+    their words, as a dict, with bodies)."""
+    shown = [
+        toast
+        for toast in getattr(window, "_toasts", None) or ()
+        if not sip.isdeleted(toast) and toast.isVisible()
+    ]
+    if bodies:
+        return {toast.title.text(): toast.body.text() for toast in shown}
+    return [toast.title.text() for toast in shown]
+
+
+def said_at_the_foot(window):
+    """What the status line's note at the window's foot shows, if it shows."""
+    label = window.status_overlay.label
+    return label.text() if label.isVisible() else ""
+
+
 STAND_IN = """#!{python}
 import json, pathlib, shutil, sys
 out = pathlib.Path({out!r})
@@ -802,11 +816,7 @@ class PrinterTests(unittest.TestCase):
         return json.loads((self.out / "argv.json").read_text())
 
     def notes(self):
-        return [
-            toast.title.text()
-            for toast in getattr(self.window, "_toasts", None) or ()
-            if not sip.isdeleted(toast) and toast.isVisible()
-        ]
+        return visible_notes(self.window)
 
     def test_a_printer_gets_the_pages_pdf_with_the_dialogs_choices(self):
         import re
@@ -823,13 +833,9 @@ class PrinterTests(unittest.TestCase):
 
         drawn = self.print_with(choose, QPrinter.DuplexMode.DuplexLongSide)
         drawn.assert_not_called()  # No page drawn as a picture.
-        self.wait(lambda: "Sent" in self.window.status_bar.currentMessage())
-        self.assertEqual(
-            self.window.status_bar.currentMessage(),
-            "Sent “Recipe” to Steed test printer.",
-        )
-        # Said in a note as well: the status bar is hidden unless asked for.
-        self.assertIn("Sent “Recipe” to Steed test printer.", self.notes())
+        # Said once, in a note (the status bar is hidden unless asked for).
+        self.wait(lambda: "Sent “Recipe” to Steed test printer." in self.notes())
+        self.assertEqual(said_at_the_foot(self.window), "")
         argv = self.sent()
         self.assertEqual(argv[1:5], ["-d", "Steed test printer", "-t", "Recipe"])
         options = [argv[i + 1] for i, word in enumerate(argv) if word == "-o"]
@@ -861,15 +867,13 @@ class PrinterTests(unittest.TestCase):
         with patch.object(printing, "LP", str(failing)):
             self.print_with()
             self.wait(lambda: (self.out / "argv.json").exists())
-            self.wait(lambda: "could not" in self.window.status_bar.currentMessage())
-        self.assertEqual(
-            self.window.status_bar.currentMessage(),
-            "The page could not be printed: lp: The printer or class does not exist.",
-        )
-        self.assertIn(
-            "The page could not be printed: lp: The printer or class does not exist.",
-            self.notes(),
-        )
+            self.wait(
+                lambda: (
+                    "The page could not be printed: lp: The printer or class"
+                    " does not exist." in self.notes()
+                )
+            )
+        self.assertEqual(said_at_the_foot(self.window), "")
         self.wait(lambda: not Path(self.sent()[-1]).parent.exists())
 
     def test_your_own_print_command_gets_the_pdf(self):
@@ -879,7 +883,7 @@ class PrinterTests(unittest.TestCase):
             f"{stand_in_printer(self.out)} --on {{printer}} -n {{copies}} {{file}}",
         )
         self.print_with(lambda printer: printer.setCopyCount(3))
-        self.wait(lambda: "Sent" in self.window.status_bar.currentMessage())
+        self.wait(lambda: "Sent “Recipe” to Steed test printer." in self.notes())
         argv = self.sent()
         self.assertEqual(argv[1:5], ["--on", "Steed test printer", "-n", "3"])
         self.assertTrue(argv[-1].endswith("page.pdf"))
