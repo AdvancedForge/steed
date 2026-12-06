@@ -4552,7 +4552,7 @@ msgid "What it does"
 msgstr ""
 
 #: ui/web/memory.html
-msgid "Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system."
+msgid "Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing (at once, or as soon as a cookie check under way ends), frees a closed command palette and gives freed memory back to the system."
 msgstr ""
 
 #: ui/web/memory.html
