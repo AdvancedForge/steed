@@ -524,6 +524,50 @@ class AccessibilityTests(unittest.TestCase):
         self.assertLessEqual(palette.width(), window.width())
         palette.hide()
 
+    def test_a_chosen_text_size_reaches_the_windows_own_parts(self):
+        # Sandbox walk, round 19: at Text size 150% the address bar, the
+        # bookmarks bar and New Tab's tip stayed at 100%. A size you choose
+        # (not Follow the desktop) reaches Steed's own Qt parts of the window
+        # too: 150% is 15 points (20 px), as Steed's pages are 150% of 10.
+        from PyQt6.QtGui import QFontInfo
+
+        from ui.tips import TipBubble
+
+        window = self.window
+        field = window.address_bar.address_input
+        bar = window.bookmarks_bar.import_button
+        desktop, link = (QFontInfo(w.font()).pixelSize() for w in (field, bar))
+
+        def tip_px():
+            tip = TipBubble(window, "customize", window.address_bar)
+            words = tip.findChild(QLabel)
+            # Its words all show (the bubble grows with them).
+            self.assertLessEqual(words.heightForWidth(words.width()), words.height())
+            size = QFontInfo(words.font()).pixelSize()
+            tip.deleteLater()
+            return size
+
+        def note_px():
+            window.status_overlay.show_message("Saved to your bookmarks")
+            return QFontInfo(window.status_overlay.label.font()).pixelSize()
+
+        tip, note = tip_px(), note_px()
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.settle(0.2)
+        self.assertEqual(QFontInfo(field.font()).pixelSize(), 20)
+        self.assertAlmostEqual(QFontInfo(bar.font()).pixelSize(), link * 1.5, delta=1)
+        self.assertEqual(tip_px(), round(tip * 1.5))
+        self.assertEqual(note_px(), round(note * 1.5))
+        # The address field grows to hold its words.
+        self.assertGreaterEqual(field.height(), field.fontMetrics().height())
+        # Following the desktop: the desktop's own font again.
+        window.config.set("text_size", "auto")
+        window._settings_changed()
+        self.settle(0.2)
+        self.assertEqual(QFontInfo(field.font()).pixelSize(), desktop)
+        self.assertEqual(tip_px(), tip)
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.

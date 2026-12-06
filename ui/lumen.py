@@ -163,6 +163,26 @@ def text_scale(config):
     return desktop_text_scale()
 
 
+def apply_text_size(app, config):
+    """Settings → View → Text size, chosen (not the desktop's): Steed's own
+    Qt parts of the window (the address bar, the bookmarks bar, tips, notes,
+    its dialogs) at that size too, as its pages are: 150% is 15 points, 150%
+    of the usual 10. Following the desktop, they keep the desktop's font."""
+    from PyQt6.QtGui import QFont
+
+    if getattr(app, "desktop_font", None) is None:
+        app.desktop_font = QFont(app.font())
+    value = str(config.get("text_size", "auto"))
+    if value in TEXT_SIZES and value != "auto":
+        points = STANDARD_TEXT_PX * 72 / 96 * int(value) / 100
+    else:
+        points = app.desktop_font.pointSizeF()
+    if points > 0 and abs(app.font().pointSizeF() - points) > 0.01:
+        font = QFont(app.font())
+        font.setPointSizeF(points)
+        app.setFont(font)
+
+
 def text_size_css(config):
     """The rule that sizes the words on a Steed page (root.css's tokens are
     13 px and so on times --text-scale); before your own CSS, so yours can

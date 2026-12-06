@@ -63,7 +63,9 @@ class StatusOverlay(QObject):
             self.label.setStyleSheet(
                 f"#StatusOverlay {{ background: {colors['ink']}; color: {colors['field']};"
                 f" border: 1px solid {colors['ink']}; border-radius: 10px;"
-                " padding: 8px 16px; font-size: 13px; font-weight: 600; }"
+                " padding: 8px 16px; font-weight: 600;"
+                # At Text size (Settings → View), as the window's other parts.
+                f" font-size: {round(13 * colors.get('text_scale', 1.0))}px; }}"
             )
         self.label.ensurePolished()
         # One line as wide as its words; a longer one wraps onto more lines

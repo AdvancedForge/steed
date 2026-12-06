@@ -126,8 +126,12 @@ Browser menu…), with their tooltips as descriptions.
   cards and the palette's choices wrap rather than run off. The tab strip
   follows it too: its titles grow, and its rows grow with them from the
   height Style → Tab size gives (along the top or at the side). Websites
-  keep their own text size (zoom them with `Ctrl++`); the Qt toolbar
-  follows the desktop's font itself.
+  keep their own text size (zoom them with `Ctrl++`). A size you choose
+  (not *Follow the desktop*) reaches the window's own Qt parts too: the
+  address bar, the bookmarks bar, tips, the notes at the foot of the page,
+  tooltips and Qt's dialogs (150% is 15 points); following the desktop,
+  they keep the desktop's font. The command palette widens with the text
+  so its hint still fits.
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
   size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker

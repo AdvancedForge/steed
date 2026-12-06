@@ -2491,6 +2491,8 @@ class BrowserWindow(QMainWindow):
         # the toolbar, the address field and the tab strip, as for the pages.
         if lumen.contrast(self.config) == "more":
             colors = more_contrast(colors)
+        # Text size, for the sizes the bars' stylesheets give in pixels.
+        colors["text_scale"] = lumen.text_scale(self.config)
         colors["glide"] = not glass and lumen.level(self.config) != "minimal"
         if glass and not {"toolbar", "strip"} & set(chosen):
             colors.update(self._frost(profile, colors, dark))
@@ -2577,6 +2579,8 @@ class BrowserWindow(QMainWindow):
             styles.get(self.profile_manager.current_profile_name)["lumen"]
         )
         lumen.apply_font(QApplication.instance(), self._lumen_style["font"])
+        # Settings → View → Text size, chosen: the window's Qt parts too.
+        lumen.apply_text_size(QApplication.instance(), self.config)
         if not hasattr(self, "_card_corners"):
             self._card_corners = []
             self._light_animator = lumen.LightAnimator(self)
@@ -5863,7 +5867,9 @@ class BrowserWindow(QMainWindow):
         bar.setStyleSheet(
             "#BookmarksBar { background: transparent; }"
             f"#BookmarksBar QToolButton {{ background: transparent; border: none;"
-            f" border-radius: 8px; padding: 3px 9px; color: {ink}; font-size: 12.5px; }}"
+            f" border-radius: 8px; padding: 3px 9px; color: {ink};"
+            # At Text size (Settings → View), as the window's other parts.
+            f" font-size: {12.5 * colors.get('text_scale', 1.0):g}px; }}"
             f"#BookmarksBar QToolButton:hover {{ background: {hover}; }}"
             # What the empty bar says, readable on the toolbar (glass too).
             f"#BookmarksBar QToolButton:disabled {{ color: {muted}; }}"

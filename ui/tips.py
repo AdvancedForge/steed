@@ -80,7 +80,12 @@ class TipBubble(QWidget):
         ink = colors.get("ink") or "#e8edf6"
         text = QLabel(text or TIPS[key])
         text.setWordWrap(not chrome)
-        text.setStyleSheet(f"color: {ink}; background: transparent; font-size: 13px;")
+        # At Text size (Settings → View), as the window's other parts.
+        scale = colors.get("text_scale", 1.0)
+        size = round(13 * scale)
+        text.setStyleSheet(
+            f"color: {ink}; background: transparent; font-size: {size}px;"
+        )
         if chrome:
             # One row: its words, then its buttons, as low as a toolbar.
             layout = QHBoxLayout(self)
@@ -135,7 +140,10 @@ class TipBubble(QWidget):
             if not self.fits:
                 return  # Not shown, nor seen: offered again later.
         else:
-            self.setFixedWidth(360 if action is None else 400)
+            # Wider with larger text (Text size), so its words still take
+            # two lines or so, within the window.
+            wide = round((360 if action is None else 400) * max(1.0, scale))
+            self.setFixedWidth(max(220, min(wide, window.width() - 32)))
             self.adjustSize()
             self._place(anchor)
         # The bubble, its words and its button fade in together.

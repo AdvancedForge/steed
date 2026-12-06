@@ -246,13 +246,19 @@ def quick_tooltips(app):
     app._steed_style = style  # Kept alive with the application.
 
 
+def sized(pixels, colors):
+    """A size the bars' stylesheets give in pixels, at Text size
+    (colors["text_scale"]: 1 is Steed's own size)."""
+    return round(pixels * colors.get("text_scale", 1.0))
+
+
 def tooltip_stylesheet(colors):
     """Tooltips in the chrome's own colours (a menu's fill, its hairline),
     not the desktop's yellow or grey box."""
     return f"""
 QToolTip {{
   background: {colors.get("menu", colors["toolbar"])}; color: {colors["ink"]};
-  border: 1px solid {colors["border"]}; padding: 4px 8px; font-size: 12px;
+  border: 1px solid {colors["border"]}; padding: 4px 8px; font-size: {sized(12, colors)}px;
 }}
 """
 
@@ -349,17 +355,17 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QPushButton:disabled {{ color: {colors.get("disabled", colors["muted"])}; }}
 #SteedToolbar QPushButton::menu-indicator {{ image: none; width: 0; }}
 #SteedToolbar QPushButton#TextButton {{
-  max-width: 200px; padding: 0 10px; font-weight: 600; font-size: 12px;
+  max-width: {sized(200, colors)}px; padding: 0 10px; font-weight: 600; font-size: {sized(12, colors)}px;
 }}
 #SteedToolbar QPushButton#MediaButton {{
-  max-width: 200px; padding: 0 12px 0 10px; margin: 0 6px; font-weight: 600; font-size: 12px;
+  max-width: {sized(200, colors)}px; padding: 0 12px 0 10px; margin: 0 6px; font-weight: 600; font-size: {sized(12, colors)}px;
   background: {colors["hover"]}; border: 1px solid {colors["border"]};
 }}
 #SteedToolbar QPushButton#MediaButton:hover:enabled {{
   background: {colors["pressed"]}; border: 1px solid {colors["accent"]};
 }}
 #SteedToolbar QPushButton#WarningBadge {{
-  max-width: 120px; padding: 0 11px 0 8px; font-weight: 700; font-size: 11px; letter-spacing: 1px;
+  max-width: {sized(120, colors)}px; padding: 0 11px 0 8px; font-weight: 700; font-size: {sized(11, colors)}px; letter-spacing: 1px;
   color: {"#ffb27d" if colors["dark"] else "#a8380a"};
   background: {"rgba(255,110,40,46)" if colors["dark"] else "rgba(230,90,20,30)"};
   border: 1px solid {"rgba(255,130,60,120)" if colors["dark"] else "rgba(210,80,20,110)"};
@@ -368,7 +374,7 @@ def toolbar_stylesheet(colors, density="comfortable"):
   background: {"rgba(255,110,40,80)" if colors["dark"] else "rgba(230,90,20,55)"};
 }}
 #SteedToolbar QPushButton#PausedBadge {{
-  max-width: 260px; padding: 0 11px 0 9px; font-weight: 700; font-size: 12px;
+  max-width: {sized(260, colors)}px; padding: 0 11px 0 9px; font-weight: 700; font-size: {sized(12, colors)}px;
   color: {"#ffb27d" if colors["dark"] else "#a8380a"};
   background: {"rgba(255,110,40,46)" if colors["dark"] else "rgba(230,90,20,30)"};
   border: 1px solid {"rgba(255,130,60,120)" if colors["dark"] else "rgba(210,80,20,110)"};
@@ -377,7 +383,7 @@ def toolbar_stylesheet(colors, density="comfortable"):
   background: {"rgba(255,110,40,80)" if colors["dark"] else "rgba(230,90,20,55)"};
 }}
 #SteedToolbar QPushButton#IncognitoBadge {{
-  max-width: 140px; padding: 0 12px 0 9px; font-weight: 700; font-size: 12px;
+  max-width: {sized(140, colors)}px; padding: 0 12px 0 9px; font-weight: 700; font-size: {sized(12, colors)}px;
   color: #efe6ff; background: #5a3d99; border: 1px solid #9a78e0;
 }}
 #SteedToolbar QPushButton#IncognitoBadge:hover {{ background: #6a49b3; }}
@@ -392,10 +398,10 @@ def toolbar_stylesheet(colors, density="comfortable"):
 #SteedToolbar QLineEdit:focus {{ border: {ring}px solid {colors["accent"]};
   padding: {(3 if compact else 5) + 1 - ring}px {13 - ring}px; }}
 #SteedToolbar QPushButton#ReaderPill {{
-  min-width: 0; max-width: 120px; min-height: 0; max-height: {button}px;
+  min-width: 0; max-width: {sized(120, colors)}px; min-height: 0; max-height: {button}px;
   padding: 0 10px 0 8px; border: none;
   background: {colors["accent"]}; color: {colors.get("on_accent") or "#ffffff"};
-  font-size: 12px; font-weight: 600;
+  font-size: {sized(12, colors)}px; font-weight: 600;
 }}
 #SteedToolbar QPushButton#ReaderPill:hover {{ background: {mix(colors["accent"], colors["ink"], 0.15)}; }}
 """
