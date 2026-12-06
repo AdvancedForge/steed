@@ -184,9 +184,12 @@ def hex_color(color, under=(255, 255, 255, 1.0)):
 
 
 def font_sizes(css):
-    """Every font size a stylesheet sets in pixels (font-size and font)."""
+    """Every font size a stylesheet sets in pixels (font-size and font), at
+    Text size 100% (calc(13px * var(--text-scale)) is 13)."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
-    sizes = [float(n) for n in re.findall(r"font-size:\s*(\d+(?:\.\d+)?)px", css)]
+    sizes = [
+        float(n) for n in re.findall(r"font-size:\s*(?:calc\()?(\d+(?:\.\d+)?)px", css)
+    ]
     for value in re.findall(r"(?<![-\w])font:\s*([^;}]+)", css):
         sizes += [
             float(n) for n in re.findall(r"(\d+(?:\.\d+)?)px", value.split("/")[0])
@@ -209,8 +212,9 @@ class TokenTests(unittest.TestCase):
         # The person's own palette names stay the source of the roles.
         for name in ("--bg", "--surface", "--ink", "--muted", "--border", "--accent"):
             self.assertIn(name, defined)
-        # The scale starts at 12 px.
-        self.assertEqual(defined["--text-xs"], "12px")
+        # The scale starts at 12 px, times Text size (1 by default).
+        self.assertEqual(defined["--text-xs"], "calc(12px * var(--text-scale))")
+        self.assertEqual(defined["--text-scale"], "1")
 
     def check_text_roles(self, values, where):
         for surface in SURFACES:
@@ -436,6 +440,32 @@ class TypeTests(unittest.TestCase):
         for token in ("--agent", "--radius-chip", "--radius-card", "--motion-micro"):
             self.assertIn(f"var({token})", css)
         self.assertNotRegex(css, r"font-size:\s*1[0-1](\.\d+)?px")
+
+    def test_every_word_on_steeds_pages_follows_text_size(self):
+        # Steed's pages set their words in fixed pixels, whatever Settings →
+        # View → Text size (or the desktop's text size) said: each size is
+        # a token of the scale or a size times --text-scale. The tab strip
+        # keeps its own (Tab appearance → Size); a display heading may grow
+        # with the window (clamp()).
+        sheets = [
+            path
+            for path in WEB.glob("*.css")
+            if path.name not in ("tabs.css", "root.css")
+        ] + [ROOT / "ui" / "assets" / "start_page.css"]
+        fixed = re.compile(
+            r"(?<![-\w])font(?:-size)?:\s*(?:(?:\d{3}|bold|normal|italic)\s+)?\d+(?:\.\d+)?px"
+        )
+        found = {
+            path.name: fixed.findall(path.read_text(encoding="utf-8"))
+            for path in sheets
+        }
+        self.assertEqual({name: hits for name, hits in found.items() if hits}, {})
+        pages = (ROOT / "services" / "start_pages.py").read_text(encoding="utf-8")
+        # Your own pages' starting style and New Tab's example are yours.
+        pages = pages.replace(
+            '"font:16px/1.5 system-ui,sans-serif}a{color:var(--accent)}"', ""
+        ).replace("body { font: 18px system-ui;", "")
+        self.assertEqual(fixed.findall(pages), [])
 
     def test_no_text_smaller_than_the_scale(self):
         # The "Saved." line under Settings was about 10 px (design review).

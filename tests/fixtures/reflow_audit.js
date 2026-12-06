@@ -63,12 +63,14 @@
         + out.slice(0, 3).map(where).join('; '), where: where(box)});
     }
   }
-  // A part pinned in place (sticky or fixed) that covers much of a short
-  // window leaves little room to read the rest.
+  // A bar pinned in place (sticky or fixed, across most of the page) that
+  // covers much of a short window leaves little room to read the rest (a
+  // column of its own beside the page covers nothing).
   for (const el of document.body.querySelectorAll('*')) {
     const position = getComputedStyle(el).position;
+    const box = el.getBoundingClientRect();
     if ((position === 'sticky' || position === 'fixed') && shown(el)
-        && el.getBoundingClientRect().height > innerHeight * 0.4) {
+        && box.width > innerWidth * 0.5 && box.height > innerHeight * 0.4) {
       found.push({what: 'pinned, it covers ' + Math.round(100 * el.getBoundingClientRect().height / innerHeight)
         + '% of the window', where: where(el)});
     }

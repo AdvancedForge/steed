@@ -61,6 +61,7 @@ DEFAULTS = {
     "tab_previews": True,
     "visual_effects": "full",
     "contrast": "auto",
+    "text_size": "auto",
     "tab_card_fixed_width": True,
     "auto_zoom_small_text": True,
     "strip_tracking": True,
@@ -314,6 +315,7 @@ class SettingsDialog(QDialog):
             "web_chats": [[name, url] for name, url in WEB_CHATS.items()],
             # General → Language: [[code, name]], your desktop's first.
             "languages": self._languages(),
+            "text_sizes": self._text_sizes(),
         }
 
     def _language_notice(self):
@@ -345,6 +347,22 @@ class SettingsDialog(QDialog):
                 [code, name]
                 for code, name in i18n.available(folder)
                 if code not in i18n.PSEUDO or code == self._draft["language"]
+            ),
+        ]
+
+    def _text_sizes(self):
+        """The Text size list: the desktop's (saying how large that is now),
+        then Steed's own sizes, as Chrome's Font size lists its own."""
+        from ui.lumen import TEXT_SIZES, desktop_text_scale
+
+        desktop = round(desktop_text_scale() * 100)
+        return [
+            ["auto", fill(tr("Follow the desktop ({size}%)"), size=desktop)],
+            *(
+                [size, fill(tr("{size}%"), size=size)]
+                if size != "100"
+                else [size, tr("100% (Steed's standard)")]
+                for size in TEXT_SIZES[1:]
             ),
         ]
 
@@ -937,6 +955,10 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose how much animation Steed shows."))
         if values["contrast"] not in ("auto", "more", "standard"):
             raise ValueError(tr("Choose how much contrast Steed's pages have."))
+        from ui.lumen import TEXT_SIZES
+
+        if values["text_size"] not in TEXT_SIZES:
+            raise ValueError(tr("Choose a text size from the list."))
         from browser import i18n
 
         if values["language"] != i18n.SYSTEM and not i18n.CODE.fullmatch(

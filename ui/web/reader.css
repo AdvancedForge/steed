@@ -36,13 +36,13 @@ body { margin: 0; background: var(--reader-bg); color: var(--reader-ink); }
 .reader-bar .close { position: absolute; right: 12px; top: 8px; }
 .reader-bar .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hint { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 2; margin: 0; max-width: min(560px, calc(100% - 32px));
-  padding: 8px 12px; border-radius: 10px; background: var(--reader-ink); color: var(--reader-bg); font: 500 13px var(--font-ui);
+  padding: 8px 12px; border-radius: 10px; background: var(--reader-ink); color: var(--reader-bg); font: 500 var(--text-sm) var(--font-ui);
   box-shadow: 0 6px 20px rgba(0,0,0,.18); }
 /* The line length (60-80 characters, or your own in steed:config) and the
    typeface: a book face by default, or Steed's own. */
 .reader { max-width: var(--reader-width, 68ch); margin: 0 auto; padding: 36px 24px 120px; font: var(--reader-size)/1.65 var(--font-serif); }
 :root[data-face=sans] .reader { font-family: var(--font-ui); line-height: 1.6; }
-.reader .site { color: var(--reader-muted); font: 600 13px var(--font-ui); letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.reader .site { color: var(--reader-muted); font: 600 var(--text-sm) var(--font-ui); letter-spacing: .04em; text-transform: uppercase; margin: 0; }
 .reader .meta.whole { margin-top: -1.5em; }
 .reader h1 { font-size: 1.75em; line-height: 1.2; margin: .3em 0; } .reader .meta { color: var(--reader-muted); font-size: .8em; margin: 0 0 2em; font-family: var(--font-ui); }
 .reader h2 { font-size: 1.3em; line-height: 1.3; margin: 1.6em 0 .5em; } .reader h3 { font-size: 1.1em; margin: 1.4em 0 .4em; }
@@ -57,10 +57,10 @@ body { margin: 0; background: var(--reader-bg); color: var(--reader-ink); }
 .reader mark { background: #ffe58a; color: inherit; border-radius: 2px; cursor: pointer; }
 :root[data-reader="dark"] .reader mark { background: #6b5a1a; }
 .reader mark.noted { border-bottom: 2px solid #d98e04; }
-.note-editor { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); background: var(--reader-bg); color: var(--reader-ink); border: 1px solid var(--reader-rule); border-radius: 12px; padding: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); font: 14px var(--font-ui); display: grid; gap: 8px; z-index: 2; }
+.note-editor { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); background: var(--reader-bg); color: var(--reader-ink); border: 1px solid var(--reader-rule); border-radius: 12px; padding: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); font: calc(14px * var(--text-scale)) var(--font-ui); display: grid; gap: 8px; z-index: 2; }
 .note-editor textarea { font: inherit; background: transparent; color: inherit; border: 1px solid var(--reader-rule); border-radius: 8px; padding: 8px; resize: vertical; }
 .note-actions { display: flex; gap: 6px; justify-content: flex-end; }
-.note-actions button { background: transparent; color: var(--reader-ink); border: 1px solid var(--reader-rule); border-radius: 7px; padding: 5px 10px; font: 600 13px var(--font-ui); cursor: pointer; }
+.note-actions button { background: transparent; color: var(--reader-ink); border: 1px solid var(--reader-rule); border-radius: 7px; padding: 5px 10px; font: 600 var(--text-sm) var(--font-ui); cursor: pointer; }
 
 /* Photo theme: the reading column on a soft, washed blur of the New Tab photo,
    with a frosted toolbar; colours come from the photo (reader.js). */

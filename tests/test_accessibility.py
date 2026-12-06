@@ -374,6 +374,160 @@ class AccessibilityTests(unittest.TestCase):
             self.window._close_tab_object(tab)
         self.assertEqual(problems, [], "\n" + "\n".join(problems))
 
+    def test_text_size_follows_the_desktop_and_reaches_steeds_pages(self):
+        # Steed's pages were set in pixels (13 px body text) whatever the
+        # desktop's text size: Settings → View → Text size (Chrome's Font
+        # size), by default as large as the desktop's text, sizes the words
+        # on Steed's pages, panels and menus, New Tab too.
+        from PyQt6.QtGui import QFont, QGuiApplication
+
+        from ui import lumen
+
+        window = self.window
+        app = QApplication.instance()
+        # The desktop's text against the usual 10 points (Qt reads it).
+        with patch.object(QGuiApplication, "platformName", return_value="xcb"):
+            for points, scale in ((10, 1.0), (11, 1.1), (8, 0.8), (20, 2.0), (6, 0.75)):
+                with patch.object(
+                    app, "desktop_font", QFont("Sans", points), create=True
+                ):
+                    self.assertEqual(lumen.desktop_text_scale(), scale, points)
+        # No desktop to follow (offscreen): Steed's own size.
+        self.assertEqual(lumen.text_scale(window.config), 1.0)
+        tab, host = self.in_tab("memory")
+        page = host.surface.page
+        size = "getComputedStyle(document.documentElement).fontSize"
+        self.assertEqual(self.run_js(page, size), "13px")
+        with patch.object(lumen, "desktop_text_scale", return_value=1.1):
+            window._settings_changed()
+            self.wait(lambda: self.run_js(page, size) == "14.3px")
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, size) == "19.5px")
+        # Its own sizes too, not only the shared ones (Memory's heading).
+        self.assertEqual(
+            self.run_js(
+                page, "getComputedStyle(document.querySelector('h1')).fontSize"
+            ),
+            "45px",
+        )
+        # Panels and menus: the agent sidebar and the browser menu.
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        self.drawn(window.agent_sidebar.surface)
+        self.wait(
+            lambda: self.run_js(window.agent_sidebar.surface.page, size) == "19.5px"
+        )
+        window.agent_sidebar_action.trigger()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window._html_menu is not None)
+        menu = window._html_menu
+        self.drawn(menu.surface)
+        self.assertEqual(self.run_js(menu.surface.page, size), "19.5px")
+        menu.close()
+        # New Tab (a page of its own).
+        newtab = window._new_tab(url="steed:newtab", return_tab=True)
+        self.wait(
+            lambda: newtab.url().scheme() == "steed" and not newtab.page().isLoading()
+        )
+        self.assertEqual(
+            self.run_js(
+                newtab.page(),
+                "getComputedStyle(document.documentElement)"
+                ".getPropertyValue('--text-scale').trim()",
+                webengine.PAGE_WORLD,
+            ),
+            "1.5",
+        )
+        window._close_tab_object(newtab)
+        # Settings → View → Text size: the desktop's (how large it is now),
+        # then Steed's sizes; a choice is saved and applied at once.
+        tab, host = self.in_tab("settings")
+        settings = host.surface.page
+        options = (
+            "[...document.getElementById('text_size').options]"
+            ".map(o => [o.value, o.textContent])"
+        )
+        self.wait(lambda: len(self.run_js(settings, options)) == 8)
+        self.assertEqual(
+            self.run_js(settings, options)[:3],
+            [
+                ["auto", "Follow the desktop (100%)"],
+                ["90", "90%"],
+                ["100", "100% (Steed's standard)"],
+            ],
+        )
+        self.run_js(
+            settings,
+            "(s => { s.value = '130'; s.dispatchEvent(new Event('change',"
+            " {bubbles: true})); })(document.getElementById('text_size')); true",
+        )
+        self.wait(lambda: window.config.get("text_size") == "130")
+        self.wait(lambda: self.run_js(settings, size) == "16.9px")
+
+    def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
+        # Text size up to 200%: nothing on Steed's pages scrolls sideways,
+        # is cut off by its box, or pinned over much of the window.
+        self.window.config.set("text_size", "200")
+        self.window._settings_changed()
+        problems = []
+        tab, host = self.in_tab("settings")
+        for section in SECTIONS:
+            self.run_js(
+                host.surface.page,
+                f"document.querySelector('[data-section={section}]').click(); true",
+            )
+            self.settle(0.3)
+            problems += self.reflows("settings " + section, host.surface.page)
+        self.window._close_tab_object(tab)
+        for name in (
+            "style",
+            "config",
+            "memory",
+            "features",
+            "userscripts",
+            "access",
+            "apps",
+            *PAGES,
+        ):
+            tab, host = self.in_tab(name)
+            self.assertEqual(
+                self.run_js(
+                    host.surface.page,
+                    "getComputedStyle(document.documentElement).fontSize",
+                ),
+                "26px",
+                name,
+            )
+            problems += self.reflows(name, host.surface.page)
+            self.window._close_tab_object(tab)
+        # Panels and menus: the agent sidebar, the command palette, the
+        # browser menu and a dialog.
+        window = self.window
+        window.agent_sidebar_action.trigger()
+        self.wait(lambda: window.agent_sidebar is not None)
+        self.drawn(window.agent_sidebar.surface)
+        problems += self.reflows("agent sidebar", window.agent_sidebar.surface.page)
+        window.agent_sidebar_action.trigger()
+        window._open_palette("")
+        self.wait(lambda: window._palette.isVisible())
+        self.drawn(window._palette.surface)
+        problems += self.reflows("command palette", window._palette.surface.page)
+        window._palette.hide()
+        QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
+        self.wait(lambda: window._html_menu is not None)
+        self.drawn(window._html_menu.surface)
+        problems += self.reflows("menu", window._html_menu.surface.page)
+        window._html_menu.close()
+        before = list(window._html_dialogs)
+        window._open_clear_data()
+        self.wait(lambda: [h for h in window._html_dialogs if h not in before])
+        host = [h for h in window._html_dialogs if h not in before][-1]
+        self.drawn(host.surface)
+        problems += self.reflows("clear data", host.surface.page)
+        host.close()
+        self.assertEqual(problems, [], "\n" + "\n".join(problems))
+
     def test_window_surfaces(self):
         window = self.window
         window._new_tab(url="about:blank")

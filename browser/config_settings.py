@@ -242,6 +242,10 @@ SHARING = {
 SIDES = {"right": "On the right", "bottom": "At the bottom", "window": "In a window"}
 EFFECTS = {"full": "Full", "balanced": "Balanced", "minimal": "Minimal"}
 CONTRAST = {"auto": "Follow the desktop", "more": "More", "standard": "Standard"}
+TEXT_SIZES = {
+    "auto": "The desktop's",
+    **{size: f"{size}%" for size in ("90", "100", "115", "130", "150", "175", "200")},
+}
 READERS = {
     "defuddle": "Defuddle (Obsidian's web clipper)",
     "readability": "Readability (Firefox's reader mode)",
@@ -353,6 +357,10 @@ SETTINGS = (
       "How strongly Steed's pages, toolbar and tabs set text and lines apart "
       "(More: quiet text at full strength).",
       choices=_choices(CONTRAST)),
+    S("text_size", "choice", "auto",
+      "How large the words on Steed's pages, panels and menus are (the "
+      "desktop's: as large as its text).",
+      choices=_choices(TEXT_SIZES)),
     S("devtools_side", "choice", "right",
       "Where Developer tools open.", choices=_choices(SIDES)),
     S("native_interface", "bool", False,

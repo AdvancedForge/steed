@@ -1339,6 +1339,18 @@ msgid "Your desktop's language ({name})"
 msgstr "La langue de votre bureau ({name})"
 
 #: ui/settings_dialog.py
+msgid "Follow the desktop ({size}%)"
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "{size}%"
+msgstr ""
+
+#: ui/settings_dialog.py ui/web/settings.html
+msgid "100% (Steed's standard)"
+msgstr ""
+
+#: ui/settings_dialog.py
 msgid "Your own endpoint…"
 msgstr "Votre propre point d'accès…"
 
@@ -1523,6 +1535,10 @@ msgstr "Choisissez la quantité d'animation qu'affiche Steed."
 #: ui/settings_dialog.py
 msgid "Choose how much contrast Steed's pages have."
 msgstr "Choisissez le contraste des pages de Steed."
+
+#: ui/settings_dialog.py
+msgid "Choose a text size from the list."
+msgstr ""
 
 #: ui/settings_dialog.py
 msgid "Choose a language from the list."
@@ -3182,6 +3198,18 @@ msgstr "Plus renforce le texte discret, les lignes et le contour de focus dans l
 #: ui/web/settings.html
 msgid "Follow the desktop turns it on with your desktop's high-contrast setting. Your own colours and CSS in Style still apply."
 msgstr "Suivre le bureau l'active avec le réglage de contraste élevé de votre bureau. Vos propres couleurs et CSS dans Style s'appliquent toujours."
+
+#: ui/web/settings.html
+msgid "Text size"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "How large the words are on Steed's pages, panels and menus."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Follow the desktop matches your desktop's text size. Websites keep theirs: zoom them with Ctrl and +."
+msgstr ""
 
 #: ui/web/settings.html
 msgid "Simpler tabs and menus"

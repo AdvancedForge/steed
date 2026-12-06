@@ -108,9 +108,23 @@ Browser menu…), with their tooltips as descriptions.
   own box. Settings puts its sections in a row above the page there, and on
   a short window a page's pinned header, steed:config's search bar and
   Style's preview scroll away with the page instead of covering half of it.
+- **Text size.** Settings → View → Text size, as Chrome's Settings →
+  Appearance → Font size: *Follow the desktop* (the default) or 90% to 200%
+  of Steed's own size (13 px body text). It sizes the words on Steed's pages
+  in tabs (Settings, Style, the management pages, New Tab, Welcome…), the
+  agent sidebar, menus, the command palette, the tab map and dialogs.
+  Following the desktop, 100% is the usual 10-point desktop text: GNOME's 11
+  points is 110%, and the list says what the desktop's comes to now. Qt
+  folds a desktop's text scaling (GNOME's Large text, Cinnamon's text
+  scaling) into the whole window's scale, so pages already follow that part;
+  the desktop's font is read when Steed starts. Layouts hold at 200%: rows,
+  cards and the palette's choices wrap rather than run off. The tab strip
+  keeps its own size (Style → Tab size) and websites keep theirs (zoom
+  them with `Ctrl++`).
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
-  can be set there (`:root { --text-sm: 15px; --text-xs: 14px; }` for larger
-  text, your own colours, a thicker `--focus-ring`).
+  can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
+  size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker
+  `--focus-ring`).
 
 ## How it is checked
 
@@ -147,11 +161,9 @@ QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu" \
   window on the desktop, and Qt's offscreen and VNC platforms don't register
   with AT-SPI (checked: no application appears on a private accessibility
   bus). A manual pass with Orca on a real desktop is the next step.
-- **Steed's pages don't follow the desktop's font size.** They are set in
-  pixels (13 px body text); the toolbar follows the desktop's font, the pages
-  don't. Zoom (in tabs) and your own CSS work today; a Text size setting
-  (as Chrome's Settings → Appearance → Font size), defaulting to the
-  desktop's text scaling, is the recommended fix.
+- **The tab strip's text** doesn't follow Text size: its rows are sized in
+  Qt by Style's Tab size, and taller rows with larger words are the next
+  step there. The Qt toolbar follows the desktop's font itself.
 - **Zoom outside tabs.** The agent sidebar, dialogs, menus and the tab strip
   don't zoom with `Ctrl++`.
 - **The address bar's own buttons** (site, star, Reader view) are named for

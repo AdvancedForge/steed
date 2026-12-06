@@ -90,6 +90,7 @@ SESSION_SNAPSHOT_MS = 10 * 60 * 1000
 DESKTOP_LOOK_EVENTS = (
     QEvent.Type(210),
     QEvent.Type.ApplicationPaletteChange,
+    QEvent.Type.ApplicationFontChange,
     QEvent.Type.WindowActivate,
 )
 DICTATION_TIP_AFTER = 25  # web pages loaded before the dictation tip
@@ -2143,9 +2144,11 @@ class BrowserWindow(QMainWindow):
         self.address_bar.container_requested.connect(self._container_label_clicked)
         # The desktop's high-contrast setting as last seen: turned while
         # Steed runs, it arrives as a theme change (see event()).
-        from ui.lumen import desktop_contrast
+        from ui.lumen import desktop_contrast, desktop_text_scale
 
         self._desktop_contrast = desktop_contrast()
+        # And its text size (Settings → View → Text size: Follow the desktop).
+        self._desktop_text = desktop_text_scale()
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)
         self.address_bar.downloads_requested.connect(self._show_downloads_menu)
@@ -7210,17 +7213,23 @@ class BrowserWindow(QMainWindow):
         return panes
 
     def _desktop_contrast_changed(self):
-        """The desktop's high contrast, turned: Steed's pages follow it
-        (unless Settings → View → Contrast says More or Standard)."""
-        from ui.lumen import desktop_contrast
+        """The desktop's high contrast or text size, changed: Steed's pages
+        follow them (unless Settings → View → Contrast or Text size says
+        otherwise)."""
+        from ui.lumen import desktop_contrast, desktop_text_scale
 
         if sip.isdeleted(self) or self._closing:
             return
-        now = desktop_contrast()
-        if now == self._desktop_contrast:
-            return
-        self._desktop_contrast = now
-        if self.config.get("contrast", "auto") == "auto":
+        contrast, text = desktop_contrast(), desktop_text_scale()
+        follows = (
+            contrast != self._desktop_contrast
+            and self.config.get("contrast", "auto") == "auto"
+        ) or (
+            text != getattr(self, "_desktop_text", text)
+            and self.config.get("text_size", "auto") == "auto"
+        )
+        self._desktop_contrast, self._desktop_text = contrast, text
+        if follows:
             self.apply_dark_mode()
             self._start_page_changed(self.profile_manager.current_profile_name)
 

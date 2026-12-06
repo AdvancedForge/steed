@@ -122,6 +122,54 @@ def contrast(config):
     return value if value in ("more", "standard") else desktop_contrast()
 
 
+# Settings → View → Text size: the words on Steed's pages, panels and menus
+# as a share of Steed's own size (13 px body text), or ("auto", the default)
+# as large as the desktop's text. Chrome's Settings → Appearance → Font size
+# is the model; your own CSS can set --text-scale to any other.
+TEXT_SIZES = ("auto", "90", "100", "115", "130", "150", "175", "200")
+# The desktop text size Steed's own size matches: 10 points at 96 dpi (KDE's,
+# Cinnamon's and Xfce's usual size; GNOME's 11 points is 110%).
+STANDARD_TEXT_PX = 10 * 96 / 72
+
+
+def desktop_text_scale():
+    """The desktop's text size against the usual 10 points, in 5% steps from
+    75% to 200%, as Qt reads the desktop's font (GNOME's and Cinnamon's font
+    and text scaling, KDE's font). 1 where there is no desktop (offscreen)."""
+    try:
+        from PyQt6.QtGui import QGuiApplication
+    except ImportError:
+        return 1.0
+    app = QGuiApplication.instance()
+    if app is None or QGuiApplication.platformName() in ("offscreen", "minimal"):
+        return 1.0
+    font = getattr(app, "desktop_font", None) or app.font()
+    pixels = font.pixelSize()
+    if pixels <= 0:
+        screen = app.primaryScreen()
+        dpi = screen.logicalDotsPerInchY() if screen is not None else 96
+        pixels = font.pointSizeF() * dpi / 72
+    if pixels <= 0:
+        return 1.0
+    steps = round(pixels / STANDARD_TEXT_PX / 0.05)
+    return min(2.0, max(0.75, round(steps * 0.05, 2)))
+
+
+def text_scale(config):
+    """Settings → View → Text size as a factor (1: Steed's own size)."""
+    value = str(config.get("text_size", "auto"))
+    if value in TEXT_SIZES and value != "auto":
+        return int(value) / 100
+    return desktop_text_scale()
+
+
+def text_size_css(config):
+    """The rule that sizes the words on a Steed page (root.css's tokens are
+    13 px and so on times --text-scale); before your own CSS, so yours can
+    set another."""
+    return f":root {{ --text-scale: {text_scale(config):g}; }}\n"
+
+
 def site_color(icon):
     """The colour a site's icon is known by (the strongest common hue), or
     None for grey or missing icons."""

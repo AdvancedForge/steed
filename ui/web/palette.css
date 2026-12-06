@@ -67,8 +67,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; pad
    go under them as one row. */
 .scopes { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .scopes .lead { flex: 1 1 9em; min-width: 0; }
-.scopes .choices { flex: none; display: flex; align-items: center; gap: 4px; }
-.scopes button { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 3px; border: 0;
+/* (They wrap only when one row can't hold them: large text.) */
+.scopes .choices { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.scopes button { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 7px 0 3px; border: 0;
   border-radius: var(--radius-full); background: none; color: inherit; font: inherit; cursor: default; }
 .scopes button:hover, .scopes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 .scopes kbd { padding: 0 5px; }

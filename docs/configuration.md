@@ -60,6 +60,7 @@ and words, changing the same saved value) or a link to its home:
 | Bookmarks bar | Settings → View | View → Bookmarks bar |
 | Animations and effects | Settings → View | Style → Light and page links to it |
 | Contrast (Follow the desktop, More, Standard) | Settings → View | steed:config (`contrast`); see [Accessibility](accessibility.md) |
+| Text size (Follow the desktop, 90% to 200%) | Settings → View | steed:config (`text_size`), your own CSS (`--text-scale`); see [Accessibility](accessibility.md) |
 | Browser colours (From the background, Neutral greys) | Style → Colours | Settings → View; New Tab's panel |
 | Accent colour | Style → Colours | Settings → View; Style → Each browser colour (advanced) |
 | Liquid glass | Style → Browser bars | New Tab's panel; Welcome |

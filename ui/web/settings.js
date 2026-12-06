@@ -71,6 +71,8 @@ window.steedUI = {render(next) {
   renderProfiles(next.profiles);
   // General → Language: Steed's languages and yours (before its value is set).
   choicesOf($('language'), next.languages);
+  // View → Text size: the desktop's (saying how large it is) and Steed's.
+  choicesOf($('text_size'), next.text_sizes);
   // Each language in its own words (yours, the first, in Steed's).
   for (const option of $('language').options) option.translate = option.value === 'system';
   if (switched || next.draft_version >= version) {
