@@ -39,6 +39,10 @@ atexit.register(shutil.rmtree, os.environ["CODEX_HOME"], True)
 # the desktop's keyring, so tests would read and write your real keyring, and
 # a locked one stops a test at an unlock prompt on your screen.
 os.environ["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=/nonexistent/steed-test-bus"
+# Nor reach your printers: no test puts anything on paper. CUPS's clients
+# (Qt's print dialog, lp) ask this server, which isn't there; tests of
+# printing hand the page to a stand-in print command.
+os.environ["CUPS_SERVER"] = "/nonexistent/steed-test-cups.sock"
 # Silent: tests play tones and videos, and an offscreen page still plays
 # through the speakers of whoever runs them.
 _flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")

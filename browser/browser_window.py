@@ -6118,6 +6118,19 @@ class BrowserWindow(QMainWindow):
             # a page while it was made (everyday walk, round 18).
             self._print_to_pdf_file(tab, printer)
             return
+        from browser import printing
+
+        chosen = printing.way(self.config, printer)
+        if chosen != "pictures":
+            # A printer: the engine's own PDF, handed to the print system
+            # with the dialog's choices, as Chrome and Firefox print. Drawn
+            # by the engine, each page was a 1200 dpi picture: about half a
+            # gigabyte of memory a page (everyday walk, round 18).
+            self._print_through_system(tab, printer, chosen)
+            return
+        # Drawn as pictures (chosen, or no print command): at 300 dpi, sharp
+        # on paper, not the printer's 1200 (0.5 GB an A4 page).
+        printer.setResolution(printing.PICTURE_DPI)
         # The printer must outlive the job, which finishes later.
         tab._printer = printer
 
@@ -6125,10 +6138,59 @@ class BrowserWindow(QMainWindow):
             tab.printFinished.disconnect(finished)
             tab._printer = None
             if not ok:
-                self.status_bar.showMessage("The page could not be printed.", 5000)
+                self.status_bar.showMessage(tr("The page could not be printed."), 5000)
 
         tab.printFinished.connect(finished)
         tab.print(printer)
+
+    def _print_through_system(self, tab, printer, chosen):
+        """The page's PDF, with the paper, margins, orientation and pages
+        chosen in the print dialog, to the printer through its command (lp,
+        or your own); the PDF goes once the command has ended."""
+        from browser import printing
+
+        title = tab.title() or tab.url().toString()
+        name = printing.destination(printer)
+
+        def said(ok, words=""):
+            if self._closing or sip.isdeleted(self):
+                return
+            if ok:
+                text = fill(
+                    tr("Sent “{title}” to {printer}."), title=title[:60], printer=name
+                )
+            elif words:
+                text = fill(tr("The page could not be printed: {reason}"), reason=words)
+            else:
+                text = tr("The page could not be printed.")
+            self.status_bar.showMessage(text, 8000)
+
+        # Everything the dialog chose is read now, while it is the dialog's.
+        folder = printing.new_folder()
+        path = str(Path(folder) / "page.pdf")
+        argv = printing.command(chosen, self.config, printer, title, path)
+        if argv is None:
+            printing.remove_folder(folder)
+            said(False, tr("the print command could not be read"))
+            return
+
+        def made(data):
+            pdf = bytes(data) if data is not None else b""
+            if not pdf:
+                printing.remove_folder(folder)
+                said(False)
+                return
+            Path(path).write_bytes(pdf)
+            # The job outlives this window: closing it mid-job must not stop
+            # the command that is handing the pages to the printer.
+            job = printing.PrintJob(argv, folder, QApplication.instance())
+            job.done.connect(said)
+            job.start()
+
+        self.status_bar.showMessage(
+            fill(tr("Printing “{title}”…"), title=title[:60]), 4000
+        )
+        tab.page().printToPdf(made, printer.pageLayout(), printer.pageRanges())
 
     def _print_to_pdf_file(self, tab, printer):
         """The page as a PDF file, with the paper, margins, orientation and

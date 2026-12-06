@@ -2,6 +2,7 @@
 page source, searching a selection, dark websites, opening local files from
 other apps, and becoming the default browser."""
 
+import json
 import os
 import subprocess
 import tempfile
@@ -658,6 +659,199 @@ class WindowTests(unittest.TestCase):
             if not action.isSeparator():
                 with self.subTest(item=action.text()):
                     self.assertTrue(action.statusTip())
+
+
+STAND_IN = """#!{python}
+import json, pathlib, shutil, sys
+out = pathlib.Path({out!r})
+(out / "argv.json").write_text(json.dumps(sys.argv))
+if {fail!r}:
+    print("lp: The printer or class does not exist.")
+    sys.exit(1)
+shutil.copy(sys.argv[-1], out / "printed.pdf")
+"""
+
+
+def stand_in_printer(folder, fail=False):
+    """A stand-in print command (never a real printer): it keeps what it was
+    given in folder."""
+    import sys
+
+    out = Path(folder)
+    out.mkdir(parents=True, exist_ok=True)
+    script = out / "lp"
+    python = getattr(sys, "_base_executable", sys.executable)
+    script.write_text(STAND_IN.format(python=python, out=str(out), fail=fail))
+    script.chmod(0o755)
+    return script
+
+
+class PrinterTests(unittest.TestCase):
+    """Ctrl+P to a printer: the engine's own PDF to the print system, with
+    the dialog's choices, as Chrome and Firefox print on Linux. Drawn by the
+    engine, every page was a 1200 dpi picture: about half a gigabyte of
+    memory a page (everyday walk, round 18)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    tearDown = WindowTests.tearDown
+    wait = WindowTests.wait
+
+    def setUp(self):
+        from browser import printing
+
+        WindowTests.setUp(self)
+        self.out = Path(self.directory.name) / "printed"
+        self.lp = patch.object(printing, "LP", str(stand_in_printer(self.out)))
+        self.lp.start()
+        self.addCleanup(self.lp.stop)
+        self.tab.setHtml(
+            "<title>Recipe</title><h1>Cookies</h1><p>Cream the butter.",
+            QUrl("https://recipe.test/"),
+        )
+        self.wait(lambda: self.tab.title() == "Recipe")
+
+    def print_with(self, choose=None, duplex=None):
+        """Print the tab, the dialog answered by choose(printer), on a
+        printer the dialog calls "Steed test printer" (two-sided as duplex
+        says: a printer that can't, as the PDF engine here, keeps none)."""
+        from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
+
+        def answer(dialog):
+            if choose is not None:
+                choose(dialog.printer())
+            return QPrintDialog.DialogCode.Accepted
+
+        native = QPrinter.OutputFormat.NativeFormat
+        with (
+            patch.object(QPrintDialog, "exec", answer),
+            patch.object(QPrinter, "outputFormat", return_value=native),
+            patch.object(QPrinter, "printerName", return_value="Steed test printer"),
+            patch.object(
+                QPrinter,
+                "duplex",
+                return_value=duplex or QPrinter.DuplexMode.DuplexNone,
+            ),
+            patch.object(self.tab, "print") as drawn,
+        ):
+            self.window.print_page(self.tab)
+        return drawn
+
+    def sent(self):
+        return json.loads((self.out / "argv.json").read_text())
+
+    def test_a_printer_gets_the_pages_pdf_with_the_dialogs_choices(self):
+        import re
+
+        from PyQt6.QtGui import QPageLayout, QPageSize
+        from PyQt6.QtPrintSupport import QPrinter
+
+        def choose(printer):
+            printer.setCopyCount(2)
+            printer.setCollateCopies(True)
+            printer.setColorMode(QPrinter.ColorMode.GrayScale)
+            printer.setPageSize(QPageSize(QPageSize.PageSizeId.A5))
+            printer.setPageOrientation(QPageLayout.Orientation.Landscape)
+
+        drawn = self.print_with(choose, QPrinter.DuplexMode.DuplexLongSide)
+        drawn.assert_not_called()  # No page drawn as a picture.
+        self.wait(lambda: "Sent" in self.window.status_bar.currentMessage())
+        self.assertEqual(
+            self.window.status_bar.currentMessage(),
+            "Sent “Recipe” to Steed test printer.",
+        )
+        argv = self.sent()
+        self.assertEqual(argv[1:5], ["-d", "Steed test printer", "-t", "Recipe"])
+        options = [argv[i + 1] for i, word in enumerate(argv) if word == "-o"]
+        for option in (
+            "media=A5",
+            "copies=2",
+            "Collate=True",
+            "sides=two-sided-long-edge",
+            "landscape",
+            "print-color-mode=monochrome",
+        ):
+            self.assertIn(option, options)
+        data = (self.out / "printed.pdf").read_bytes()
+        self.assertTrue(data.startswith(b"%PDF"))
+        self.assertIn(b"/Font", data)  # Its words are text, not a picture.
+        # On the paper chosen, turned as chosen: A5 across (595 x 420 points).
+        width, height = map(
+            float, re.search(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", data).groups()
+        )
+        self.assertAlmostEqual(width, 595.3, delta=1)
+        self.assertAlmostEqual(height, 419.5, delta=1)
+        # The PDF was only kept while it printed.
+        self.wait(lambda: not Path(argv[-1]).parent.exists())
+
+    def test_the_print_systems_refusal_is_said_in_its_own_words(self):
+        from browser import printing
+
+        failing = stand_in_printer(self.out, fail=True)
+        with patch.object(printing, "LP", str(failing)):
+            self.print_with()
+            self.wait(lambda: (self.out / "argv.json").exists())
+            self.wait(lambda: "could not" in self.window.status_bar.currentMessage())
+        self.assertEqual(
+            self.window.status_bar.currentMessage(),
+            "The page could not be printed: lp: The printer or class does not exist.",
+        )
+        self.wait(lambda: not Path(self.sent()[-1]).parent.exists())
+
+    def test_your_own_print_command_gets_the_pdf(self):
+        self.window.config.set("print_with", "command")
+        self.window.config.set(
+            "print_command",
+            f"{stand_in_printer(self.out)} --on {{printer}} -n {{copies}} {{file}}",
+        )
+        self.print_with(lambda printer: printer.setCopyCount(3))
+        self.wait(lambda: "Sent" in self.window.status_bar.currentMessage())
+        argv = self.sent()
+        self.assertEqual(argv[1:5], ["--on", "Steed test printer", "-n", "3"])
+        self.assertTrue(argv[-1].endswith("page.pdf"))
+        self.assertTrue((self.out / "printed.pdf").read_bytes().startswith(b"%PDF"))
+
+    def test_pages_drawn_as_pictures_are_drawn_at_300_dpi(self):
+        # Chosen (for a printer that mis-prints PDFs), or with no lp on the
+        # computer: Qt WebEngine's own way, at 300 dpi rather than 1200.
+        from browser import printing
+
+        self.window.config.set("print_with", "pictures")
+        drawn = self.print_with()
+        (printer,) = drawn.call_args.args
+        self.assertEqual(printer.resolution(), printing.PICTURE_DPI)
+        self.assertFalse((self.out / "argv.json").exists())
+        self.window.config.set("print_with", "pdf")
+        with patch.object(printing, "LP", "/nonexistent/steed-lp"):
+            drawn = self.print_with()
+        drawn.assert_called_once()
+        self.assertFalse((self.out / "argv.json").exists())
+
+    def test_the_dialogs_own_cups_options_go_with_the_job(self):
+        # Pages per sheet, odd or even pages, the printer's Properties: Qt
+        # keeps them on the printer's engine; its choice of sides wins too.
+        from PyQt6.QtPrintSupport import QPrinter
+
+        from browser import printing
+
+        class Engine:
+            def property(self, key):
+                return ["number-up", "2", "page-set", "odd", "sides", "one-sided"]
+
+        printer = QPrinter()
+        with (
+            patch.object(printer, "printEngine", return_value=Engine()),
+            patch.object(
+                printer, "duplex", return_value=QPrinter.DuplexMode.DuplexLongSide
+            ),
+        ):
+            options = dict(printing.job_options(printer))
+        self.assertEqual(options["number-up"], "2")
+        self.assertEqual(options["page-set"], "odd")
+        self.assertEqual(options["sides"], "one-sided")
+        self.assertEqual(options["print-color-mode"], "color")
 
 
 if __name__ == "__main__":

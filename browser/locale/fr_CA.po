@@ -87,6 +87,26 @@ msgid "Incognito"
 msgstr "Navigation privée"
 
 #: browser/browser_window.py
+msgid "The page could not be printed."
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Sent “{title}” to {printer}."
+msgstr ""
+
+#: browser/browser_window.py
+msgid "The page could not be printed: {reason}"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "the print command could not be read"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Printing “{title}”…"
+msgstr ""
+
+#: browser/browser_window.py
 msgid "Turn off local agent access"
 msgstr "Désactiver l'accès local des agents"
 
