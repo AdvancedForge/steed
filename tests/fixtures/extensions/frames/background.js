@@ -1,3 +1,11 @@
+// The frames' navigation events, for the test to ask for ("heard").
+const heard = [];
+for (const name of ["onBeforeNavigate", "onCommitted", "onDOMContentLoaded", "onCompleted"]) {
+  chrome.webNavigation[name].addListener((details) => {
+    if (details.frameId > 0) heard.push({ event: name, ...details });
+  });
+}
+
 // As Vimium's link hints: list the tab's frames, then message each one.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.kind === "where") {
@@ -6,6 +14,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }
   const tabId = sender.tab && sender.tab.id;
   const steps = {
+    heard: async () => heard,
     frames: async () => {
       const frames = await chrome.webNavigation.getAllFrames({ tabId });
       const found = {};

@@ -772,6 +772,32 @@ def request_of(request):
     }
 
 
+def navigation_target(profile, url):
+    """Where an extension's rule sends a page load of url (a main-frame GET,
+    as a fresh load makes it), or None when no rule changes its address."""
+    holder = getattr(profile, "steed_rules", None)
+    if holder is None or url.scheme() not in ("http", "https"):
+        return None
+    rules, name = holder
+    if not rules.index.get(name, EMPTY).count:
+        return None
+    address = url.toString()
+    outcome = rules.match(
+        name,
+        {
+            "url": address,
+            "host": url.host(),
+            "initiator": "",
+            "type": "main_frame",
+            "method": "get",
+            "page": address,
+        },
+    )
+    if outcome is None or outcome[0] != "redirect":
+        return None
+    return outcome[1]
+
+
 def apply(profile, request):
     """In a profile's request filter: True when an extension's rule decided."""
     holder = getattr(profile, "steed_rules", None)

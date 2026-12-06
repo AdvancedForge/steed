@@ -15,10 +15,13 @@
 // - notifications: the web Notification API.
 // - menus, scripting, side panel, badges: succeed without effect.
 // - bookmarks, history, sessions: Steed's own, for extensions asking for them
-//   (extension_data.py); search fails.
-// - webNavigation: events from Steed; getAllFrames lists each tab's top frame
-//   and the frames the content scripts run in (each placed by the frame
-//   above it: see contentBridge).
+//   (extension_data.py).
+// - search: Steed searches with the profile's search engine, for extensions
+//   asking for it.
+// - webNavigation: the top frame's events from Steed, the frames' from the
+//   content scripts there; getAllFrames lists each tab's top frame and the
+//   frames the content scripts run in (each placed by the frame above it:
+//   see contentBridge).
 // - offscreen: Qt WebEngine's own offscreen documents end the whole browser
 //   (6.11), so Steed opens the document itself, as a hidden page of the
 //   extension. Pages' calls are made by the background.
@@ -336,6 +339,9 @@
     // first messages wait for that, so they carry sender.tab as in Chrome.
     let tabId = top ? id : 0;
     let parentFrame = top ? -1 : null;
+    // Placed once already: a background started again hears no navigation
+    // events for this document a second time.
+    let told = false;
     const nonce = top ? "" : Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16)).join("");
     let settled = top;
     let markPlaced = () => {};
@@ -475,6 +481,7 @@
         } else if (message.type === "placed" && !top) {
           tabId = message.tab;
           parentFrame = message.parent;
+          told = true;
           markPlaced();
         } else if (message.type === "navigate" && top) {
           location.href = message.url;
@@ -492,12 +499,25 @@
       } else {
         // Once placed, a frame says where it is itself (a new background
         // knows no frames).
-        send({ type: "frame", frame: { id, nonce, url: location.href }, tab: tabId, parent: parentFrame });
+        send({
+          type: "frame",
+          frame: { id, nonce, url: location.href },
+          tab: tabId,
+          parent: parentFrame,
+          state: document.readyState,
+          told,
+        });
         announce();
       }
     };
     connect();
-    if (!top) return; // Only the top frame stands for its tab.
+    if (!top) {
+      // How far this frame's document has come, for webNavigation's
+      // onDOMContentLoaded and onCompleted (only the top frame stands for
+      // its tab).
+      document.addEventListener("readystatechange", () => send({ type: "frameState", state: document.readyState }));
+      return;
+    }
     let last = "";
     const update = () => {
       const tab = info();
@@ -516,6 +536,9 @@
 
   const strings = (value) => (Array.isArray(value) ? value.filter((x) => typeof x === "string") : []);
   const asked = strings(manifest.permissions);
+  // Whether the manifest asks for a permission (in the background, where
+  // "asked" is also its count of questions to Steed).
+  const wants = (permission) => asked.includes(permission);
   const granted = {
     permissions: asked.filter((p) => !p.includes("://") && p !== "<all_urls>"),
     origins: [...strings(manifest.host_permissions), ...asked.filter((p) => p.includes("://") || p === "<all_urls>")],
@@ -658,7 +681,9 @@
     }
   };
   const dataEvent = (message) => dataEvents[message.api]?.[message.name]?.dispatch(...(message.args || []));
-  add("search", { query: unavailable("search.query") });
+  // Searching with the profile's search engine: Steed opens the results.
+  // As in Chrome, only an extension asking for it has chrome.search.
+  if (wants("search")) add("search", { query: unavailable("search.query") });
   add("sidePanel", {
     setOptions: quiet(undefined),
     getOptions: quiet({}),
@@ -747,6 +772,42 @@
     // for the frame's own hello or for the frame above to be placed.
     const claims = [];
     const frameTab = (frame) => frames.get(frame)?.tabId || 0;
+    // webNavigation's events for the frames the content scripts run in, once
+    // each frame is placed (its tab known), in Chrome's order. A frame's
+    // document is seen once it exists, so onBeforeNavigate comes with
+    // onCommitted. The top frame's come from Steed (see fromSteed).
+    const navigating = wants("webNavigation");
+    const STAGES = ["onBeforeNavigate", "onCommitted", "onDOMContentLoaded", "onCompleted"];
+    const reached = (state) => (state === "complete" ? 4 : state === "interactive" ? 3 : 2);
+    const frameEvents = (frameId) => {
+      const known = frames.get(frameId);
+      if (!navigating || !known || !known.tabId) return;
+      if (!known.direct && !known.late) {
+        // Placed by the top frame alone: the frame right above it may still
+        // say it is its own, and so name its parent. Wait a little for that.
+        known.waiting ??= setTimeout(() => {
+          known.late = true;
+          frameEvents(frameId);
+        }, 1500);
+        return;
+      }
+      const upTo = reached(known.state);
+      while (known.sent < upTo) {
+        const name = STAGES[known.sent++];
+        const details = {
+          tabId: known.tabId,
+          frameId,
+          parentFrameId: Math.max(known.parent, 0),
+          url: known.url,
+          processId: -1,
+          timeStamp: Date.now(),
+          frameType: "sub_frame",
+          documentLifecycle: "active",
+        };
+        if (name === "onCommitted") Object.assign(details, { transitionType: "auto_subframe", transitionQualifiers: [] });
+        chrome.webNavigation?.[name]?.dispatch(details);
+      }
+    };
     const placeFrames = () => {
       let more = true;
       while (more) {
@@ -761,17 +822,20 @@
           const tabId = claim.byFrame ? frameTab(claim.byFrame) : claim.byTab;
           if (!found || !tabId) continue;
           claims.splice(i, 1);
-          const [, child] = found;
+          const [childId, child] = found;
           if (child.tabId && child.tabId !== tabId) continue; // The first one stands.
           const fresh = !child.tabId;
           child.tabId = tabId;
-          if (claim.direct) child.parent = claim.byFrame || 0;
-          else if (child.parent < 0) child.parent = 0;
+          if (claim.direct) {
+            child.parent = claim.byFrame || 0;
+            child.direct = true;
+          } else if (child.parent < 0) child.parent = 0;
           try {
             child.port.postMessage({ type: "placed", tab: tabId, parent: child.parent });
           } catch (error) {
             // The frame went away meanwhile.
           }
+          if (fresh || claim.direct) frameEvents(childId);
           more = more || fresh;
         }
       }
@@ -954,14 +1018,28 @@
           const about = message.frame || {};
           if (!Number.isInteger(about.id) || about.id <= 0) return;
           frameId = about.id;
+          const state = String(message.state || "loading");
           frames.set(frameId, {
             port,
             tabId: Number.isInteger(message.tab) ? message.tab : 0,
             parent: Number.isInteger(message.parent) ? message.parent : -1,
             url: String(about.url || ""),
             nonce: String(about.nonce || ""),
+            state,
+            // Told before, to a background since stopped: no events again.
+            sent: message.told ? reached(state) : 0,
+            direct: Boolean(message.told),
           });
+          frameEvents(frameId);
           placeFrames();
+          return;
+        }
+        if (message.type === "frameState") {
+          const known = frames.get(frameId);
+          if (known && known.port === port) {
+            known.state = String(message.state || "");
+            frameEvents(frameId);
+          }
           return;
         }
         if (message.type === "child") {
@@ -1220,6 +1298,14 @@
           frameId, parentFrameId: Math.max(known.parent, 0), url: known.url, errorOccurred: false,
           processId: -1, frameType: "sub_frame", documentLifecycle: "active",
         }));
+    if (wants("search")) {
+      own("search", {
+        query: (...args) =>
+          settle(args, ([info = {}]) =>
+            askSteed({ type: "search", text: info.text, disposition: info.disposition, tabId: info.tabId }),
+          ),
+      });
+    }
     own("webNavigation", {
       getAllFrames: (...args) =>
         settle(args, ([details = {}]) => {
@@ -1295,7 +1381,7 @@
     // Pages' calls of these, made here.
     const callable = {
       contextMenus: true, action: true, scripting: true, runtime: true, offscreen: true, declarativeNetRequest: true,
-      bookmarks: true, history: true, sessions: true,
+      bookmarks: true, history: true, sessions: true, search: true,
     };
     const runtimeCalls = new Set(["openOptionsPage", "getContexts"]);
 
@@ -1401,6 +1487,7 @@
     replace(chrome.runtime, "openOptionsPage", call("runtime", "openOptionsPage"));
     replace(chrome.runtime, "getContexts", call("runtime", "getContexts"));
     dataApis(call);
+    own("search", calls("search", ["query"]));
     chrome.runtime.onMessage.addListener((message) => {
       if (ours(message) && message.__steed === "event") dataEvent(message);
     });
