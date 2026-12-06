@@ -10806,11 +10806,10 @@ class BrowserWindow(QMainWindow):
                 # Dictation is for later: after a good few pages, not the first.
                 self._web_loads = getattr(self, "_web_loads", 0) + 1
                 if self._web_loads >= DICTATION_TIP_AFTER:
+                    # A bar above the page, as the Lots of tabs tip: over the
+                    # toolbar it covered the address you were reading.
                     QTimer.singleShot(
-                        1500,
-                        lambda: tips.offer(
-                            self, "dictation", self.address_bar, chrome=True
-                        ),
+                        1500, lambda: tips.offer(self, "dictation", bar=True)
                     )
         if tab == self.tabs[self.current_tab_index]:
             self._update_history_buttons()

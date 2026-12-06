@@ -2794,10 +2794,9 @@ as the width (`vertical_width` 56); dragged out again they are the narrowest
 tabs with titles (160 px). Moving tabs between the top and the side draws them
 plainly in their new place until the strip has drawn them there, so the
 sidebar is never empty for that moment.
-Dictation's tip sits in one row in the toolbar beside the address bar, never
-over the page (in a window too narrow for that it waits for another time);
-the tabs' tip is a bar above the page that covers nothing, and stays until
-you answer it or go to another tab.
+The tabs' tip and dictation's are bars above the page that cover nothing
+(neither the tabs, the address bar nor the page), and stay until you answer
+them or go to another tab.
 The magnifier at the end of the tab strip (**Search tabs**, Ctrl+Shift+E;
 in side tabs a search pill with its words and key at the foot, with **New
 tab** on its own row above it once there are more tabs than fit) lists every
