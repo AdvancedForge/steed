@@ -1,3 +1,8 @@
+/* Right to left (a language written that way): what can't be said with
+   logical properties (an inset shadow's side, a slide) turns with
+   --inline-sign, and arrows that point along the line face the other way. */
+:root { --inline-sign: 1; }
+:root[dir=rtl] { --inline-sign: -1; }
 :root {
   color-scheme: light;
   --bg: #f5f7fb; --surface: #ffffff; --ink: #202b40; --muted: #5d6c83;

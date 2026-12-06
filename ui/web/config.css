@@ -17,7 +17,7 @@
 .setting .open { display: inline-block; margin-top: 3px; font-size: var(--text-xs); text-decoration: none; }
 .setting .open:hover { text-decoration: underline; }
 .setting.modified .key { font-weight: 800; }
-.mark { margin-left: 8px; font-size: var(--text-xs); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--accent); }
+.mark { margin-inline-start: 8px; font-size: var(--text-xs); font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--accent); }
 .about { font-size: calc(12.5px * var(--text-scale)); color: var(--muted); margin-top: 2px; }
 .restart { font-size: var(--text-xs); color: var(--warning); margin-top: 2px; }
 .invalid, .refused { font-size: var(--text-xs); color: var(--error); margin-top: 4px; }
@@ -26,9 +26,9 @@
 textarea.value-input { font: var(--text-xs)/1.4 ui-monospace, monospace; resize: vertical; min-height: 34px; }
 .value-input:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 input[role="switch"] { appearance: none; width: 36px; height: 21px; margin: 4px 0; background: var(--border); border-radius: 20px; position: relative; cursor: pointer; border: 1px solid var(--border); }
-input[role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
+input[role="switch"]::after { content: ""; position: absolute; width: 15px; height: 15px; inset-inline-start: 2px; top: 2px; background: var(--surface); border-radius: 50%; box-shadow: 0 1px 3px #0002; }
 input[role="switch"]:checked { background: var(--accent); border-color: var(--accent); }
-input[role="switch"]:checked::after { left: 17px; background: #fff; }
+input[role="switch"]:checked::after { inset-inline-start: 17px; background: #fff; }
 .readonly { display: block; font: var(--text-xs)/1.4 ui-monospace, monospace; color: var(--muted); overflow-wrap: anywhere; max-height: 7.2em; overflow: hidden; }
 .default { font-size: calc(12.5px * var(--text-scale)); overflow-wrap: anywhere; }
 .default .caption { display: none; }

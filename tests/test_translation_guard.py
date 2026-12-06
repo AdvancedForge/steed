@@ -467,6 +467,109 @@ class TranslationGuardTests(unittest.TestCase):
             self.assertEqual(len(found["widths"]), 1, found["widths"])
             dialog.close()
 
+    def test_steeds_pages_have_no_left_or_right_of_their_own(self):
+        # Right to left (Arabic, Hebrew…), Steed's pages mirror: their
+        # stylesheets say start and end (margin-inline, inset-inline,
+        # text-align: start), never left or right, but where a rule is the
+        # same both ways (a centred notice, a tab's two flares), said so.
+        physical = re.compile(
+            r"(?<![-\w])(margin-left|margin-right|padding-left|padding-right|"
+            r"border-left|border-right|left|right)\s*:|text-align\s*:\s*(left|right)|"
+            r"float\s*:\s*(left|right)|border-(top|bottom)-(left|right)-radius"
+        )
+        sheets = {
+            path.name: path.read_text(encoding="utf-8") for path in WEB.glob("*.css")
+        }
+        from services import start_pages
+
+        for name in dir(start_pages):
+            if name.endswith("_CSS") and isinstance(getattr(start_pages, name), str):
+                sheets[f"start_pages.{name}"] = getattr(start_pages, name)
+        found = [
+            f"{name}:{number}: {line.strip()[:100]}"
+            for name, text in sheets.items()
+            for number, line in enumerate(text.splitlines(), 1)
+            if physical.search(line) and "both directions" not in line
+        ]
+        self.assertGreater(len(sheets), 20)
+        self.assertEqual(
+            found, [], "Use margin-inline, inset-inline, text-align: start"
+        )
+
+    def test_steeds_pages_and_menus_mirror_right_to_left(self):
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QApplication
+
+        from browser.browser_window import BrowserWindow
+
+        i18n.use(i18n.PSEUDO_RTL)
+        QApplication.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        self.addCleanup(QApplication.setLayoutDirection, Qt.LayoutDirection.LeftToRight)
+        window = BrowserWindow()
+        window.show()
+        self.windows.append(window)
+        window._open_settings("general")
+        dialog = window.settings_dialog
+        dialog.resize(1100, 800)
+        self.wait(lambda: dialog.surface.ready)
+        found = self.js(
+            dialog,
+            """(() => {
+              const box = s => document.querySelector(s).getBoundingClientRect();
+              const current = document.querySelector('.settings-nav [aria-current=page]');
+              const bar = getComputedStyle(current, '::before');
+              return {dir: document.documentElement.dir,
+                      nav: box('.settings-nav').left, content: box('.settings-content').left,
+                      bar: [bar.left, bar.right],
+                      align: getComputedStyle(current).textAlign};
+            })()""",
+        )
+        # The section list on the right, its current one's bar on its right.
+        self.assertEqual(found["dir"], "rtl")
+        self.assertGreater(found["nav"], found["content"])
+        self.assertEqual(found["bar"][1], "0px", found)
+        self.assertEqual(found["align"], "start")
+        dialog.close()
+        # The ☰ menu: each row's label at the right, its shortcut at the
+        # left; a sub-menu opens on the left.
+        from ui.commands import id_of
+        from ui.html_menu import HtmlMenu
+
+        menu = window._layout_menus["tabs"]
+        popup = HtmlMenu(menu, window, window.mapToGlobal(window.rect().center()))
+        self.addCleanup(popup.close)
+        popup.show()
+        self.wait(lambda: popup.surface.ready and popup.entries)
+        rows = self.js(
+            popup,
+            """[...document.querySelectorAll('nav button')].filter(b =>
+                 b.querySelector('.shortcut') && b.querySelector('.shortcut').textContent)
+               .map(b => [b.querySelector('.label').getBoundingClientRect().left,
+                          b.querySelector('.shortcut').getBoundingClientRect().left])""",
+        )
+        self.assertTrue(rows)
+        self.assertEqual([r for r in rows if r[0] < r[1]], [])
+        sub = next(
+            a.menu()
+            for a in menu.actions()
+            if a.menu() is not None and id_of(a) != "zoom"
+        )
+        popup._open_child(sub, popup.y() + 10)
+        self.wait(lambda: popup.child is not None and popup.child.isVisible())
+        self.assertLess(popup.child.x(), popup.x())
+        # New Tab (built in Python) is right to left too.
+        tab = window._new_tab(url="steed:newtab", return_tab=True)
+        shown = []
+        tab.loadFinished.connect(shown.append)
+        self.wait(lambda: bool(shown))
+        found = []
+        tab.page().runJavaScript(
+            "[document.documentElement.dir, document.documentElement.lang]",
+            found.append,
+        )
+        self.wait(lambda: bool(found))
+        self.assertEqual(found[0], ["rtl", i18n.PSEUDO_RTL])
+
     def wait(self, predicate, timeout=20):
         import time
 

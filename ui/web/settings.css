@@ -4,12 +4,12 @@
 /* As wide as its longest section name, in any language ("Confidentialité et
    sécurité" wrapped at 200px), and as wide whichever is current (bold): each
    name keeps room for its bold self (data-label, from settings.js). */
-.settings-nav { width: max-content; min-width: 200px; max-width: 320px; flex-shrink: 0; padding: 23px 12px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
-.settings-nav button { position: relative; border-color: transparent; background: transparent; text-align: left; min-height: var(--row); padding: calc(var(--space) - 4px) 14px; font-size: calc(13.5px * var(--text-scale)); color: var(--ink); font-weight: 500; }
+.settings-nav { width: max-content; min-width: 200px; max-width: 320px; flex-shrink: 0; padding: 23px 12px; background: var(--surface); border-inline-end: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+.settings-nav button { position: relative; border-color: transparent; background: transparent; text-align: start; min-height: var(--row); padding: calc(var(--space) - 4px) 14px; font-size: calc(13.5px * var(--text-scale)); color: var(--ink); font-weight: 500; }
 .settings-nav button[aria-current="page"] { background: var(--soft); color: var(--accent); font-weight: 620; }
 .settings-nav button[data-label]::after { content: attr(data-label); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 620; }
 /* The current section: the same accent bar as the management pages' sidebar. */
-.settings-nav button[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px;
+.settings-nav button[aria-current="page"]::before { content: ""; position: absolute; inset-inline-start: 0; top: 9px; bottom: 9px; width: 3px;
   border-radius: 2px; background: var(--accent); }
 .settings-content { padding: 25px 30px 35px; overflow: auto; flex: 1; min-width: 0; }
 .section-heading { margin-bottom: 24px; }
@@ -34,7 +34,7 @@ input[type="text"]:disabled { opacity: .6; }
    the pointer, the next card moved down and the click missed. */
 .more { display: none; }
 .more.open, body.searching .more { display: inline; }
-.more-toggle { display: inline-grid; place-items: center; width: 18px; height: 18px; min-height: 0; margin: 0 0 0 4px; padding: 0;
+.more-toggle { display: inline-grid; place-items: center; width: 18px; height: 18px; min-height: 0; margin-block: 0; margin-inline: 4px 0; padding: 0;
   border: 0; border-radius: var(--radius-full); background: none; box-shadow: none; color: var(--text-tertiary); cursor: pointer;
   vertical-align: -4px; transition: color var(--motion-micro) var(--ease-enter), background-color var(--motion-micro) var(--ease-enter); }
 .more-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
@@ -56,7 +56,7 @@ body.searching .more-toggle { display: none; }
 .toggle-row small.whole { display: block; -webkit-line-clamp: unset; overflow: visible; }
 .advanced { padding: 0; }
 .advanced summary { padding: 17px 20px; color: var(--ink); font-size: var(--text-sm); align-items: center; }
-.advanced summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 4px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
+.advanced summary::after { content: ""; flex: none; width: 7px; height: 7px; margin-block: 0 4px; margin-inline: 0 4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .15s; }
 .advanced[open] summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
 .advanced > div { padding: 0 20px 20px; }
 .technical { font-size: var(--text-xs); color: var(--muted); background: var(--bg); padding: 10px; border-radius: 7px; overflow-wrap: anywhere; user-select: text; }
@@ -98,14 +98,14 @@ body.searching .more-toggle { display: none; }
   .settings-shell { height: auto; min-height: 100dvh; }
   .settings-body { flex-direction: column; }
   .settings-nav { width: auto; min-width: 0; max-width: none; flex-direction: row; flex-wrap: wrap; gap: 4px; padding: 10px 12px;
-    border-right: 0; border-bottom: 1px solid var(--border); }
+    border-inline-end: 0; border-bottom: 1px solid var(--border); }
   .settings-nav .settings-search { flex: 1 0 100%; }
   .settings-nav button { min-height: 0; padding: 6px 10px; }
   .settings-nav button[aria-current="page"]::before { display: none; }
   .settings-content { overflow: visible; padding: 16px 12px; }
 }
 
-.warning { color: var(--ink); border-left: 3px solid var(--accent); padding-left: 10px; }
+.warning { color: var(--ink); border-inline-start: 3px solid var(--accent); padding-inline-start: 10px; }
 
 /* Search: matching settings from every section, still working in place. */
 .settings-search { font: inherit; font-size: var(--text-xs); width: 100%; padding: 9px 11px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 12px; color: var(--ink); background: var(--bg); }

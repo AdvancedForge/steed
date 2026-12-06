@@ -851,7 +851,9 @@ document.addEventListener("dragover", event => {
   event.dataTransfer.dropEffect = "move";
   clearDrops();
   const box = tab.getBoundingClientRect();
-  const after = vertical() ? event.clientY > box.top + box.height / 2 : event.clientX > box.left + box.width / 2;
+  // Right to left, the tab after is on the left.
+  const rtl = document.documentElement.dir === 'rtl';
+  const after = vertical() ? event.clientY > box.top + box.height / 2 : (event.clientX > box.left + box.width / 2) !== rtl;
   tab.classList.add(after ? "drop-after" : "drop-before");
 });
 document.addEventListener("drop", event => {

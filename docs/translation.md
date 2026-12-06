@@ -75,7 +75,17 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   `lang`.
 - **Right to left**: a right-to-left language (Arabic, Hebrew, Persian, Urdu…)
   mirrors every window (`QApplication.setLayoutDirection`) and gives Steed's
-  pages `dir="rtl"`.
+  pages `dir="rtl"`. Their stylesheets (`ui/web/*.css`, New Tab's and
+  Welcome's in `services/start_pages.py`) say start and end, never left or
+  right (`margin-inline-start`, `inset-inline-end`, `text-align: start`), so
+  they mirror with it; what logical properties can't say (an inset shadow's
+  side, a switch's slide) turns with `--inline-sign` (`root.css`), and
+  arrows along the line (a sub-menu's chevron, Back) face the other way.
+  Steed's menus put labels on the right and shortcuts on the left, open
+  sub-menus (and right-click menus) leftwards, and ← opens a sub-menu.
+  A rule that is the same both ways (a centred notice, a tab's two flares)
+  keeps `left`/`right` with a `/* … both directions */` comment;
+  `tests/test_translation_guard.py` fails on any other.
 - **Key names** are Qt's for the language (`Ctrl+Maj+N` in French), the
   same in menus, the command palette, tooltips and Steed's pages
   (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
@@ -193,11 +203,8 @@ node or attribute in a page, a sentence in a page's script):
 All told, about 6,000 to 8,000 strings, some 50,000 words. Marking is
 mechanical but touches most files: about two weeks of focused work, a
 surface at a time, each with its slice of the guard test. Translating is
-then about 50,000 words per language, plus review. Right to left needs more
-than the switch: Steed's stylesheets have about 140 `left`/`right`
-properties and no logical ones (`margin-inline-start`), so pages need them
-converted before Arabic or Hebrew reads well. Shown in `ar-XB`, the window,
-its toolbar and tabs, and Settings mirror already; Steed's menu panels
-(`menu.css`) still put labels left and shortcuts right. Qt widgets mirror on
-their own, except what Steed draws itself. Known traps for later: the closed-windows list's dates
+then about 50,000 words per language, plus review. Right to left: Steed's
+pages and menus mirror (above); Qt widgets mirror on their own, except what
+Steed draws itself, and a few animations (a progress bar's sweep, Welcome's
+slides) still run left to right. Known traps for later: the closed-windows list's dates
 (`strftime`), and English grammar built from pieces in some messages.

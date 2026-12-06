@@ -12,15 +12,21 @@ body { box-sizing: border-box; height: 100vh; display: flex; flex-direction: col
 body { border-radius: var(--radius-card); border: 1px solid var(--line-strong); }
 header { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 4px; }
 h1 { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-label); letter-spacing: -.005em; color: var(--text-primary); }
-/* The shared scrollbar (root.css) sits on the left, out of the way of
-   shortcuts and chevrons; it takes room only when the rows scroll. */
+/* The shared scrollbar (root.css) sits at the line's start (the left; the
+   right in a right-to-left language), out of the way of shortcuts and
+   chevrons; it takes room only when the rows scroll. */
 nav { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; direction: rtl; }
 nav > * { direction: ltr; }
+:root[dir=rtl] nav { direction: ltr; }
+:root[dir=rtl] nav > * { direction: rtl; }
+/* Arrows along the line (a sub-menu's chevron, Back, Forward, ← to the
+   menu before) face the other way right to left. */
+:root[dir=rtl] :is(.arrow, .icon.along, #back) { transform: scaleX(-1); }
 nav::-webkit-scrollbar-track { margin: 4px 0; }
 nav button, footer button { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%;
   height: var(--row-menu); min-height: var(--row-menu); margin: 0; padding: 0 10px; border: 0;
   border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--text-primary);
-  font: inherit; font-weight: var(--weight-text); text-align: left; cursor: default; }
+  font: inherit; font-weight: var(--weight-text); text-align: start; cursor: default; }
 nav button:hover:enabled, nav button:focus-visible, nav button.open { background: var(--row-hover); border: 0; outline: none; }
 nav button:disabled { opacity: .45; }
 /* Icons sit before the label, on every row of a panel or on none. */
@@ -48,15 +54,15 @@ body.bare header { display: none; }
 /* The ☰ menu's zoom row: − 100% + and full screen, as in Chrome, each a
    28 px target. */
 .zoom-row { box-sizing: border-box; display: flex; align-items: center; gap: 4px; height: var(--row-menu);
-  min-height: var(--row-menu); padding: 0 2px 0 10px; color: var(--text-primary); }
-.zoom-row .label { margin-left: 0; }
-.zoom-row > .icon { margin-right: 6px; }
+  min-height: var(--row-menu); padding-block: 0; padding-inline: 10px 2px; color: var(--text-primary); }
+.zoom-row .label { margin-inline-start: 0; }
+.zoom-row > .icon { margin-inline-end: 6px; }
 nav .zoom-row button { flex: none; width: auto; min-width: 28px; height: 28px; min-height: 28px; padding: 0 8px;
   justify-content: center; border-radius: var(--radius-control); font-size: var(--text-md);
   font-weight: var(--weight-label); color: var(--text-primary); }
 nav .zoom-row button.zoom-reset { min-width: 54px; font-size: var(--text-xs); font-weight: var(--weight-text);
   font-variant-numeric: tabular-nums; }
-nav .zoom-row button.full-screen { margin-left: 4px; }
+nav .zoom-row button.full-screen { margin-inline-start: 4px; }
 nav .zoom-row button .icon { display: block; color: var(--text-secondary); }
 
 /* Liquid glass: the panel lit from above, solid enough that the page behind

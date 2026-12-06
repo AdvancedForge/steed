@@ -64,8 +64,8 @@ input[role="switch"] { transition: background-color .22s var(--stride), border-c
 button.control.toggle::before { transition: background-color .22s var(--stride), background-position .34s var(--spring); }
 
 /* ---- Navigation ---- */
-#workspace-nav button, .settings-nav button { border-radius: var(--radius-control); transition: background-color .16s var(--stride), color .16s, padding-left .3s var(--stride); }
-#workspace-nav button:hover:enabled, .settings-nav button:hover:enabled { padding-left: 16px; }
+#workspace-nav button, .settings-nav button { border-radius: var(--radius-control); transition: background-color .16s var(--stride), color .16s, padding-left .3s var(--stride), padding-right .3s var(--stride); }
+#workspace-nav button:hover:enabled, .settings-nav button:hover:enabled { padding-inline-start: 16px; }
 #workspace-nav button[aria-current=page]::before { border-radius: var(--radius-chip); box-shadow: 0 0 12px var(--accent); }
 
 /* ---- Headers that settle as you scroll (scroll-driven, no script) ---- */
@@ -119,7 +119,7 @@ input[type=range] { width: min(360px, 100%); }
 /* Settings → Everything: every Steed page, grouped. */
 .directory-group { margin: 22px 0 10px; font-size: var(--text-md); color: var(--muted); font-weight: var(--weight-label); }
 .directory { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.directory-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left;
+.directory-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: start;
   padding: 14px 16px; border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--lift);
   border-color: color-mix(in srgb, var(--border) 70%, transparent); }
 .directory-item strong { font-size: var(--text-sm); font-weight: var(--weight-label); }

@@ -172,8 +172,16 @@ class HtmlMenu(QDialog):
             # rows scrolling, when the screen has no room for all of them.
             self.move(self.x(), anchor.y())
             self._fit()
+        if context and beside is None and anchor is not None and self.isRightToLeft():
+            # Right to left, a right-click menu opens leftwards from the
+            # pointer, as Qt's own menus do (when the screen has room).
+            screen = self.screen().availableGeometry() if self.screen() else None
+            x = anchor.x() - self.width()
+            if screen is None or x >= screen.left():
+                self.move(x, self.y())
         if beside is not None and self.geometry().intersects(beside):
-            # No room on the right: open on the left, never over it.
+            # No room on the right (or right to left): open on the left,
+            # never over it.
             screen = self.screen().availableGeometry() if self.screen() else None
             x = beside.left() - self.width() - 4
             if screen is None or x >= screen.left():
@@ -601,7 +609,14 @@ class HtmlMenu(QDialog):
                     self.child.reload()
                 return
             self.child.close()
-        anchor = QPoint(self.geometry().right() + 4, top)
+        # Beside it on the right; right to left, on the left (placed over
+        # it, it moves to its left as one with no room on the right does).
+        anchor = QPoint(
+            self.geometry().left()
+            if self.isRightToLeft()
+            else self.geometry().right() + 4,
+            top,
+        )
         child = HtmlMenu(
             menu,
             self.owner,

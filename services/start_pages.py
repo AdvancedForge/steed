@@ -1004,7 +1004,7 @@ class StartPages(QObject):
         styles = self.registry.page_style
         root_css = ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile)
         return (
-            '<!doctype html><html data-theme="'
+            f'<!doctype html><html {html_attributes()} data-theme="'
             + ("dark" if styles.dark(profile) else "light")
             + '"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; style-src &apos;unsafe-inline&apos;; base-uri &apos;none&apos;; object-src &apos;none&apos;; form-action &apos;none&apos;">'
             + "<title>No such page</title><style>"
@@ -1365,6 +1365,8 @@ class StartPages(QObject):
                 + self._top_sites(profile, settings, private),
                 credit=credit,
             )
+            # In the language Steed is shown in, and its direction.
+            .replace('<html lang="en"', f"<html {html_attributes()}", 1)
             .encode()
         )
 
@@ -2574,8 +2576,8 @@ body.scrim:has(main.with-sections) { --band: 410px; --band-top: 0px; }
 :root:not([data-theme=dark]) body.scrim :is(.customize-button, .profile-note, .credit) {
   background: color-mix(in srgb, var(--sheen) 78%, transparent); }
 :root:not([data-theme=dark]) body.scrim .customize-button:hover { background: color-mix(in srgb, var(--sheen) 92%, transparent); }
-:root:not([data-theme=dark]) body.scrim .credit { left: 8px; bottom: 8px; padding: 3px 9px; border-radius: var(--radius-full); opacity: 1; }
-.corner { position: fixed; top: 14px; right: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
+:root:not([data-theme=dark]) body.scrim .credit { inset-inline-start: 8px; bottom: 8px; padding: 3px 9px; border-radius: var(--radius-full); opacity: 1; }
+.corner { position: fixed; top: 14px; inset-inline-end: 18px; display: flex; gap: 8px; align-items: center; z-index: 5; }
 /* One corner button, Customize: a pencil that says its name as you point
    at it, focus it, or open it. */
 .customize-button { display: flex; align-items: center; height: 38px; padding: 0 9px; border-radius: var(--radius-full);
@@ -2587,9 +2589,9 @@ body.scrim:has(main.with-sections) { --band: 410px; --band-top: 0px; }
 .customize-label { display: inline-block; max-width: 0; overflow: hidden; opacity: 0;
   transition: max-width var(--motion-popover) var(--ease-enter), opacity var(--motion-popover) var(--ease-enter),
     margin var(--motion-popover) var(--ease-enter); }
-.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-right: 14px; }
+.customize-button:hover, .customize-button:focus-visible, .customize[open] > .customize-button { padding-inline-end: 14px; }
 .customize-button:hover .customize-label, .customize-button:focus-visible .customize-label,
-.customize[open] > .customize-button .customize-label { max-width: 120px; margin-left: 7px; opacity: 1; }
+.customize[open] > .customize-button .customize-label { max-width: 120px; margin-inline-start: 7px; opacity: 1; }
 .customize-button:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .customize-button:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 /* Shown or not (Show settings button), the panel is there for ☰ → Tools →
@@ -2611,7 +2613,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; }
 /* Glass chips, an icon each, that read on a light or a dark photo (flat grey
    pills were about 3:1 on a dark one: design review, 2026-12-02). */
-.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding: 0 14px 0 11px;
+.errands a { display: inline-flex; align-items: center; gap: 7px; height: var(--row-menu); padding-block: 0; padding-inline: 11px 14px;
   border-radius: var(--radius-full); font-size: var(--text-sm); font-weight: var(--weight-label);
   color: var(--text-primary); text-decoration: none; background: var(--glass-fill); border: 1px solid var(--glass-edge);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
@@ -2623,7 +2625,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .errands a:focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 .errands svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--accent-text); stroke-width: 2;
   stroke-linecap: round; stroke-linejoin: round; }
-.credit { position: fixed; left: 16px; bottom: 12px; font-size: var(--text-xs); color: inherit; opacity: .8; text-decoration: none; }
+.credit { position: fixed; inset-inline-start: 16px; bottom: 12px; font-size: var(--text-xs); color: inherit; opacity: .8; text-decoration: none; }
 /* Incognito: one line, and what is kept behind a disclosure (design reviews:
    five centred lines were an explanation, not a design). */
 .incognito-note { margin: 18px auto 0; max-width: 520px; text-align: center; }
@@ -2642,9 +2644,9 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 .customize summary { list-style: none; cursor: pointer; }
 .customize summary::-webkit-details-marker { display: none; }
 .customize[open] > .customize-button { background: var(--surface); color: var(--ink); }
-.panel { position: absolute; right: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
+.panel { position: absolute; inset-inline-end: 0; top: calc(100% + 8px); width: var(--customize-width); padding: 14px 16px 16px;
   border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--ink);
-  box-shadow: 0 12px 40px #0003; text-align: left; font-size: calc(14px * var(--text-scale)); }
+  box-shadow: 0 12px 40px #0003; text-align: start; font-size: calc(14px * var(--text-scale)); }
 .panel h2 { font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--muted); margin: 14px 0 8px; } .panel h2:first-child { margin-top: 0; }
 .panel h3 { font-size: var(--text-sm); font-weight: 600; margin: 12px 0 6px; color: var(--muted); }
@@ -2666,20 +2668,20 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 :root { --customize-width: 340px; }
 /* Under the corner's right edge, whatever buttons sit beside it. */
 .corner > .customize { position: static; }
-body { transition: padding-right var(--motion-panel) var(--ease-enter); }
-body:has(.corner > .customize[open]) { padding-right: calc(var(--customize-width) + 42px);
+body { transition: padding-left var(--motion-panel) var(--ease-enter), padding-right var(--motion-panel) var(--ease-enter); }
+body:has(.corner > .customize[open]) { padding-inline-end: calc(var(--customize-width) + 42px);
   --band-shift: calc((var(--customize-width) + 42px) / -2); }
 @keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
 html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
   animation: customize-in var(--motion-panel) var(--ease-enter); }
 @media (max-width: 719px) {
-  body:has(.corner > .customize[open]) { padding-right: 0; --band-shift: 0px; }
+  body:has(.corner > .customize[open]) { padding-inline-end: 0; --band-shift: 0px; }
   body:has(.corner > .customize[open]) main.simple { padding-top: 24px; }
-  .corner > .customize > .panel { position: fixed; left: 12px; right: 12px; top: auto; bottom: 12px;
+  .corner > .customize > .panel { position: fixed; inset-inline-start: 12px; inset-inline-end: 12px; top: auto; bottom: 12px;
     width: auto; max-height: 50vh; }
 } .panel .folder { width: 100%; margin: 2px 0 0; font-size: var(--text-xs); color: var(--muted); overflow-wrap: anywhere; }
 /* Which profile, once there are several (top left, opposite the corner). */
-.profile-note { position: fixed; top: 18px; left: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
+.profile-note { position: fixed; top: 18px; inset-inline-start: 20px; margin: 0; padding: 5px 12px; border-radius: 999px; z-index: 5;
   font-size: var(--text-sm); font-weight: 550; background: color-mix(in srgb, var(--surface) 45%, transparent); backdrop-filter: blur(6px); }
 /* Your most visited sites: a letter tile each, removable with its ×. */
 .top-sites { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 8px; list-style: none;
@@ -2699,12 +2701,12 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 /* Dark words in light mode: a soft light around them, never a dark one. */
 :root:not([data-theme=dark]) body.scrim .top-sites .name {
   text-shadow: 0 0 6px color-mix(in srgb, var(--sheen) 80%, transparent); }
-.top-sites .remove { position: absolute; top: -6px; right: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+.top-sites .remove { position: absolute; top: -6px; inset-inline-end: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; font-size: var(--text-sm); line-height: 1; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites li:hover .remove, .top-sites li:focus-within .remove { opacity: 1; }
 /* Pin keeps a site's tile, first: on hover, and always shown once pinned. */
-.top-sites .pin { position: absolute; top: -6px; left: 4px; display: grid; place-items: center; width: 20px; height: 20px;
+.top-sites .pin { position: absolute; top: -6px; inset-inline-start: 4px; display: grid; place-items: center; width: 20px; height: 20px;
   border-radius: 50%; color: var(--ink); background: var(--surface); text-decoration: none;
   box-shadow: 0 2px 6px #0004; opacity: 0; transition: opacity .15s; }
 .top-sites .pin svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -2731,7 +2733,7 @@ html:not([data-effects=minimal]) .ghost-tile > span::after {
 /* Asked once, where the tiles would be: top sites, off since before they were
    on by default. */
 .top-sites-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
-  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding: 8px 10px 8px 16px;
+  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding-block: 8px; padding-inline: 16px 10px;
   border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
   background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(10px);
   color: var(--ink); font-size: 14px; }
@@ -2879,7 +2881,7 @@ body.glass .panel .steed-segmented > a { color: inherit; }
   color: var(--ink); font-size: var(--text-sm); font-weight: 600; }
 body.glass .more-options > summary { color: inherit; border-color: var(--glass-edge); background: var(--glass-low); }
 .more-options > summary::-webkit-details-marker { display: none; }
-.more-options > summary::after { content: "›"; margin-left: 6px; display: inline-block; transition: transform .2s; }
+.more-options > summary::after { content: "›"; margin-inline-start: 6px; display: inline-block; transition: transform .2s; }
 .more-options[open] > summary::after { transform: rotate(90deg); }
 .more-options h3 { margin: 12px 0 6px; }
 /* Arrivals are quick and never blurred: a blurred name read as a page still
@@ -2908,7 +2910,7 @@ html[data-effects=minimal] .onboard { --slide: 0px; }
 html:has(body.onboarding) { scrollbar-gutter: stable; }
 /* Four dots (Look, You, Your things, Agent) and the way out. */
 .onboard-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 30px; }
-.progress { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin: 0 0 0 -4px; }
+.progress { list-style: none; display: flex; align-items: center; gap: 0; padding: 0; margin-block: 0; margin-inline: -4px 0; }
 .progress .pip { display: flex; align-items: center; justify-content: center; min-width: 20px; height: 32px; padding: 0 4px;
   border-radius: var(--radius-full); text-decoration: none; }
 .progress .pip::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full);
@@ -2958,7 +2960,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .answer-caption { font-size: var(--text-sm); line-height: 1.4; color: var(--text-secondary); }
 .step .answer.on { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent) 8%, var(--raised));
   box-shadow: 0 0 0 1px var(--accent-fill), 0 14px 30px -20px var(--accent-fill); }
-.step .answer.on::after { content: "✓"; position: absolute; top: 12px; right: 12px; display: grid; place-items: center;
+.step .answer.on::after { content: "✓"; position: absolute; top: 12px; inset-inline-end: 12px; display: grid; place-items: center;
   width: 22px; height: 22px; border-radius: var(--radius-full); background: var(--accent-fill); color: var(--on-accent);
   font-size: var(--text-xs); font-weight: var(--weight-display); }
 .step p.sets { font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); margin: 10px 0 0;
@@ -2975,7 +2977,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .tile:hover .tile-art { transform: translateY(-3px); }
 /* The chosen background: a ring in the accent colour and a check. */
 .step .tile.on .tile-art { border-color: var(--bg); box-shadow: 0 0 0 3px var(--accent-fill), 0 14px 30px -18px var(--accent-fill); }
-.step .tile.on .tile-art::after { content: "✓"; position: absolute; top: 10px; right: 10px; display: grid;
+.step .tile.on .tile-art::after { content: "✓"; position: absolute; top: 10px; inset-inline-end: 10px; display: grid;
   place-items: center; width: 26px; height: 26px; border-radius: var(--radius-full); background: var(--accent-fill);
   color: var(--on-accent); font-size: var(--text-md); font-weight: var(--weight-display); }
 .step .tile:not(.on) .tile-art { opacity: .78; }
@@ -3012,17 +3014,17 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .step .switch-text span { font-size: var(--text-sm); color: var(--text-secondary); }
 .step .track { position: relative; width: 44px; height: 26px; border-radius: var(--radius-full); flex: none;
   background: color-mix(in srgb, var(--ink) 18%, transparent); transition: background-color var(--motion-micro) var(--ease-enter); }
-.step .knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: var(--radius-full);
+.step .knob { position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: var(--radius-full);
   background: var(--knob); box-shadow: var(--elevation-1); transition: left var(--motion-popover) var(--ease-enter); }
 .step .switch.on .track { background: var(--accent-fill); }
-.step .switch.on .knob { left: 21px; }
+.step .switch.on .knob { inset-inline-start: 21px; }
 .step .switch .state { width: 2.2em; font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--text-secondary); }
 .step .switch.on .state { color: var(--text-primary); }
 /* The look: its choices on the left, a small live browser on the right. */
 .step.look .split { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; align-items: start; margin-top: 18px; }
 @media (max-width: 760px) { .step.look .split { grid-template-columns: minmax(0, 1fr); } .step .preview { display: none; } }
 .looks { display: grid; gap: 6px; }
-.step .answer.look { flex-direction: row; align-items: center; gap: 14px; min-height: 0; padding: 7px 44px 7px 10px; }
+.step .answer.look { flex-direction: row; align-items: center; gap: 14px; min-height: 0; padding-block: 7px; padding-inline: 10px 44px; }
 .step .answer.look .look-text { display: flex; flex-direction: column; gap: 2px; }
 .step .answer.look.on::after { top: 50%; transform: translateY(-50%); }
 /* Each look drawn in its own tokens: corners, lines and accent. */
@@ -3042,7 +3044,7 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .mini-tabs { position: relative; display: flex; gap: 4px; }
 .mini-tabs i, .mini-tabs::before { width: 54px; height: 16px; border-radius: calc(var(--radius-control) - 3px) calc(var(--radius-control) - 3px) 0 0; }
 .mini-tabs i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.mini-tabs::before { content: ""; position: absolute; left: 0; top: 0; background: var(--canvas);
+.mini-tabs::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; background: var(--canvas);
   box-shadow: inset 0 2px 0 var(--accent); animation: mini-tabs 7.5s var(--ease-enter) infinite; }
 @keyframes mini-tabs { 0%, 28% { transform: none; } 33%, 61% { transform: translateX(58px); }
   66%, 94% { transform: translateX(116px); } 100% { transform: none; } }
@@ -3078,7 +3080,7 @@ html[data-effects=minimal] .mini-tabs::before { animation: none; }
 .step .actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 .step > .actions:last-of-type { position: sticky; bottom: 0; z-index: 2; padding: 16px 0 18px;
   margin-bottom: -18px; background: linear-gradient(to bottom, transparent, var(--bg) 16px); }
-.step .actions .back { margin-right: auto; padding: 8px 4px; color: var(--text-secondary); font-size: var(--text-sm);
+.step .actions .back { margin-inline-end: auto; padding: 8px 4px; color: var(--text-secondary); font-size: var(--text-sm);
   font-weight: var(--weight-label); text-decoration: none; }
 .step .actions .back:hover { color: var(--text-primary); }
 /* Beside the dots, so it is in reach on every screen: a button you see,
@@ -3161,7 +3163,7 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
   body:has(main.with-sections) .credit { position: static; }
 }
 .sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px;
-  margin-top: 24px; text-align: left; }
+  margin-top: 24px; text-align: start; }
 .sections .card { padding: 18px 20px; border-radius: 20px; color: var(--ink);
   background: color-mix(in srgb, var(--surface) 86%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   backdrop-filter: blur(22px) saturate(1.4); box-shadow: 0 18px 50px -24px #0008; }
@@ -3170,7 +3172,7 @@ main.with-sections .top-sites { margin-top: 18px; max-width: none; flex-wrap: no
 /* A card's own actions: icon buttons, named on hover (underlined "Add ·
    Manage all" links were squeezed into the header: design review,
    2026-12-02). */
-.section-actions { display: flex; gap: 2px; margin-right: -6px; }
+.section-actions { display: flex; gap: 2px; margin-inline-end: -6px; }
 .card-button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-control);
   color: var(--text-secondary);
   transition: background-color var(--motion-micro) var(--ease-enter), color var(--motion-micro) var(--ease-enter); }
