@@ -68,6 +68,9 @@ def fill_menu(window):
         return
     from ui import commands
 
+    # Steed's menu panel shows each container's colour dot (actions' own
+    # icons show only in a menu that asks for them).
+    menu.setProperty("steed_images", True)
     picker = getattr(window, "pick_container_action", None)
     if picker is not None:
         menu.addAction(commands.adopt(picker, "new_tab_in_container"))
@@ -117,9 +120,12 @@ def dot(color):
 def add_choices(window, menu, act, *, skip=None, none=None):
     """A row per container in menu (a dot of its colour), act(id) when one
     is chosen; none: a first row for no container (act("")); then New
-    container…, which makes one and acts on it."""
+    container…, which makes one and acts on it. Steed's menu panel shows
+    the dots (steed_images), and a ring and a + for the other two rows (a
+    panel shows icons on every row or on none)."""
+    menu.setProperty("steed_images", True)
     if none is not None:
-        menu.addAction(none, lambda: act(""))
+        menu.addAction(none, lambda: act("")).setProperty("steed_icon", "ring")
     for item in containers(window):
         if item["id"] == skip:
             continue
@@ -133,7 +139,7 @@ def add_choices(window, menu, act, *, skip=None, none=None):
         if found is not None:
             act(found["id"])
 
-    menu.addAction("New container…", made)
+    menu.addAction("New container…", made).setProperty("steed_icon", "plus")
     return menu
 
 
@@ -454,10 +460,13 @@ def add_site_rules(window, menu, host):
     store, profile = manager.registry.containers, manager.current_profile_name
     chosen = store.site_container(profile, host) or ""
     rules = menu.addMenu("Always open in container")
+    rules.setProperty("steed_images", True)
     for item in [{"id": "", "name": "No rule"}, *containers(window)]:
         action = rules.addAction(item["name"])
         if item["id"]:
             action.setIcon(dot(color_hex(item["color"])))
+        else:
+            action.setProperty("steed_icon", "ring")
         action.setCheckable(True)
         action.setChecked(chosen == item["id"])
         action.triggered.connect(

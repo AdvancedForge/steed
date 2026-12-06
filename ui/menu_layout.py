@@ -276,6 +276,10 @@ LAST = ("close_window", "quit")
 # Icons (drawn in menu.js) for the items people look for.
 ICONS = {
     "new_tab": "plus",
+    # Tabs › Containers: with each container's colour dot between them.
+    "new_tab_in_container": "tab",
+    "new_container": "plus",
+    "manage_containers": "gear",
     "restore_closed_tab": "undo",
     "close_tab": "close",
     "back": "back",
