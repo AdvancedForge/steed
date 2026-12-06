@@ -496,7 +496,7 @@ msgstr "Suivant"
 msgid "Reload"
 msgstr "Actualiser"
 
-#: browser/webengine.py
+#: browser/webengine.py ui/web/agents.html
 msgid "Stop"
 msgstr ""
 
@@ -632,7 +632,7 @@ msgstr ""
 msgid "Leave reader view"
 msgstr ""
 
-#: ui/address_bar.py ui/management_pages.py ui/web/settings.html
+#: ui/address_bar.py ui/management_pages.py ui/web/passwords.html ui/web/settings.html
 msgid "Passwords"
 msgstr "Mots de passe"
 
@@ -852,7 +852,7 @@ msgstr ""
 msgid "Choose a folder, or type a name for a new one"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/download_dialog.py
+#: ui/bookmarks_dialog.py ui/download_dialog.py ui/web/passwords.html
 msgid "Name"
 msgstr ""
 
@@ -940,7 +940,7 @@ msgstr "Importer…"
 msgid "Export HTML…"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/download_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/dialog.html
+#: ui/bookmarks_dialog.py ui/download_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -1094,11 +1094,11 @@ msgstr "Affichage"
 msgid "Bookmarks and history"
 msgstr "Signets et historique"
 
-#: ui/commands.py ui/management_pages.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/agents.html ui/web/settings.html
 msgid "Agents"
 msgstr "Agents"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/agents.html
 msgid "Settings…"
 msgstr "Paramètres…"
 
@@ -1702,7 +1702,7 @@ msgstr "Panneau de l'agent"
 msgid "Ask about this page"
 msgstr "Poser une question sur cette page"
 
-#: ui/commands.py
+#: ui/commands.py ui/web/agents.html
 msgid "Give tab control…"
 msgstr "Confier l'onglet…"
 
@@ -1718,7 +1718,7 @@ msgstr "Surveillances…"
 msgid "Automations"
 msgstr "Automatisations"
 
-#: ui/commands.py ui/management_pages.py ui/web/settings.html
+#: ui/commands.py ui/management_pages.py ui/web/agents.html ui/web/settings.html
 msgid "Agent activity"
 msgstr "Activité des agents"
 
@@ -1856,11 +1856,11 @@ msgstr ""
 msgid "Resume"
 msgstr ""
 
-#: ui/download_dialog.py ui/web/settings.html
+#: ui/download_dialog.py ui/web/passwords.html ui/web/settings.html
 msgid "Cancel"
 msgstr "Annuler"
 
-#: ui/download_dialog.py
+#: ui/download_dialog.py ui/web/agents.html
 msgid "Retry"
 msgstr ""
 
@@ -2048,7 +2048,7 @@ msgstr ""
 msgid "Go back"
 msgstr ""
 
-#: ui/error_page.py
+#: ui/error_page.py ui/web/passwords.html
 msgid "Try again"
 msgstr ""
 
@@ -2180,7 +2180,7 @@ msgstr "Vos pages"
 msgid "Packs"
 msgstr "Ensembles"
 
-#: ui/management_pages.py ui/web/settings.html
+#: ui/management_pages.py ui/web/memory.html ui/web/passwords.html ui/web/settings.html
 msgid "Settings"
 msgstr "Paramètres"
 
@@ -2188,7 +2188,7 @@ msgstr "Paramètres"
 msgid "Style"
 msgstr "Style"
 
-#: ui/management_pages.py
+#: ui/management_pages.py ui/web/memory.html
 msgid "Memory & performance"
 msgstr ""
 
@@ -2368,7 +2368,7 @@ msgstr ""
 msgid "Time"
 msgstr ""
 
-#: ui/management_pages.py
+#: ui/management_pages.py ui/web/passwords.html
 msgid "Site"
 msgstr ""
 
@@ -3156,7 +3156,7 @@ msgstr ""
 msgid "Move it here"
 msgstr ""
 
-#: ui/shortcuts_dialog.py services/start_pages.py
+#: ui/shortcuts_dialog.py services/start_pages.py ui/web/passwords.html
 msgid "Save"
 msgstr ""
 
@@ -3534,7 +3534,7 @@ msgstr "Vous"
 msgid "Your things"
 msgstr "Vos choses"
 
-#: services/start_pages.py ui/web/settings.html
+#: services/start_pages.py ui/web/agents.html ui/web/settings.html
 msgid "Agent"
 msgstr "Agent"
 
@@ -3751,7 +3751,7 @@ msgstr "Garder un œil sur les choses"
 msgid "Right-click → Ask agent ▸ Watch this page: it tells you when the page changes the way you care about."
 msgstr "Clic droit → Demander à l'agent ▸ Surveiller cette page : il vous avertit quand la page change comme vous le souhaitez."
 
-#: services/start_pages.py
+#: services/start_pages.py ui/web/agents.html
 msgid "See what it did"
 msgstr "Voir ce qu'il a fait"
 
@@ -4179,6 +4179,302 @@ msgstr "La courte liste de départ de Steed bloque les grands réseaux de public
 msgid "No ad blocking. Tools → Ad blocking turns it on again."
 msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
 
+#: ui/web/agents.html
+msgid "Steed · Agents"
+msgstr ""
+
+#: ui/web/agents.html ui/web/settings.html
+msgid "Chats"
+msgstr "Conversations"
+
+#: ui/web/agents.html
+msgid "New chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "All agents are paused"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Replies, tasks, automations and tab control are stopped. Messages you send wait here until you resume."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Resume agents"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "A cloud pairing link is open"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Steed asks you about everything a cloud agent requests."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Manage link"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Agent requests are approved automatically"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Steed approves agent requests for all profiles this run."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Start a chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Ask for anything. It keeps working while you browse."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Start"
+msgstr ""
+
+#: ui/web/agents.html ui/web/settings.html
+msgid "Model"
+msgstr "Modèle"
+
+#: ui/web/agents.html
+msgid "Continue a Claude Code session"
+msgstr ""
+
+#: ui/web/agents.html ui/web/settings.html
+msgid "Add an assistant"
+msgstr "Ajouter un assistant"
+
+#: ui/web/agents.html
+msgid "What else agents do for you"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Only what you send is shared. You choose what it may do."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What it may do…"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Approvals and steps"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Task files"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Receipts"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Open chats in a tab"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Show in the sidebar"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Clear chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Stop chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Type @ in the message to send one of your tabs with it, or / at the start to use one of your skills."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Keep going"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Dismiss"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What would you like to work on?"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What can you do in Steed?"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Type"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "to add a tab, or select words on a page and right-click for"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Ask agent ▸"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "New reply ↓"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Message to the agent"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Attach this page:"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Agent for this chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Model for this chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What this chat used"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Ask me before this chat passes"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Spending settings…"
+msgstr ""
+
+#: ui/web/agents.html ui/web/settings.html
+msgid "Continue this chat"
+msgstr "Poursuivre cette conversation"
+
+#: ui/web/agents.html
+msgid "Start a new chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Carry on in another chat…"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Close the agent sidebar"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Recent chats"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Show or hide details"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "More for this chat: tab control, what it did, Settings…"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "More for this chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Let the agent use your tab: read it, scroll and fill it in. You choose whether it may press buttons and send forms."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Each thing this chat's agent may do now, its time left and the pages it keeps open: revoke any one, the rest stays"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What you allowed this chat's agent to do, and the steps it took"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Files this chat's agent made, or that you shared with it"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "What this chat's agent did in your connected apps (a message sent, a document changed) and what came of it"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Settings → Agents: the agent and model new chats start with, what they bring, the page you're on, spending"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Agent is working"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Last tool failure"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Conversation"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Agent messages"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Write a message"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Tabs to attach"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Not this page"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Don't add this page"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Leave it out"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Leave the earlier conversation out"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Attached tabs"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Message your agent…"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Past this amount, the chat waits until you say to keep going. Don't ask is the default."
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Send (Enter)"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Send"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "This chat has ended"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "Start another chat with your next step, and what this one said if you like"
+msgstr ""
+
 #: ui/web/dialog.html
 msgid "Steed settings"
 msgstr ""
@@ -4193,6 +4489,54 @@ msgstr ""
 
 #: ui/web/dialog.html
 msgid "Browser page"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Steed · Memory"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Pick a mode, then change any setting below."
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Mode"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Least memory"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Smoothest"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Custom: your settings below differ from every mode."
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Right now"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Tabs using the most"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Free memory now"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "What it does"
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Unloads every tab in the background except those playing sound, shared with an agent, loading or kept loaded; each reloads when you select it. Also rests sign-in sharing when it is idle, frees a closed command palette and gives freed memory back to the system."
+msgstr ""
+
+#: ui/web/memory.html
+msgid "Memory mode"
 msgstr ""
 
 #: ui/web/menu.html
@@ -4266,6 +4610,150 @@ msgstr "Résultats"
 #: ui/web/palette.html
 msgid "Search only"
 msgstr "Rechercher seulement"
+
+#: ui/web/passwords.html
+msgid "Steed · Passwords"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Saved logins, addresses and cards for this profile, encrypted on this computer."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Incognito windows never save passwords. Switch to a regular profile to manage them."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Unlock"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "These passwords are protected by a master password."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Waiting for your keyring"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "These passwords open with a key kept in your desktop keyring, which is locked. Unlock it (your desktop may be showing its prompt), then try again. Pages keep loading meanwhile."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Add login"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Import CSV…"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Export…"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Username"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Password"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "One-time code secret"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Notes"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Generate"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Show"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "No saved logins yet. Steed offers to save them when you sign in, or import a CSV from KeePassXC, Chrome, Firefox or Bitwarden."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Addresses and cards"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Steed offers to fill these in shipping and payment forms. Card security codes are never saved."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Add address"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Add card"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "No addresses or cards yet. Steed offers to save them after you fill in a checkout form."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Password checkup"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Finds reused and weak passwords on this computer. “Check for breaches” also asks Have I Been Pwned, sending only a short scrambled fragment of each password, never the password itself."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Check"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Check for breaches"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Passkeys"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Passkeys Steed keeps for this profile. Sites offer to create one when you set up a passkey there."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Never saved"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Sites where you chose “Never for this site”."
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Master password"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Search logins"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Search sites and usernames"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "https://example.org"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "Leave empty to keep it"
+msgstr ""
+
+#: ui/web/passwords.html
+msgid "otpauth://… or base32"
+msgstr ""
 
 #: ui/web/settings.html
 msgid "General"
@@ -5352,10 +5840,6 @@ msgid "ChatGPT, Claude, Gemini… in the sidebar"
 msgstr "ChatGPT, Claude, Gemini… dans le panneau latéral"
 
 #: ui/web/settings.html
-msgid "Add an assistant"
-msgstr "Ajouter un assistant"
-
-#: ui/web/settings.html
 msgid "A model, a coding agent or your own"
 msgstr "Un modèle, un agent de programmation ou le vôtre"
 
@@ -5420,10 +5904,6 @@ msgid "New chats"
 msgstr "Nouvelles conversations"
 
 #: ui/web/settings.html
-msgid "Model"
-msgstr "Modèle"
-
-#: ui/web/settings.html
 msgid "Claude Code's tools"
 msgstr "Outils de Claude Code"
 
@@ -5458,10 +5938,6 @@ msgstr "Ce avec quoi une nouvelle conversation commence; une conversation ouvert
 #: ui/web/settings.html
 msgid "Fewer tools cost less: each is described in every request. An unused agent stops to free its memory; its chat stays, and your next message starts it again where it left off."
 msgstr "Moins d'outils coûtent moins : chacun est décrit dans chaque requête. Un agent inutilisé s'arrête pour libérer sa mémoire; sa conversation reste, et votre prochain message le relance là où il s'était arrêté."
-
-#: ui/web/settings.html
-msgid "Chats"
-msgstr "Conversations"
 
 #: ui/web/settings.html
 msgid "Chats think"
@@ -5554,10 +6030,6 @@ msgstr "Une conversation ouverte à la fermeture de Steed peut se poursuivre plu
 #: ui/web/settings.html
 msgid "Claude Code and Codex save each chat (in its own folder under Steed's settings) for"
 msgstr "Claude Code et Codex enregistrent chaque conversation (dans son propre dossier, sous les paramètres de Steed) pour"
-
-#: ui/web/settings.html
-msgid "Continue this chat"
-msgstr "Poursuivre cette conversation"
 
 #: ui/web/settings.html
 msgid ". Turned off, chats leave no history behind and end for good when Steed closes."

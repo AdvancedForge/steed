@@ -481,6 +481,17 @@ class TranslationGuardTests(unittest.TestCase):
             self.assertNotEqual(tab.title(), name)
             self.assertTrue(marked(tab.title()), tab.title())
 
+    def test_the_agent_sidebar_passwords_and_memory_pages_mark_their_html(self):
+        # Their own pages' words (not yet their scripts' or what Steed sends
+        # them: docs/translation.md says what is left).
+        for name in ("agents", "passwords", "memory"):
+            page = i18n.translate_html(
+                (WEB / f"{name}.html").read_text(encoding="utf-8")
+            )
+            found = texts(page)
+            self.assertGreater(len(found), 10, name)
+            self.assertEqual(unmarked(found), [], f"{name}.html: data-i18n")
+
     def test_the_dialogs_settings_opens_are_marked(self):
         # Import, Keyboard shortcuts and Search keywords stayed English in
         # French (w18 walks): every word they show is marked now, their
