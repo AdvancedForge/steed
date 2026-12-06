@@ -518,8 +518,11 @@ saved (both in its card). Only what you changed is saved: unrelated edits from
 another window are preserved, and competing changes to the same setting are
 refused with a message. Saved layouts act at once (save what is committed under
 a name, use one, delete one). Reset keeps committed named layouts. Sidebar
-width is saved there; dragging the dock only resizes it for that window and
-session.
+width is saved there, and so is the width you drag the agent sidebar's edge to
+(as Chrome keeps its side panel's): every window opens the sidebar that wide
+from then on, and after a restart. A drag is saved quietly, without laying the
+windows out again or taking the place of the layout **Recover previous layout**
+brings back.
 
 Settings stay reachable when controls are hidden. Menus cannot be hidden at all,
 `Layout settings…` (Style's Layout section) sits beside `Settings…` in Tools, `Reset layout` stays in

@@ -6950,6 +6950,11 @@ class BrowserWindow(QMainWindow):
         kind = event.type()
         if kind in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonPress):
             BrowserWindow.input_at = monotonic()
+        if kind in (
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.MouseButtonRelease,
+        ) and watched is getattr(self, "dock_host", None):
+            self._dock_edge_mouse(event)
         if (
             kind in (QEvent.Type.Resize, QEvent.Type.Move)
             and watched is getattr(self, "tab_container", None)
@@ -7910,6 +7915,67 @@ class BrowserWindow(QMainWindow):
         ):
             self._frame_changed()
         return super().event(event)
+
+    def _dock_edge_mouse(self, event):
+        """A press on the dock host itself, not on the pages or a panel, is
+        on a panel's edge (the dock host's separator), held to drag it; let
+        go, a dragged sidebar's width is remembered (_sidebar_dragged)."""
+        if event.type() == QEvent.Type.MouseButtonPress:
+            self._edge_held = (
+                event.button() == Qt.MouseButton.LeftButton
+                and self.dock_host.childAt(event.position().toPoint()) is None
+            )
+        elif getattr(self, "_edge_held", False):
+            self._edge_held = False
+            QTimer.singleShot(0, self._sidebar_dragged)
+
+    def _sidebar_dragged(self):
+        """The agent sidebar's edge (or a chatbot website's beside it) was
+        dragged: its width is remembered."""
+        preferences = getattr(self, "layout_preferences", None)
+        if self._closing or preferences is None:
+            return
+        for dock in (
+            getattr(self, "agent_sidebar", None),
+            getattr(self, "web_chat_dock", None),
+        ):
+            if (
+                dock is not None
+                and not sip.isdeleted(dock)
+                and dock.isVisible()
+                and not dock.isFloating()
+                and self.dockWidgetArea(dock)
+                in (
+                    Qt.DockWidgetArea.LeftDockWidgetArea,
+                    Qt.DockWidgetArea.RightDockWidgetArea,
+                )
+                and dock.width() != preferences.sidebar_width
+            ):
+                self.remember_sidebar_width(dock.width())
+                return
+
+    def remember_sidebar_width(self, width):
+        """The width you gave the agent sidebar, kept in the layout (Style →
+        Layout's sidebar width, 300 to 800 px): every window opens it so wide,
+        now and after a restart, as Chrome keeps its side panel's. Saved
+        without laying the windows out again; each takes it the next time it
+        docks the sidebar."""
+        from browser.layout_preferences import (
+            clean_width,
+            preferences_from_config,
+            save_preferences,
+        )
+
+        width = clean_width(int(width))
+        saved = preferences_from_config(self.config)
+        if saved.sidebar_width != width:
+            saved.set_sidebar(saved.sidebar_side, width)
+            save_preferences(self.config, saved)
+        for owner in self.profile_manager.registry.owners:
+            window = owner.parent()
+            preferences = getattr(window, "layout_preferences", None)
+            if preferences is not None and preferences.sidebar_width != width:
+                preferences.set_sidebar(preferences.sidebar_side, width)
 
     def _frame_changed(self):
         """Moved, resized or maximized: saved with its tabs (a moment later,
