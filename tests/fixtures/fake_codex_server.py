@@ -336,6 +336,37 @@ for line in sys.stdin:
                         },
                     },
                 )
+        if mode in ("notes", "notes-plain"):
+            # A note on its way, a call to Steed's tools, then the answer.
+            # Codex says each text's phase (commentary, final_answer); with
+            # older models it says none (notes-plain).
+            note = {
+                "type": "agentMessage",
+                "id": "note",
+                "text": "Need a snapshot. Load page.inspect.",
+                "phase": "commentary" if mode == "notes" else None,
+            }
+            event("item/started", {**scope, "item": {**note, "text": ""}})
+            event(
+                "item/agentMessage/delta",
+                {**scope, "itemId": "note", "delta": note["text"]},
+            )
+            event("item/completed", {**scope, "item": note})
+            call = {
+                "type": "mcpToolCall",
+                "id": "call",
+                "server": "steed",
+                "tool": "steed_page_inspect",
+                "status": "inProgress",
+                "arguments": {},
+            }
+            if mode == "notes-plain":
+                # Without a phase, the tool call says the text was a note.
+                event("item/started", {**scope, "item": call})
+            event(
+                "item/completed",
+                {**scope, "item": {**call, "status": "completed", "error": None}},
+            )
         if mode == "tool-work":
             event(
                 "item/started",
@@ -352,10 +383,10 @@ for line in sys.stdin:
         event(
             "item/agentMessage/delta", {**scope, "itemId": "reply", "delta": answer[8:]}
         )
-        event(
-            "item/completed",
-            {**scope, "item": {"type": "agentMessage", "id": "reply", "text": answer}},
-        )
+        reply = {"type": "agentMessage", "id": "reply", "text": answer}
+        if mode == "notes":
+            reply["phase"] = "final_answer"
+        event("item/completed", {**scope, "item": reply})
         # Two model calls in this turn, each reporting its own usage.
         for _ in range(2):
             event(

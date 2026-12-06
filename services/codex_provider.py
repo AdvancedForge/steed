@@ -169,6 +169,9 @@ class CodexProvider(AgentProvider):
         super().__init__(parent)
         require_owner_thread(self)
         self.turn_usage = {}  # This turn's tokens so far (thread/tokenUsage).
+        # This turn's text items since its last tool call whose phase Codex
+        # didn't say (see _working_notes).
+        self.turn_texts = []
         # What its use comes out of (account/read's kind): "chatgpt_plan",
         # "openai_api", or None when Codex didn't say; and its plan's name.
         self.billing = None
@@ -448,6 +451,7 @@ class CodexProvider(AgentProvider):
         if self.stopped or self.thread_id is None or self.turn_id or self.sending:
             raise RuntimeError("Provider is not ready for a message")
         self.sending = message_id
+        self.turn_texts = []
         # Rerouting is reported for a specific turn. A new turn starts with the
         # thread's resolved model until Codex reports another reroute.
         self._report_model(self.thread_model_info)
@@ -607,6 +611,8 @@ class CodexProvider(AgentProvider):
                 "contextCompaction",
             ):
                 self.activity.emit("working")
+                if kind != "contextCompaction":
+                    self._working_notes()
         if method == "turn/started":
             if (
                 params.get("threadId") != self.thread_id
@@ -626,6 +632,7 @@ class CodexProvider(AgentProvider):
             ):
                 item = params["item"]
                 self.message.emit(item["id"], item["text"], True)
+                self._note_text(item)
             elif (
                 method == "item/completed"
                 and params["item"].get("type") == "mcpToolCall"
@@ -648,6 +655,7 @@ class CodexProvider(AgentProvider):
                     )
                     return
                 self.turn_id = None
+                self.turn_texts = []
                 spent, self.turn_usage = self.turn_usage, {}
                 report = usage(
                     spent.get("inputTokens"),
@@ -665,6 +673,21 @@ class CodexProvider(AgentProvider):
             self._fail(
                 "Codex could not complete this turn. Check Receipts before starting another chat."
             )
+
+    def _note_text(self, item):
+        """Codex says which text is a note on its way ("commentary": "Let me
+        open the page…") and which is the answer; where it doesn't (older
+        models), text a tool call follows in the same turn was a note."""
+        phase = item.get("phase")
+        if phase == "commentary":
+            self.interim.emit([item["id"]])
+        elif phase is None and len(self.turn_texts) < 256:
+            self.turn_texts.append(item["id"])
+
+    def _working_notes(self):
+        if self.turn_texts:
+            self.interim.emit(list(self.turn_texts))
+            self.turn_texts.clear()
 
     def _web_search(self, item):
         """Codex looked something up with its own web search (outside Steed):

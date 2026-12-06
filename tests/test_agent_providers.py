@@ -699,6 +699,38 @@ class AgentProviderTests(unittest.TestCase):
         self.assertIn('web_search="disabled"', self.drivers[-1].process.arguments())
         self.assertIn(task, self.manager.chats)
 
+    def test_notes_on_the_way_to_an_answer_are_a_quiet_line_not_a_reply(self):
+        # Round 18: Claude Code's notes were told apart, Codex's showed as
+        # replies. Codex says which text is commentary; without that (older
+        # models), text a tool call follows is a note.
+        for mode in ("notes", "notes-plain"):
+            with self.subTest(mode=mode):
+                task = self.chat(mode)
+                self.send("Find the gait")
+                self.wait_for(
+                    lambda task=task: (
+                        self.manager.chats[task]["current"] is None
+                        and any(
+                            m["text"] == "Synthetic reply: Find the gait"
+                            for m in self.messages(task)
+                        )
+                    )
+                )
+                self.sidebar.select_task(task)
+                self.sidebar.refresh()
+                shown = [
+                    (m["role"], m["text"])
+                    for m in self.sidebar.state["messages"]
+                    if m["role"] != "user"
+                ]
+                self.assertEqual(
+                    shown,
+                    [
+                        ("progress", "Need a snapshot. Load page.inspect."),
+                        ("agent", "Synthetic reply: Find the gait"),
+                    ],
+                )
+
     def test_pausing_agents_stops_a_reply_and_holds_messages_until_resume(self):
         # Round 7: after ">pause" an "Agents paused" pill showed, then Codex
         # answered a new message. Pause All Agents is a kill switch now.
