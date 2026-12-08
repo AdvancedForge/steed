@@ -83,9 +83,10 @@ profile that receives cookies shared from the global profile, and then for that
 profile and the global one. While you use just the global profile or incognito,
 nothing is inspected (about 80 MB per profile saved) and the cookie viewer shows
 live changes rather than a full reading. Switching back to "Start with Steed"
-starts the waiting inspections at once. Incognito shares no sign-ins, so even
-with Steed it is inspected only once a window shows it (for that window's full
-cookie list). A setting added in a newer Steed and
+starts the waiting inspections at once. Incognito and the private profile
+share no sign-ins, so even with Steed each incognito window's profile (and the
+private profile) is inspected only once a window shows it (for that window's
+full cookie list). A setting added in a newer Steed and
 never stored follows the mode your other settings match, so a Memory saver
 setup stays Memory saver.
 
@@ -437,6 +438,61 @@ leave it), one setting per write.
 High-DPI scaling uses Qt's pass-through rounding policy. Hardware acceleration follows Qt's platform defaults. Saved tabs are restored eagerly.
 
 Qt 6.11 persisted-cookie enumeration uses a private in-process inspection adapter; no remote debugging port is opened. Partitioned cookies are omitted from viewing/sharing because Qt's cookie type cannot preserve their identity; bulk clear still operates on the engine store. Because that adapter depends on undocumented Chromium internals, a Qt upgrade can break it — `cookie_snapshot.VERIFIED_AGAINST_QT` records the version it was last confirmed against, and the regression suite fails if enumeration stops working.
+
+### Incognito windows and the private profile
+
+`browser/incognito.py` holds the setting (`incognito_mode`: `fresh`, `private`
+or `both`), the commands and keys each choice offers, the reserved names and
+the private profile's folder in memory. `incognito.is_private(name)` is true
+for both kinds, and every place that leaves incognito out (agents, sync,
+watches, automations, saved sessions and open-profile lists, passwords,
+containers, user scripts, settings export, data panels, start-page and style
+proposals, the profile lists) uses it, so the private profile is left out the
+same way; extensions are the one difference.
+
+- **Incognito (`"search"`).** Every incognito window's profile name is still
+  `"search"`, but its engine profile is its own: `ProfileRegistry.sessions`
+  holds an `IncognitoSession` per off-the-record profile (with its own
+  history, closed tabs, site settings, cookie inspection and website
+  permission key), `ProfileManager.incognito_profile` is the window's, and
+  `registry.search_profile` the newest (one is made ahead, as Steed always
+  started with one). `registry.new_incognito()` gives a new window a
+  session no window has taken; a window opened from an incognito window joins
+  its session (`BrowserWindow(incognito=…)`), Ctrl+Shift+N never does.
+  Lookups that differ per session take the engine profile:
+  `get_history(name, engine)`, `site_settings(name, engine)`,
+  `snapshot(name, engine)`, `closed_tabs_of(name, engine)`;
+  `ProfileManager.same_profile()` compares windows by session; downloads
+  remember their engine (`DownloadManager.shown_in`). When the last window of a
+  session goes and its downloads end, `reset_search_profile(engine)` drops
+  the session and lets go of its engine profile with
+  `webengine.delete_profile_later`: the profile goes once the engine can no
+  longer ask its cookie filter, polled every 50 ms (at most 3 s), while
+  events and input go on. Deleting it at once (`delete_profiles`) held every
+  window about 0.3 s after an incognito window closed, longer with a busy
+  page; closing one now leaves the others' event loop free (longest gap
+  measured 23–39 ms, the same as closing a normal window).
+- **The private profile (`PRIVATE_NAME`, `":private"`).** A name
+  `sanitize_profile_name` keeps as it is and that no profile of yours can
+  have (a colon typed in a name becomes `_`), so it never meets a folder of
+  yours. `registry.private_profile` is made when a window first shows it: a
+  stored, not off-the-record engine profile (extensions can load in it),
+  built with `webengine.stored_profile(memory=True)` (memory cache,
+  `NoPersistentCookies`, permissions in memory) on a folder under
+  `$XDG_RUNTIME_DIR/steed-private/<hash of the data folder>/<uuid>` (else
+  `$TMPDIR/steed-private-<uid>/…`, made 0700 and checked to be yours). It
+  isn't in `registry.profiles`; its history, site settings and closed tabs
+  are kept in memory under its name, and `get_profile_path` gives it no
+  folder, so nothing is written to the data folder. It stays when its windows
+  close; `forget_private_profile()` (refused while a page, a download or an
+  extension's starting background uses it) drops it, deletes the engine
+  profile later and removes its folder (and again 2 s later, for late
+  writes). Steed quitting deletes it with the other profiles and removes
+  this data folder's memory folder (also at exit), and a new registry sweeps
+  one a crash left. The registry's `private_profile_made(engine)` and
+  `private_profile_going(engine)` signals (going: before it is forgotten or
+  Steed quits) are where extensions brought into it are attached and let go
+  of.
 
 ### Cookie inspection and reconciliation
 

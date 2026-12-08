@@ -24,7 +24,11 @@ Chrome's other startup choices). Turning the setting on or off takes effect
 at the next start.
 
 Incognito keeps nothing: an incognito window doesn't see the sign-ins of your
-profiles, and forgets its own when its last window closes.
+profiles nor of other incognito windows, and forgets its own when it (and the
+windows opened from it) close. The private profile (Settings → Privacy →
+Incognito windows) keeps its sign-ins across its windows, in memory only,
+until Steed quits or you choose Forget private profile; it never sees your
+profiles' sign-ins either. See [using-steed.md](using-steed.md#incognito-and-the-private-profile).
 
 ## Signing in with another site's account
 
