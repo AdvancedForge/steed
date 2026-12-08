@@ -1971,7 +1971,7 @@ msgid "Each container in use gets its own copy of this profile's extensions, wit
 msgstr ""
 
 #: ui/devtools.py
-msgid "Steed's own pages can't be inspected; developer tools work on websites."
+msgid "This Steed page can't be inspected; developer tools work on websites, New Tab and Welcome."
 msgstr ""
 
 #: ui/download_dialog.py
