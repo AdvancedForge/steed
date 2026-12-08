@@ -1589,6 +1589,35 @@ asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
+**Extensions from your other profiles.** Off by default. Manage extensions
+has a quiet **Use extensions from your other profiles…**: your other
+profiles' extensions, a switch each, so your Global profile's uBlock can run
+in Work too (`extensions_from` in steed:config). Each one switched on runs
+in this profile as its own copy, loaded from the other profile's installed
+one (nothing is copied): with its own settings and data here (a password
+manager is signed in to separately) and its own background in memory. A tab
+already open runs it once it loads again. It is listed in Manage extensions
+and the puzzle menu with a small "from Global" note, its popup and toolbar
+button work as the profile's own extensions' do, and **Stop using here**
+lets it go. Steed's own stand-ins (page menu items, badges, scripting,
+offscreen documents, notifications, bookmarks, history, recently closed
+tabs, opening tabs, network rules) answer it as they do the profile's own:
+with this profile's bookmarks and history, in its windows. With **Run
+extensions in container tabs too** on, the profile's containers run their
+own copy of it as well (with what containers' copies get: no page menu
+items, badges or scripting).
+
+It follows its own profile: switched off, updated or removed there, it is
+here too at once (removed, the choice goes as well). A profile renamed keeps
+its choices, both what it brings in and what others bring in from it (they
+load again from its new folder); deleted, they go. One installed in this
+profile itself wins over a copy of the same extension: its switch says
+"Already here". A copy's background is watched while it starts, as a newly
+installed extension's is: closing Steed waits for it, and neither the
+profile it runs in nor the one it is from is deleted or renamed meanwhile
+(Qt WebEngine 6.11 crashes when a profile goes then; Settings says the
+profile is still in use, try again in a moment).
+
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome, and the bar says Add to Steed works even when the
@@ -2826,7 +2855,16 @@ the folder goes when Steed quits; one a crash left behind is removed the next
 time Steed starts. **Profile → Forget private profile** (and **Forget private
 profile now** in Settings → Privacy) closes its windows, after asking, and
 forgets it at once; its next window starts empty. Unlike incognito it can run
-extensions: the ones you choose to bring into it from your profiles. Like
+extensions: the ones you choose to bring into it from your profiles
+(**Extensions in the private profile: Choose…** under Incognito windows in
+Settings → Privacy, shown when the private profile is offered; nothing can be
+installed in it). Each runs there as its own copy with its own settings and
+data, kept in its folder in memory with everything else of it, and follows
+its own profile as an extension brought into one of yours does (see
+[Extensions](#extensions)); its puzzle button shows once one is in. Steed's
+stand-ins answer them as in your profiles, but for bookmarks: its windows
+show another profile's, which stay out of their reach. Forgetting the private
+profile, or quitting, waits for a copy still starting. Like
 incognito it has no agents, sync, saved sessions or history on disk, isn't
 one of your profiles (Settings → Profile lists it apart, and it can't be
 renamed, deleted or made the startup profile), and no profile of yours can

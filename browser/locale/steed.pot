@@ -280,6 +280,15 @@ msgstr ""
 msgid "Incognito windows have no extensions"
 msgstr ""
 
+#: browser/browser_window.py
+msgid "Choose extensions to bring in…"
+msgstr ""
+
+#: browser/browser_window.py ui/extensions_dialog.py
+#, python-brace-format
+msgid "from {profile}"
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Pin to toolbar"
 msgstr ""
@@ -1053,7 +1062,7 @@ msgstr ""
 msgid "Export HTML…"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/download_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
+#: ui/bookmarks_dialog.py ui/download_dialog.py ui/extensions_from_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -2215,6 +2224,74 @@ msgstr ""
 
 #: ui/error_page.py
 msgid "Details"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Choose extensions from your profiles…"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Use extensions from your other profiles…"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Nothing brought into the private profile yet."
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Stop using here"
+msgstr ""
+
+#: ui/extensions_dialog.py
+#, python-brace-format
+msgid "from your {profile} profile. It runs here as its own copy, with its own settings and data; switched off, updated or removed there, it follows here."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Extensions in the private profile"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Choose which of your profiles' extensions the private profile runs. Each runs there as its own copy, with its own settings and data, kept in memory until Steed quits or you forget the private profile: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows there. Incognito windows never run any."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Extensions from your other profiles"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+#, python-brace-format
+msgid "Run extensions from your other profiles in {profile} too. Each runs here as its own copy, with its own settings and data: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows here."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+#, python-brace-format
+msgid "From {profile}"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Your profiles have no extensions yet."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Your other profiles have no extensions yet."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Already here: installed in this profile"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+#, python-brace-format
+msgid "Already here from {profile}"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Switched off in its profile: runs here once it is on"
 msgstr ""
 
 #: ui/group_dialog.py
@@ -5806,6 +5883,14 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "Forget private profile now"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Extensions in the private profile:"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Choose…"
 msgstr ""
 
 #: ui/web/settings.html

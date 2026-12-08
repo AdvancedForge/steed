@@ -102,8 +102,9 @@ tab whose container was deleted since comes back in none.
 Off by default. **Manage containers…** has **Run extensions in container
 tabs too** (`container_extensions` in steed:config). With it on, each
 container in use gets its own copy of every extension switched on in its
-profile, loaded from the profile's installed copy (nothing is copied to the
-container's folder):
+profile, and of every one the profile brings in from your other profiles
+([Extensions](using-steed.md#extensions)), loaded from the installed copy
+(nothing is copied to the container's folder):
 
 - **Its own settings and sign-ins**, kept in the container. A password
   manager is signed in to separately: its toolbar button, from a tab in that

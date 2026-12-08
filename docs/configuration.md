@@ -353,6 +353,14 @@ describe, so a new setting gets its row.
   configure these through `steed:style` rather than editing identity keys manually
 - `profile_order`: The order of Profile → Quick switch (Ctrl+Shift+1, 2…): the
   order profiles were made in, so a new profile takes the next key
+- `extensions_from`: The extensions each profile uses from your other profiles
+  (Manage extensions → **Use extensions from your other profiles…**), as
+  `{profile: [{"profile": the one it is from, "id": its extension id}]}`;
+  empty by default, so each profile has only its own. Each runs as its own
+  copy with its own settings and data; see
+  [Extensions](using-steed.md#extensions). The private profile's are under
+  `":private"` (Settings → Privacy → Extensions in the private profile:
+  Choose…); incognito windows never run any
 - `restore_tabs_on_startup`: Restore tabs when opening a profile, and at a start
   reopen every profile's windows as they were (with their tabs, size and place)
 - `window_width`: Default window width (a restored window keeps its own)

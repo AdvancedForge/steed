@@ -182,18 +182,39 @@ class ProfileRegistry(QObject):
 
         # Tabs of one profile with their own sign-ins (browser/containers.py).
         self.containers = Containers(self)
-        from browser import container_extensions
+        from browser import extension_copies, extensions_from
 
-        # Extensions in containers, if you chose so: in step with the profile's.
-        self.extensions.changed.connect(
-            lambda name: container_extensions.sync(self, name, changed=True)
-        )
+        # Extensions in containers, and those a profile brings in from your
+        # other profiles, if you chose so: in step with their profile's.
+        self.extensions.changed.connect(lambda _name: extension_copies.sync(self))
         # A copy left alone while it started (it couldn't go then) goes now.
-        self.extensions.settled.connect(lambda: container_extensions.sync(self))
+        self.extensions.settled.connect(lambda: extension_copies.sync(self))
         self.extensions.before_uninstall.append(
-            lambda name, extension_id: container_extensions.before_uninstall(
+            lambda name, extension_id: extensions_from.removing(
                 self, name, extension_id
             )
+        )
+        self.extensions.before_uninstall.append(
+            lambda name, extension_id: extension_copies.before_uninstall(
+                self, name, extension_id
+            )
+        )
+        self.extensions.after_uninstall.append(
+            lambda name, extension_id: extension_copies.after_uninstall(
+                self, name, extension_id
+            )
+        )
+        self.extensions.before_install.append(
+            lambda name, extension_id: extensions_from.before_install(
+                self, name, extension_id
+            )
+        )
+        self.extensions.brought_in = lambda name: extensions_from.entries(self, name)
+        # The private profile runs those you bring into it (Settings →
+        # Privacy & security → Private windows); incognito windows none.
+        self.private_profile_made.connect(self._private_extensions)
+        self.private_profile_going.connect(
+            lambda engine: extensions_from.going(self, PRIVATE_NAME, engine)
         )
         from browser.sync import SyncService
 
@@ -346,6 +367,15 @@ class ProfileRegistry(QObject):
         self.private_profile_made.emit(profile)
         return profile
 
+    def _private_extensions(self, engine):
+        """The private profile was just made: the extensions you brought
+        into it, each its own copy, with Steed's own state for them kept in
+        its folder in memory."""
+        from browser import extensions_from
+
+        self.extensions.attach(PRIVATE_NAME, engine, self._private_folder)
+        extensions_from.attach(self, PRIVATE_NAME, engine)
+
     def forget_private_profile(self):
         """Forget the private profile now (Forget private profile): its
         cookies, site data, cache, history, site settings and closed tabs.
@@ -381,9 +411,13 @@ class ProfileRegistry(QObject):
             and widget.page().profile() is profile
             for widget in QApplication.allWidgets()
         )
+        from browser import extension_copies
+
         if (
             self.downloads.in_progress(profile)
             or self.extensions.starting(profile)
+            # A copy of an extension brought in, still loading or starting.
+            or extension_copies.starting(self, profile)
             or (shown and tries > 0)
         ):
             QTimer.singleShot(
@@ -865,6 +899,10 @@ class ProfileRegistry(QObject):
         self.profiles[name] = profile
         self.prepare_engine(name, profile)
         self.extensions.attach(name, profile, directory)
+        from browser import extensions_from
+
+        # Extensions it brings in from your other profiles, if you chose so.
+        extensions_from.attach(self, name, profile)
         if hasattr(self, "sharing"):
             self.sharing.register(name, profile, directory, fresh)
         self.prepare_inspection(name, profile)
@@ -1135,10 +1173,10 @@ class ProfileRegistry(QObject):
                 self._third_party_allowed(name, profile),
                 self._storage_access(name, profile),
             )
-        from browser import container_extensions
+        from browser import extension_copies
 
         # Run extensions in containers too, switched on or off.
-        container_extensions.sync(self)
+        extension_copies.sync(self)
         override = self.config.get("user_agent_override", "").strip()
         languages = self._page_languages()
         for name, profile in engines:
@@ -1548,6 +1586,12 @@ class ProfileManager(QObject):
             return False
         if self.registry.passwords.busy(name):
             return False
+        from browser import extension_copies
+
+        # Not while a copy of an extension in it, or from it, is still
+        # starting: Qt WebEngine 6.11 crashes when an engine profile goes then.
+        if extension_copies.busy(self.registry, name):
+            return False
         # Its containers' engine profiles go first (their folders are inside).
         if not self.registry.containers.unload(name):
             return False
@@ -1566,6 +1610,7 @@ class ProfileManager(QObject):
             if page is not None:
                 sip.delete(page)
             self.registry.extensions.detach(name)
+            self.registry.extensions.forget_engine(profile)
             webengine.delete_profile(profile)
             del self._profiles[name]
         self.registry.sharing.unregister(name)
@@ -1575,6 +1620,9 @@ class ProfileManager(QObject):
         if history is not None:
             history.close()
             history.deleteLater()
+        # Copies of its extensions brought into other profiles go before
+        # its files move.
+        extension_copies.release(self.registry, name)
         return True
 
     def delete_profile(self, name):
@@ -1592,6 +1640,10 @@ class ProfileManager(QObject):
         except OSError:
             logger.exception("Could not archive profile %s", name)
             return False
+        from browser import extensions_from
+
+        # Extensions it brought in from other profiles, or they from it.
+        extensions_from.deleted(self.registry, name)
         self.registry.profiles_updated.emit()
         return True
 
@@ -1618,6 +1670,10 @@ class ProfileManager(QObject):
             self.config.set(
                 "profile_order", [new if name == old else name for name in order]
             )
+        from browser import extensions_from
+
+        # And the extensions it brings in from other profiles, or they from it.
+        extensions_from.renamed(self.registry, old, new)
         self.registry.profiles_updated.emit()
         return True
 

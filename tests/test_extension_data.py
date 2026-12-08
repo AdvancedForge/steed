@@ -58,6 +58,10 @@ class Extensions(QObject):
     def installed(self, name):
         return [{"id": EXTENSION, "enabled": True, "path": ""}]
 
+    def listed(self, name):
+        # As Steed's: its own and those brought in (here none).
+        return self.installed(name)
+
 
 class Bridges(QObject):
     def __init__(self, extensions):

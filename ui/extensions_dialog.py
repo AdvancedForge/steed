@@ -38,6 +38,19 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
+        from browser.incognito import PRIVATE_NAME
+
+        # The private profile has none of its own: only those brought in.
+        self.private = self.profile == PRIVATE_NAME
+        if self.private:
+            from browser.i18n import tr
+
+            notice.setText(
+                tr(
+                    "Extensions brought into the private profile from your "
+                    "profiles, each its own copy. Nothing is installed here."
+                )
+            )
         # People ask this first; say what is known, and nothing more.
         managers = QLabel(
             "Password managers: Bitwarden's extension installs and runs here, but "
@@ -50,6 +63,19 @@ class ExtensionsDialog(HtmlSettingsDialog):
         layout.addWidget(managers)
         self.list = QListWidget()
         layout.addWidget(self.list, 1)
+        from browser.i18n import tr
+
+        # Quietly, off by default: your other profiles' extensions here too
+        # (browser/extensions_from.py).
+        self.others = QPushButton(
+            tr("Choose extensions from your profiles…")
+            if self.private
+            else tr("Use extensions from your other profiles…")
+        )
+        self.others.setProperty("tone", "quiet")
+        self.others.setAutoDefault(False)
+        self.others.clicked.connect(self.use_others)
+        layout.addWidget(self.others, 0, Qt.AlignmentFlag.AlignLeft)
         self.about = QLabel()
         self.about.setWordWrap(True)
         self.about.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -81,6 +107,15 @@ class ExtensionsDialog(HtmlSettingsDialog):
             button.clicked.connect(action)
             grid.addWidget(button, index // 4, index % 4)
             self.buttons[label] = button
+        if self.private:
+            for label in (
+                "Browse Chrome Web Store",
+                "Add from store link…",
+                "Add folder…",
+                "Add file…",
+                "Check for updates",
+            ):
+                self.buttons[label].hide()
         layout.addLayout(grid)
         self.list.currentRowChanged.connect(self.update_selection)
         self.extensions.changed.connect(self._changed)
@@ -102,12 +137,18 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.status.setText(f"Not added: {message}")
 
     def refresh(self):
+        from browser.i18n import fill, tr
+        from services.start_pages import profile_title
+
         selected = self.selected()
-        self.entries = self.extensions.installed(self.profile)
+        self.entries = self.extensions.listed(self.profile)
         self.details = [self.extensions.details(e) for e in self.entries]
         self.list.clear()
         for entry, details in zip(self.entries, self.details, strict=True):
             state = "on" if entry["enabled"] else "off"
+            if entry.get("from"):
+                # Brought in from another profile: a small note says whose.
+                state = fill(tr("from {profile}"), profile=profile_title(entry["from"]))
             item = QListWidgetItem(f"{entry['name']}  ({state})")
             if details is not None:
                 item.setIcon(icon_from(details["icon"]))
@@ -115,7 +156,9 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.list.addItem(item)
         if not self.entries:
             self.list.addItem(
-                f"No extensions in {self.title} yet: browse the Chrome Web Store."
+                tr("Nothing brought into the private profile yet.")
+                if self.private
+                else f"No extensions in {self.title} yet: browse the Chrome Web Store."
             )
             self.list.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
         else:
@@ -130,12 +173,21 @@ class ExtensionsDialog(HtmlSettingsDialog):
         return entries[row] if 0 <= row < len(entries) else None
 
     def update_selection(self, *_):
+        from browser.i18n import fill, tr
+        from services.start_pages import profile_title
+
         entry = self.selected()
+        brought = bool(entry and entry.get("from"))
         for label in ("Switch off", "Remove", "Site access…"):
             self.buttons[label].setEnabled(entry is not None)
         self.buttons["Switch off"].setText(
             "Switch on" if entry and not entry["enabled"] else "Switch off"
         )
+        if brought:
+            # Its own profile decides the rest; here it is used, or not.
+            self.buttons["Switch off"].setText(tr("Stop using here"))
+            self.buttons["Remove"].setEnabled(False)
+            self.buttons["Site access…"].setEnabled(False)
         self.buttons["Pin to toolbar"].setEnabled(bool(entry and entry["popup"]))
         self.buttons["Pin to toolbar"].setText(
             "Unpin" if entry and entry["pinned"] else "Pin to toolbar"
@@ -160,6 +212,21 @@ class ExtensionsDialog(HtmlSettingsDialog):
             f"<b>{_html(entry['name'])}</b> {_html(details.get('version', ''))}"
             f" — from {source}"
         ]
+        if brought:
+            lines = [
+                f"<b>{_html(entry['name'])}</b> {_html(details.get('version', ''))}"
+                " — "
+                + _html(
+                    fill(
+                        tr(
+                            "from your {profile} profile. It runs here as its own "
+                            "copy, with its own settings and data; switched off, "
+                            "updated or removed there, it follows here."
+                        ),
+                        profile=profile_title(entry["from"]),
+                    )
+                )
+            ]
         if entry["error"]:
             lines.append(f"Problem: {_html(entry['error'])}")
         if entry["sites"] is not None:
@@ -209,7 +276,9 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
     def toggle(self):
         entry = self.selected()
-        if entry is not None:
+        if entry is not None and entry.get("from"):
+            self.stop_using(entry)
+        elif entry is not None:
             self.extensions.set_enabled(self.profile, entry["id"], not entry["enabled"])
             if not entry["enabled"]:  # Switched on: its background starts now.
                 self.extensions.watch_start(self.profile, entry["id"])
@@ -277,8 +346,32 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
     def remove(self):
         entry = self.selected()
-        if entry is not None:
+        if entry is not None and entry.get("from"):
+            self.stop_using(entry)
+        elif entry is not None:
             self.extensions.remove(self.profile, entry["id"])
+
+    def stop_using(self, entry):
+        """A copy brought in from another profile: no longer used here."""
+        from browser import extensions_from
+
+        extensions_from.choose(
+            self.browser.profile_manager.registry,
+            self.profile,
+            entry["from"],
+            entry["id"],
+            False,
+        )
+
+    def use_others(self):
+        """Use extensions from your other profiles…: a switch each."""
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        # The window's (closing this dialog leaves it open).
+        dialog = ExtensionsFromDialog(self.browser, self.profile)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
+        return dialog
 
 
 def _html(text):
