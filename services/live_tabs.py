@@ -92,6 +92,8 @@ class LiveTabs:
     def __init__(self, service):
         self.service = service
         self.offers = {}
+        # Steed's first looks under way (_first_look), by session.
+        self.first_looks = {}
 
     def request(self, task_id, views, *, send_forms=True):
         """Trusted UI only: select actual tabs before requesting a live scope.
@@ -403,8 +405,11 @@ class LiveTabs:
         except (PageInspectionError, TaskPermissionError, KeyError, RuntimeError):
             again()
             return
+        self.first_looks[session_id] = looking
 
         def looked(future):
+            if self.first_looks.get(session_id) is future:
+                del self.first_looks[session_id]
             error = future.exception()
             # Tried again only while the page loads, never once a look of
             # the agent's has taken its place.
@@ -412,6 +417,17 @@ class LiveTabs:
                 again()
 
         looking.add_done_callback(looked)
+
+    def looks_under_way(self, task_id):
+        """Steed's first looks still under way at the tabs handed to task_id
+        (browser.control_status waits for them, to list the tabs with their
+        summaries)."""
+        sessions = self.service._sessions
+        return [
+            future
+            for session_id, future in self.first_looks.items()
+            if not future.done() and sessions.get(session_id) == task_id
+        ]
 
     def summary_of(self, view):
         """page.inspect's first-look summary of a tab handed over (counts of
