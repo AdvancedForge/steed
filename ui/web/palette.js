@@ -166,7 +166,7 @@ function filter() {
       : AGENTS_OFF[state.ask_off] || AGENTS_OFF.settings;
     selected = 0; draw(); return;
   }
-  $('empty-text').textContent = typed ? steedT('Nothing matches “{typed}”', {typed}) : steedT('Nothing matches');
+  $('empty-text').textContent = typed ? steedT('Nothing matches “{typed}”', {typed: shortened(typed)}) : steedT('Nothing matches');
   const ranked = [];
   for (const row of state.rows) {
     // * lists saved tab groups with the bookmarks.
@@ -189,6 +189,9 @@ function choose(row) {
   if (row.kind === 'ask') command('ask', {text: row.text});
   else command('choose', {id: row.id});
 }
+// What was typed, as the note and button repeat it: a long one shortened
+// (the search still gets all of it).
+function shortened(text) { return text.length > 80 ? text.slice(0, 79) + '…' : text; }
 // Nothing matches: the words go to your search engine, in a new tab.
 function searchWeb() {
   const text = $('query').value.trim();
@@ -225,7 +228,7 @@ function draw() {
   const typed = $('query').value.trim();
   const web = !shown.length && !!typed && scope !== '@';
   $('search-web').hidden = !web;
-  $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed}) : '';
+  $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed: shortened(typed)}) : '';
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
   fit();
 }

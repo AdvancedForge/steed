@@ -894,6 +894,26 @@ class CommandPaletteTests(unittest.TestCase):
         )
         palette.hide()
 
+    def test_a_long_word_with_no_match_stays_inside_the_palette(self):
+        # A long unbroken query pushed "Nothing matches …" and "Search the
+        # web for …" past both edges of the panel (the walk after round 21).
+        palette = self.opened()
+        long = "wvzqx" * 60
+        self.js(
+            palette,
+            f"(q => {{ q.value = {long!r}; q.dispatchEvent(new Event('input'));"
+            " })(document.getElementById('query')); true",
+        )
+        inside = (
+            "(() => { const w = document.documentElement.clientWidth;"
+            " return !document.getElementById('empty').hidden"
+            " && ['empty-text', 'search-web'].every(id => {"
+            " const r = document.getElementById(id).getBoundingClientRect();"
+            " return r.width > 0 && r.left >= 0 && r.right <= w; }); })()"
+        )
+        self.wait(lambda: self.js(palette, inside))
+        palette.hide()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)
