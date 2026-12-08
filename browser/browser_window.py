@@ -14042,12 +14042,6 @@ class BrowserWindow(QMainWindow):
             event.accept()
             return
         self._closing = True
-        # The developer tools disposed below give up their engine profile at
-        # the end, once this window's pages are gone: deleting a profile runs
-        # the engine work of every page still open (webengine.keep_profiles).
-        # Steed's own pages give up none: they share one for the life of
-        # Steed (webengine.interface_profile).
-        kept_profiles = webengine.keep_profiles()
         if self.__dict__.get("_margin_notes") is not None:
             self._margin_notes.close()  # Their questions stop.
         if self._dictation is not None:
@@ -14159,7 +14153,6 @@ class BrowserWindow(QMainWindow):
             job.dispose()
             for page in job.findChildren(webengine.Page):
                 sip.delete(page)
-        webengine.release_kept(kept_profiles)
         self.profile_manager.close()
 
         event.accept()

@@ -153,6 +153,34 @@ class IncognitoWindowTests(unittest.TestCase):
         self.assertIsNotNone(self.registry.session(two))
         self.assertIs(second.profile_manager.current_profile, two)
 
+    def test_an_incognito_windows_developer_tools_keep_to_its_session(self):
+        # Each browsing profile's developer tools have a profile of their
+        # own, kept as long as it is (closing a window deletes none): an
+        # incognito window's are its session's, and go with it.
+        def tools(window):
+            window._toggle_devtools()
+            tab = window.tabs[window.current_tab_index]
+            return window.devtools.views[tab].page().profile()
+
+        yours = tools(self.window)
+        first = self.incognito()
+        theirs = tools(first)
+        beside = first._open_window("search", states=[])
+        self.assertIs(tools(beside), theirs)
+        other = self.incognito()
+        self.assertEqual(len({id(yours), id(theirs), id(tools(other))}), 3)
+        session = first.profile_manager.current_profile
+        first.close()
+        end = time.monotonic() + 1
+        while time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.02)
+        self.assertFalse(sip.isdeleted(theirs))  # Its session goes on beside.
+        beside.close()
+        self.wait(lambda: sip.isdeleted(session))
+        self.wait(lambda: sip.isdeleted(theirs))
+        self.assertFalse(sip.isdeleted(yours))
+
     def test_open_link_in_incognito_uses_the_incognito_window_used_last(self):
         url = self.origin + "/link"
         opened = self.window.open_in_incognito(url)

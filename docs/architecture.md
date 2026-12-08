@@ -184,21 +184,25 @@ engine means another version of that one module. It provides:
   takes them all down: each says so and comes back with **Try again**
   (`tests/test_interface_profile.py`). steed:features asks its https test
   page there too (`engine_features.FeatureProbe`; its settings left at the
-  engine's defaults, it answers as a fresh private profile would). The
-  developer tools keep a profile of their own per window: the lock refuses
-  their `devtools:` page, and one per window keeps an incognito window's
-  DevTools to that window.
-- **Deleting a private profile:** `release_profile(profile)`, once its pages
-  are gone. Qt WebEngine's profile destructor runs every task the engine has
-  ready, and goes on while more are ready, so whatever the open pages keep
-  sending runs inside it (seconds for a page logging in a loop; a busy page
-  held a test's tearDown in `html_surface.dispose`). So Steed's own pages
-  delete none: with a profile each, closing a window while a page in another
-  window logged in a loop for a second held every window 1.6 to 2 s, deleting
-  the closing window's five. A window closing calls `keep_profiles()` before
-  it disposes its developer tools and `release_kept()` after its own tabs
-  are gone: their profile goes then, with no work of the window's pages left
-  to run.
+  engine's defaults, it answers as a fresh private profile would).
+- **The developer tools' profiles:** not that one (its lock refuses their
+  `devtools:` page, and it holds only Steed's own documents). Each browsing
+  profile's DevTools have a private profile of their own, shared by its
+  windows and kept as long as it is (`lasting_profile(name,
+  owner=browsing_profile)`: it goes on the next turn after its browsing
+  profile does, or last at quit). So an incognito window's DevTools keep to
+  its session and go with it, and closing a window deletes none.
+- **Deleting a private profile:** `delete_profile`, `delete_profiles` or
+  `delete_profile_later`, once its pages are gone. Qt WebEngine's profile
+  destructor runs every task the engine has ready, and goes on while more are
+  ready, so whatever the open pages keep sending runs inside it, holding every
+  window (seconds for a page logging in a loop; a busy page held a test's
+  tearDown in `html_surface.dispose`). So closing a window deletes no
+  profile of Steed's own: with one per Steed page and per window's DevTools,
+  closing a window while a page in another window logged in a loop for a
+  second held every window 1.6 to 2 s. What still deletes one: an incognito
+  session ending (its own profile, after its last window), forgetting the
+  private profile, deleting a profile, and Steed quitting.
 
 Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 `history`, zoom, `loadFinished`, `urlChanged`, `titleChanged` and the like) are
