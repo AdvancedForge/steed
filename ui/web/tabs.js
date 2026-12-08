@@ -112,6 +112,8 @@ GLYPHS.panels = GLYPHS.apps;
 GLYPHS.watches = '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>';
 // Incognito's mask (the toolbar badge's), on its New Tabs.
 GLYPHS.incognito = '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>';
+// The private profile's (its badge's): a person with a padlock.
+GLYPHS.private = '<path d="M13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM4 19c.6-3 2.9-4.8 6-4.8 1.1 0 2.1.2 3 .7M14 15h7v5h-7zM15.5 15v-1.5a2 2 0 0 1 4 0V15"/>';
 
 function glyph(name) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -145,8 +147,9 @@ function favicon(tab) {
     // No icon: Steed's pages get their own, other sites a quiet globe.
     const steed = !!tab.page;
     holder.classList.add("glyph", steed ? "steed" : "site");
-    const name = steed && state.private && tab.page === "newtab" ? "incognito" : tab.page;
-    if (name === "incognito") holder.classList.add("incognito");
+    const mask = state.private === "private" ? "private" : "incognito";
+    const name = steed && state.private && tab.page === "newtab" ? mask : tab.page;
+    if (name === mask && state.private) holder.classList.add("incognito");
     holder.append(glyph(steed ? (GLYPHS[name] ? name : "steed") : "globe"));
   } else {
     holder.hidden = true;

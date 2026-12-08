@@ -36,6 +36,8 @@ ICONS = {
     "down": '<path d="M6 9l6 6 6-6"/>',
     "incognito": '<path d="M3 11h18M6 11l2-6h8l2 6"/><circle cx="7.5" cy="16" r="2.5"/>'
     '<circle cx="16.5" cy="16" r="2.5"/><path d="M10 16h4"/>',
+    # The private profile's: a person with a padlock, not incognito's mask.
+    "private": '<path d="M13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM4 19c.6-3 2.9-4.8 6-4.8 1.1 0 2.1.2 3 .7M14 15h7v5h-7zM15.5 15v-1.5a2 2 0 0 1 4 0V15"/>',
     # The toolbar's media button: what a click on it does (pause, or play).
     "play": '<path fill="currentColor" d="M8 5.5v13l10.5-6.5z"/>',
     "pause": '<path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>',
@@ -397,6 +399,11 @@ def toolbar_stylesheet(colors, density="comfortable"):
   color: #efe6ff; background: #5a3d99; border: 1px solid #9a78e0;
 }}
 #SteedToolbar QPushButton#IncognitoBadge:hover {{ background: #6a49b3; }}
+#SteedToolbar QPushButton#PrivateBadge {{
+  max-width: {sized(160, colors)}px; padding: 0 12px 0 9px; font-weight: 700; font-size: {sized(12, colors)}px;
+  color: #e0fbf6; background: #1d6a62; border: 1px solid #5ed3c3;
+}}
+#SteedToolbar QPushButton#PrivateBadge:hover {{ background: #24807a; }}
 #SteedToolbar QLineEdit {{
   background: {colors["field"]}; color: {colors["ink"]};
   border: 1px solid {edge}; border-radius: {radius}px;

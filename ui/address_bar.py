@@ -841,7 +841,11 @@ class AddressBar(QWidget):
                 incognito_bookmarks,
             )
 
-            button.setIcon(icon("incognito", "#efe6ff", 18))
+            button.setIcon(
+                icon("private", "#e0fbf6", 18)
+                if until_quit
+                else icon("incognito", "#efe6ff", 18)
+            )
             button.setToolTip(
                 (
                     tr(
@@ -877,7 +881,11 @@ class AddressBar(QWidget):
             badge if private else fill(tr("Profile: {name}"), name=title)
         )
         button.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
-        name = "IncognitoBadge" if private else "TextButton"
+        name = (
+            ("PrivateBadge" if until_quit else "IncognitoBadge")
+            if private
+            else "TextButton"
+        )
         if button.objectName() != name:
             button.setObjectName(name)
             button.style().unpolish(button)
@@ -1553,6 +1561,7 @@ class AddressBar(QWidget):
             if button.objectName() not in (
                 "WarningBadge",
                 "IncognitoBadge",
+                "PrivateBadge",
                 "ReaderPill",
             ):
                 glide.attach(button)

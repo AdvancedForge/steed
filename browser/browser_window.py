@@ -2545,7 +2545,12 @@ class BrowserWindow(QMainWindow):
         # Incognito's New Tabs wear its mask in the tab strip.
         set_private = getattr(self.tab_bar, "set_private", None)
         if set_private is not None:
-            set_private(self.profile_manager.is_private())
+            name = self.profile_manager.current_profile_name
+            set_private(
+                ("private" if name == PRIVATE_NAME else "incognito")
+                if is_private(name)
+                else False
+            )
         previous = getattr(self, "_shown_colors", None)
         self._shown_colors = colors
         fade = (

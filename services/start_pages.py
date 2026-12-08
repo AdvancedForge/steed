@@ -79,6 +79,8 @@ MAX_HIDDEN_SITES = 200
 MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
+# The private profile's New Tab: its own deep teal (services/page_style.py).
+PRIVATE_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#0f1d21"}
 LAYOUTS = ("simple", "classic")
 BACKGROUNDS = ("photo", "color", "image")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -780,7 +782,13 @@ class StartPages(QObject):
             path = self.path(profile)
             raw = load_json(path, {}) if path is not None else {}
             raw = raw if isinstance(raw, dict) else {}
-            defaults = INCOGNITO_SETTINGS if is_private(profile) else DEFAULT_SETTINGS
+            defaults = (
+                PRIVATE_SETTINGS
+                if profile == PRIVATE_NAME
+                else INCOGNITO_SETTINGS
+                if is_private(profile)
+                else DEFAULT_SETTINGS
+            )
             try:
                 settings = clean_settings(raw.get("settings", defaults))
             except ValueError:

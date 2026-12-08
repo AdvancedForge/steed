@@ -354,6 +354,33 @@ class IncognitoModeTests(unittest.TestCase):
         self.choose("both")
         self.assertNotIn("Private profile", listed(self.window))
 
+    def test_a_private_profile_window_looks_its_own(self):
+        # Same mask, same plum as incognito (the walk after round 20).
+        from services.page_style import INCOGNITO_TOOLBAR, PRIVATE_TOOLBAR
+
+        incognito = self.window._pop_out_profile_named("search")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        self.assertEqual(incognito.address_bar.colors["toolbar"], INCOGNITO_TOOLBAR)
+        self.assertEqual(private.address_bar.colors["toolbar"], PRIVATE_TOOLBAR)
+        self.assertTrue(private.address_bar.colors["dark"])
+        self.assertEqual(
+            incognito.address_bar.profile_btn.objectName(), "IncognitoBadge"
+        )
+        self.assertEqual(private.address_bar.profile_btn.objectName(), "PrivateBadge")
+        self.assertNotEqual(
+            incognito.address_bar.profile_btn.icon().pixmap(18, 18).toImage(),
+            private.address_bar.profile_btn.icon().pixmap(18, 18).toImage(),
+        )
+        self.assertEqual(incognito.tab_bar.private, "incognito")
+        self.assertEqual(private.tab_bar.private, "private")
+        from ui.menu_layout import icon
+
+        self.assertEqual(icon(self.window.new_private_action), "private")
+        self.assertEqual(icon(self.window.new_incognito_action), "incognito")
+        pages = self.window.profile_manager.registry.start_pages
+        html = pages.render(PRIVATE_NAME, "newtab").decode()
+        self.assertIn("--newtab-color: #0f1d21", html)
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})
