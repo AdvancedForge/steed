@@ -623,15 +623,22 @@ class NoteTests(Harness):
         self.wait(lambda: host.isVisible())
         self.window.status_bar.showMessage("Marker is added.", 8000)
         self.wait(lambda: overlay.label.isVisible())
-        self.assertIs(overlay.label.window(), host)
-        box = overlay.label.geometry()
-        self.assertTrue(host.rect().contains(box), box)
+        # A small window of its own beside the dialog, clear of its buttons
+        # (on the dialog it covered its second row: the second walk).
+        self.assertTrue(overlay.label.isWindow())
+        self.assertIs(overlay.dialog, host)
+        box = overlay.label.frameGeometry()
+        self.assertFalse(
+            box.intersects(host.frameGeometry()), (box, host.frameGeometry())
+        )
+        self.assertLess(abs(box.center().x() - host.frameGeometry().center().x()), 2)
         # The dialog closed: the note is the window's again.
         host.reject()
         self.wait(lambda: host.closed)
         self.assertFalse(overlay.label.isVisible())
         self.window.status_bar.showMessage("Marker is switched off.", 8000)
         self.wait(lambda: overlay.label.isVisible())
+        self.assertFalse(overlay.label.isWindow())
         self.assertIs(overlay.label.window(), self.window)
 
 

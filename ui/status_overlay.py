@@ -6,9 +6,11 @@ in the middle, as Chrome shows its toasts, and go when the message does. The
 note wears the toolbar's colours the other way round (its text colour as its
 background), so it stands out in light and dark: "Hid the cookie banner" was
 a small dark box in a dark corner (everyday review, round 8). While one of
-Steed's dialogs is open over the window, the note shows on that dialog: under
-it, it was half hidden and blurred ("… is added" under Manage extensions:
-round 21's walk).
+Steed's dialogs is open over the window, the note shows just below that
+dialog (or above it, with no room below), as a small window of its own: under
+the dialog it was half hidden and blurred ("… is added" under Manage
+extensions: round 21's walk), and on it, it covered its buttons (the second
+walk).
 """
 
 import re
@@ -39,6 +41,7 @@ class StatusOverlay(QObject):
         super().__init__(window)
         self.window = window
         self.label = None
+        self.dialog = None  # The dialog the note shows beside, if any.
         self._make_label()
         self.timer = QTimer(self, singleShot=True, interval=HIDE_MS)
         self.timer.timeout.connect(self.hide)
@@ -67,23 +70,42 @@ class StatusOverlay(QObject):
         return None
 
     def _home(self):
-        """Where the note shows: on the dialog in front, else the window."""
+        """Where the note shows: beside the dialog in front, else on the
+        window."""
         if self.label is None or sip.isdeleted(self.label):
             self._make_label()
+            self.dialog = None
         host = self._front_dialog()
-        home = host or self.window
-        if self.label.parentWidget() is not home:
-            self.label.setParent(home)
-            if host is not None:
-                host.finished.connect(lambda _=None, h=host: self._dialog_gone(h))
-        return home
+        if host is None:
+            if self.label.parentWidget() is not self.window or self.label.isWindow():
+                self.label.hide()
+                self.label.setParent(self.window)  # A part of the window again.
+            self.dialog = None
+            return self.window
+        if self.dialog is not host or not self.label.isWindow():
+            self.label.hide()
+            # A small window of its own, kept with the dialog, never taking
+            # the keyboard.
+            self.label.setParent(
+                host,
+                Qt.WindowType.ToolTip
+                | Qt.WindowType.FramelessWindowHint
+                | Qt.WindowType.WindowDoesNotAcceptFocus,
+            )
+            self.label.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+            self.label.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+            self.dialog = host
+            host.finished.connect(lambda _=None, h=host: self._dialog_gone(h))
+        return host
 
     def _dialog_gone(self, host):
         """Back on the window before the dialog goes (and the note with it)."""
         if self.label is not None and not sip.isdeleted(self.label):
-            if self.label.parentWidget() is host:
+            if self.dialog is host:
                 self.label.hide()
                 self.label.setParent(self.window)
+        if self.dialog is host:
+            self.dialog = None
 
     def hide(self):
         if self.label is not None and not sip.isdeleted(self.label):
@@ -130,13 +152,18 @@ class StatusOverlay(QObject):
     def _place(self):
         if self.label is None or sip.isdeleted(self.label):
             return
-        home = self.label.parentWidget()
-        if home is not None and home is not self.window:
-            # On a dialog: at its foot, in the middle.
-            self.label.move(
-                max(8, (home.width() - self.label.width()) // 2),
-                max(8, home.height() - 16 - self.label.height()),
-            )
+        host = self.dialog
+        if self.label.isWindow() and host is not None and not sip.isdeleted(host):
+            # Beside the dialog, clear of its buttons: below it, in the
+            # middle, else above it.
+            frame = host.frameGeometry()
+            screen = host.screen().availableGeometry()
+            x = frame.center().x() - self.label.width() // 2
+            x = max(screen.left() + 8, min(x, screen.right() - self.label.width() - 8))
+            y = frame.bottom() + 10
+            if y + self.label.height() > screen.bottom() - 8:
+                y = max(screen.top() + 8, frame.top() - 10 - self.label.height())
+            self.label.move(x, y)
             return
         x = max(8, (self.window.width() - self.label.width()) // 2)
         tabs = getattr(self.window, "tabs", None) or []
@@ -168,8 +195,8 @@ class StatusOverlay(QObject):
             in (
                 self.window,
                 None
-                if self.label is None or sip.isdeleted(self.label)
-                else self.label.window(),
+                if self.dialog is None or sip.isdeleted(self.dialog)
+                else self.dialog,
             )
         ):
             self.hide()
