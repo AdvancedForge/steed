@@ -2050,9 +2050,9 @@ private task database; schema 16 adds messages and read markers while preserving
 older journals and receipts. Historical conversations are not automatically
 shared by task recovery.
 
-The incognito search profile disables the sidebar conversation, clears visible
-text and unsent drafts, and requires selecting a task again after returning to
-regular browsing. A task's existing approved profile stays pinned when you switch
+Incognito windows and the private profile disable the sidebar conversation,
+clear visible text and unsent drafts, and require selecting a task again after
+returning to regular browsing. A task's existing approved profile stays pinned when you switch
 regular browser profiles. Multiple windows can view the same task's sent messages;
 unsent drafts stay local to each window. The sidebar loads only when opened, so
 ordinary browser startup does not initialize agent task storage through this UI.
