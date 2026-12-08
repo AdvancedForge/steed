@@ -358,7 +358,9 @@ describe, so a new setting gets its row.
   `{profile: [{"profile": the one it is from, "id": its extension id}]}`;
   empty by default, so each profile has only its own. Each runs as its own
   copy with its own settings and data; see
-  [Extensions](using-steed.md#extensions)
+  [Extensions](using-steed.md#extensions). The private profile's are under
+  `":private"` (Settings → Privacy → Extensions in the private profile:
+  Choose…); incognito windows never run any
 - `restore_tabs_on_startup`: Restore tabs when opening a profile, and at a start
   reopen every profile's windows as they were (with their tabs, size and place)
 - `window_width`: Default window width (a restored window keeps its own)

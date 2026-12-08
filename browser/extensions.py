@@ -3,7 +3,9 @@
 Qt WebEngine installs an extension into the profile's storage folder and loads
 it again at every start, but always switched off; Steed remembers which ones
 you switched on (<profile>/extensions.json) and switches them back on.
-Incognito windows run none: Qt WebEngine has no extensions there.
+Incognito windows run none: Qt WebEngine has no extensions there. The private
+profile has none of its own either: it runs only those you bring into it from
+your profiles (browser/extensions_from.py), and nothing is installed there.
 
 Extensions come from unpacked folders, .zip archives, .crx files (the zip
 inside them; the store's signature is not checked) or the Chrome Web Store,
@@ -40,6 +42,7 @@ from browser.extension_build import (
     keep_key,
     unpack,
 )
+from browser.incognito import PRIVATE_NAME, is_private
 from browser.utils import load_json, save_json
 
 STATE_FILE = "extensions.json"
@@ -784,7 +787,27 @@ class Extensions(QObject):
     # -- what the interface uses
 
     def available(self, name):
-        return self._manager(name) is not None
+        """Whether a profile's windows show extensions: a profile of yours,
+        and the private profile once something is brought into it."""
+        if self._manager(name) is None:
+            return False
+        if is_private(name):
+            return bool(self.brought_in is not None and self.brought_in(name))
+        return True
+
+    def installs(self, name):
+        """Whether extensions can be installed in a profile: not in
+        incognito or the private profile."""
+        return self._manager(name) is not None and not is_private(name)
+
+    def why_not_installed(self, name) -> str:
+        """Why nothing can be installed in a profile, in words."""
+        if name == PRIVATE_NAME:
+            return (
+                "The private profile runs only extensions you bring into it from "
+                "your profiles (Settings → Privacy & security → Private windows)."
+            )
+        return "Incognito windows have no extensions."
 
     def installed(self, name) -> list[dict]:
         """Extensions you added (Qt's built-in PDF viewer and others left out)."""
@@ -910,8 +933,8 @@ class Extensions(QObject):
                 pass
 
     def _install(self, name, path, *, store=None, enabled=True):
-        if self._manager(name) is None:
-            raise ValueError("Incognito windows have no extensions.")
+        if not self.installs(name):
+            raise ValueError(self.why_not_installed(name))
         path = Path(path)
         inspect(path)  # Refuses what is not a Manifest V3 extension.
         sources = self.folder(name) / SOURCES
@@ -1170,7 +1193,7 @@ class Extensions(QObject):
 
     def check_updates(self, name):
         """Ask the store about each store extension; ends with updates_checked."""
-        if not self.available(name) or self._checks.get(name):
+        if not self.installs(name) or self._checks.get(name):
             return
         state = self.state(name)
         state["checked"] = time.time()
@@ -1255,7 +1278,7 @@ class Extensions(QObject):
         path.unlink(missing_ok=True)
 
     def _auto_update(self):
-        for name in list(self.profiles):
+        for name in [n for n in self.profiles if self.installs(n)]:
             if time.time() - self.state(name)["checked"] > UPDATE_EVERY_SECONDS:
                 self.check_updates(name)
 

@@ -1215,6 +1215,7 @@ class SettingsDialog(QDialog):
             "web_chat_tool": {"tool"},
             "agent_features_off": {"also"},
             "forget_private": set(),
+            "private_extensions": set(),
         }
         if (
             self._closed
@@ -1233,6 +1234,9 @@ class SettingsDialog(QDialog):
             if action == "forget_private":
                 if self.browser is not None:
                     self.browser.forget_private_profile()
+            elif action == "private_extensions":
+                if self.browser is not None:
+                    self.browser.open_private_extensions()
             elif action == "navigate":
                 self.open_section(command["section"])
             elif action == "edit":

@@ -24,7 +24,10 @@ Steed waits for them before it closes.
 
 attach(registry, name, engine) takes any engine profile and the name its
 choices are kept under: a profile's own (ProfileRegistry.create), and the
-private profile's.
+private profile's (":private": Settings → Privacy & security → Private
+windows → Extensions in the private profile: Choose…), whose copies keep
+their data, and Steed's state for them, in its folder in memory; going()
+before it goes. Incognito windows never run any.
 """
 
 import base64
@@ -32,6 +35,7 @@ import json
 import re
 
 from browser import extension_copies
+from browser.incognito import SEARCH_NAME, is_private
 
 SETTING = "extensions_from"
 # Where Qt WebEngine installs a profile's extensions, in its storage folder.
@@ -53,7 +57,11 @@ def choices(config) -> dict:
     raw = config.get(SETTING, {})
     found = {}
     for target, items in raw.items() if isinstance(raw, dict) else ():
+        # Incognito windows never run extensions (Qt WebEngine has none off
+        # the record): only the private profile among private windows.
         if not isinstance(target, str) or not isinstance(items, list):
+            continue
+        if target == SEARCH_NAME:
             continue
         pairs = []
         for item in items:
@@ -63,6 +71,7 @@ def choices(config) -> dict:
             if (
                 isinstance(source, str)
                 and source
+                and not is_private(source)
                 and source != target
                 and isinstance(extension_id, str)
                 and _ID.match(extension_id)
@@ -92,10 +101,12 @@ def chosen(config, name) -> list:
 
 def choose(registry, name, source, extension_id, on):
     """Bring source's extension into profile name, or stop (on False)."""
+    if name == SEARCH_NAME or is_private(source) or source == name:
+        return
     found = choices(registry.config)
     pairs = found.setdefault(name, [])
     pair = (source, extension_id)
-    if bool(on) == (pair in pairs) or source == name:
+    if bool(on) == (pair in pairs):
         return
     if on:
         pairs.append(pair)
@@ -138,7 +149,7 @@ def _forget(registry, name, extension_id):
     page menu items, scripts and network rules) goes, unless the profile
     has it installed itself."""
     extensions = registry.extensions
-    if not extensions.available(name) or extension_id in own(registry, name):
+    if name not in extensions.profiles or extension_id in own(registry, name):
         return
     state = extensions.state(name)
     state["pinned"] = [i for i in state["pinned"] if i != extension_id]
@@ -159,7 +170,7 @@ def folder(registry, name):
     config = registry.config
     if name == "global":
         path = config.config_dir / "global_profile"
-    elif not name or name == "search":
+    elif not name or is_private(name):
         return None
     else:
         path = get_profile_path(config.profiles_dir, name)
@@ -210,7 +221,9 @@ def offered_by(registry, name) -> dict:
     """{extension id: entry} a profile has installed: Extensions' entries
     while it is open, else read from its folder."""
     extensions = registry.extensions
-    if extensions.available(name):
+    if is_private(name):
+        return {}  # Never a profile extensions come from.
+    if name in extensions.profiles:
         return {entry["id"]: entry for entry in extensions.installed(name)}
     return on_disk(registry, name)
 
@@ -296,6 +309,19 @@ def attach(registry, name, engine):
     )
 
 
+def going(registry, name, engine):
+    """The engine profile copies are brought into for name is about to go
+    (the private profile forgotten, or Steed quitting): its bridge pages go
+    first, and nothing more is loaded into it. It goes itself once
+    extension_copies.starting(registry, engine) is empty."""
+    extensions = registry.extensions
+    if extensions.profiles.get(name, (None,))[0] is engine:
+        extensions.detach(name)
+    if _engines(registry).get(name) is engine:
+        del registry.steed_from_engines[name]
+    extension_copies.retire(registry, engine)
+
+
 def before_install(registry, name, extension_id):
     """Profile name is about to install an extension itself: a copy of it
     brought in goes first (Qt WebEngine keeps the copy and loses the
@@ -330,7 +356,7 @@ def entries(registry, name) -> list:
     from browser.extensions import SOURCES
 
     extensions = registry.extensions
-    state = extensions.state(name) if extensions.available(name) else None
+    state = extensions.state(name) if name in extensions.profiles else None
     found = []
     for info in engine.extensionManager().extensions():
         if info.id() not in loaded:

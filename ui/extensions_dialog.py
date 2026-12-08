@@ -38,6 +38,19 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
+        from browser.incognito import PRIVATE_NAME
+
+        # The private profile has none of its own: only those brought in.
+        self.private = self.profile == PRIVATE_NAME
+        if self.private:
+            from browser.i18n import tr
+
+            notice.setText(
+                tr(
+                    "Extensions brought into the private profile from your "
+                    "profiles, each its own copy. Nothing is installed here."
+                )
+            )
         # People ask this first; say what is known, and nothing more.
         managers = QLabel(
             "Password managers: Bitwarden's extension installs and runs here, but "
@@ -54,7 +67,11 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
         # Quietly, off by default: your other profiles' extensions here too
         # (browser/extensions_from.py).
-        self.others = QPushButton(tr("Use extensions from your other profiles…"))
+        self.others = QPushButton(
+            tr("Choose extensions from your profiles…")
+            if self.private
+            else tr("Use extensions from your other profiles…")
+        )
         self.others.setProperty("tone", "quiet")
         self.others.setAutoDefault(False)
         self.others.clicked.connect(self.use_others)
@@ -90,6 +107,15 @@ class ExtensionsDialog(HtmlSettingsDialog):
             button.clicked.connect(action)
             grid.addWidget(button, index // 4, index % 4)
             self.buttons[label] = button
+        if self.private:
+            for label in (
+                "Browse Chrome Web Store",
+                "Add from store link…",
+                "Add folder…",
+                "Add file…",
+                "Check for updates",
+            ):
+                self.buttons[label].hide()
         layout.addLayout(grid)
         self.list.currentRowChanged.connect(self.update_selection)
         self.extensions.changed.connect(self._changed)
@@ -130,7 +156,9 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.list.addItem(item)
         if not self.entries:
             self.list.addItem(
-                f"No extensions in {self.title} yet: browse the Chrome Web Store."
+                tr("Nothing brought into the private profile yet.")
+                if self.private
+                else f"No extensions in {self.title} yet: browse the Chrome Web Store."
             )
             self.list.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
         else:

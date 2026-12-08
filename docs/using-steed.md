@@ -2855,7 +2855,16 @@ the folder goes when Steed quits; one a crash left behind is removed the next
 time Steed starts. **Profile → Forget private profile** (and **Forget private
 profile now** in Settings → Privacy) closes its windows, after asking, and
 forgets it at once; its next window starts empty. Unlike incognito it can run
-extensions: the ones you choose to bring into it from your profiles. Like
+extensions: the ones you choose to bring into it from your profiles
+(**Extensions in the private profile: Choose…** under Incognito windows in
+Settings → Privacy, shown when the private profile is offered; nothing can be
+installed in it). Each runs there as its own copy with its own settings and
+data, kept in its folder in memory with everything else of it, and follows
+its own profile as an extension brought into one of yours does (see
+[Extensions](#extensions)); its puzzle button shows once one is in. Steed's
+stand-ins answer them as in your profiles, but for bookmarks: its windows
+show another profile's, which stay out of their reach. Forgetting the private
+profile, or quitting, waits for a copy still starting. Like
 incognito it has no agents, sync, saved sessions or history on disk, isn't
 one of your profiles (Settings → Profile lists it apart, and it can't be
 renamed, deleted or made the startup profile), and no profile of yours can

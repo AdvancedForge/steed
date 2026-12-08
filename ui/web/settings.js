@@ -686,6 +686,8 @@ if ($('forget_private')) {
     button.hidden = !(next.private_offered || next.private_made);
     button.dataset.unavailable = String(!next.private_made);
     button.disabled = busy !== null || !next.private_made;
+    // Extensions in the private profile: Choose… while it is offered.
+    $('private_extensions').hidden = !next.private_offered;
     return done;
   };
 }

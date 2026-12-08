@@ -1,5 +1,7 @@
 """Manage extensions → Use extensions from your other profiles…: your other
-profiles' extensions, a switch each (off by default; extensions_from.py)."""
+profiles' extensions, a switch each (off by default; extensions_from.py).
+The same for the private profile (Settings → Privacy & security → Private
+windows → Extensions in the private profile: Choose…), with all of yours."""
 
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -12,6 +14,7 @@ from PyQt6.QtWidgets import (
 from browser import extensions_from
 from browser.extensions import icon_from
 from browser.i18n import fill, tr
+from browser.incognito import PRIVATE_NAME
 from services.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -22,11 +25,21 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         self.browser = window
         self.registry = window.profile_manager.registry
         self.name = name or window.profile_manager.current_profile_name
-        self.setWindowTitle(tr("Extensions from your other profiles"))
         self.resize(560, 480)
         layout = QVBoxLayout(self)
-        note = QLabel(
-            fill(
+        if self.name == PRIVATE_NAME:
+            self.setWindowTitle(tr("Extensions in the private profile"))
+            said = tr(
+                "Choose which of your profiles' extensions the private profile "
+                "runs. Each runs there as its own copy, with its own settings and "
+                "data, kept in memory until Steed quits or you forget the private "
+                "profile: a password manager, say, is signed in to separately. "
+                "Switched off, updated or removed in its own profile, it follows "
+                "there. Incognito windows never run any."
+            )
+        else:
+            self.setWindowTitle(tr("Extensions from your other profiles"))
+            said = fill(
                 tr(
                     "Run extensions from your other profiles in {profile} too. "
                     "Each runs here as its own copy, with its own settings and "
@@ -36,7 +49,7 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
                 ),
                 profile=profile_title(self.name),
             )
-        )
+        note = QLabel(said)
         note.setWordWrap(True)
         layout.addWidget(note)
         self.switches = {}  # (profile, extension id) -> its switch
@@ -56,7 +69,13 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
             layout.addWidget(switch)
             self.switches[(row["profile"], row["id"])] = switch
         if not rows:
-            layout.addWidget(QLabel(tr("Your other profiles have no extensions yet.")))
+            layout.addWidget(
+                QLabel(
+                    tr("Your profiles have no extensions yet.")
+                    if self.name == PRIVATE_NAME
+                    else tr("Your other profiles have no extensions yet.")
+                )
+            )
         layout.addStretch(1)
         row = QDialogButtonBox()  # Kept in view at the bottom.
         close = QPushButton(tr("Close"))

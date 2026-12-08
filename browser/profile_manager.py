@@ -210,6 +210,12 @@ class ProfileRegistry(QObject):
             )
         )
         self.extensions.brought_in = lambda name: extensions_from.entries(self, name)
+        # The private profile runs those you bring into it (Settings →
+        # Privacy & security → Private windows); incognito windows none.
+        self.private_profile_made.connect(self._private_extensions)
+        self.private_profile_going.connect(
+            lambda engine: extensions_from.going(self, PRIVATE_NAME, engine)
+        )
         from browser.sync import SyncService
 
         self.sync = SyncService(self)
@@ -361,6 +367,15 @@ class ProfileRegistry(QObject):
         self.private_profile_made.emit(profile)
         return profile
 
+    def _private_extensions(self, engine):
+        """The private profile was just made: the extensions you brought
+        into it, each its own copy, with Steed's own state for them kept in
+        its folder in memory."""
+        from browser import extensions_from
+
+        self.extensions.attach(PRIVATE_NAME, engine, self._private_folder)
+        extensions_from.attach(self, PRIVATE_NAME, engine)
+
     def forget_private_profile(self):
         """Forget the private profile now (Forget private profile): its
         cookies, site data, cache, history, site settings and closed tabs.
@@ -396,9 +411,13 @@ class ProfileRegistry(QObject):
             and widget.page().profile() is profile
             for widget in QApplication.allWidgets()
         )
+        from browser import extension_copies
+
         if (
             self.downloads.in_progress(profile)
             or self.extensions.starting(profile)
+            # A copy of an extension brought in, still loading or starting.
+            or extension_copies.starting(self, profile)
             or (shown and tries > 0)
         ):
             QTimer.singleShot(

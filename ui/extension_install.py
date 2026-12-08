@@ -159,8 +159,8 @@ class ExtensionInstaller(QObject):
 
     def add_path(self, path, *, store=None) -> bool:
         """Install a folder, .zip or .crx after asking; False when not added."""
-        if not self.extensions.available(self.profile):
-            self.say("Incognito windows have no extensions.")
+        if not self.extensions.installs(self.profile):
+            self.say(self.extensions.why_not_installed(self.profile))
             return False
         try:
             details = inspect(path)
@@ -210,8 +210,8 @@ class ExtensionInstaller(QObject):
         if extension_id is None:
             self.say("That is not a Chrome Web Store extension address.")
             return False
-        if not self.extensions.available(self.profile):
-            self.say("Incognito windows have no extensions.")
+        if not self.extensions.installs(self.profile):
+            self.say(self.extensions.why_not_installed(self.profile))
             return False
         if self.extensions.from_store(self.profile, extension_id) is not None:
             self.say("That extension is already added.")
@@ -432,7 +432,7 @@ class StoreBar(QFrame):
             or (tab is current and extension_id != self.offer_id)
         ):
             self._forget_offer()
-        if extension_id is None or not extensions.available(profile):
+        if extension_id is None or not extensions.installs(profile):
             self.extension_id = None
             self.hide()
             return

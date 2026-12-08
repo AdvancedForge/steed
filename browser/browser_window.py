@@ -9127,6 +9127,10 @@ class BrowserWindow(QMainWindow):
                 if name == PRIVATE_NAME
                 else tr("Incognito windows have no extensions"),
             )
+            if name == PRIVATE_NAME:
+                menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
+                    self.open_private_extensions
+                )
             return
         from services.start_pages import profile_title
 
@@ -9179,6 +9183,15 @@ class BrowserWindow(QMainWindow):
                 empty.setToolTip(empty.statusTip())
         if menu.actions():
             menu.addSeparator()
+        if name == PRIVATE_NAME:
+            # Nothing is installed here: only what you bring in.
+            menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
+                self.open_private_extensions
+            )
+            menu.addAction(tr("Manage extensions…")).triggered.connect(
+                self._open_extensions
+            )
+            return
         menu.addAction(tr("Manage extensions…")).triggered.connect(
             self._open_extensions
         )
@@ -9232,8 +9245,21 @@ class BrowserWindow(QMainWindow):
 
     def _extensions_changed(self, profile):
         if not self._closing and profile == self.profile_manager.current_profile_name:
+            # The private profile's button, once something is brought in.
+            self.address_bar.show_extensions(self._extensions_here())
             self._refresh_extension_pins()
             self._refresh_extension_shortcuts()
+
+    def open_private_extensions(self):
+        """Extensions in the private profile: Choose… (Settings → Privacy &
+        security → Private windows): your profiles' extensions, a switch
+        each. Incognito windows never run any."""
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        dialog = ExtensionsFromDialog(self, PRIVATE_NAME)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
+        return dialog
 
     def _current_browser_tab(self):
         if self.tabs and 0 <= self.current_tab_index < len(self.tabs):

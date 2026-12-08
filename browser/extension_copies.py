@@ -87,7 +87,9 @@ def sync(registry):
 
 def sync_engine(registry, engine):
     keeper = getattr(engine, "steed_copies", None) if alive(engine) else None
-    manager = engine.extensionManager() if keeper else None
+    manager = (
+        engine.extensionManager() if keeper and not keeper.get("retired") else None
+    )
     if manager is None:
         return
     want = keeper["want"]()
@@ -132,10 +134,12 @@ def _loaded(registry, engine, info):
         p for p, i in loading.items() if p == info.path() or (i and i == info.id())
     ]:
         del loading[path]
+    keeper = engine.steed_copies
     if info.error() or not info.isLoaded() or info.isInstalled():
         return
     engine.steed_copied.add(info.id())
-    keeper = engine.steed_copies
+    if keeper.get("retired"):
+        return  # Its engine profile is going: left switched off, so idle.
     wanted = keeper["want"]().get(info.id())
     if wanted is None or wanted[0] != info.path():
         sync_engine(registry, engine)
@@ -148,7 +152,7 @@ def _loaded(registry, engine, info):
 
 
 def _unloaded(registry, engine):
-    if not alive(engine):
+    if not alive(engine) or engine.steed_copies.get("retired"):
         return
     if engine.steed_copies.get("changed") is not None:
         engine.steed_copies["changed"]()
@@ -170,19 +174,37 @@ def after_uninstall(registry, profile, extension_id):
     going(registry).discard((profile, extension_id))
 
 
+def starting(registry, engine) -> set:
+    """Ids of the copies still loading or starting in engine: it can't go
+    then (nor can the files they are loaded from)."""
+    if not alive(engine):
+        return set()
+    found = set(getattr(engine, "steed_loading", {}).values())
+    settling = registry.extensions.settling
+    return found | {key[1] for key, entry in settling.items() if entry[2] is engine}
+
+
 def busy(registry, profile) -> bool:
     """Whether a copy is still loading or starting in one of profile's
     engine profiles, or one from profile in any: none of them can go then
     (nor can the files it is loaded from)."""
-    settling = registry.extensions.settling
     for engine in engines(registry):
-        pending = set(engine.steed_loading.values())
-        pending |= {key[1] for key, entry in settling.items() if entry[2] is engine}
+        pending = starting(registry, engine)
         if pending and engine.steed_copies["owner"] == profile:
             return True
         if any(engine.steed_from.get(i) == profile for i in pending):
             return True
     return False
+
+
+def retire(registry, engine):
+    """engine is going (the private profile forgotten, Steed quitting):
+    nothing more is loaded into it or let go of, and a copy still loading
+    stays switched off. It goes once starting() is empty."""
+    keeper = getattr(engine, "steed_copies", None) if alive(engine) else None
+    if keeper is not None:
+        # Still let go of before an extension's files go, until it has gone.
+        keeper["retired"] = True
 
 
 def release(registry, profile):

@@ -63,8 +63,8 @@ body.searching .more-toggle { display: none; }
 .link-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 /* A plain way to a section's own page (View → Style), under its heading. */
 .section-more { margin: 4px 0 0; color: var(--muted); font-size: calc(12.5px * var(--text-scale)); }
-.section-more button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
-.section-more button.link:hover { text-decoration: underline; }
+.section-more button.link, #private_extensions button.link { padding: 0; min-height: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
+.section-more button.link:hover, #private_extensions button.link:hover { text-decoration: underline; }
 .accent-row { display: flex; gap: 10px; align-items: center; }
 .accent-row select { flex: 1; }
 .accent-row input[type=color] { width: 44px; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; }

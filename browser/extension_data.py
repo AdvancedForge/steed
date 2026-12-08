@@ -5,7 +5,9 @@ chrome.sessions. The stand-ins in extension_shim.js carry those calls through
 the extension's bridge page (extension_bridge.py) here, where they are
 answered from the extension's own profile: never another profile's, and never
 incognito's (Qt WebEngine runs no extensions there, and it is refused here
-too). Only an extension whose manifest asks for the permission is answered,
+too). In the private profile an extension brought into it gets the private
+profile's own history and recently closed tabs (kept in memory), and no
+bookmarks: its windows show another profile's, which stay out of its reach. Only an extension whose manifest asks for the permission is answered,
 as in Chrome. Changes, wherever they come from (Steed's windows, sync, an
 extension), reach each such extension as Chrome's events.
 
@@ -30,6 +32,8 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject
 
+from browser.incognito import SEARCH_NAME, is_private
+
 ROOT, BAR, OTHER = "0", "1", "2"
 PERMANENT = {ROOT: "", BAR: "Bookmarks bar", OTHER: "Other bookmarks"}
 FOLDER_STEP = " / "  # As in Steed's bookmark folders (ui/bookmarks_dialog).
@@ -41,6 +45,10 @@ DAY_MS = 24 * 3600 * 1000
 # extensions read the tree again when it ends, as after Chrome's imports.
 MANY_EVENTS = 100
 WEB_ONLY = "Steed keeps bookmarks of web addresses (http and https) only."
+NO_BOOKMARKS = (
+    "The private profile has no bookmarks of its own: its windows show another "
+    "profile's."
+)
 ROOTS = "Can't modify the root bookmark folders."
 
 
@@ -317,7 +325,9 @@ class ExtensionData(QObject):
 
     def _asking(self, name, api) -> list[str]:
         """The switched-on extensions of a profile asking for an API."""
-        if name == "search" or not self.extensions.available(name):
+        if name == SEARCH_NAME or not self.extensions.available(name):
+            return []
+        if api == "bookmarks" and is_private(name):
             return []
         return [
             entry["id"]
@@ -336,8 +346,10 @@ class ExtensionData(QObject):
         try:
             if api not in APIS or not isinstance(method, str):
                 raise Refused("Unknown call.")
-            if name == "search" or self.registry is None:
+            if name == SEARCH_NAME or self.registry is None:
                 raise Refused("Not available in incognito.")
+            if api == "bookmarks" and is_private(name):
+                raise Refused(NO_BOOKMARKS)
             if not self._may(name, extension_id, api):
                 raise Refused(f'The extension must ask for the "{api}" permission.')
             run = getattr(self, f"_{api}_{method}", None)
@@ -368,7 +380,7 @@ class ExtensionData(QObject):
         extension there asks for them (from its first call, or Steed's
         start)."""
         registry = self.registry
-        if registry is None or name == "search":
+        if registry is None or name == SEARCH_NAME:
             return
         if self._asking(name, "bookmarks"):
             if "bookmarks" not in self._watching:
