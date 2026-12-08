@@ -12,6 +12,12 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
 
+# Which pages can't be inspected, and which can.
+NOT_INSPECTED = (
+    "This Steed page can't be inspected; developer tools work on websites, "
+    "New Tab and Welcome."
+)
+
 
 class DevToolsTests(unittest.TestCase):
     @classmethod
@@ -112,13 +118,17 @@ class DevToolsTests(unittest.TestCase):
             self.assertFalse(self.host.is_open(tab))
             self.assertIsNone(tab.page().devToolsPage())
             self.assertFalse(self.host.stack.isVisible())
-            self.assertEqual(
-                self.window.status_bar.currentMessage(),
-                "Steed's own pages can't be inspected; developer tools work on "
-                "websites.",
-            )
-        # The page in the tab beside is inspected as before.
+            self.assertEqual(self.window.status_bar.currentMessage(), NOT_INSPECTED)
+        # New Tab and Welcome are pages in the tab, yours with their custom
+        # HTML: they are inspected, as websites are, and the note says so.
+        from services.start_pages import page_name
+
+        blank = self.window._new_tab(return_tab=True)
+        self.wait(lambda: page_name(blank.url()) == "newtab")
+        self.window._toggle_devtools()
+        self.assertTrue(self.host.is_open(blank))
         self.window._switch_tab(0)
+        self.assertEqual(page_name(self.current().url()), "welcome")
         self.window._toggle_devtools()
         self.assertTrue(self.host.is_open(self.current()))
 
@@ -139,10 +149,7 @@ class DevToolsTests(unittest.TestCase):
         self.assertFalse(self.host.is_open(blank))
         self.assertIsNone(blank.page().devToolsPage())
         self.assertFalse(self.host.stack.isVisible())
-        self.assertEqual(
-            self.window.status_bar.currentMessage(),
-            "Steed's own pages can't be inspected; developer tools work on websites.",
-        )
+        self.assertEqual(self.window.status_bar.currentMessage(), NOT_INSPECTED)
         self.window._go_back()
         self.wait(
             lambda: page_name(blank.url()) == "newtab" and not blank.workspace_name

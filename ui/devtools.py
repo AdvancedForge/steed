@@ -38,8 +38,11 @@ PICK_ELEMENT = (
 )
 # What F12 on one of Steed's own pages says, and what shows when one takes
 # over a tab whose DevTools were open.
+# New Tab and Welcome are pages in the tab (yours, with their custom HTML):
+# they can be inspected; Steed's pages drawn over the tab can't.
 NOT_INSPECTED = N_(
-    "Steed's own pages can't be inspected; developer tools work on websites."
+    "This Steed page can't be inspected; developer tools work on websites, "
+    "New Tab and Welcome."
 )
 
 
