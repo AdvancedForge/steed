@@ -38,7 +38,11 @@ function kindIcon(kind) {
   path.setAttribute('d', KIND_ICONS[kind] || KIND_ICONS.command); svg.append(path);
   return svg;
 }
+// Agents off here (incognito, the private profile, or Settings): "@" makes
+// no "Ask your agent" chip; typed, it stays in the box and says so.
+function agentsOff() { return !!state && !state.ask; }
 function setScope(next) {
+  if (next === '@' && agentsOff()) next = '';
   scope = SCOPES[next] ? next : '';
   $('scope').hidden = !scope;
   $('scope-key').textContent = scope;
@@ -50,7 +54,7 @@ function setScope(next) {
 // to the chip; the rest stays where it was.
 function absorb() {
   const query = $('query'), value = query.value;
-  if (!value || !SCOPES[value[0]]) return;
+  if (!value || !SCOPES[value[0]] || (value[0] === '@' && agentsOff())) return;
   const rest = value.slice(1).replace(/^\s+/, '');
   const caret = Math.max(0, (query.selectionStart ?? value.length) - (value.length - rest.length));
   setScope(value[0]);
@@ -166,6 +170,12 @@ function filter() {
       : AGENTS_OFF[state.ask_off] || AGENTS_OFF.settings;
     selected = 0; draw(); return;
   }
+  if (agentsOff() && typed.startsWith('@')) {
+    // As the address bar does there: what follows "@" can be searched.
+    shown = [];
+    $('empty-text').textContent = AGENTS_OFF[state.ask_off] || AGENTS_OFF.settings;
+    selected = 0; draw(); return;
+  }
   $('empty-text').textContent = typed ? steedT('Nothing matches “{typed}”', {typed: shortened(typed)}) : steedT('Nothing matches');
   const ranked = [];
   for (const row of state.rows) {
@@ -193,8 +203,14 @@ function choose(row) {
 // (the search still gets all of it).
 function shortened(text) { return text.length > 80 ? text.slice(0, 79) + '…' : text; }
 // Nothing matches: the words go to your search engine, in a new tab.
+// What the web is searched for: what was typed ("@" left out where agents
+// are off, as the address bar does).
+function webWords() {
+  const typed = $('query').value.trim();
+  return agentsOff() ? typed.replace(/^@\s*/, '') : typed;
+}
 function searchWeb() {
-  const text = $('query').value.trim();
+  const text = webWords();
   if (text && scope !== '@') command('search', {text});
 }
 
@@ -226,9 +242,10 @@ function draw() {
   });
   $('empty').hidden = shown.length > 0;
   const typed = $('query').value.trim();
-  const web = !shown.length && !!typed && scope !== '@';
+  const words = webWords();
+  const web = !shown.length && !!words && scope !== '@';
   $('search-web').hidden = !web;
-  $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed: shortened(typed)}) : '';
+  $('search-web').textContent = web ? steedT('Search the web for “{typed}”', {typed: shortened(words)}) : '';
   list.querySelector('.selected')?.scrollIntoView({block: 'nearest'});
   fit();
 }
