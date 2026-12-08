@@ -2287,15 +2287,25 @@ msgstr[1] ""
 
 #: ui/extensions_dialog.py
 #, python-brace-format
+msgid "{profiles} uses it too; it goes there as well."
+msgid_plural "{profiles} use it too; it goes there as well."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/extensions_dialog.py
+#, python-brace-format
+msgid "It goes from your {profile} profile."
+msgstr ""
+
+#: ui/extensions_dialog.py
+#, python-brace-format
 msgid "Remove {name}?"
 msgstr ""
 
 #: ui/extensions_dialog.py
 #, python-brace-format
-msgid "{profiles} uses it too; it goes there as well."
-msgid_plural "{profiles} use it too; it goes there as well."
-msgstr[0] ""
-msgstr[1] ""
+msgid "Stopped using {name} here. Bring in extensions from your profiles… brings it back."
+msgstr ""
 
 #: ui/extensions_from_dialog.py
 msgid "Bring in extensions from your profiles"
@@ -3442,29 +3452,29 @@ msgstr ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and switched this window to it, with this window's look, bringing in its {n} extension."
-msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in its {n} extensions."
+msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
 msgstr[0] ""
 msgstr[1] ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and switched this window to it, bringing in its {n} extension."
-msgid_plural "Created {name} and switched this window to it, bringing in its {n} extensions."
+msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
 msgstr[0] ""
 msgstr[1] ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extensions."
+msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
 msgstr[0] ""
 msgstr[1] ""
 
 #: ui/settings_dialog.py
 #, python-brace-format
-msgid "Created {name} and opened it in a new window, bringing in its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, bringing in its {n} extensions."
+msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
 msgstr[0] ""
 msgstr[1] ""
 

@@ -623,16 +623,163 @@ class NoteTests(Harness):
         self.wait(lambda: host.isVisible())
         self.window.status_bar.showMessage("Marker is added.", 8000)
         self.wait(lambda: overlay.label.isVisible())
-        self.assertIs(overlay.label.window(), host)
-        box = overlay.label.geometry()
-        self.assertTrue(host.rect().contains(box), box)
+        # A small window of its own beside the dialog, clear of its buttons
+        # (on the dialog it covered its second row: the second walk).
+        self.assertTrue(overlay.label.isWindow())
+        self.assertIs(overlay.dialog, host)
+        box = overlay.label.frameGeometry()
+        self.assertFalse(
+            box.intersects(host.frameGeometry()), (box, host.frameGeometry())
+        )
+        self.assertLess(abs(box.center().x() - host.frameGeometry().center().x()), 2)
         # The dialog closed: the note is the window's again.
         host.reject()
         self.wait(lambda: host.closed)
         self.assertFalse(overlay.label.isVisible())
         self.window.status_bar.showMessage("Marker is switched off.", 8000)
         self.wait(lambda: overlay.label.isVisible())
+        self.assertFalse(overlay.label.isWindow())
         self.assertIs(overlay.label.window(), self.window)
+
+
+class SameExtensionTests(Harness):
+    def test_the_same_extension_added_in_two_profiles_is_one(self):
+        # Round 21's second walk: added from a folder in Global and in Home,
+        # one extension got two ids, so Home was offered Global's beside its
+        # own (and ran both), Global was offered Home's back, and the private
+        # profile's switches listed it twice.
+        from browser.incognito import PRIVATE_NAME
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        mine = self.install("global", write_marker(self.root / "one"))
+        theirs = self.install("Work", write_marker(self.root / "two"))
+        self.assertNotEqual(mine, theirs)
+        for name in ("global", "Work"):
+            self.assertFalse(extensions_from.anything_to_bring(self.registry, name))
+        work = self.open_window("Work")
+        picker = ExtensionsFromDialog(work, "Work")
+        try:
+            self.assertTrue(picker.switches[("global", mine)].isHidden())
+        finally:
+            picker.reject()
+        # Chosen anyway: Work runs only its own.
+        extensions_from.choose(self.registry, "Work", "global", mine, True)
+        time.sleep(0.5)
+        self.app.processEvents()
+        self.assertEqual(self.copies("Work"), {})
+        self.assertEqual(extensions_from.used_by(self.registry, "global", mine), [])
+        # The private profile is offered it once.
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual([r["name"] for r in rows], ["Marker"])
+
+
+class StopUsingTests(Harness):
+    def test_stop_using_here_says_so_and_where_to_bring_it_back(self):
+        from ui.extensions_dialog import ExtensionsDialog
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        extensions_from.choose(self.registry, "Work", "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        work = self.open_window("Work")
+        dialog = ExtensionsDialog(work)
+        try:
+            self.wait(lambda: dialog.entries, "not listed")
+            dialog.list.setCurrentRow(0)
+            dialog.toggle()  # Stop using here.
+            self.assertEqual(
+                work.status_bar.currentMessage(),
+                "Stopped using Marker here. Bring in extensions from your "
+                "profiles… brings it back.",
+            )
+            self.wait(lambda: not self.copies("Work"), "still in Work")
+        finally:
+            dialog.deleteLater()
+
+
+class PickerLookTests(Harness):
+    def test_each_profiles_switches_are_set_apart_from_the_words_above(self):
+        # Round 21's second walk: "From …" sat right under the paragraph.
+        self.install("global", write_marker(self.root / "marker"))
+        work = self.open_window("Work")
+        picker = work.open_extensions_from("Work")
+        host = picker._html_host
+        self.wait(lambda: host.isVisible() and host.surface.ready)
+        gap = (
+            "(() => { const all = [...document.querySelectorAll('#controls *')];"
+            " const words = all.find(e => e.children.length === 0"
+            " && e.textContent.startsWith('Run extensions'));"
+            " const heading = all.find(e => e.children.length === 0"
+            " && e.textContent === 'From Global');"
+            " if (!words || !heading) return null;"
+            " return heading.getBoundingClientRect().top"
+            " - words.getBoundingClientRect().bottom; })()"
+        )
+        self.wait(lambda: self.evaluate(host.surface.page, gap) is not None)
+        self.assertGreaterEqual(self.evaluate(host.surface.page, gap), 12)
+        host.reject()
+
+
+def write_i18n(folder: Path, name="", description="") -> Path:
+    """An extension named and described from its _locales, as many are
+    ("__MSG_extName__"); name or description left out: its message is
+    missing."""
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(
+        json.dumps(
+            {
+                "manifest_version": 3,
+                "name": "__MSG_extName__",
+                "description": "__MSG_extDescription__",
+                "default_locale": "en",
+                "version": "1.0",
+                "background": {"service_worker": "bg.js"},
+            }
+        )
+    )
+    (folder / "bg.js").write_text("")
+    messages = {}
+    if name:
+        messages["extName"] = {"message": name}
+    if description:
+        messages["extDescription"] = {"message": description}
+    (folder / "_locales" / "en").mkdir(parents=True)
+    (folder / "_locales" / "en" / "messages.json").write_text(json.dumps(messages))
+    return folder
+
+
+class I18nSameExtensionTests(Harness):
+    def test_extensions_named_from_their_locales_are_told_apart_by_what_they_say(
+        self,
+    ):
+        # Many extensions are "__MSG_extName__": what they show (their name
+        # and description, from their default locale) tells them apart.
+        from browser.incognito import PRIVATE_NAME
+
+        kind = extensions_from.kind_of
+        alpha = write_i18n(self.root / "alpha", "Alpha", "Blocks ads")
+        self.assertEqual(
+            kind(alpha), kind(write_i18n(self.root / "alpha2", "ALPHA", "blocks  ads"))
+        )
+        self.assertNotEqual(
+            kind(alpha), kind(write_i18n(self.root / "other", "Alpha", "Reads aloud"))
+        )
+        # A name whose message is missing tells nothing: only ids count.
+        self.assertEqual(kind(write_i18n(self.root / "blank")), "")
+        # Two different ones, both "__MSG_extName__": two.
+        mine = self.install("global", alpha)
+        theirs = self.install("Work", write_i18n(self.root / "beta", "Beta", "Dark"))
+        self.assertTrue(extensions_from.anything_to_bring(self.registry, "Work"))
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual(sorted(r["id"] for r in rows), sorted([mine, theirs]))
+        # The same one added from a folder in two profiles: one.
+        self.extensions.remove("Work", theirs)
+        self.wait(lambda: not self.extensions.installed("Work"))
+        self.install("Work", self.root / "alpha2")
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "Work"))
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "global"))
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual(len(rows), 1)
 
 
 class WhereElseTests(Harness):

@@ -2203,14 +2203,22 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/extensions_dialog.py
-msgid "Remove {name}?"
-msgstr ""
-
-#: ui/extensions_dialog.py
 msgid "{profiles} uses it too; it goes there as well."
 msgid_plural "{profiles} use it too; it goes there as well."
 msgstr[0] ""
 msgstr[1] ""
+
+#: ui/extensions_dialog.py
+msgid "It goes from your {profile} profile."
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Remove {name}?"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Stopped using {name} here. Bring in extensions from your profiles… brings it back."
+msgstr ""
 
 #: ui/extensions_from_dialog.py
 msgid "Bring in extensions from your profiles"
@@ -3293,28 +3301,28 @@ msgid "Created {name} and opened it in a new window, with this window's look."
 msgstr "{name} créé avec l'apparence de cette fenêtre et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with this window's look, bringing in its {n} extension."
-msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in its {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant son extension, et cette fenêtre y est passée."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant ses {n} extensions, et cette fenêtre y est passée."
+msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et cette fenêtre y est passée."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, bringing in its {n} extension."
-msgid_plural "Created {name} and switched this window to it, bringing in its {n} extensions."
-msgstr[0] "{name} créé en y apportant l'extension de cette fenêtre, et cette fenêtre y est passée."
-msgstr[1] "{name} créé en y apportant les {n} extensions de cette fenêtre, et cette fenêtre y est passée."
+msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de {source}, et cette fenêtre y est passée."
+msgstr[1] "{name} créé en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant son extension, et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant ses {n} extensions, et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, bringing in its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, bringing in its {n} extensions."
-msgstr[0] "{name} créé en y apportant l'extension de cette fenêtre et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé en y apportant les {n} extensions de cette fenêtre et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de {source} et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé en y apportant les {n} extensions de {source} et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
 msgid "Other amount…"

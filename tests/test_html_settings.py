@@ -2383,6 +2383,25 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertTrue(dialog.state["error"])
         self.assertIn("Renamed", self.manager.list_profiles())
 
+    def test_an_old_note_does_not_come_back_with_a_later_question(self):
+        # Round 21's second walk: "Created Work and opened it in a new
+        # window…" came back five minutes later when Delete "Home"? opened,
+        # and stayed after Keep profile: each command kept the last note, and
+        # the page shows a note again for each new answer.
+        window, dialog = self.loaded(section="profile")
+        self.native_command(
+            dialog, "create", name="Fresh", look=False, extensions=False, where="window"
+        )
+        self.wait_for(lambda: "Created Fresh" in dialog.state["notice"])
+        for child in list(window._child_windows):
+            child.close()
+        self.profile_click(dialog, "work", "archive")
+        self.wait_for(lambda: dialog.state["review"] is not None)
+        self.assertEqual(dialog.state["notice"], "")
+        self.native_command(dialog, "cancel_review")
+        self.assertIsNone(dialog.state["review"])
+        self.assertEqual(dialog.state["notice"], "")
+
     def test_archive_is_reviewed_and_recoverable(self):
         window, dialog = self.loaded(section="profile")
         marker = self.manager.get_profile_path("work") / "synthetic-marker"

@@ -217,6 +217,58 @@ def on_disk(registry, name) -> dict:
     return found
 
 
+_KINDS = {}  # (installed folder, its manifest's time) -> kind_of
+
+
+def _resolved(text, manifest, files):
+    """text with its __MSG_…__ resolved from the default locale's messages
+    (as Chrome shows it); None when the message it names is missing."""
+    from browser.extensions import _localized
+
+    found = re.fullmatch(r"__MSG_(\w+)__", str(text or ""))
+    if not found:
+        return str(text or "")
+    said = _localized(text, manifest, files)
+    return None if said == found.group(1) else said
+
+
+def kind_of(path) -> str:
+    """What tells one extension from another across profiles when their ids
+    differ: its name and description as it shows them (__MSG_…__ resolved
+    from its default locale's messages), case-insensitive; "" when its name
+    can't be resolved (then only the id counts).
+
+    Ids match only for copies of one installed folder or the store's: the
+    same folder added in two profiles gets an id of its own in each, so ids
+    took one extension for two (round 21's second walk: two "Steed data
+    test" running in Home). Its manifest's key tells no more: the id comes
+    from the key (equal keys, equal ids), and Steed gives each folder it
+    installs without one a key of its own, so different keys don't mean
+    different extensions. The raw name doesn't do (many extensions are
+    "__MSG_extName__"). Versions may differ: still the same."""
+    from pathlib import Path
+
+    from browser.extensions import _Files
+
+    path = Path(path)
+    try:
+        stamp = (path / "manifest.json").stat().st_mtime_ns
+    except OSError:
+        return ""
+    key = (str(path), stamp)
+    if key not in _KINDS:
+        try:
+            files = _Files(path)
+            manifest = json.loads(files.read("manifest.json").decode("utf-8-sig"))
+            name = _resolved(manifest.get("name"), manifest, files) or ""
+            about = _resolved(manifest.get("description"), manifest, files) or ""
+        except (OSError, ValueError, AttributeError, TypeError):
+            name = about = ""
+        words = [" ".join(str(part).split()).casefold() for part in (name, about)]
+        _KINDS[key] = "\n".join(words) if words[0] else ""
+    return _KINDS[key]
+
+
 def offered_by(registry, name) -> dict:
     """{extension id: entry} a profile has installed: Extensions' entries
     while it is open, else read from its folder."""
@@ -241,28 +293,49 @@ def own(registry, name) -> set:
     return found
 
 
+def here(registry, name) -> tuple:
+    """(ids, kinds) of the extensions a profile has installed itself, or is
+    installing: one of those, or the same extension by kind_of, is never
+    brought in (its own wins)."""
+    extensions = registry.extensions
+    entries = list(on_disk(registry, name).values())
+    if name in extensions.profiles:
+        entries += extensions.installed(name)
+    kinds = {kind_of(entry["path"]) for entry in entries}
+    kinds.discard("")
+    return own(registry, name), kinds
+
+
+def is_here(entry, found) -> bool:
+    """Whether an extension of another profile is one found here (here())."""
+    ids, kinds = found
+    return entry["id"] in ids or kind_of(entry["path"]) in kinds
+
+
 def wanted(registry, name) -> dict:
     """{extension id: {"path", "profile"}} a profile brings in now: each
     one chosen that is switched on in its own profile, isn't being removed
-    or installed again there, and isn't installed here (its own wins)."""
+    or installed again there, and isn't installed here (its own wins), once
+    (the same extension chosen from two profiles: the first)."""
     pairs = chosen(registry.config, name)
     if not pairs:
         return {}
-    here = own(registry, name)
+    found_here = here(registry, name)
     going = extension_copies.going(registry)
-    sources, found = {}, {}
+    sources, found, kinds = {}, {}, set()
     for source, extension_id in pairs:
-        if (
-            extension_id in found
-            or extension_id in here
-            or (source, extension_id) in going
-        ):
+        if extension_id in found or (source, extension_id) in going:
             continue
         if source not in sources:
             sources[source] = offered_by(registry, source)
         entry = sources[source].get(extension_id)
-        if entry is not None and entry["enabled"]:
-            found[extension_id] = {"path": entry["path"], "profile": source}
+        if entry is None or not entry["enabled"] or is_here(entry, found_here):
+            continue
+        kind = kind_of(entry["path"])
+        if kind and kind in kinds:
+            continue
+        kinds.add(kind)
+        found[extension_id] = {"path": entry["path"], "profile": source}
     return found
 
 
@@ -377,10 +450,14 @@ def entries(registry, name) -> list:
 def used_by(registry, source, extension_id) -> list:
     """The profiles that bring source's extension in (the private profile
     last), leaving out one that has it installed itself."""
+    entry = offered_by(registry, source).get(extension_id)
+    if entry is None:
+        return []
     found = [
         target
         for target, pairs in choices(registry.config).items()
-        if (source, extension_id) in pairs and extension_id not in own(registry, target)
+        if (source, extension_id) in pairs
+        and not is_here(entry, here(registry, target))
     ]
     order = {name: at for at, name in enumerate(registry.profile_names())}
     return sorted(found, key=lambda name: (is_private(name), order.get(name, 0), name))
@@ -420,17 +497,23 @@ def anything_to_bring(registry, name) -> bool:
     """Whether profile name has anything to bring in, or brings something
     in already: else Bring in extensions from your profiles… isn't offered
     (it only said "Your other profiles have no extensions yet")."""
-    here = own(registry, name)
-    if any(
-        extension_id not in here for _, extension_id in chosen(registry.config, name)
-    ):
-        return True
-    # One it has installed itself can't be brought in (round 21's walk: the
-    # line showed, and the switches a bare "From Global").
-    return any(
-        set(offered_by(registry, source)) - here
+    found = here(registry, name)
+    sources = {
+        source: offered_by(registry, source)
         for source in registry.profile_names()
         if source != name
+    }
+    for source, extension_id in chosen(registry.config, name):
+        entry = sources.get(source, {}).get(extension_id)
+        if entry is not None and not is_here(entry, found):
+            return True
+    # One it has installed itself, or the same extension, can't be brought
+    # in (round 21's walks: the line showed, and the switches a bare "From
+    # Global"; or Global's own beside it).
+    return any(
+        not is_here(entry, found)
+        for entries in sources.values()
+        for entry in entries.values()
     )
 
 
@@ -442,21 +525,32 @@ def offered(registry, name) -> list:
     from browser.extensions import inspect
 
     pairs = chosen(registry.config, name)
-    here = own(registry, name)
+    found = here(registry, name)
+    # One row per extension: the same one in two profiles is offered once,
+    # from the profile it is brought in from, else the first that has it (the
+    # private profile's switches listed it twice: round 21's second walk).
+    every = []
+    for source in registry.profile_names():
+        if source != name:
+            for extension_id, entry in offered_by(registry, source).items():
+                every.append((source, extension_id, entry))
     first = {}
-    for source, extension_id in pairs:
-        first.setdefault(extension_id, source)
+    for source, extension_id, entry in every:
+        kind = kind_of(entry["path"]) or extension_id
+        mine = (source, extension_id) in pairs
+        if kind not in first or (mine and first[kind][2] is False):
+            first[kind] = (source, extension_id, mine)
     rows = []
     for source in registry.profile_names():
-        if source == name:
-            continue
         items = []
-        for extension_id, entry in offered_by(registry, source).items():
+        for at_source, extension_id, entry in every:
+            kind = kind_of(entry["path"]) or extension_id
+            if at_source != source or first[kind][:2] != (source, extension_id):
+                continue
             try:
                 details = inspect(entry.get("source") or entry["path"])
             except (OSError, ValueError):
                 continue
-            taken = first.get(extension_id, source)
             items.append(
                 {
                     "profile": source,
@@ -465,8 +559,8 @@ def offered(registry, name) -> list:
                     "icon": details["icon"],
                     "on": bool(entry["enabled"]),
                     "chosen": (source, extension_id) in pairs,
-                    "here": extension_id in here,
-                    "taken": taken if taken != source else "",
+                    "here": is_here(entry, found),
+                    "taken": "",
                 }
             )
         rows += sorted(items, key=lambda row: row["name"].lower())

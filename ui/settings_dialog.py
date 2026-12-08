@@ -284,6 +284,9 @@ class SettingsDialog(QDialog):
             "private_offered": PRIVATE_NAME in offered(self.config),
             "private_made": self.manager is not None
             and self.manager.registry.private_profile is not None,
+            # Bring in extensions from your profiles… for it, when they have
+            # some (it offered none: round 21's second walk).
+            "private_bring_in": self.manager is not None and self._private_bring_in(),
             # Settings → Profile → New profile offers to add these to it.
             "extensions": self._extension_names(),
             "review": dict(self._review) if self._review else None,
@@ -421,6 +424,11 @@ class SettingsDialog(QDialog):
         }
         counts[page] = min(counts.get(page, 0) + 1, 10**6)
         self.config.set("settings_pages_opened", counts)
+
+    def _private_bring_in(self):
+        from browser import extensions_from
+
+        return extensions_from.anything_to_bring(self.manager.registry, PRIVATE_NAME)
 
     def _extension_names(self):
         """The extensions of this window's profile (a new one can get them)."""
@@ -1230,6 +1238,10 @@ class SettingsDialog(QDialog):
             return
         self._last_sequence = sequence = command["sequence"]
         self._error = ""
+        # Each answer says its own note, or none: a note kept from an earlier
+        # one showed again with the next (round 21's second walk: "Created
+        # Work…" minutes later, over Delete "Home"?).
+        self._notice = ""
         try:
             if action == "forget_private":
                 # Said here, where its button is (it showed twice, here and
@@ -1323,6 +1335,9 @@ class SettingsDialog(QDialog):
                     )
                 # It starts as this window looks, unless you chose Steed's.
                 here = self.manager.current_profile_name
+                from services.start_pages import profile_title
+
+                source = profile_title(here)
                 looks = self.manager.start_like(name, here, look=command["look"])
                 # It brings in this window's extensions, if chosen (as New
                 # profile in a new window does): no installed copies.
@@ -1344,7 +1359,7 @@ class SettingsDialog(QDialog):
                 else:
                     opened = self.browser._pop_out_profile_named(name)
                     self.browser._opened_new_profile(opened, name)
-                self._notice = _created(name, here, looks, len(added))
+                self._notice = _created(name, here, looks, len(added), source)
                 if kept:
                     # Not incognito's, nor a window of New Tabs alone.
                     from services.start_pages import profile_title
@@ -1556,9 +1571,11 @@ class SettingsDialog(QDialog):
         self.done(QDialog.DialogCode.Rejected)
 
 
-def _created(name, here, look, extensions):
+def _created(name, here, look, extensions, source=""):
     """What creating a profile did, in one whole sentence (with this window's
-    look, its extensions counted, both or neither)."""
+    look, the extensions it brings in from source counted, both or neither).
+    Whose extensions, by name: "its" read as the new profile's (round 21's
+    second walk)."""
     n = extensions
     if not n:
         sentence = {
@@ -1575,36 +1592,36 @@ def _created(name, here, look, extensions):
     elif here and look:
         sentence = trn(
             "Created {name} and switched this window to it, with this window's look, "
-            "bringing in its {n} extension.",
+            "bringing in {source}'s extension.",
             "Created {name} and switched this window to it, with this window's look, "
-            "bringing in its {n} extensions.",
+            "bringing in {source}'s {n} extensions.",
             n,
         )
     elif here:
         sentence = trn(
-            "Created {name} and switched this window to it, bringing in its {n} "
+            "Created {name} and switched this window to it, bringing in {source}'s "
             "extension.",
-            "Created {name} and switched this window to it, bringing in its {n} "
-            "extensions.",
+            "Created {name} and switched this window to it, bringing in {source}'s "
+            "{n} extensions.",
             n,
         )
     elif look:
         sentence = trn(
             "Created {name} and opened it in a new window, with this window's look, "
-            "bringing in its {n} extension.",
+            "bringing in {source}'s extension.",
             "Created {name} and opened it in a new window, with this window's look, "
-            "bringing in its {n} extensions.",
+            "bringing in {source}'s {n} extensions.",
             n,
         )
     else:
         sentence = trn(
-            "Created {name} and opened it in a new window, bringing in its {n} "
+            "Created {name} and opened it in a new window, bringing in {source}'s "
             "extension.",
-            "Created {name} and opened it in a new window, bringing in its {n} "
-            "extensions.",
+            "Created {name} and opened it in a new window, bringing in {source}'s "
+            "{n} extensions.",
             n,
         )
-    return fill(sentence, name=name, n=n)
+    return fill(sentence, name=name, n=n, source=source)
 
 
 # Amounts' words as Agent activity's lists give them (services/agent_activity:

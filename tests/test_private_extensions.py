@@ -99,6 +99,22 @@ class SettingsTests(PrivateHarness):
         )
         picker.reject()
 
+    def test_privacy_offers_it_only_when_a_profile_has_an_extension(self):
+        # Round 21's second walk: offered with none anywhere, the switches
+        # said only "Your profiles have no extensions yet".
+        self.choose("both")
+        self.window._open_settings("privacy")
+        dialog = self.window.settings_dialog
+        self.wait(lambda: dialog.surface.ready)
+        page = dialog.surface.page
+        row = "document.getElementById('private_extensions')"
+        self.wait(lambda: dialog.state is not None)
+        time.sleep(0.3)
+        self.app.processEvents()
+        self.assertIs(self.evaluate(page, f"{row}.hidden"), True)
+        self.install("Work", write_marker(self.root / "work", name="Worker"))
+        self.wait(lambda: self.evaluate(page, f"!{row}.hidden"), "never offered")
+
 
 class PrivateTests(PrivateHarness):
     def setUp(self):
