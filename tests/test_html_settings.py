@@ -1128,6 +1128,8 @@ class HtmlSettingsTests(unittest.TestCase):
         window._pop_out_profile_named(PRIVATE_NAME).close()
         dialog.refresh()
         self.wait_for(lambda: "Closes its windows" in self.value(dialog, title))
+        notes = []
+        window.status_bar.showMessage = lambda text, *_: notes.append(text)
         self.click(dialog, "forget_private")
         self.wait_for(
             lambda: (
@@ -1136,6 +1138,9 @@ class HtmlSettingsTests(unittest.TestCase):
             )
         )
         self.assertIsNone(window.profile_manager.registry.private_profile)
+        # Said once, here where its button is, not in the window as well
+        # (the walk after round 21: at the top and at the bottom).
+        self.assertFalse([n for n in notes if "forgotten" in n], notes)
 
     def test_each_setting_says_what_it_does_in_one_plain_line(self):
         # Nearly every switch had two or three lines of explanation, some of

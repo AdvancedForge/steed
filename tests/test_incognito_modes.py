@@ -381,6 +381,22 @@ class IncognitoModeTests(unittest.TestCase):
         html = pages.render(PRIVATE_NAME, "newtab").decode()
         self.assertIn("--newtab-color: #0f1d21", html)
 
+    def test_forget_from_a_private_window_says_so_in_the_window_that_remains(self):
+        # Forget run from the private profile's own window closed it, and
+        # no note showed anywhere (the walk after round 21).
+        self.choose("private")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        notes, theirs = [], []
+        self.window.status_bar.showMessage = lambda text, *_: notes.append(text)
+        private.status_bar.showMessage = lambda text, *_: theirs.append(text)
+        with patch("browser.browser_window.QMessageBox.confirm", return_value=True):
+            private.forget_private_action.trigger()
+        self.assertTrue(private._closing)
+        self.assertEqual(
+            notes, ["The private profile is forgotten: its next window starts empty."]
+        )
+        self.assertEqual(theirs, [])
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

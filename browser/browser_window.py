@@ -5604,10 +5604,13 @@ class BrowserWindow(QMainWindow):
         )
         self.forget_private_action.setEnabled(exists)
 
-    def forget_private_profile(self):
+    def forget_private_profile(self, say=True):
         """Profile → Forget private profile (and Settings → Privacy): its
         windows close (asked first while any is open) and it is forgotten
-        once they are gone; its next window starts empty."""
+        once they are gone; its next window starts empty. It says so once:
+        in this window (say: unless Settings says it, where its button
+        is), or, when this window was one of the private profile's, in a
+        window that remains."""
         registry = self.profile_manager.registry
         windows = [
             w
@@ -5644,9 +5647,34 @@ class BrowserWindow(QMainWindow):
                 window.close()
         if not registry.forget_private_profile():
             return False  # A window of it stayed open.
+        note = self.private_forgotten_note()
         if not self._closing:
-            self.status_bar.showMessage(self.private_forgotten_note(), 5000)
+            if say:
+                self.status_bar.showMessage(note, 5000)
+        else:
+            remaining = self._window_still_open()
+            if remaining is not None:
+                remaining.status_bar.showMessage(note, 5000)
         return True
+
+    def _window_still_open(self):
+        """Another window of Steed's still open, the one used last first."""
+        registry = self.profile_manager.registry
+        last = getattr(registry, "last_active_owner", None)
+        windows = [last.parent()] if last is not None else []
+        windows += QApplication.topLevelWidgets()
+        return next(
+            (
+                w
+                for w in windows
+                if isinstance(w, BrowserWindow)
+                and w is not self
+                and not sip.isdeleted(w)
+                and not w._closing
+                and w.isVisible()
+            ),
+            None,
+        )
 
     def private_forgotten_note(self):
         """What Forget private profile says once done: its next window only

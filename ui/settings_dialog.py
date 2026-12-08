@@ -1232,8 +1232,11 @@ class SettingsDialog(QDialog):
         self._error = ""
         try:
             if action == "forget_private":
-                # Said here too: the window's note can be out of sight.
-                if self.browser is not None and self.browser.forget_private_profile():
+                # Said here, where its button is (it showed twice, here and
+                # in the window: the walk after round 21).
+                if self.browser is not None and self.browser.forget_private_profile(
+                    say=False
+                ):
                     self._notice = self.browser.private_forgotten_note()
             elif action == "private_extensions":
                 if self.browser is not None:
