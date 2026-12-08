@@ -720,6 +720,68 @@ class PickerLookTests(Harness):
         host.reject()
 
 
+def write_i18n(folder: Path, name="", description="") -> Path:
+    """An extension named and described from its _locales, as many are
+    ("__MSG_extName__"); name or description left out: its message is
+    missing."""
+    folder.mkdir(parents=True)
+    (folder / "manifest.json").write_text(
+        json.dumps(
+            {
+                "manifest_version": 3,
+                "name": "__MSG_extName__",
+                "description": "__MSG_extDescription__",
+                "default_locale": "en",
+                "version": "1.0",
+                "background": {"service_worker": "bg.js"},
+            }
+        )
+    )
+    (folder / "bg.js").write_text("")
+    messages = {}
+    if name:
+        messages["extName"] = {"message": name}
+    if description:
+        messages["extDescription"] = {"message": description}
+    (folder / "_locales" / "en").mkdir(parents=True)
+    (folder / "_locales" / "en" / "messages.json").write_text(json.dumps(messages))
+    return folder
+
+
+class I18nSameExtensionTests(Harness):
+    def test_extensions_named_from_their_locales_are_told_apart_by_what_they_say(
+        self,
+    ):
+        # Many extensions are "__MSG_extName__": what they show (their name
+        # and description, from their default locale) tells them apart.
+        from browser.incognito import PRIVATE_NAME
+
+        kind = extensions_from.kind_of
+        alpha = write_i18n(self.root / "alpha", "Alpha", "Blocks ads")
+        self.assertEqual(
+            kind(alpha), kind(write_i18n(self.root / "alpha2", "ALPHA", "blocks  ads"))
+        )
+        self.assertNotEqual(
+            kind(alpha), kind(write_i18n(self.root / "other", "Alpha", "Reads aloud"))
+        )
+        # A name whose message is missing tells nothing: only ids count.
+        self.assertEqual(kind(write_i18n(self.root / "blank")), "")
+        # Two different ones, both "__MSG_extName__": two.
+        mine = self.install("global", alpha)
+        theirs = self.install("Work", write_i18n(self.root / "beta", "Beta", "Dark"))
+        self.assertTrue(extensions_from.anything_to_bring(self.registry, "Work"))
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual(sorted(r["id"] for r in rows), sorted([mine, theirs]))
+        # The same one added from a folder in two profiles: one.
+        self.extensions.remove("Work", theirs)
+        self.wait(lambda: not self.extensions.installed("Work"))
+        self.install("Work", self.root / "alpha2")
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "Work"))
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "global"))
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual(len(rows), 1)
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,

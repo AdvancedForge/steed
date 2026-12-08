@@ -220,16 +220,35 @@ def on_disk(registry, name) -> dict:
 _KINDS = {}  # (installed folder, its manifest's time) -> kind_of
 
 
+def _resolved(text, manifest, files):
+    """text with its __MSG_…__ resolved from the default locale's messages
+    (as Chrome shows it); None when the message it names is missing."""
+    from browser.extensions import _localized
+
+    found = re.fullmatch(r"__MSG_(\w+)__", str(text or ""))
+    if not found:
+        return str(text or "")
+    said = _localized(text, manifest, files)
+    return None if said == found.group(1) else said
+
+
 def kind_of(path) -> str:
-    """What tells one extension from another across profiles: its name as
-    its manifest gives it (in its default language), case-folded. Ids match
-    only for copies of one installed folder or the store's: the same folder
-    added in two profiles gets an id of its own in each (each install gets
-    a key), so ids took one extension for two (round 21's second walk: two
-    "Steed data test" running in Home). Versions may differ: still the same."""
+    """What tells one extension from another across profiles when their ids
+    differ: its name and description as it shows them (__MSG_…__ resolved
+    from its default locale's messages), case-insensitive; "" when its name
+    can't be resolved (then only the id counts).
+
+    Ids match only for copies of one installed folder or the store's: the
+    same folder added in two profiles gets an id of its own in each, so ids
+    took one extension for two (round 21's second walk: two "Steed data
+    test" running in Home). Its manifest's key tells no more: the id comes
+    from the key (equal keys, equal ids), and Steed gives each folder it
+    installs without one a key of its own, so different keys don't mean
+    different extensions. The raw name doesn't do (many extensions are
+    "__MSG_extName__"). Versions may differ: still the same."""
     from pathlib import Path
 
-    from browser.extensions import _Files, _localized
+    from browser.extensions import _Files
 
     path = Path(path)
     try:
@@ -241,10 +260,12 @@ def kind_of(path) -> str:
         try:
             files = _Files(path)
             manifest = json.loads(files.read("manifest.json").decode("utf-8-sig"))
-            name = _localized(manifest.get("name"), manifest, files)
+            name = _resolved(manifest.get("name"), manifest, files) or ""
+            about = _resolved(manifest.get("description"), manifest, files) or ""
         except (OSError, ValueError, AttributeError, TypeError):
-            name = ""
-        _KINDS[key] = " ".join(str(name).split()).casefold()
+            name = about = ""
+        words = [" ".join(str(part).split()).casefold() for part in (name, about)]
+        _KINDS[key] = "\n".join(words) if words[0] else ""
     return _KINDS[key]
 
 
