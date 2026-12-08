@@ -7,6 +7,35 @@ then: modules now live in `browser/`, and the documentation in `docs/`.
 
 ## Rounds since October 25, 2026
 
+**Incognito your way, extensions across profiles — December 8, 2026.** Round 20
+built the user's design for incognito and extensions, and round 21 the shared
+profile they agreed to for Steed's own pages; the result was walked in the
+reviewers' sandbox and what the walk found was fixed:
+- *Private browsing* (Settings → Privacy → Incognito and the private profile):
+  "Incognito: start fresh every time" (the default: every new incognito window
+  gets a profile of its own, forgotten when its windows close, with no
+  extensions), "One private profile until Steed quits" (shared by its windows,
+  kept only in memory under $XDG_RUNTIME_DIR, swept at quit and at start, with
+  Forget private profile now and a teal look of its own), or both
+  (Ctrl+Alt+Shift+N and Ctrl+Alt+Shift+0 for the private profile). "Incognito"
+  always means fresh and "private profile" always means kept; menus, the
+  palette and Keyboard shortcuts show what the choice offers. Closing an
+  incognito window no longer holds up the other windows.
+- *Extensions from your other profiles*: a profile can run extensions another
+  profile installed (Manage extensions → Use extensions from your other
+  profiles…, shown only when there is something to bring in; off by default).
+  Each copy keeps its own data; it follows its source when switched off,
+  updated, removed or renamed; Remove says where else it runs. The private
+  profile picks its own in Settings; fresh incognito windows run none. Page
+  menus, badges, scripting and history answer the copies.
+- *Steed's own pages* (tab strip, menus, dialogs, Settings, panels) share one
+  memory-only profile that reaches no website and goes only at quit, instead
+  of one each: closing a window while a page in another window was busy froze
+  Steed for 1.6–2 s, now about 0.04 s. DevTools keep one profile per browsing
+  profile; Steed pages hidden when their renderer ended reload when shown.
+- *Tests*: the test harness removed a test's folders before the engine had let
+  go of them, so modules failed at random at exit (on main too); fixed.
+
 **What the roadmap still had — December 6, 2026.** Round 19 took the
 roadmap's leftover lists, one agent per area, then walked the result in the
 reviewers' sandbox and fixed what the walk found:
