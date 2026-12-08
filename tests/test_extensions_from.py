@@ -302,10 +302,10 @@ class BringingInTests(Harness):
         work = self.open_window("Work")
         picker = ExtensionsFromDialog(work, "Work")
         try:
+            # Left out: it can't be brought in over Work's own.
             switch = picker.switches[("global", self.marker)]
-            self.assertFalse(switch.isEnabled())
+            self.assertTrue(switch.isHidden())
             self.assertFalse(switch.isChecked())
-            self.assertIn("Already here", switch.property("detail"))
         finally:
             picker.deleteLater()
         # Chosen anyway: Work's own stays, and no copy comes in over it.
@@ -582,6 +582,36 @@ class OverTests(Harness):
         # Nothing was removed or added meanwhile.
         self.assertEqual(len(self.extensions.installed("global")), 1)
         host.reject()
+
+
+class OwnCopyTests(Harness):
+    def test_nothing_to_bring_in_when_the_profile_has_its_own(self):
+        # Round 21's walk: Work had its own copy of Global's only extension,
+        # yet Manage extensions offered the line, and the switches showed a
+        # bare "From Global".
+        from ui.extensions_dialog import ExtensionsDialog
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        self.install("Work", self.extensions.source("global", marker))
+        work = self.open_window("Work")
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "Work"))
+        dialog = ExtensionsDialog(work)
+        picker = ExtensionsFromDialog(work, "Work")
+        try:
+            self.assertTrue(dialog.others.isHidden())
+            self.assertTrue(picker.headings["global"].isHidden())
+            self.assertTrue(picker.switches[("global", marker)].isHidden())
+            self.assertFalse(picker.empty.isHidden())
+            # Removed from Work: Global's can be brought in again.
+            self.extensions.remove("Work", marker)
+            self.wait(lambda: not dialog.others.isHidden(), "not offered again")
+            self.wait(lambda: not picker.headings["global"].isHidden())
+            self.assertFalse(picker.switches[("global", marker)].isHidden())
+            self.assertTrue(picker.empty.isHidden())
+        finally:
+            picker.reject()
+            dialog.deleteLater()
 
 
 class WhereElseTests(Harness):

@@ -2233,14 +2233,6 @@ msgid "Your other profiles have no extensions yet."
 msgstr ""
 
 #: ui/extensions_from_dialog.py
-msgid "Already here: installed in this profile"
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Already here from {profile}"
-msgstr ""
-
-#: ui/extensions_from_dialog.py
 msgid "Switched off in its profile: runs here once it is on"
 msgstr ""
 

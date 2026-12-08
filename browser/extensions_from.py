@@ -405,10 +405,15 @@ def anything_to_bring(registry, name) -> bool:
     """Whether profile name has anything to bring in, or brings something
     in already: else Use extensions from your other profiles… isn't offered
     (it only said "Your other profiles have no extensions yet")."""
-    if chosen(registry.config, name):
+    here = own(registry, name)
+    if any(
+        extension_id not in here for _, extension_id in chosen(registry.config, name)
+    ):
         return True
+    # One it has installed itself can't be brought in (round 21's walk: the
+    # line showed, and the switches a bare "From Global").
     return any(
-        offered_by(registry, source)
+        set(offered_by(registry, source)) - here
         for source in registry.profile_names()
         if source != name
     )

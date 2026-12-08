@@ -53,14 +53,15 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         note.setWordWrap(True)
         layout.addWidget(note)
         self.switches = {}  # (profile, extension id) -> its switch
+        self.headings = {}  # profile -> its "From …" heading
         rows = extensions_from.offered(self.registry, self.name)
-        heading = None
         for row in rows:
-            if row["profile"] != heading:
-                heading = row["profile"]
-                layout.addWidget(
-                    QLabel(fill(tr("From {profile}"), profile=profile_title(heading)))
+            if row["profile"] not in self.headings:
+                heading = QLabel(
+                    fill(tr("From {profile}"), profile=profile_title(row["profile"]))
                 )
+                self.headings[row["profile"]] = heading
+                layout.addWidget(heading)
             switch = QCheckBox(row["name"])
             switch.setIcon(icon_from(row["icon"]))
             switch.toggled.connect(
@@ -68,14 +69,12 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
             )
             layout.addWidget(switch)
             self.switches[(row["profile"], row["id"])] = switch
-        if not rows:
-            layout.addWidget(
-                QLabel(
-                    tr("Your profiles have no extensions yet.")
-                    if self.name == PRIVATE_NAME
-                    else tr("Your other profiles have no extensions yet.")
-                )
-            )
+        self.empty = QLabel(
+            tr("Your profiles have no extensions yet.")
+            if self.name == PRIVATE_NAME
+            else tr("Your other profiles have no extensions yet.")
+        )
+        layout.addWidget(self.empty)
         layout.addStretch(1)
         row = QDialogButtonBox()  # Kept in view at the bottom.
         close = QPushButton(tr("Close"))
@@ -96,26 +95,29 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         self._show(extensions_from.offered(self.registry, self.name))
 
     def _show(self, rows):
-        """Each switch as things are: on when brought in; one installed
-        here, or brought in from another profile already, can't be."""
+        """Each switch as things are: on when brought in. One installed here,
+        or brought in from another profile already, can't be: left out, and
+        a profile with nothing left to bring in has no heading (a bare "From
+        Global" showed: round 21's walk)."""
+        shown = set()
         for row in rows:
             switch = self.switches.get((row["profile"], row["id"]))
             if switch is None:
                 continue
-            if row["here"]:
-                said = tr("Already here: installed in this profile")
-            elif row["taken"]:
-                said = fill(
-                    tr("Already here from {profile}"),
-                    profile=profile_title(row["taken"]),
-                )
-            elif not row["on"]:
-                said = tr("Switched off in its profile: runs here once it is on")
-            else:
-                said = ""
+            said = (
+                tr("Switched off in its profile: runs here once it is on")
+                if not row["on"]
+                else ""
+            )
+            available = not row["here"] and not row["taken"]
             switch.blockSignals(True)
-            switch.setChecked(row["chosen"] and not row["here"] and not row["taken"])
+            switch.setChecked(row["chosen"] and available)
             switch.blockSignals(False)
-            switch.setEnabled(not row["here"] and not row["taken"])
+            switch.setVisible(available)
             switch.setProperty("detail", said)
             switch.setToolTip(said)
+            if available:
+                shown.add(row["profile"])
+        for profile, heading in self.headings.items():
+            heading.setVisible(profile in shown)
+        self.empty.setVisible(not shown)
