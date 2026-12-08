@@ -202,6 +202,24 @@ class IncognitoModeTests(unittest.TestCase):
         self.window._profile_menu_showing()
         self.assertFalse(self.window.forget_private_action.isEnabled())
 
+    def test_after_forget_the_next_private_window_starts_empty_at_once(self):
+        self.choose("private")
+        registry = self.window.profile_manager.registry
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        old = registry.private_profile
+        folder = Path(old.persistentStoragePath()).parent
+        with patch(
+            "browser.browser_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            self.window.forget_private_action.trigger()
+        self.assertTrue(private._closing)
+        # Opened straight after, it gets a new one, not the one going.
+        again = self.window._pop_out_profile_named(PRIVATE_NAME)
+        self.assertIsNot(again.profile_manager.current_profile, old)
+        self.assertIs(registry.private_profile, again.profile_manager.current_profile)
+        self.wait(lambda: not folder.exists())
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

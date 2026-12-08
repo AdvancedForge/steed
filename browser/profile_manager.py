@@ -40,6 +40,10 @@ SNAPSHOT_SETTLE_MS = 250
 # A forgotten private profile's folder is swept again this long after, for
 # what the engine wrote to it late.
 PRIVATE_SWEEP_MS = 2000
+# A forgotten private profile waits for its pages to go: so often, at most so
+# many times (and as long as its downloads run or an extension starts).
+PRIVATE_RETIRE_MS = 500
+PRIVATE_RETIRE_TRIES = 20
 
 
 class IncognitoSession:
@@ -344,41 +348,59 @@ class ProfileRegistry(QObject):
 
     def forget_private_profile(self):
         """Forget the private profile now (Forget private profile): its
-        cookies, site data, cache, history, site settings and closed tabs;
-        its next window starts empty. False while a window, a page or a
-        download still uses it, or an extension's background in it is still
-        starting (Qt WebEngine 6.11 crashes when a profile goes then)."""
+        cookies, site data, cache, history, site settings and closed tabs.
+        Its next window gets a new one at once; this one's engine profile
+        goes once nothing uses it (_retire_private). False while a window
+        still shows it."""
         require_owner_thread(self)
         profile = self.private_profile
         if profile is None:
             return True
         if any(owner.current_profile_name == PRIVATE_NAME for owner in self.owners):
             return False
-        if any(
+        self.private_profile_going.emit(profile)
+        self._drop_private()
+        folder, self._private_folder = self._private_folder, None
+        self._going.append(profile)
+        self._retire_private(profile, folder)
+        self.profile_usage_changed.emit()
+        return True
+
+    def _retire_private(self, profile, folder, tries=PRIVATE_RETIRE_TRIES):
+        """A forgotten private profile goes, and its folder with it, once no
+        page shows it, no download of it runs and no extension's background
+        in it is still starting (Qt WebEngine 6.11 crashes when a profile goes
+        then); pages left after PRIVATE_RETIRE_TRIES go with it."""
+        if sip.isdeleted(profile) or profile not in self._going:
+            incognito.remove(folder)
+            return
+        shown = any(
             webengine.is_view(widget)
             and not sip.isdeleted(widget)
             and widget.page() is not None
             and widget.page().profile() is profile
             for widget in QApplication.allWidgets()
+        )
+        if (
+            self.downloads.in_progress(profile)
+            or self.extensions.starting(profile)
+            or (shown and tries > 0)
         ):
-            return False
-        if self.downloads.in_progress(profile) or self.extensions.starting(profile):
-            return False
-        self.private_profile_going.emit(profile)
+            QTimer.singleShot(
+                PRIVATE_RETIRE_MS,
+                lambda: self._retire_private(profile, folder, tries - 1),
+            )
+            return
         self.extensions.forget_engine(profile)
-        self._drop_private()
-        folder, self._private_folder = self._private_folder, None
-        self._going.append(profile)
 
         def gone():
             if profile in self._going:
                 self._going.remove(profile)
             incognito.remove(folder)
+            # What the engine wrote to it late goes too.
             QTimer.singleShot(PRIVATE_SWEEP_MS, lambda: incognito.remove(folder))
 
         webengine.delete_profile_later(profile, gone)
-        self.profile_usage_changed.emit()
-        return True
 
     def _drop_private(self):
         """What Steed kept of the private profile in memory goes (its pages
@@ -400,18 +422,6 @@ class ProfileRegistry(QObject):
         self.closed_tabs.clear(PRIVATE_NAME)
         self.private_profile = None
         self._private_key = uuid4().hex
-
-    def schedule_private_forget(self, attempts=20):
-        """Forget the private profile once its windows' tabs are gone (they
-        are deleted later) and its downloads end."""
-
-        def attempt(remaining):
-            if self.sharing.closed or self.forget_private_profile():
-                return
-            if remaining > 1:
-                QTimer.singleShot(500, lambda: attempt(remaining - 1))
-
-        QTimer.singleShot(200, lambda: attempt(attempts))
 
     def new_incognito(self):
         """The engine profile of a new incognito window: the one made ahead

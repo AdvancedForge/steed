@@ -5600,7 +5600,8 @@ class BrowserWindow(QMainWindow):
                 return False
             for window in windows:
                 window.close()
-        registry.schedule_private_forget()
+        if not registry.forget_private_profile():
+            return False  # A window of it stayed open.
         if not self._closing:
             self.status_bar.showMessage(
                 tr("The private profile is forgotten: its next window starts empty."),
