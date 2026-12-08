@@ -1321,10 +1321,13 @@ class SettingsDialog(QDialog):
                 # It starts as this window looks, unless you chose Steed's.
                 here = self.manager.current_profile_name
                 looks = self.manager.start_like(name, here, look=command["look"])
-                # Each profile has its own extensions: these too, if chosen.
+                # It brings in this window's extensions, if chosen (as New
+                # profile in a new window does): no installed copies.
+                from browser import extensions_from
+
                 added = (
-                    self.manager.copy_extensions(name, here)
-                    if command["extensions"]
+                    extensions_from.bring_in_all(self.manager.registry, name, here)
+                    if command["extensions"] and not is_private(here)
                     else []
                 )
                 # A new profile opens in a window of its own, as other
@@ -1568,30 +1571,34 @@ def _created(name, here, look, extensions):
         }[(bool(here), bool(look))]
     elif here and look:
         sentence = trn(
-            "Created {name} and switched this window to it, with this window's look "
-            "and its {n} extension.",
-            "Created {name} and switched this window to it, with this window's look "
-            "and its {n} extensions.",
+            "Created {name} and switched this window to it, with this window's look, "
+            "bringing in its {n} extension.",
+            "Created {name} and switched this window to it, with this window's look, "
+            "bringing in its {n} extensions.",
             n,
         )
     elif here:
         sentence = trn(
-            "Created {name} and switched this window to it, with its {n} extension.",
-            "Created {name} and switched this window to it, with its {n} extensions.",
+            "Created {name} and switched this window to it, bringing in its {n} "
+            "extension.",
+            "Created {name} and switched this window to it, bringing in its {n} "
+            "extensions.",
             n,
         )
     elif look:
         sentence = trn(
-            "Created {name} and opened it in a new window, with this window's look "
-            "and its {n} extension.",
-            "Created {name} and opened it in a new window, with this window's look "
-            "and its {n} extensions.",
+            "Created {name} and opened it in a new window, with this window's look, "
+            "bringing in its {n} extension.",
+            "Created {name} and opened it in a new window, with this window's look, "
+            "bringing in its {n} extensions.",
             n,
         )
     else:
         sentence = trn(
-            "Created {name} and opened it in a new window, with its {n} extension.",
-            "Created {name} and opened it in a new window, with its {n} extensions.",
+            "Created {name} and opened it in a new window, bringing in its {n} "
+            "extension.",
+            "Created {name} and opened it in a new window, bringing in its {n} "
+            "extensions.",
             n,
         )
     return fill(sentence, name=name, n=n)

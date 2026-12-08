@@ -1489,17 +1489,6 @@ class ProfileManager(QObject):
             copied = True
         return copied
 
-    def copy_extensions(self, name, source):
-        """A new profile gets the extensions of the window it was made from
-        (each profile has its own: Dark Reader added in Global was missing
-        from a new Work profile with no word why: power, round 10)."""
-        name, source = sanitize_profile_name(name), sanitize_profile_name(source or "")
-        if not source or is_private(name) or is_private(source) or name == source:
-            return []
-        if source not in self.list_profiles() or name not in self.list_profiles():
-            return []
-        return self.registry.extensions.copy_to(source, name)
-
     def switch_to_profile(self, name, startup=False):
         name = sanitize_profile_name(name)
         leaving = self.incognito_profile

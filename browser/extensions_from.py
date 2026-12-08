@@ -402,12 +402,16 @@ def named(names) -> str:
 
 
 def bring_in_all(registry, name, source) -> list:
-    """Profile name brings in every extension source has installed (a new
-    profile made from source's window with New profile in a new window).
-    Their names."""
+    """Profile name brings in every extension source has installed, pinned
+    to the toolbar as there (a new profile made from source's window: New
+    profile in a new window, or Settings → Profile → New profile with Bring
+    in this window's extensions too). Their names."""
+    extensions = registry.extensions
     names = []
     for extension_id, entry in offered_by(registry, source).items():
         choose(registry, name, source, extension_id, True)
+        if entry.get("pinned") and name in extensions.profiles:
+            extensions.set_pinned(name, extension_id, True)
         names.append(entry.get("name") or extension_id)
     return sorted(names, key=str.lower)
 

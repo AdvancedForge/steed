@@ -3273,28 +3273,28 @@ msgid "Created {name} and opened it in a new window, with this window's look."
 msgstr "{name} créé avec l'apparence de cette fenêtre et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with this window's look and its {n} extension."
-msgid_plural "Created {name} and switched this window to it, with this window's look and its {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre et son extension, et cette fenêtre y est passée."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre et ses {n} extensions, et cette fenêtre y est passée."
+msgid "Created {name} and switched this window to it, with this window's look, bringing in its {n} extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in its {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant son extension, et cette fenêtre y est passée."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant ses {n} extensions, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with its {n} extension."
-msgid_plural "Created {name} and switched this window to it, with its {n} extensions."
-msgstr[0] "{name} créé avec l'extension de cette fenêtre, et cette fenêtre y est passée."
-msgstr[1] "{name} créé avec les {n} extensions de cette fenêtre, et cette fenêtre y est passée."
+msgid "Created {name} and switched this window to it, bringing in its {n} extension."
+msgid_plural "Created {name} and switched this window to it, bringing in its {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de cette fenêtre, et cette fenêtre y est passée."
+msgstr[1] "{name} créé en y apportant les {n} extensions de cette fenêtre, et cette fenêtre y est passée."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with this window's look and its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, with this window's look and its {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre et son extension, et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre et ses {n} extensions, et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in its {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant son extension, et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant ses {n} extensions, et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with its {n} extension."
-msgid_plural "Created {name} and opened it in a new window, with its {n} extensions."
-msgstr[0] "{name} créé avec l'extension de cette fenêtre et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé avec les {n} extensions de cette fenêtre et ouvert dans une nouvelle fenêtre."
+msgid "Created {name} and opened it in a new window, bringing in its {n} extension."
+msgid_plural "Created {name} and opened it in a new window, bringing in its {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de cette fenêtre et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé en y apportant les {n} extensions de cette fenêtre et ouvert dans une nouvelle fenêtre."
 
 #: ui/settings_dialog.py
 msgid "Other amount…"
@@ -5424,8 +5424,8 @@ msgid "Its colours, your CSS and New Tab's background; off, Steed's own. Change 
 msgstr "Ses couleurs, votre CSS et l'arrière-plan du Nouvel onglet; désactivé, ceux de Steed. Modifiez l'un ou l'autre plus tard dans Style."
 
 #: ui/web/settings.html
-msgid "Add this window's extensions too"
-msgstr "Ajouter aussi les extensions de cette fenêtre"
+msgid "Bring in this window's extensions too"
+msgstr "Apporter aussi les extensions de cette fenêtre"
 
 #: ui/web/settings.html
 msgid "Create and open in a new window"
@@ -6890,8 +6890,8 @@ msgid "Switch here or use the Profile quick-switch shortcuts."
 msgstr "Changez de profil ici ou utilisez les raccourcis de changement rapide de profil."
 
 #: ui/web/settings.js
-msgid "{names}. Each profile has its own extensions; their settings stay in this one."
-msgstr "{names}. Chaque profil a ses propres extensions; leurs réglages restent dans celui-ci."
+msgid "{names}: each runs there as its own copy, with its own settings, and follows this profile."
+msgstr "{names} : chacune y tourne en copie distincte, avec ses propres réglages, et suit ce profil."
 
 #: ui/web/settings.js
 msgid "Rename “{name}”?"

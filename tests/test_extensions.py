@@ -1058,10 +1058,10 @@ class NewProfileTests(WindowBase):
         self.assertEqual(dialog.state["extensions"], ["Steed Test Extension"])
         row = "document.getElementById('new-profile-extensions-row')"
         self.wait(lambda: self.evaluate(dialog.surface.page, f"!{row}.hidden"))
-        self.assertIn(
-            "Each profile has its own extensions",
-            self.evaluate(dialog.surface.page, row + ".textContent"),
-        )
+        # Brought in, as New profile in a new window does (round 21).
+        said = self.evaluate(dialog.surface.page, row + ".textContent")
+        self.assertIn("Bring in this window's extensions too", said)
+        self.assertIn("each runs there as its own copy", said)
         manager = self.window.profile_manager
         for name, wanted in (("Work", True), ("Bare", False)):
             self.evaluate(
@@ -1075,16 +1075,18 @@ class NewProfileTests(WindowBase):
             self.wait(lambda: self.window._child_windows)
             child = self.window._child_windows.pop()
             if wanted:
-                self.wait(lambda n=name: self.extensions.installed(n))
-                (entry,) = self.extensions.installed(name)
-                self.assertEqual(entry["id"], qt_id)  # The same extension.
+                self.wait(lambda n=name: self.extensions.listed(n))
+                (entry,) = self.extensions.listed(name)
+                self.assertEqual(entry["id"], qt_id)  # The same extension,
+                self.assertEqual(entry["from"], self.name)  # brought in:
+                self.assertEqual(self.extensions.installed(name), [])  # no copy.
                 self.assertTrue(entry["enabled"])
                 self.assertEqual(self.extensions.state(name)["pinned"], [qt_id])
-                self.assertIn("its 1 extension", dialog.state["notice"])
+                self.assertIn("bringing in its 1 extension", dialog.state["notice"])
             else:
                 time.sleep(0.3)
                 self.app.processEvents()
-                self.assertEqual(self.extensions.installed(name), [])
+                self.assertEqual(self.extensions.listed(name), [])
                 self.assertNotIn("extension", dialog.state["notice"])
             child.close()
             self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())

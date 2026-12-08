@@ -1586,10 +1586,11 @@ profile it goes in and that your other profiles can bring it in, Manage
 extensions says whose extensions it lists (its own, and any it brings in),
 and the puzzle menu of a profile with none says so ("No extensions in Global:
 each profile has its own"). A new profile
-can start with the extensions of the window it is made from: Settings →
-Profile → New profile, **Add this window's extensions too**, installs copies
-of its own; **Profile → New profile in a new window** (Ctrl+Alt+N), which
-asks nothing, brings them in instead, listed "from Global", and says so. The puzzle
+can start with the extensions of the window it is made from, brought in
+(listed "from Global", each its own copy following Global; nothing is
+installed twice): Settings → Profile → New profile, **Bring in this window's
+extensions too** (on unless you switch it off), and **Profile → New profile
+in a new window** (Ctrl+Alt+N), which asks nothing and says so. The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons, in Steed's own menu like ☰ (under the button, its right edge on the
