@@ -116,6 +116,11 @@ class ExtensionsDialog(HtmlSettingsDialog):
                 "Check for updates",
             ):
                 self.buttons[label].hide()
+            # The main and default button is the harmless one: with the
+            # store's buttons gone, Stop using here was (round 20's walk).
+            close = self.buttons["Close"]
+            close.setProperty("primary", True)
+            close.setDefault(True)
         layout.addLayout(grid)
         self.list.currentRowChanged.connect(self.update_selection)
         self.extensions.changed.connect(self._changed)

@@ -216,6 +216,24 @@ class PrivateTests(PrivateHarness):
         self.assertIn("no bookmarks of its own", call("chrome.bookmarks.getTree()"))
 
 
+class DefaultButtonTests(PrivateHarness):
+    def test_close_is_the_main_button_of_its_manage_extensions(self):
+        marker = self.install("global", write_marker(self.root / "marker"))
+        extensions_from.choose(self.registry, PRIVATE_NAME, "global", marker, True)
+        window = self.private_window()
+        self.wait(lambda: self.private_copies(), "no copy in the private profile")
+        self.settled()
+        host = window._open_extensions()
+        self.wait(lambda: host.isVisible() and host.surface.ready)
+        main = (
+            "[...document.querySelectorAll('button.primary')].map(b => b.textContent)"
+        )
+        self.wait(lambda: self.evaluate(host.surface.page, main), "no main button")
+        self.assertEqual(self.evaluate(host.surface.page, main), ["Close"])
+        self.assertTrue(host.source.buttons["Close"].isDefault())
+        host.reject()
+
+
 class IncognitoTests(PrivateHarness):
     def test_incognito_windows_never_run_any(self):
         marker = self.install("global", write_marker(self.root / "marker"))
