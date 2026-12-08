@@ -209,6 +209,38 @@ def after_landing(tab, step, place) -> None:
     when_awake(tab, step, place)
 
 
+# How often a Back waiting for the empty page on its way under the Steed page
+# it left looks whether that page has landed (after_arriving).
+ARRIVING_POLL_MS = 20
+
+
+def after_arriving(tab, step, place) -> None:
+    """Send the tab on (step) once the empty page on its way under the Steed
+    page it left has taken its place in Back and Forward and loaded (or after
+    WAKE_LIMIT_MS): sent before, the engine let that page land after it, and
+    the tab stayed on it. Its loadFinished alone came before its place, on a
+    busy computer. Back and Forward meanwhile count from place, as
+    when_awake's do."""
+    import time
+
+    from browser import steed_history
+
+    tab.waking = True
+    tab.after_waking, tab.waiting_place = step, place
+    end = time.monotonic() + WAKE_LIMIT_MS / 1000
+
+    def look():
+        if sip.isdeleted(tab) or not tab.waking:
+            return
+        landed = steed_history.place(tab) is not None and not tab.page().isLoading()
+        if landed or time.monotonic() >= end:
+            _woken(tab)
+        else:
+            QTimer.singleShot(ARRIVING_POLL_MS, look)
+
+    QTimer.singleShot(0, look)
+
+
 def not_waiting(tab) -> None:
     """The tab goes on at once after all (Back or Forward to a Steed page
     kept in its history): nothing waits for its empty page."""
