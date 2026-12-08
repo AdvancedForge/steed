@@ -550,6 +550,29 @@ class OfferedTests(Harness):
             dialog.deleteLater()
 
 
+class MenuTests(Harness):
+    def test_an_empty_puzzle_menu_points_to_other_profiles_extensions(self):
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        work = self.open_window("Work")
+        line = "Use extensions from your other profiles…"
+        menu = QMenu()
+        work._fill_extensions_menu(menu)
+        # Nothing anywhere: nothing to point to.
+        self.assertNotIn(line, [a.text() for a in menu.actions()])
+        self.install("global", write_marker(self.root / "marker"))
+        menu = QMenu()
+        work._fill_extensions_menu(menu)
+        (action,) = [a for a in menu.actions() if a.text() == line]
+        action.trigger()
+        self.wait(lambda: work.findChildren(ExtensionsFromDialog), "no picker")
+        (picker,) = work.findChildren(ExtensionsFromDialog)
+        self.assertEqual(picker.name, "Work")
+        picker.reject()
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

@@ -288,6 +288,10 @@ msgstr "Épingler à la barre d'outils"
 msgid "No extensions in {profile}: each profile has its own"
 msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
 
+#: browser/browser_window.py ui/extensions_dialog.py
+msgid "Use extensions from your other profiles…"
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Manage extensions…"
 msgstr "Gérer les extensions…"
@@ -2156,10 +2160,6 @@ msgstr ""
 
 #: ui/extensions_dialog.py
 msgid "Choose extensions from your profiles…"
-msgstr ""
-
-#: ui/extensions_dialog.py
-msgid "Use extensions from your other profiles…"
 msgstr ""
 
 #: ui/extensions_dialog.py
