@@ -80,19 +80,15 @@ daily-use workflow; they do not automatically block the agent milestones.
   messaged and injected per frame, and get frame navigation events; frames
   without the extension's scripts stay invisible to it, and a script Steed
   injects into a lower frame reports itself as the top frame.
-- **Left after round 19 (December 6, 2026).**
+- **Left after round 21 (December 8, 2026).**
   - *Checks only you can do on a real desktop:* python -m browser.gpu_check; a
     restart with two windows; side tabs; Orca; a real printer (landscape,
     two-sided); Bitwarden signed in, in a normal tab and in a container; real
     Vimium in iframes; clicking a watch notification sent while Steed was
     closed (GNOME and KDE keep them in a list); real YouTube without ads;
     pausing a real Codex or Claude Code reply; a real security key;
-    Ctrl+Shift+\ on a real keyboard.
-  - *Your decisions:* extensions in incognito (the engine refuses; the fallback
-    is a memory-only profile, but Steed's one incognito is shared by every
-    profile, so whose extensions?); one shared private profile for Steed's own
-    pages (closing a window while a busy page sits in another window still
-    stalls, because any profile deletion runs the engine's pending work).
+    Ctrl+Shift+\ on a real keyboard; a new profile made with "Create and open
+    in a new window" comes to the front.
   - *Translation:* about 1,900 texts still unmarked (browser_window.py's status
     notes and menus about 410, the task dialog 125, other dialogs about 520, the
     agent sidebar about 290, Style, Reader, Apps and page scripts); in
@@ -103,16 +99,17 @@ daily-use workflow; they do not automatically block the agent milestones.
     scripting, notifications, offscreen pages) don't reach a container's copies
     of extensions yet, and a container's first tab can load before its copies
     are ready.
-  - *Smaller:* a desktop font change applies at Steed's next start; a tab's ×
+  - *Smaller:* an incognito session's profile, deleted just after its last
+    window closes, can still hold Steed up for about a second when a page in
+    another window is in a long busy burst at that moment; the agent sidebar's
+    own notes still call an agent's own window "a private window"; a desktop
+    font change applies at Steed's next start; a tab's ×
     keeps a 20 px hover ring at larger text; history deletions are dated at the
     next sync; the frame-cookie grant covers a provider's subdomains (no
     public-suffix list) and doesn't expire after 30 days as Chrome's does.
   - *Tests:* a few modules are timing-sensitive under parallel load (they pass
     alone).
-- **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; Allow in incognito per
-  extension (it won't load extensions off the record; fallback: an opt-in,
-  memory-backed temporary profile loading only chosen extensions from
-  Steed's copy, never their data); about 12 MB of software drawing per loaded
+- **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; about 12 MB of software drawing per loaded
   tab in Steed's own process (only unloading frees it); Firefox extensions.
 - **Smaller, open:** profiles that turned top sites off between November 30
   and December 6 see the one-time offer too.
