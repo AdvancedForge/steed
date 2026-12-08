@@ -2235,6 +2235,16 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
+#: ui/extension_install.py
+#, python-brace-format
+msgid "It goes in your {profile} profile; your other profiles can bring it in."
+msgstr ""
+
+#: ui/extensions_dialog.py
+#, python-brace-format
+msgid "Extensions in your {profile} profile: its own, and any it brings in from your other profiles. Some Chrome features are missing here, so a few extensions may not work."
+msgstr ""
+
 #: ui/extensions_dialog.py
 msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
 msgstr ""

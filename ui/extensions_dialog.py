@@ -35,10 +35,19 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self.title = profile_title(self.profile)
         # Each profile has its own: an extension added in Work was missing
         # from Global, with no word why (power, round 9).
+        from browser.i18n import fill, tr
+
+        # Its own, and those it brings in (it said each profile has its own,
+        # to add in every one: round 21's walk).
         notice = QLabel(
-            f"Extensions in your {self.title} profile. Each profile has its own, "
-            "so add one in every profile you want it in. Some Chrome features "
-            "are missing here, so a few extensions may not work."
+            fill(
+                tr(
+                    "Extensions in your {profile} profile: its own, and any it "
+                    "brings in from your other profiles. Some Chrome features are "
+                    "missing here, so a few extensions may not work."
+                ),
+                profile=self.title,
+            )
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)

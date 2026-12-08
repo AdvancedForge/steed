@@ -1580,10 +1580,12 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 ### Extensions
 
 Steed runs Chrome extensions (Manifest V3). Each profile has its own
-extensions, as each has its own sign-ins: one added in Work is not in Global.
-The question before adding says which profile it goes in, Manage extensions
-says whose extensions it lists, and the puzzle menu of a profile with none
-says so ("No extensions in Global: each profile has its own"). A new profile
+extensions, as each has its own sign-ins: one added in Work is not in Global
+unless Global brings it in (below). The question before adding says which
+profile it goes in and that your other profiles can bring it in, Manage
+extensions says whose extensions it lists (its own, and any it brings in),
+and the puzzle menu of a profile with none says so ("No extensions in Global:
+each profile has its own"). A new profile
 can start with the extensions of the window it is made from (Settings →
 Profile → New profile, **Add this window's extensions too**). The puzzle
 button in the toolbar

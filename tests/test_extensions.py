@@ -1234,15 +1234,19 @@ class ProfileHintTests(WindowBase):
             patch.object(QMessageBox, "exec", lambda box: 0),
         ):
             self.confirm.temp_original(self.window, details)
+        # Which profile, and that the others can bring it in (round 21).
         self.assertIn(
-            f"It goes in your {title} profile only: each profile has its own "
-            "extensions.",
+            f"It goes in your {title} profile; your other profiles can bring it in.",
             shown[0].informativeText(),
         )
         page = ExtensionsDialog(self.window)
         self.addCleanup(page.deleteLater)
         said = " ".join(label.text() for label in page.findChildren(QLabel))
-        self.assertIn(f"Extensions in your {title} profile. Each profile", said)
+        self.assertIn(
+            f"Extensions in your {title} profile: its own, and any it brings in "
+            "from your other profiles.",
+            said,
+        )
         self.assertIn(f"No extensions in {title} yet", page.list.item(0).text())
         menu = QMenu()
         self.addCleanup(menu.deleteLater)
