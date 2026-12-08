@@ -306,7 +306,7 @@ class ExtensionData(QObject):
 
     def _manifest(self, name, extension_id) -> dict:
         entry = next(
-            (e for e in self.extensions.installed(name) if e["id"] == extension_id),
+            (e for e in self.extensions.listed(name) if e["id"] == extension_id),
             None,
         )
         return (self.bridges.manifest(entry) if entry else None) or {}
@@ -321,7 +321,7 @@ class ExtensionData(QObject):
             return []
         return [
             entry["id"]
-            for entry in self.extensions.installed(name)
+            for entry in self.extensions.listed(name)
             if entry["enabled"]
             and (name, entry["id"]) in self.bridges.pages
             and self._may(name, entry["id"], api)

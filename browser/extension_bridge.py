@@ -279,7 +279,7 @@ class Bridges(QObject):
             return
         profile = self.extensions.profiles[name][0]
         wanted = {}
-        for entry in self.extensions.installed(name):
+        for entry in self.extensions.listed(name):
             manifest = self.manifest(entry)
             if entry["enabled"] and manifest and needs_bridge(manifest):
                 wanted[entry["id"]] = entry
@@ -559,7 +559,7 @@ class Bridges(QObject):
         name, extension_id = key
         ask = message.get("ask")
         entry = next(
-            (e for e in self.extensions.installed(name) if e["id"] == extension_id),
+            (e for e in self.extensions.listed(name) if e["id"] == extension_id),
             None,
         )
         asked = (self.manifest(entry) or {}).get("permissions") if entry else None
@@ -733,7 +733,7 @@ class Bridges(QObject):
     def navigation(self, name, tab, event, url, error=None):
         if not self.extensions.available(name):
             return
-        for entry in self.extensions.installed(name):
+        for entry in self.extensions.listed(name):
             key = (name, entry["id"])
             if not entry["enabled"] or key not in self.pages:
                 continue
@@ -865,7 +865,7 @@ class Bridges(QObject):
 
         token = self.tokens.setdefault((name, extension_id), secrets.token_hex(16))
         entry = next(
-            (e for e in self.extensions.installed(name) if e["id"] == extension_id),
+            (e for e in self.extensions.listed(name) if e["id"] == extension_id),
             None,
         )
         manifest = (self.manifest(entry) if entry else None) or {}
@@ -1000,7 +1000,7 @@ class Bridges(QObject):
     def _source_file(self, name, extension_id, file):
         """A file of the installed extension, read safely."""
         entry = next(
-            (e for e in self.extensions.installed(name) if e["id"] == extension_id),
+            (e for e in self.extensions.listed(name) if e["id"] == extension_id),
             None,
         )
         if entry is None:
@@ -1238,7 +1238,7 @@ class Bridges(QObject):
             if script.name().startswith(SCRIPT_PREFIX):
                 collection.remove(script)
         state = self._state(name)
-        on = {e["id"] for e in self.extensions.installed(name) if e["enabled"]}
+        on = {e["id"] for e in self.extensions.listed(name) if e["enabled"]}
         for extension_id, scripts in state["scripts"].items():
             if extension_id not in on:
                 continue

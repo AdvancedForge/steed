@@ -10,7 +10,10 @@ Each one brought in is its own copy, loaded from the other profile's
 installed copy (Qt's loadExtension: nothing copied), with its own settings
 and data in this profile: a password manager is signed in to separately. It
 is listed with the profile's own (Manage extensions, the puzzle menu, "from
-Global"), and its popup and toolbar button work as theirs do.
+Global"), its popup and toolbar button work as theirs do, and Steed's
+stand-ins through the profile's bridge pages answer it as they do them (page
+menus, badges, scripting, offscreen documents, bookmarks, history, opening
+tabs, network rules: Extensions.listed).
 
 Kept in step (browser/extension_copies.py, as containers' copies are):
 switched off, updated or removed in its own profile, it follows here at once

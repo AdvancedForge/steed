@@ -14,7 +14,14 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
-from test_extensions import FIXTURES, Pages
+from test_extensions import (
+    BRIDGE_BACKGROUND,
+    BRIDGE_CONTENT,
+    FIXTURES,
+    FakeMenuRequest,
+    Pages,
+    write_extension,
+)
 
 from browser import extension_copies, extensions_from
 from browser import extensions as ext
@@ -152,6 +159,14 @@ class Harness(unittest.TestCase):
         if not found or not found[0]:
             tab.reload()  # Loaded before its copy was.
         self.wait(read, "the extension never ran")
+        return found[0]
+
+    def evaluate(self, page, script):
+        from browser import webengine
+
+        found = []
+        webengine.run_script(page, script, found.append, world=webengine.PAGE_WORLD)
+        self.wait(lambda: found)
         return found[0]
 
     def tab(self, window, address):
@@ -401,6 +416,78 @@ class ContainerTests(Harness):
         # Switched off in Global: the container lets go of it too.
         self.extensions.set_enabled("global", marker, False)
         self.wait(lambda: not held() and not self.copies("Work"), "still there")
+
+
+class StandInTests(Harness):
+    """Steed's stand-ins through the profile's bridge pages answer a copy
+    brought in, in the profile it runs in."""
+
+    def test_page_menus_badges_scripting_and_bookmarks(self):
+        from PyQt6.QtWidgets import QMenu
+
+        folder = write_extension(
+            self.root / "bridge",
+            permissions=["storage", "contextMenus", "scripting"],
+            host_permissions=["<all_urls>"],
+            background={"service_worker": "bg.js"},
+            content_scripts=[{"matches": ["http://127.0.0.1/*"], "js": ["c.js"]}],
+            action={"default_title": "Bridge"},
+        )
+        (folder / "bg.js").write_text(BRIDGE_BACKGROUND)
+        (folder / "c.js").write_text(BRIDGE_CONTENT)
+        bridge = self.install("global", folder)
+        data = self.install("global", FIXTURES / "data")
+        pages = self.registry.start_pages
+        pages.add_bookmark("global", "https://example.org/", "Global's")
+        pages.add_bookmark("Work", "https://example.com/w", "Work's")
+        for extension_id in (bridge, data):
+            extensions_from.choose(self.registry, "Work", "global", extension_id, True)
+        self.wait(lambda: len(self.copies("Work")) == 2)
+        self.settled()
+        bridges = self.extensions.bridges
+        work = self.open_window("Work")
+        tab = self.tab(work, self.url)
+        self.wait(lambda: bridges.tab_id("Work", bridge, tab) is not None)
+        self.wait(lambda: len(bridges.menus("Work", bridge)) == 2, "no page menu")
+
+        def data_of(key):
+            return self.evaluate(
+                tab.page(), f"document.documentElement.dataset.{key} || ''"
+            )
+
+        # Its page menu item, and a click reaching it (it marks the page
+        # through scripting).
+        menu = QMenu()
+        work._add_extension_menu_items(menu, tab, FakeMenuRequest())
+        (item,) = [a for a in menu.actions() if not a.isSeparator()]
+        self.assertEqual(item.text(), "Page item")
+        item.trigger()
+        self.wait(lambda: data_of("mark") == "menu:page:", "the click never came")
+        # Its badge.
+        self.wait(lambda: bridges.badge("Work", bridge, tab).get("text") == "7")
+        # Styles put in by scripting.
+        from browser import webengine
+
+        webengine.run_script(
+            tab.page(),
+            "window.postMessage({ask: 'css'}, '*')",
+            world=webengine.PAGE_WORLD,
+        )
+        self.wait(lambda: data_of("gotcss") == '"ok"', "no style")
+        # Bookmarks: Work's, where it runs.
+        page = work._new_tab(
+            url=f"chrome-extension://{data}/page.html", return_tab=True
+        )
+        self.wait(lambda: page.title() == "Data" and not page.page().isLoading())
+        self.evaluate(
+            page.page(),
+            "window.__done = ''; chrome.bookmarks.getTree().then((tree) =>"
+            " { window.__done = JSON.stringify(tree); }); 1",
+        )
+        self.wait(lambda: self.evaluate(page.page(), "window.__done"))
+        tree = json.loads(self.evaluate(page.page(), "window.__done"))
+        titles = [b["title"] for b in tree[0]["children"][0]["children"]]
+        self.assertEqual(titles, ["Work's"])
 
 
 class QuitTests(Harness):

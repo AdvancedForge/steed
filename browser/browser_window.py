@@ -9155,7 +9155,7 @@ class BrowserWindow(QMainWindow):
             )
 
         added = False
-        for entry in extensions.installed(name):
+        for entry in extensions.listed(name):
             if not entry["enabled"]:
                 continue
             items = [i for i in bridges.menus(name, entry["id"]) if shown(i)]

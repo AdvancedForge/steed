@@ -1605,9 +1605,12 @@ same extension: its switch says "Already here". A copy's background is
 watched while it starts, as a newly installed extension's is: closing Steed
 waits for it, and neither the profile it runs in nor the one it is from is
 deleted or renamed meanwhile (Qt WebEngine 6.11 crashes when a profile goes
-then; Settings says the profile is still in use, try again in a moment). Steed's own stand-ins that go through the profile's hidden
-bridge pages (page menu items, badges, scripting, offscreen documents,
-bookmarks, history, opening tabs) answer the profile's own extensions only.
+then; Settings says the profile is still in use, try again in a moment). Steed's own stand-ins (page menu items, badges, scripting,
+offscreen documents, notifications, bookmarks, history, recently closed tabs,
+opening tabs, network rules) answer it as they do the profile's own: with
+this profile's bookmarks and history, in its windows. A copy in one of its
+containers gets what containers' copies get (no page menu items, badges or
+scripting).
 
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
