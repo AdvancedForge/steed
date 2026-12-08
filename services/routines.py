@@ -21,6 +21,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
 from browser import webengine
+from browser.incognito import is_private
 from browser.utils import load_json, save_json
 
 TICK_MS = 30000
@@ -414,16 +415,16 @@ class Routines(QObject):
         """A routine, kept as the automation it is."""
         from services.automations import from_routine
 
-        if profile == "search":
-            raise ValueError("Routines do not run in incognito.")
+        if is_private(profile):
+            raise ValueError("Routines do not run in incognito or the private profile.")
         found = check(routine)
         automation = self.registry.automations.add(from_routine(found), profile)
         return {**found, "id": automation["id"], "profile": profile}
 
     def add_routine(self, routine, profile="global"):
         """The old kind of routine, run by this service (kept for its tests)."""
-        if profile == "search":
-            raise ValueError("Routines do not run in incognito.")
+        if is_private(profile):
+            raise ValueError("Routines do not run in incognito or the private profile.")
         if len(self.routines) >= MAX_ROUTINES:
             raise ValueError(f"Keep at most {MAX_ROUTINES} routines.")
         found = check(routine)

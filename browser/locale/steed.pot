@@ -86,6 +86,10 @@ msgstr ""
 msgid "Open link in incognito window"
 msgstr ""
 
+#: browser/browser_window.py
+msgid "Open link in private profile window"
+msgstr ""
+
 #: browser/browser_window.py browser/webengine.py ui/commands.py
 msgid "Save page as…"
 msgstr ""
@@ -176,11 +180,37 @@ msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
 #: browser/browser_window.py
+msgid "The private profile keeps nothing now."
+msgstr ""
+
+#: browser/browser_window.py ui/commands.py
+msgid "Forget private profile"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Close the private profile's window and forget its sign-ins, history and site data now?"
+msgid_plural "Close the private profile's {n} windows and forget its sign-ins, history and site data now?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/browser_window.py
+msgid "The private profile is forgotten: its next window starts empty."
+msgstr ""
+
+#: browser/browser_window.py
 msgid "Leave incognito"
 msgstr ""
 
 #: browser/browser_window.py ui/commands.py
 msgid "Switch to incognito"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Leave private profile"
+msgstr ""
+
+#: browser/browser_window.py ui/commands.py
+msgid "Switch to private profile"
 msgstr ""
 
 #: browser/browser_window.py
@@ -190,6 +220,10 @@ msgstr ""
 
 #: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
 msgid "Incognito"
+msgstr ""
+
+#: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
+msgid "Private profile"
 msgstr ""
 
 #: browser/browser_window.py
@@ -236,6 +270,10 @@ msgstr ""
 
 #: browser/browser_window.py
 msgid "Turn off local agent access"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "No extensions in the private profile"
 msgstr ""
 
 #: browser/browser_window.py
@@ -371,6 +409,10 @@ msgstr ""
 
 #: browser/browser_window.py
 msgid "No closed windows"
+msgstr ""
+
+#: browser/browser_window.py
+msgid "Not in the private profile"
 msgstr ""
 
 #: browser/browser_window.py
@@ -757,7 +799,11 @@ msgid "Container: {name}"
 msgstr ""
 
 #: ui/address_bar.py
-msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close your incognito windows."
+msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close this window and those opened from it."
 msgstr ""
 
 #: ui/address_bar.py
@@ -789,6 +835,10 @@ msgstr ""
 #: ui/address_bar.py
 #, python-brace-format
 msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: ui/address_bar.py
+msgid "Agents are off in the private profile"
 msgstr ""
 
 #: ui/address_bar.py
@@ -1306,6 +1356,10 @@ msgstr ""
 
 #: ui/commands.py
 msgid "New incognito window"
+msgstr ""
+
+#: ui/commands.py
+msgid "New private profile window"
 msgstr ""
 
 #: ui/commands.py
@@ -2015,7 +2069,7 @@ msgid "Add to library"
 msgstr ""
 
 #: ui/download_dialog.py
-msgid "Downloads from incognito windows are not added to the library."
+msgid "Downloads from incognito and private profile windows are not added to the library."
 msgstr ""
 
 #: ui/download_dialog.py
@@ -2592,6 +2646,18 @@ msgid "Background work still uses {mb} MB: extensions', and sites you closed, wh
 msgstr ""
 
 #: ui/menu_layout.py
+msgid "A window that starts empty and forgets everything once it and the windows opened from it close"
+msgstr ""
+
+#: ui/menu_layout.py
+msgid "The private profile: its windows share its sign-ins until Steed quits or you forget it"
+msgstr ""
+
+#: ui/menu_layout.py
+msgid "Close the private profile's windows and forget its sign-ins and site data now"
+msgstr ""
+
+#: ui/menu_layout.py
 msgid "Open or close the chat with your assistant beside the page"
 msgstr ""
 
@@ -2932,10 +2998,6 @@ msgid "Choose an accent colour."
 msgstr ""
 
 #: ui/settings_dialog.py
-msgid "Incognito windows keep their own colours."
-msgstr ""
-
-#: ui/settings_dialog.py
 msgid "Choose the photo's colours or neutral greys."
 msgstr ""
 
@@ -2966,11 +3028,23 @@ msgid "Choose an amount above $0 and up to {most}, such as 1.50."
 msgstr ""
 
 #: ui/settings_dialog.py
+msgid "Incognito windows keep their own colours."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "The private profile keeps its own colours."
+msgstr ""
+
+#: ui/settings_dialog.py
 msgid "The profile Steed comes with: it can't be renamed or deleted."
 msgstr ""
 
 #: ui/settings_dialog.py
 msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Kept until Steed quits; it can't be renamed or deleted."
 msgstr ""
 
 #: ui/settings_dialog.py
@@ -3054,6 +3128,10 @@ msgstr ""
 
 #: ui/settings_dialog.py
 msgid "Choose how often notifications come."
+msgstr ""
+
+#: ui/settings_dialog.py
+msgid "Choose how incognito windows start."
 msgstr ""
 
 #: ui/settings_dialog.py
@@ -3600,6 +3678,10 @@ msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New 
 msgstr ""
 
 #: services/start_pages.py
+msgid "Until Steed quits; nothing is saved"
+msgstr ""
+
+#: services/start_pages.py
 msgid "Temporary; nothing is saved"
 msgstr ""
 
@@ -4094,15 +4176,27 @@ msgid "Bookmarks: {profile}'s, the profile this window was opened from; Ctrl+D s
 msgstr ""
 
 #: services/start_pages.py
+msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: services/start_pages.py
+msgid "This private profile lasts until Steed quits."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Its windows share its sign-ins and site data until you quit Steed or choose Forget private profile; closing them forgets nothing. Steed keeps no history of it on disk. Files you download stay where you save them."
+msgstr ""
+
+#: services/start_pages.py
 msgid "Nothing from this window is saved."
 msgstr ""
 
 #: services/start_pages.py
-msgid "What’s kept?"
+msgid "Steed keeps no history of what you open here, and forgets its cookies and site data when you close this window and those opened from it. Other incognito windows don't share them. Files you download stay where you save them."
 msgstr ""
 
 #: services/start_pages.py
-msgid "Steed keeps no history of what you open here, and forgets its cookies and site data when you close your last incognito window. Files you download stay where you save them."
+msgid "What’s kept?"
 msgstr ""
 
 #: services/start_pages.py
@@ -5679,6 +5773,42 @@ msgid "Cookies, tracking, ad blocking, what sites may use, and keeping you safe.
 msgstr ""
 
 #: ui/web/settings.html
+msgid "Private windows"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Incognito windows"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Start fresh every time"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Use one private profile until Steed quits"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Offer both"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Incognito starts empty and forgets all when it closes; a private profile lasts until Steed quits."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "An incognito window forgets everything once it and the windows opened from it close. The private profile is one profile its windows share until Steed quits or you forget it, and it can run extensions you bring into it. Neither keeps history on disk or is one of your profiles, and agents are off in both."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "New incognito window: Ctrl+Shift+N."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Forget private profile now"
+msgstr ""
+
+#: ui/web/settings.html
 msgid "Block third-party cookies"
 msgstr ""
 
@@ -6566,6 +6696,16 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "View → Developer tools"
+msgstr ""
+
+#: ui/web/settings.html
+#, python-brace-format
+msgid "New incognito window: {}."
+msgstr ""
+
+#: ui/web/settings.html
+#, python-brace-format
+msgid "New private profile window: {}."
 msgstr ""
 
 #: ui/web/settings.html

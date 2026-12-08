@@ -456,36 +456,41 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         self.assertIs(self.window.profile_manager.current_profile, first)
         self.window._switch_to_profile("global")
         self.wait(lambda: registry.search_profile is not first)
+        self.assertIsNone(registry.session(first))
         self.assertTrue(registry.search_profile.isOffTheRecord())
         self.assertIs(
             self.window.profile_manager.search_profile, registry.search_profile
         )
         # The new one is inspected once a window shows it (incognito shares
         # no sign-ins; its cookie list is all inspecting it is for).
-        self.assertIs(
-            registry.deferred_inspection.get("search"), registry.search_profile
-        )
-        self.assertNotIn("search", registry.snapshots)
+        self.assertIsNone(registry.snapshot("search", registry.search_profile))
         self.window._switch_to_profile("search")
         self.assertIs(
             self.window.profile_manager.current_profile, registry.search_profile
         )
-        self.wait(lambda: "search" in registry.snapshots)
+        self.wait(
+            lambda: registry.snapshot("search", registry.search_profile) is not None
+        )
 
-    def test_incognito_is_kept_while_another_window_uses_it(self):
+    def test_incognito_is_kept_while_its_window_uses_it(self):
         registry = self.window.profile_manager.registry
         other = BrowserWindow()
         self.addCleanup(other.close)
         other._switch_to_profile("search")
-        kept = registry.search_profile
+        kept = other.profile_manager.current_profile
+        # Switching to incognito here starts a profile of its own, which goes
+        # when this window leaves it; the other window's stays.
         self.window._switch_to_profile("search")
+        mine = self.window.profile_manager.current_profile
+        self.assertIsNot(mine, kept)
         self.window._switch_to_profile("global")
-        end = time.monotonic() + 2
+        self.wait(lambda: registry.session(mine) is None)
+        end = time.monotonic() + 1
         while time.monotonic() < end:
             self.app.processEvents()
             time.sleep(0.02)
-        self.assertIs(registry.search_profile, kept)
-        self.assertFalse(registry.reset_search_profile())
+        self.assertIsNotNone(registry.session(kept))
+        self.assertFalse(registry.reset_search_profile(kept))
 
     def test_an_incognito_window_opens_at_the_size_of_its_window(self):
         # Opened at the default size and then fitted by a window manager, its

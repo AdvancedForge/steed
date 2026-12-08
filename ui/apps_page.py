@@ -5,6 +5,7 @@ from secrets import token_hex
 
 from PyQt6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
 
+from browser.incognito import is_private
 from ui.html_surface import HtmlSurface
 from ui.prompts import MessageBox
 
@@ -65,13 +66,13 @@ class AppsPage(QWidget):
         if self.disposed:
             return
         apps = (
-            [] if self.profile == "search" else self.pages.state(self.profile)["apps"]
+            [] if is_private(self.profile) else self.pages.state(self.profile)["apps"]
         )
         self.surface.publish(
             {
                 "context": self.context,
                 "ack": self.sequence,
-                "private": self.profile == "search",
+                "private": is_private(self.profile),
                 "profile": self.profile,
                 "apps": apps,
                 "starter": STARTER,

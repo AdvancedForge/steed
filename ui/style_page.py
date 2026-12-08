@@ -10,6 +10,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
+from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
 from browser.layout_components import (
     DEFAULT_PANEL_ACTIONS,
     MAX_PANEL_ACTIONS,
@@ -198,10 +199,12 @@ class StylePage(QWidget):
                 "chrome_fields": CHROME_FIELDS,
                 "chrome_auto": self._automatic_colors(),
                 "profile": "Incognito · temporary for this session"
-                if profile == "search"
+                if profile == SEARCH_NAME
+                else "Private profile · until Steed quits"
+                if profile == PRIVATE_NAME
                 else profile_title(profile),
                 "scope": self._scope(profile),
-                "private": profile == "search",
+                "private": is_private(profile),
                 "dark": self.styles.dark(profile),
                 "colours": self._colours(profile),
                 "error": self.error,
@@ -229,7 +232,7 @@ class StylePage(QWidget):
     def _talk_offered(self, profile):
         from browser.config import agent_features
 
-        return profile != "search" and agent_features(self.browser.config)
+        return not is_private(profile) and agent_features(self.browser.config)
 
     def _describe(self, command):
         """Describe a look: the words go to your agent (ui/style_talk.py)."""
@@ -328,7 +331,7 @@ class StylePage(QWidget):
         with the desert, blue with the sea), or neutral greys whatever the
         photo (dark was "very brown" with no neutral choice: power, round 9).
         The New Tab's Browser colours is the same setting."""
-        if profile == "search":
+        if is_private(profile):
             return "neutral"  # Incognito's own purple, no photo.
         pages = self.manager.registry.start_pages
         try:
@@ -345,7 +348,7 @@ class StylePage(QWidget):
         ):
             raise ValueError("Choose the photo's colours or neutral greys.")
         profile = self.manager.current_profile_name
-        if profile == "search":
+        if is_private(profile):
             raise ValueError("Incognito windows keep their own colours.")
         self.manager.registry.start_pages.set_from_page(
             profile, [("match_theme", "1" if value == "photo" else "0")]
@@ -360,8 +363,10 @@ class StylePage(QWidget):
         scope control at the top (the power reviewer could not tell whether
         the accent was every profile's or this one's); each setting's badge
         says which profiles it applies to."""
-        if profile == "search":
+        if profile == SEARCH_NAME:
             return "Incognito windows only, until they close."
+        if profile == PRIVATE_NAME:
+            return "The private profile only, until Steed quits."
         return f"{SCOPE_THIS}: {profile_named(profile)}."
 
     def _page_restarted(self):
@@ -480,7 +485,7 @@ class StylePage(QWidget):
             "dark",
         ):
             raise ValueError("Choose light or dark.")
-        if self.manager.current_profile_name == "search":
+        if self.manager.is_private():
             raise ValueError("Incognito windows are always dark.")
         self.styles.set_dark(value == "dark")
         self.base = self.styles.get(self.manager.current_profile_name)

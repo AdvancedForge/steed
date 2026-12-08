@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 
 from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 from browser.i18n import N_, fill, tr, trn
+from browser.incognito import is_private
 from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
 from ui.prompts import MessageBox as QMessageBox
 
@@ -34,11 +35,11 @@ OTHER = N_("Other bookmarks")
 
 
 def profile_identity(pages, profile):
-    return None if profile == "search" else pages.profile_key(profile, create=True)
+    return None if is_private(profile) else pages.profile_key(profile, create=True)
 
 
 def check_profile(pages, profile, identity):
-    if profile != "search" and pages.profile_key(profile) != identity:
+    if not is_private(profile) and pages.profile_key(profile) != identity:
         raise ValueError(
             "The profile changed or was recreated. Reopen Bookmarks in the current profile."
         )

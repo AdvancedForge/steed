@@ -13,6 +13,7 @@ from browser.data_panel_format import (
     stable_id,
     widget_content,
 )
+from browser.incognito import is_private
 from services.command_broker import require_owner_thread
 from services.task_artifacts import artifact_input
 from services.task_messages import MESSAGE_BYTES
@@ -546,7 +547,7 @@ class DataPanels:
         return PanelUpdate(task_id, request_id, update_id, digest, revision)
 
     def profile_key(self, name, *, create=False):
-        if not isinstance(name, str) or name == "search":
+        if not isinstance(name, str) or is_private(name):
             raise ValueError("Choose a normal display profile")
         if name == "global":
             directory = self.service.profiles.config.config_dir / "global_profile"
@@ -565,14 +566,15 @@ class DataPanels:
             for p in self.service.profiles.config.profiles_dir.iterdir()
             if p.is_dir()
             and not p.is_symlink()
-            and p.name not in ("search", "global_profile")
+            and p.name != "global_profile"
+            and not is_private(p.name)
         }
         if (self.service.profiles.config.config_dir / "global_profile").is_dir():
             names.add("global")
         return sorted(names)
 
     def for_profile(self, name, *, match=None):
-        if not self.available or name == "search":
+        if not self.available or is_private(name):
             return []
         try:
             key = self.profile_key(name)

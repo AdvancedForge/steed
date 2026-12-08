@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from browser.data_panel_format import stable_id
+from browser.incognito import is_private
 from services.command_broker import require_owner_thread
 from services.routines import DAYS, EVERY_HOURS, check, describe
 from services.task_policy import TaskPermissionError
@@ -215,7 +216,7 @@ class RoutineProposals:
         proposal = self.get(task_id, request_id)
         if not approve:
             return self.update(task_id, request_id, "denied")
-        if not isinstance(profile, str) or not profile or profile == "search":
+        if not isinstance(profile, str) or not profile or is_private(profile):
             raise ValueError("Choose a normal profile")
         if proposal.state != "awaiting_approval":
             raise ValueError("Routine proposal is no longer awaiting this decision")

@@ -25,6 +25,8 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
+from browser.incognito import is_private
+
 # Its command line holds this, as Steed tells it from other programs.
 MODULE = "browser.watch_check"
 # One run's longest; anything still due waits for the next.
@@ -107,8 +109,8 @@ def profile_for(registry, name):
     from services.site_permissions import configure_permission_policy
 
     config = registry.config
-    if not isinstance(name, str) or name in ("", "search"):
-        raise ValueError("Incognito pages are not watched.")
+    if not isinstance(name, str) or not name or is_private(name):
+        raise ValueError("Incognito and private profile pages are not watched.")
     if name == "global":
         directory = config.config_dir / "global_profile"
     elif sanitize_profile_name(name) == name:

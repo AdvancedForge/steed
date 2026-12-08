@@ -202,7 +202,8 @@ the glass bars. Every slider shows its value at the end of its track.
    its own CSS after the inherited stylesheet. Styles cannot enable external
    requests or grant browser/data permissions.
 2. Show or hide the **top menu bar** and **bottom status bar**. The address bar's
-   **☰** button always starts with New tab, New window, New incognito window,
+   **☰** button always starts with New tab, New window, New incognito window
+   (or New private profile window, or both, as Settings → Privacy offers),
    Browsing history, Downloads, Manage bookmarks and Settings, then all six
    browser menus. **Ctrl+Shift+M** toggles the
    top menu. Unsafe agent auto-approval remains marked on ☰ when enabled.
@@ -400,6 +401,12 @@ signed out after each profile switch or unloaded tab. A handler gets at most
 internal pages close at once. **Settings → Let sites save before closing** turns
 this off for instant closing, at the cost of such sign-outs.
 - `google_login_compatibility`: Account-host User-Agent workaround (enabled by default)
+- `incognito_mode`: `fresh` (the default: every incognito window starts
+  empty, with an off-the-record profile of its own), `private` (one private
+  profile kept in memory until Steed quits, on `Ctrl+Shift+N`) or `both`
+  (incognito on `Ctrl+Shift+N`, the private profile on `Ctrl+Alt+Shift+N`)
+  (Settings → Privacy & security → Incognito windows). See
+  [using-steed.md](using-steed.md#incognito-and-the-private-profile)
 - `global_cookie_sharing_mode`: `off`, `on_switch` or `all_profiles` (Settings →
   Privacy & security → Use your Global profile's sign-ins in your other profiles). `off` for a new install; a
   `config.json` without the key means `on_switch`, as before

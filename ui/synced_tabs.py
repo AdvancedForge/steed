@@ -4,6 +4,7 @@ computers have open, from the sync folder (browser/sync.py), to open here."""
 from datetime import datetime
 
 from browser.i18n import fill, tr, trn
+from browser.incognito import is_private
 
 MOST_PER_DEVICE = 25
 
@@ -21,7 +22,7 @@ def fill_menu(window, menu):
     menu.clear()
     service = window.profile_manager.registry.sync
     profile = window.profile_manager.current_profile_name
-    found = None if profile == "search" else service.other_tabs(profile)
+    found = None if is_private(profile) else service.other_tabs(profile)
     if found is None:
         hint = (
             tr("Set up Sync to see your other computers' tabs")

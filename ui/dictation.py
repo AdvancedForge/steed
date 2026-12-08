@@ -224,10 +224,7 @@ class WindowDictation(QObject):
         self.problem when quiet, for a website's request)."""
         self.problem = ""
         chosen = dictation.settings(self.window.config)
-        if (
-            self.window.profile_manager.is_search_profile()
-            and chosen["engine"] == "online"
-        ):
+        if self.window.profile_manager.is_private() and chosen["engine"] == "online":
             # Private windows never send audio away.
             chosen["engine"] = "local"
         if chosen["engine"] == "off":

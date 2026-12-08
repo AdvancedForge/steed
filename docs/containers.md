@@ -9,8 +9,8 @@ its cookies, its site storage (local storage, IndexedDB, service workers) and
 its cache.
 
 Containers are a profile's: each profile has its own list, and incognito
-windows have none (they keep nothing anyway, and stay apart from every
-container). For sign-ins that should not share bookmarks and history either,
+windows and the private profile have none (they keep nothing past Steed
+anyway, and stay apart from every container). For sign-ins that should not share bookmarks and history either,
 use another profile.
 
 ## Using them

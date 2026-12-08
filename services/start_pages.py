@@ -21,6 +21,7 @@ from browser.bookmark_format import (
 )
 from browser.config import agent_features
 from browser.i18n import N_, fill, html_attributes, tr, tr_attr, tr_html
+from browser.incognito import PRIVATE_NAME, is_private
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
 from services.page_api import PageApi, api_endpoint
@@ -174,8 +175,13 @@ def workspace_section(text):
 
 
 def profile_title(name):
-    """A profile's name as people read it: Steed's own is Global."""
-    return {"global": "Global", "search": "Incognito"}.get(name, name)
+    """A profile's name as people read it: Steed's own is Global; incognito's
+    and the private profile's say what they are."""
+    return {
+        "global": "Global",
+        "search": "Incognito",
+        PRIVATE_NAME: "Private profile",
+    }.get(name, name)
 
 
 # What Global is, in the same words wherever people meet it (the profile
@@ -206,6 +212,8 @@ def profile_named(profile):
     "Work", or incognito."""
     if profile == "global":
         return "Global, the one Steed comes with"
+    if profile == PRIVATE_NAME:
+        return "the private profile"
     return "incognito" if profile == "search" else profile_title(profile)
 
 
@@ -226,6 +234,8 @@ def profile_note(profile, profiles):
     there is only one profile to mean; "Profile: Work" once there are more."""
     if profile == "search":
         return tr("Incognito"), ""
+    if profile == PRIVATE_NAME:
+        return tr("Private profile"), ""
     if profiles < 2:
         return "", ""
     name = profile_title(profile)
@@ -707,7 +717,7 @@ class StartPages(QObject):
         """A page of a site showed this icon (a PNG data URL)."""
         site = site_host(url) if isinstance(url, str) else ""
         if (
-            profile == "search"
+            is_private(profile)
             or self.path(profile) is None
             or not site
             or not isinstance(data, str)
@@ -746,8 +756,8 @@ class StartPages(QObject):
                     pass
 
     def path(self, profile):
-        if profile == "search":
-            return None
+        if is_private(profile):
+            return None  # Kept in memory only.
         directory = (
             self.registry.config.config_dir / "global_profile"
             if profile == "global"
@@ -760,7 +770,7 @@ class StartPages(QObject):
             return self.registry._permission_identity(
                 self.registry.config.config_dir / "global_profile", create=create
             )
-        if profile == "search":
+        if is_private(profile):
             raise ValueError("Choose a normal display profile")
         return self.registry.approval_profile_key("existing:" + profile, create=create)
 
@@ -770,7 +780,7 @@ class StartPages(QObject):
             path = self.path(profile)
             raw = load_json(path, {}) if path is not None else {}
             raw = raw if isinstance(raw, dict) else {}
-            defaults = INCOGNITO_SETTINGS if profile == "search" else DEFAULT_SETTINGS
+            defaults = INCOGNITO_SETTINGS if is_private(profile) else DEFAULT_SETTINGS
             try:
                 settings = clean_settings(raw.get("settings", defaults))
             except ValueError:
@@ -878,8 +888,10 @@ class StartPages(QObject):
 
     def save_app(self, profile, name, html, identity=None):
         """Add a panel app, or replace one by id; returns its id."""
-        if profile == "search":
-            raise ValueError("Incognito windows have no panel apps.")
+        if is_private(profile):
+            raise ValueError(
+                "Incognito and private profile windows have no panel apps."
+            )
         state = self.state(profile)
         apps = state["apps"]
         if identity is None:
@@ -922,8 +934,10 @@ class StartPages(QObject):
 
     def save_your_page(self, profile, name, title, html, *, replacing=None):
         """Add a page of yours, or replace one (by its old name); its name."""
-        if profile == "search":
-            raise ValueError("Incognito windows have no pages of their own.")
+        if is_private(profile):
+            raise ValueError(
+                "Incognito and private profile windows have no pages of their own."
+            )
         page = clean_your_page({"name": name, "title": title, "html": html})
         state = self.state(profile)
         # Editing a page keeps what you allowed it; a new name starts with none.
@@ -1173,7 +1187,9 @@ class StartPages(QObject):
         self._states.pop(profile, None)
         self.news.forget(profile)
 
-    def render(self, profile, name):
+    def render(self, profile, name, engine=None):
+        """engine: the engine profile the page is for (an incognito window's
+        sections are its own closed tabs and history)."""
         state = self.state(profile)
         styles = self.registry.page_style
         root_css = ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile)
@@ -1189,7 +1205,7 @@ class StartPages(QObject):
                 + "</style></head>"
                 + custom_html
             ).encode()
-        private = profile == "search"
+        private = is_private(profile)
         profile_label, profile_help = profile_note(
             profile, len(self.registry.profile_names())
         )
@@ -1204,7 +1220,7 @@ class StartPages(QObject):
                 state["settings"],
                 # Your own CSS comes after the photo's colours (live_parts).
                 ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile, own=False),
-                sections=self.sections(profile, state) if classic else None,
+                sections=self.sections(profile, state, engine) if classic else None,
             )
         from services.welcome_questions import answers
         from ui import personality
@@ -1226,7 +1242,13 @@ class StartPages(QObject):
         ).read_text(encoding="utf-8")
         css += root_css + PAGES_CSS + ONBOARD_CSS
         theme = "dark" if styles.dark(profile) else "light"
-        private_note = " · " + tr("Temporary; nothing is saved") if private else ""
+        private_note = (
+            " · " + tr("Until Steed quits; nothing is saved")
+            if profile == PRIVATE_NAME
+            else " · " + tr("Temporary; nothing is saved")
+            if private
+            else ""
+        )
         if private:
             profile_help = ""  # Said in full beside it.
         template = Template(
@@ -1258,7 +1280,7 @@ class StartPages(QObject):
             .encode()
         )
 
-    def sections(self, profile, state):
+    def sections(self, profile, state, engine=None):
         """Classic New Tab's sections, in your order, as cards."""
         cards = []
         for module in state["settings"]["modules"]:
@@ -1275,7 +1297,9 @@ class StartPages(QObject):
                     )
                 )
             elif module == "recent":
-                entries = self.registry.closed_tabs.entries(profile)[:10]
+                entries = self.registry.closed_tabs_of(profile, engine).entries(
+                    profile
+                )[:10]
                 cards.append(
                     section(
                         tr_html("Recently closed"),
@@ -1291,7 +1315,7 @@ class StartPages(QObject):
                     )
                 )
             elif module == "history":
-                entries = self.registry.get_history(profile).entries()[:10]
+                entries = self.registry.get_history(profile, engine).entries()[:10]
                 cards.append(
                     section(
                         tr_html("Recent visits"),
@@ -1311,7 +1335,7 @@ class StartPages(QObject):
         styles = self.registry.page_style
         dark = styles.dark(profile)
         agents = agent_features(self.registry.config)
-        private = profile == "search"
+        private = is_private(profile)
         glass = styles.get(profile)["glass"]
         classic = sections is not None
         from ui.lumen import contrast, level
@@ -1371,7 +1395,7 @@ class StartPages(QObject):
                 svg=REFRACT_SVG if glass else "",
                 # Incognito says what it means under the search box (it has
                 # no errands: agents are not available there).
-                errands=incognito_note()
+                errands=incognito_note(profile)
                 if private
                 else errand_links(settings, private, agents and self.assistant_ready())
                 + self._top_sites(profile, settings, private),
@@ -3264,21 +3288,45 @@ def incognito_bookmarks(title):
     )
 
 
-# Under incognito's search box: one line, and the rest when asked.
-def incognito_note():
+# The private profile's: what it keeps, and until when.
+PRIVATE_WHY = N_(
+    "It uses none of your profiles' history or sign-ins, and runs only the "
+    "extensions you choose to bring into it. Its bookmarks bar shows the "
+    "bookmarks of the profile you opened it from, and bookmarks you save here "
+    "go there."
+)
+
+
+# Under incognito's (and the private profile's) search box: one line, and the
+# rest when asked.
+def incognito_note(profile="search"):
+    if profile == PRIVATE_NAME:
+        line = tr_html("This private profile lasts until Steed quits.")
+        kept = tr_html(
+            "Its windows share its sign-ins and site data until you quit Steed or"
+            " choose Forget private profile; closing them forgets nothing. Steed"
+            " keeps no history of it on disk. Files you download stay where you"
+            " save them."
+        )
+        why = tr_html(PRIVATE_WHY)
+    else:
+        line = tr_html("Nothing from this window is saved.")
+        kept = tr_html(
+            "Steed keeps no history of what you open here, and forgets its cookies"
+            " and site data when you close this window and those opened from it."
+            " Other incognito windows don't share them. Files you download stay"
+            " where you save them."
+        )
+        why = tr_html(INCOGNITO_WHY)
     return (
         '<div class="incognito-note"><p class="incognito-line">'
-        + tr_html("Nothing from this window is saved.")
+        + line
         + '</p><details class="incognito-kept"><summary>'
         + tr_html("What’s kept?")
         + "</summary><p>"
-        + tr_html(
-            "Steed keeps no history of what you open here, and forgets its cookies"
-            " and site data when you close your last incognito window. Files you"
-            " download stay where you save them."
-        )
+        + kept
         + " "
-        + tr_html(INCOGNITO_WHY)
+        + why
         + "</p></details></div>"
     )
 
@@ -3679,7 +3727,7 @@ class StartPageHandler(webengine.SchemeHandler):
             request.fail("denied")
             return
         try:
-            data = self.pages.render(self.profile_name, name)
+            data = self.pages.render(self.profile_name, name, engine=self.parent())
         except (OSError, ValueError):
             request.fail("failed")
             return

@@ -63,7 +63,7 @@ def fill_menu(window):
     if menu is None:
         return
     menu.clear()
-    private = window.profile_manager.is_search_profile()
+    private = window.profile_manager.is_private()
     menu.menuAction().setVisible(not private)
     if private:
         return
@@ -94,10 +94,18 @@ def fill_menu(window):
     commands.adopt(listed, "manage_containers")
 
 
+def _no_containers(window):
+    """Why an incognito or private profile window offers no containers."""
+    if window.profile_manager.is_search_profile():
+        return "Incognito windows have no containers: they keep nothing anyway."
+    return "The private profile has no containers: it keeps nothing past quitting."
+
+
 def containers(window):
-    """This window's profile's containers ([] in incognito)."""
+    """This window's profile's containers ([] in incognito and the private
+    profile)."""
     manager = window.profile_manager
-    if manager.is_search_profile():
+    if manager.is_private():
         return []
     return manager.registry.containers.entries(manager.current_profile_name)
 
@@ -197,10 +205,8 @@ def pick(window):
     from PyQt6.QtCore import QPoint
     from PyQt6.QtWidgets import QMenu
 
-    if window.profile_manager.is_search_profile():
-        window.status_bar.showMessage(
-            "Incognito windows have no containers: they keep nothing anyway.", 5000
-        )
+    if window.profile_manager.is_private():
+        window.status_bar.showMessage(_no_containers(window), 5000)
         return None
     menu = QMenu("New tab in container", window)
     add_choices(
@@ -218,7 +224,7 @@ def pick(window):
 def add_tab_menu(window, menu, tab, index):
     """The tab menu's Containers ▸ (one row, so Close tab stays in reach): a
     new tab beside in one, and this tab's page reopened in another."""
-    if window.profile_manager.is_search_profile():
+    if window.profile_manager.is_private():
         return None
     holder = menu.addMenu("Containers")
     beside = holder.addMenu("New tab in container")
@@ -241,7 +247,7 @@ def add_tab_menu(window, menu, tab, index):
 
 def link_menu(window, menu, tab, link):
     """Open link in container ▸, for the page menu over a link."""
-    if window.profile_manager.is_search_profile() or link.scheme() not in (
+    if window.profile_manager.is_private() or link.scheme() not in (
         "http",
         "https",
     ):
@@ -380,10 +386,8 @@ def confirm_delete(window, key, parent=None):
 
 def manage(window):
     """The profile's containers, to make, rename, recolour and delete."""
-    if window.profile_manager.is_search_profile():
-        window.status_bar.showMessage(
-            "Incognito windows have no containers: they keep nothing anyway.", 5000
-        )
+    if window.profile_manager.is_private():
+        window.status_bar.showMessage(_no_containers(window), 5000)
         return None
     from ui.containers_dialog import ContainersDialog
 
@@ -418,7 +422,7 @@ def follow_rule(window, tab, url):
     when it went there."""
     manager = window.profile_manager
     if (
-        manager.is_search_profile()
+        manager.is_private()
         or window.app_url
         or tab not in window.tabs
         or tab.workspace_name
@@ -455,7 +459,7 @@ def follow_rule(window, tab, url):
 
 def add_site_rules(window, menu, host):
     """The site menu's Always open in container ▸ (No rule, or one)."""
-    if window.profile_manager.is_search_profile() or not host:
+    if window.profile_manager.is_private() or not host:
         return None
     manager = window.profile_manager
     store, profile = manager.registry.containers, manager.current_profile_name

@@ -27,6 +27,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import webengine
 from browser.i18n import N_, tr
+from browser.incognito import is_private
 from browser.utils import get_profile_path, load_json, save_json
 
 FILE = "containers.json"
@@ -140,8 +141,8 @@ class Containers(QObject):
 
     def folder(self, profile) -> Path | None:
         """The profile's folder, where its containers are kept; None for
-        incognito, which has none."""
-        if not profile or profile == "search":
+        incognito and the private profile, which have none."""
+        if not profile or is_private(profile):
             return None
         if profile == "global":
             return self.config.config_dir / "global_profile"

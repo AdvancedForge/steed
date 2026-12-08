@@ -35,6 +35,7 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 from browser import webengine
+from browser.incognito import is_private
 from browser.utils import load_json, save_json
 from services.routines import DAYS, EVERY_HOURS, describe, last_due
 
@@ -417,8 +418,10 @@ class Automations(QObject):
         return adopted
 
     def add(self, automation, profile="global"):
-        if profile == "search":
-            raise ValueError("Automations are not available in incognito.")
+        if is_private(profile):
+            raise ValueError(
+                "Automations are not available in incognito or the private profile."
+            )
         clean = check(automation)
         if len(self.automations) >= MAX_AUTOMATIONS:
             raise ValueError(f"Keep at most {MAX_AUTOMATIONS} automations.")
@@ -541,7 +544,7 @@ class Automations(QObject):
 
     def download_finished(self, record):
         """A download finished: run what waits for one (its name matching)."""
-        if getattr(record, "profile", "") == "search":
+        if is_private(getattr(record, "profile", "")):
             return
         for item in self.automations:
             trigger = item["trigger"]
@@ -558,7 +561,7 @@ class Automations(QObject):
 
     def visited(self, profile, url, title=""):
         """You opened a page: run what waits for its site (not too often)."""
-        if profile == "search":
+        if is_private(profile):
             return
         now = time.time()
         for item in self.automations:

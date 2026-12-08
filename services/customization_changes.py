@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from browser import access_levels
 from browser.data_panel_format import stable_id
+from browser.incognito import is_private
 from services.task_policy import TaskPermissionError
 
 KINDS = ("page", "automation", "skill", "watch", "script", "app")
@@ -60,7 +61,7 @@ class CustomizationChanges:
     def _profile(self):
         context = self.registry.agent_context() or {}
         profile = context.get("profile") or "global"
-        if profile == "search":
+        if is_private(profile):
             raise TaskPermissionError("private_profile_unavailable")
         return profile
 

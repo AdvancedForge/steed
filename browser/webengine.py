@@ -959,6 +959,45 @@ def delete_profile(profile) -> None:
     delete_profiles([profile])
 
 
+# How often delete_profile_later looks whether the engine is done with one.
+QUIET_POLL_MS = 50
+
+
+def delete_profile_later(profile, gone=None) -> None:
+    """delete_profiles for one, without holding up Steed's windows: it goes
+    once the engine can no longer ask it (or after FILTER_WAIT_S), while
+    events, timers and input go on (an incognito window's profile, closing
+    with its window, held every window 0.3 s for its renderer to end).
+    gone() is called once it went. The caller must not let anything use it
+    meanwhile, and deletes it with delete_profiles if it quits first."""
+    from PyQt6.QtCore import QTimer
+
+    if profile is None or sip.isdeleted(profile):
+        if gone is not None:
+            gone()
+        return
+    holder = getattr(profile, "steed_cookie_filter", None)
+    if holder is not None:
+        holder.rules = ALLOW_ALL
+        watch = getattr(profile, "steed_watch", None)
+        for page in (
+            watch.left() if watch is not None and not sip.isdeleted(watch) else []
+        ):
+            sip.delete(page)
+    end = time.monotonic() + FILTER_WAIT_S
+
+    def check():
+        if not sip.isdeleted(profile):
+            if holder is not None and time.monotonic() < end and not _quiet(profile):
+                QTimer.singleShot(QUIET_POLL_MS, check)
+                return
+            sip.delete(profile)
+        if gone is not None:
+            gone()
+
+    check()
+
+
 def keep_profiles():
     """From now, release_profile keeps the profiles it is given, until
     release_kept(the value returned): a window closing, before its pages go."""
@@ -984,19 +1023,34 @@ def release_kept(outer) -> None:
     delete_profiles(kept)
 
 
-def stored_profile(name: str, parent, *, storage, cache, keep_session_cookies: bool):
-    profile = _built_profile(name, parent, storage, cache)
+def stored_profile(
+    name: str, parent, *, storage, cache, keep_session_cookies: bool, memory=False
+):
+    """A profile kept in folders: storage (site data) and cache. memory: the
+    private profile's (browser/incognito.py), whose folder is in memory and
+    whose cookies, cache and permissions are kept in memory only."""
+    profile = _built_profile(name, parent, storage, cache, memory)
     if profile is None:
         profile = QWebEngineProfile(name, parent)
         profile.setPersistentStoragePath(str(storage))
         profile.setCachePath(str(cache))
-        profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
-    set_keep_session_cookies(profile, keep_session_cookies)
+        profile.setHttpCacheType(_cache_type(memory))
+        if memory:
+            profile.setPersistentCookiesPolicy(
+                QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies
+            )
+    if not memory:
+        set_keep_session_cookies(profile, keep_session_cookies)
     profile.setHttpAcceptLanguage(page_languages())
     return profile
 
 
-def _built_profile(name, parent, storage, cache):
+def _cache_type(memory):
+    kind = QWebEngineProfile.HttpCacheType
+    return kind.MemoryHttpCache if memory else kind.DiskHttpCache
+
+
+def _built_profile(name, parent, storage, cache, memory=False):
     """A stored profile made with its folders from the start, or None.
 
     Setting a profile's storage folder after creating it makes Qt WebEngine
@@ -1014,7 +1068,7 @@ def _built_profile(name, parent, storage, cache):
     except TypeError:
         pass  # No constructor in these bindings.
     else:
-        return _configure_builder(builder, name, parent, storage, cache)
+        return _configure_builder(builder, name, parent, storage, cache, memory)
     import ctypes
 
     from PyQt6 import sip
@@ -1027,19 +1081,26 @@ def _built_profile(name, parent, storage, cache):
         destroy = library._ZN24QWebEngineProfileBuilderD1Ev
     except (OSError, AttributeError):
         return None
-    memory = ctypes.create_string_buffer(64)  # The builder holds one pointer.
-    construct(memory)
+    buffer = ctypes.create_string_buffer(64)  # The builder holds one pointer.
+    construct(buffer)
     try:
-        builder = sip.wrapinstance(ctypes.addressof(memory), QWebEngineProfileBuilder)
-        return _configure_builder(builder, name, parent, storage, cache)
+        builder = sip.wrapinstance(ctypes.addressof(buffer), QWebEngineProfileBuilder)
+        return _configure_builder(builder, name, parent, storage, cache, memory)
     finally:
-        destroy(memory)
+        destroy(buffer)
 
 
-def _configure_builder(builder, name, parent, storage, cache):
+def _configure_builder(builder, name, parent, storage, cache, memory=False):
     builder.setPersistentStoragePath(str(storage))
     builder.setCachePath(str(cache))
-    builder.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
+    builder.setHttpCacheType(_cache_type(memory))
+    if memory:
+        builder.setPersistentCookiesPolicy(
+            QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies
+        )
+        policy = getattr(QWebEngineProfile, "PersistentPermissionsPolicy", None)
+        if policy is not None:
+            builder.setPersistentPermissionsPolicy(policy.StoreInMemory)
     return builder.createProfile(name, parent)
 
 

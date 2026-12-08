@@ -15,6 +15,7 @@ from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QWidget
 
 from browser import webengine
+from browser.incognito import is_private
 
 VOICES_FROM = ("system", "service")
 MAX_CHUNK = 400
@@ -210,7 +211,7 @@ class SystemVoice(QObject):
 def voice_from(window):
     """Who speaks in this window: "system" or "service"."""
     chosen = window.config.get("read_aloud_voice_from", "system")
-    private = window.profile_manager.current_profile_name == "search"
+    private = is_private(window.profile_manager.current_profile_name)
     return chosen if chosen in VOICES_FROM and not private else "system"
 
 

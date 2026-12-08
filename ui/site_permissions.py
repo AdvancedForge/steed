@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.incognito import PRIVATE_NAME, SEARCH_NAME
 from services.site_permissions import FEATURES
 from ui.html_dialog import HtmlSettingsDialog, needs_selection
 from ui.prompts import MessageBox as QMessageBox
@@ -302,7 +303,13 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         needs_selection(self.table, [forget])
         self.sites = None
         if site_settings is not None:
-            where = "this incognito session" if profile == "search" else profile
+            where = (
+                "this incognito window"
+                if profile == SEARCH_NAME
+                else "the private profile"
+                if profile == PRIVATE_NAME
+                else profile
+            )
             self.sites_label = plain_label(
                 f"Site settings in {where}: zoom, JavaScript, autoplay and pop-ups "
                 "you changed from the site icon in the address bar."

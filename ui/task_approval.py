@@ -627,11 +627,9 @@ class TaskApprovalQueue(QObject):
                         CreationProposal,
                     ),
                 )
-                and parent.profile_manager.is_search_profile()
+                and parent.profile_manager.is_private()
             ):
-                normal = [
-                    w for w in windows if not w.profile_manager.is_search_profile()
-                ]
+                normal = [w for w in windows if not w.profile_manager.is_private()]
                 if not normal:
                     self.deferred.add(key)
                     continue

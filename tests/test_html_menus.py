@@ -1272,7 +1272,12 @@ class HtmlMenuTests(unittest.TestCase):
         actions = window.browser_menu.actions()
         # Settings was ☰ → General → Settings: everyday items come first,
         # with their shortcuts, and the six menus follow.
-        top = [a.text() for a in actions if not a.isSeparator() and not a.menu()]
+        # (The private profile's waits, hidden, until Settings offers it.)
+        top = [
+            a.text()
+            for a in actions
+            if not a.isSeparator() and not a.menu() and a.isVisible()
+        ]
         self.assertEqual(
             top,
             [
