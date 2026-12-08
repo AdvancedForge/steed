@@ -1630,8 +1630,10 @@ says where else it runs ("Work and the private profile use it too"), says so
 again when it is switched off, and asks before Remove takes it from them. A profile renamed keeps
 its choices, both what it brings in and what others bring in from it (they
 load again from its new folder); deleted, they go. One installed in this
-profile itself wins over a copy of the same extension: its switch says
-"Already here". A copy's background is watched while it starts, as a newly
+profile itself wins over a copy of the same extension, which isn't offered:
+the same by its id, or by its name (one added from a folder in two profiles
+gets an id of its own in each). An extension in two of your profiles is
+offered once. A copy's background is watched while it starts, as a newly
 installed extension's is: closing Steed waits for it, and neither the
 profile it runs in nor the one it is from is deleted or renamed meanwhile
 (Qt WebEngine 6.11 crashes when a profile goes then; Settings says the

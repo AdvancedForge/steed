@@ -635,6 +635,37 @@ class NoteTests(Harness):
         self.assertIs(overlay.label.window(), self.window)
 
 
+class SameExtensionTests(Harness):
+    def test_the_same_extension_added_in_two_profiles_is_one(self):
+        # Round 21's second walk: added from a folder in Global and in Home,
+        # one extension got two ids, so Home was offered Global's beside its
+        # own (and ran both), Global was offered Home's back, and the private
+        # profile's switches listed it twice.
+        from browser.incognito import PRIVATE_NAME
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        mine = self.install("global", write_marker(self.root / "one"))
+        theirs = self.install("Work", write_marker(self.root / "two"))
+        self.assertNotEqual(mine, theirs)
+        for name in ("global", "Work"):
+            self.assertFalse(extensions_from.anything_to_bring(self.registry, name))
+        work = self.open_window("Work")
+        picker = ExtensionsFromDialog(work, "Work")
+        try:
+            self.assertTrue(picker.switches[("global", mine)].isHidden())
+        finally:
+            picker.reject()
+        # Chosen anyway: Work runs only its own.
+        extensions_from.choose(self.registry, "Work", "global", mine, True)
+        time.sleep(0.5)
+        self.app.processEvents()
+        self.assertEqual(self.copies("Work"), {})
+        self.assertEqual(extensions_from.used_by(self.registry, "global", mine), [])
+        # The private profile is offered it once.
+        rows = extensions_from.offered(self.registry, PRIVATE_NAME)
+        self.assertEqual([r["name"] for r in rows], ["Marker"])
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,
