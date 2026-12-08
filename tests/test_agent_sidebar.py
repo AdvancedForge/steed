@@ -33,6 +33,18 @@ class AgentSidebarTests(unittest.TestCase):
         self.app.processEvents()
         return window, window.agent_sidebar
 
+    def test_the_close_button_closes_the_sidebar_in_incognito(self):
+        window, sidebar = self.sidebar()
+        window.toggle_incognito()
+        self.app.processEvents()
+        self.assertTrue(sidebar._private)
+        window._show_agent_panel()
+        self.app.processEvents()
+        self.assertTrue(sidebar.isVisible())
+        sidebar._on_command({"action": "hide_sidebar", "context": sidebar._context})
+        self.app.processEvents()
+        self.assertFalse(sidebar.isVisible())
+
     def test_a_coding_agent_from_welcome_sets_up_the_sidebar_in_plain_words(self):
         from PyQt6.QtCore import QUrl
 
