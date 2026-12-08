@@ -143,7 +143,17 @@ class _TemporaryFolder:
 
 
 def keep_directory(directory):
-    """Engine storage may still be flushing after pages/profiles are destroyed."""
+    """Engine storage may still be flushing after pages/profiles are
+    destroyed: the folder goes at exit, once the application and its engine
+    are gone (shutdown). A TemporaryDirectory's own clean-up is detached for
+    that: Python's exit hook for it is registered with the first
+    TemporaryDirectory, after shutdown's, so it ran first (exit hooks run
+    last-registered first), while Qt WebEngine could still write a profile's
+    storage there; "Directory not empty" then failed the run (December 2026,
+    test_settings_proposals and test_cookie_banners, on main too)."""
+    finalizer = getattr(directory, "_finalizer", None)
+    if finalizer is not None:
+        finalizer.detach()
     _directories.append(directory)
 
 
@@ -156,6 +166,9 @@ def shutdown():
         release_leftovers(_application)
         sip.delete(_application)
     _application = None
+    import shutil
+
     for directory in _directories:
-        directory.cleanup()
+        path = getattr(directory, "path", None) or directory.name
+        shutil.rmtree(path, ignore_errors=True)
     _directories.clear()
