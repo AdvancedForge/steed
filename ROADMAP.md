@@ -102,7 +102,9 @@ daily-use workflow; they do not automatically block the agent milestones.
   - *Smaller:* an incognito session's profile, deleted just after its last
     window closes, can still hold Steed up for about a second when a page in
     another window is in a long busy burst at that moment; the agent sidebar's
-    own notes still call an agent's own window "a private window"; a desktop
+    own notes still call an agent's own window "a private window"; switching
+    a window to another profile and back keeps each tab's address but not its
+    back history (older than round 20); a desktop
     font change applies at Steed's next start; a tab's ×
     keeps a 20 px hover ring at larger text; history deletions are dated at the
     next sync; the frame-cookie grant covers a provider's subdomains (no

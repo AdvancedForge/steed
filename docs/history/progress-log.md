@@ -33,6 +33,13 @@ reviewers' sandbox and what the walk found was fixed:
   of one each: closing a window while a page in another window was busy froze
   Steed for 1.6–2 s, now about 0.04 s. DevTools keep one profile per browsing
   profile; Steed pages hidden when their renderer ended reload when shown.
+- *Found on the way*: F12 on one of Steed's own pages says they can't be
+  inspected instead of opening DevTools on an empty page; a dialog opened from
+  Manage extensions takes its place instead of half covering it; short message
+  boxes fit their text; a new profile brings in the window's extensions
+  instead of installing copies; two races the old profile deletions had hidden
+  (Back to New Tab from a Steed page, an agent's first look at a tab it was
+  just allowed to control) now wait for what they need.
 - *Tests*: the test harness removed a test's folders before the engine had let
   go of them, so modules failed at random at exit (on main too); fixed.
 
