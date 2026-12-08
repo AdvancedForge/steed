@@ -289,6 +289,59 @@ print("REPORT " + json.dumps(report), flush=True)
 window.close()
 """
 
+# As CRASH, with the palette and steed:memory hidden when the process goes.
+HIDDEN = """
+import json, os, signal, sys, time
+sys.path[:0] = [{tests!r}, {root!r}]
+from qt_test_support import application
+app = application()
+from browser.browser_window import BrowserWindow
+from ui.html_surface import HtmlSurface
+
+def wait(predicate, seconds=60):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        app.processEvents()
+        if predicate():
+            return True
+        time.sleep(0.01)
+    return False
+
+window = BrowserWindow()
+window.resize(1000, 700)
+window.show()
+window._open_palette()
+window._new_tab(url="steed:memory")
+memory_tab = window.current_tab_index
+surfaces = lambda: [s for s in window.findChildren(HtmlSurface) if not s.disposed]
+report = {{"opened": wait(lambda: surfaces() and all(s.opened for s in surfaces()))}}
+by = {{s.label: s for s in surfaces()}}
+strip, palette, memory = by["tab strip"], by["command palette"], by["memory"]
+window._palette.hide()
+window._switch_tab(0)
+wait(lambda: not palette.isVisible() and not memory.isVisible(), 10)
+report["shown"] = [s.isVisible() for s in (strip, palette, memory)]
+pids = {{s.page.renderProcessPid() for s in (strip, palette, memory)}}
+report["shared"] = len(pids) == 1
+os.kill(next(iter(pids)), signal.SIGKILL)
+report["failed"] = wait(lambda: all(s.failure for s in (strip, palette, memory)))
+# Shown again: each comes back by itself, with no Try again pressed.
+window._switch_tab(memory_tab)
+window._open_palette()
+report["back"] = wait(
+    lambda: all(s.opened and s.ready and not s.failure for s in (palette, memory))
+)
+# The page in view when it went still says so, and waits for Try again.
+app.processEvents()
+report["strip"] = [
+    strip.failure,
+    not strip.retry.isHidden(),
+    strip.stack.currentWidget() is strip.fallback,
+]
+print("REPORT " + json.dumps(report), flush=True)
+window.close()
+"""
+
 # A Steed of its own quitting: the order its engine objects go in.
 QUIT = """
 import gc, json, sys, time
@@ -394,6 +447,18 @@ class InterfaceProfileProcessTests(unittest.TestCase):
         self.assertEqual(report["retry_shown"], [True] * 3)
         self.assertTrue(report["back"], report)
         self.assertTrue(report["new_process"], report)
+
+    def test_steed_pages_hidden_when_their_renderer_went_come_back_when_shown(self):
+        # Pages hidden when their shared process went (taken down with
+        # another) load again by themselves when next shown; the one in view
+        # says it stopped, with Try again, so nothing reloads under your eyes.
+        report, _ = self.run_child(HIDDEN, "--renderer-process-limit=1")
+        self.assertTrue(report["opened"], report)
+        self.assertEqual(report["shown"], [True, False, False], report)
+        self.assertTrue(report["shared"], report)
+        self.assertTrue(report["failed"], report)
+        self.assertTrue(report["back"], report)
+        self.assertEqual(report["strip"], ["killed", True, True], report)
 
     def test_the_shared_profile_goes_last_at_quit(self):
         report, done = self.run_child(QUIT)

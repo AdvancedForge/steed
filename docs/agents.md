@@ -1020,7 +1020,8 @@ start pages and remote websites do not receive this bridge.
 If the interface fails to load or its renderer exits, the panel says so in plain
 words ("The agents panel couldn't open: its page didn't load.", or "stopped: its
 page crashed" once it had shown), and **Try again** restores
-the selected conversation and local draft received by the controller. It does not
+the selected conversation and local draft received by the controller (a panel
+hidden when its renderer exited does that by itself when next shown). It does not
 replay sent messages, start another task, or repeat browser/app actions. Browser
 windows retain independent unsent drafts. Private-profile changes immediately
 cover the previous view and clear conversation text and drafts before showing the

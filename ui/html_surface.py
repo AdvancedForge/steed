@@ -293,6 +293,9 @@ class HtmlSurface(QWidget):
         # Put to sleep while hidden (Memory saver): no page process until
         # shown again; see sleep().
         self.asleep = False
+        # Its page's process ended while it was hidden: it loads again when
+        # next shown (_renderer_ended).
+        self.reload_when_shown = False
         self._scroll_back = None
         # What you had typed, kept while the page sleeps (sleep, _ready).
         self._drafts = None
@@ -391,9 +394,7 @@ class HtmlSurface(QWidget):
             self._dispatch, Qt.ConnectionType.QueuedConnection
         )
         self.page.renderProcessTerminated.connect(
-            lambda status, _code: (
-                self.asleep or self._failed(webengine.crash_reason(status))
-            )
+            lambda status, _code: self._renderer_ended(status)
         )
         self.page.loadFinished.connect(self._loaded)
         self.timeout = QTimer(self)
@@ -451,6 +452,7 @@ class HtmlSurface(QWidget):
         if self.disposed:
             return
         self.asleep = False
+        self.reload_when_shown = False
         self.ready = False
         self.failure = ""
         self.opened = False
@@ -790,6 +792,8 @@ class HtmlSurface(QWidget):
     def showEvent(self, event):
         super().showEvent(event)
         self.wake()
+        if self.reload_when_shown:
+            self.reload()
         QTimer.singleShot(0, lambda: None if sip.isdeleted(self) else self.fit())
 
     def sleep(self, scroll=None, drafts=None):
@@ -870,6 +874,18 @@ class HtmlSurface(QWidget):
         if self.title:
             return f"“{self.title}”"
         return NAMES.get(self.label, f"This {self.label} page")
+
+    def _renderer_ended(self, status):
+        """Its page's process ended. Shown, it says what happened, with Try
+        again (nothing reloads under your eyes). Hidden (most often taken down
+        with another of Steed's pages: they share a profile, so the engine
+        can put them in one process), it loads again by itself when next
+        shown, rather than waiting there on a Try again you never saw."""
+        if self.asleep:
+            return
+        self._failed(webengine.crash_reason(status))
+        if not self.disposed and not self.isVisible():
+            self.reload_when_shown = True
 
     def _failed(self, reason="load"):
         """Its page failed (FAILURES' reason): say so in plain words, with

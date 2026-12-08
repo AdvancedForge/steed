@@ -181,8 +181,9 @@ engine means another version of that one module. It provides:
   no other page, so pages sharing the profile share nothing stored. The engine
   gives each page a renderer process of its own until it has started as many
   as it allows; past that, pages of one profile can share one, and its crash
-  takes them all down: each says so and comes back with **Try again**
-  (`tests/test_interface_profile.py`). steed:features asks its https test
+  takes them all down: those in view say so and come back with **Try
+  again** (nothing reloads under your eyes), and those hidden then load
+  again by themselves when next shown (`tests/test_interface_profile.py`). steed:features asks its https test
   page there too (`engine_features.FeatureProbe`; its settings left at the
   engine's defaults, it answers as a fresh private profile would).
 - **The developer tools' profiles:** not that one (its lock refuses their
