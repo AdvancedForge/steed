@@ -1058,10 +1058,10 @@ class NewProfileTests(WindowBase):
         self.assertEqual(dialog.state["extensions"], ["Steed Test Extension"])
         row = "document.getElementById('new-profile-extensions-row')"
         self.wait(lambda: self.evaluate(dialog.surface.page, f"!{row}.hidden"))
-        self.assertIn(
-            "Each profile has its own extensions",
-            self.evaluate(dialog.surface.page, row + ".textContent"),
-        )
+        # Brought in, as New profile in a new window does (round 21).
+        said = self.evaluate(dialog.surface.page, row + ".textContent")
+        self.assertIn("Bring in this window's extensions too", said)
+        self.assertIn("each runs there as its own copy", said)
         manager = self.window.profile_manager
         for name, wanted in (("Work", True), ("Bare", False)):
             self.evaluate(
@@ -1075,21 +1075,24 @@ class NewProfileTests(WindowBase):
             self.wait(lambda: self.window._child_windows)
             child = self.window._child_windows.pop()
             if wanted:
-                self.wait(lambda n=name: self.extensions.installed(n))
-                (entry,) = self.extensions.installed(name)
-                self.assertEqual(entry["id"], qt_id)  # The same extension.
+                self.wait(lambda n=name: self.extensions.listed(n))
+                (entry,) = self.extensions.listed(name)
+                self.assertEqual(entry["id"], qt_id)  # The same extension,
+                self.assertEqual(entry["from"], self.name)  # brought in:
+                self.assertEqual(self.extensions.installed(name), [])  # no copy.
                 self.assertTrue(entry["enabled"])
                 self.assertEqual(self.extensions.state(name)["pinned"], [qt_id])
-                self.assertIn("its 1 extension", dialog.state["notice"])
+                self.assertIn("bringing in its 1 extension", dialog.state["notice"])
             else:
                 time.sleep(0.3)
                 self.app.processEvents()
-                self.assertEqual(self.extensions.installed(name), [])
+                self.assertEqual(self.extensions.listed(name), [])
                 self.assertNotIn("extension", dialog.state["notice"])
             child.close()
             self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())
-        # Profile → New Profile in New Window (Ctrl+Alt+N) gets them too.
-        from browser import browser_window
+        # Profile → New Profile in New Window (Ctrl+Alt+N), which asks
+        # nothing, brings them in (round 21: copies came listed as its own).
+        from browser import browser_window, extensions_from
 
         with patch.object(
             browser_window.QInputDialog, "getText", return_value=("Quick", True)
@@ -1098,8 +1101,17 @@ class NewProfileTests(WindowBase):
         child = self.window._child_windows.pop()
         try:
             # Said at once (its first page's loading message follows).
-            self.assertIn("Steed Test Extension", child.status_bar.currentMessage())
-            self.wait(lambda: self.extensions.installed("Quick"))
+            said = child.status_bar.currentMessage()
+            self.assertIn("Quick brings in Global's extensions", said)
+            self.assertIn("Steed Test Extension", said)
+            self.assertEqual(
+                extensions_from.chosen(self.window.config, "Quick"),
+                [(self.name, qt_id)],
+            )
+            self.wait(lambda: self.extensions.listed("Quick"))
+            (entry,) = self.extensions.listed("Quick")
+            self.assertEqual(entry["from"], self.name)
+            self.assertEqual(self.extensions.installed("Quick"), [])
         finally:
             child.close()
             self.wait(lambda: sip.isdeleted(child) or not child.isVisible())
@@ -1234,15 +1246,19 @@ class ProfileHintTests(WindowBase):
             patch.object(QMessageBox, "exec", lambda box: 0),
         ):
             self.confirm.temp_original(self.window, details)
+        # Which profile, and that the others can bring it in (round 21).
         self.assertIn(
-            f"It goes in your {title} profile only: each profile has its own "
-            "extensions.",
+            f"It goes in your {title} profile; your other profiles can bring it in.",
             shown[0].informativeText(),
         )
         page = ExtensionsDialog(self.window)
         self.addCleanup(page.deleteLater)
         said = " ".join(label.text() for label in page.findChildren(QLabel))
-        self.assertIn(f"Extensions in your {title} profile. Each profile", said)
+        self.assertIn(
+            f"Extensions in your {title} profile: its own, and any it brings in "
+            "from your other profiles.",
+            said,
+        )
         self.assertIn(f"No extensions in {title} yet", page.list.item(0).text())
         menu = QMenu()
         self.addCleanup(menu.deleteLater)

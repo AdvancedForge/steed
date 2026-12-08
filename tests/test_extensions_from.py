@@ -196,7 +196,7 @@ class BringingInTests(Harness):
         try:
             # A quiet line on Work's Manage extensions, a switch each.
             self.assertEqual(
-                dialog.others.text(), "Use extensions from your other profiles…"
+                dialog.others.text(), "Bring in extensions from your profiles…"
             )
             picker = dialog.use_others()
             self.assertIsInstance(picker, ExtensionsFromDialog)
@@ -302,10 +302,10 @@ class BringingInTests(Harness):
         work = self.open_window("Work")
         picker = ExtensionsFromDialog(work, "Work")
         try:
+            # Left out: it can't be brought in over Work's own.
             switch = picker.switches[("global", self.marker)]
-            self.assertFalse(switch.isEnabled())
+            self.assertTrue(switch.isHidden())
             self.assertFalse(switch.isChecked())
-            self.assertIn("Already here", switch.property("detail"))
         finally:
             picker.deleteLater()
         # Chosen anyway: Work's own stays, and no copy comes in over it.
@@ -532,6 +532,109 @@ class WalkTests(Harness):
         self.settled()
 
 
+class OverTests(Harness):
+    def test_no_dialog_opened_from_manage_extensions_shows_beside_it(self):
+        # Round 21's walk: Remove's question opened over Manage extensions,
+        # shorter, and Manage extensions' second set of buttons showed beneath
+        # (the picker did so in round 20). Every one of them takes its place.
+        from PyQt6.QtCore import QTimer
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        self.install("Work", write_marker(self.root / "work", name="Worker"))
+        extensions_from.choose(self.registry, "Work", "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        host = self.window._open_extensions()
+        dialog = host.source
+        self.wait(lambda: host.isVisible())
+        dialog.list.setCurrentRow([e["id"] for e in dialog.entries].index(marker))
+        self.extensions.bridges.errors[("global", marker)] = [
+            {"time": time.time(), "message": "boom", "source": "", "line": 0}
+        ]
+        dialog.update_selection()
+        opened = {
+            "Remove's question": dialog.remove,
+            "Errors": dialog.show_errors,
+            "Site access": dialog.site_access,
+            "Add extension": lambda: dialog.install(self.root / "work"),
+            "Other profiles' extensions": dialog.use_others,
+        }
+        for name, action in opened.items():
+            seen = []
+
+            def look(name=name, seen=seen):
+                others = [
+                    h
+                    for h in self.window._html_dialogs
+                    if h is not host and h.isVisible() and not h.closed
+                ]
+                if not others:
+                    QTimer.singleShot(20, look)
+                    return
+                seen.append(host.isVisible())
+                others[-1].reject()
+
+            QTimer.singleShot(0, look)
+            action()
+            self.wait(lambda seen=seen: seen, f"{name} never opened")
+            self.assertEqual(seen, [False], f"Manage extensions beside {name}")
+            self.wait(lambda: host.isVisible(), f"not back after {name}")
+        # Nothing was removed or added meanwhile.
+        self.assertEqual(len(self.extensions.installed("global")), 1)
+        host.reject()
+
+
+class OwnCopyTests(Harness):
+    def test_nothing_to_bring_in_when_the_profile_has_its_own(self):
+        # Round 21's walk: Work had its own copy of Global's only extension,
+        # yet Manage extensions offered the line, and the switches showed a
+        # bare "From Global".
+        from ui.extensions_dialog import ExtensionsDialog
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        self.install("Work", self.extensions.source("global", marker))
+        work = self.open_window("Work")
+        self.assertFalse(extensions_from.anything_to_bring(self.registry, "Work"))
+        dialog = ExtensionsDialog(work)
+        picker = ExtensionsFromDialog(work, "Work")
+        try:
+            self.assertTrue(dialog.others.isHidden())
+            self.assertTrue(picker.headings["global"].isHidden())
+            self.assertTrue(picker.switches[("global", marker)].isHidden())
+            self.assertFalse(picker.empty.isHidden())
+            # Removed from Work: Global's can be brought in again.
+            self.extensions.remove("Work", marker)
+            self.wait(lambda: not dialog.others.isHidden(), "not offered again")
+            self.wait(lambda: not picker.headings["global"].isHidden())
+            self.assertFalse(picker.switches[("global", marker)].isHidden())
+            self.assertTrue(picker.empty.isHidden())
+        finally:
+            picker.reject()
+            dialog.deleteLater()
+
+
+class NoteTests(Harness):
+    def test_a_note_said_while_manage_extensions_is_open_shows_on_it(self):
+        # Round 21's walk: "Steed data test is added" sat under Manage
+        # extensions' top edge, half hidden and blurred.
+        overlay = self.window.status_overlay
+        host = self.window._open_extensions()
+        self.wait(lambda: host.isVisible())
+        self.window.status_bar.showMessage("Marker is added.", 8000)
+        self.wait(lambda: overlay.label.isVisible())
+        self.assertIs(overlay.label.window(), host)
+        box = overlay.label.geometry()
+        self.assertTrue(host.rect().contains(box), box)
+        # The dialog closed: the note is the window's again.
+        host.reject()
+        self.wait(lambda: host.closed)
+        self.assertFalse(overlay.label.isVisible())
+        self.window.status_bar.showMessage("Marker is switched off.", 8000)
+        self.wait(lambda: overlay.label.isVisible())
+        self.assertIs(overlay.label.window(), self.window)
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,
@@ -605,7 +708,7 @@ class MenuTests(Harness):
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
         work = self.open_window("Work")
-        line = "Use extensions from your other profiles…"
+        line = "Bring in extensions from your profiles…"
         menu = QMenu()
         work._fill_extensions_menu(menu)
         # Nothing anywhere: nothing to point to.

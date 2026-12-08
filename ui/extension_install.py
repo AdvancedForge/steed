@@ -29,17 +29,19 @@ def missing_note(details) -> str:
 
 
 def profile_note(window) -> str:
-    """Which profile an extension goes in: each has its own (Dark Reader added
-    in Work was missing from Global, with no word why: power, round 9)."""
+    """Which profile an extension goes in (Dark Reader added in Work was
+    missing from Global, with no word why: power, round 9), and that your
+    other profiles can bring it in (it said "only": round 21's walk)."""
+    from browser.i18n import fill, tr
     from services.start_pages import profile_title
 
     manager = getattr(window, "profile_manager", None)
     if manager is None:
         return ""
     title = profile_title(manager.current_profile_name)
-    return (
-        f"\n\nIt goes in your {title} profile only: each profile has its own "
-        "extensions."
+    return "\n\n" + fill(
+        tr("It goes in your {profile} profile; your other profiles can bring it in."),
+        profile=title,
     )
 
 

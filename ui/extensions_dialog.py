@@ -18,6 +18,10 @@ from ui.html_dialog import HtmlSettingsDialog
 
 
 class ExtensionsDialog(HtmlSettingsDialog):
+    # Every dialog opened over it (questions, Add extension, the switches
+    # for other profiles' extensions) takes its place until it closes.
+    steps_aside = True
+
     def __init__(self, window):
         super().__init__(window)
         self.browser = window
@@ -31,10 +35,19 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self.title = profile_title(self.profile)
         # Each profile has its own: an extension added in Work was missing
         # from Global, with no word why (power, round 9).
+        from browser.i18n import fill, tr
+
+        # Its own, and those it brings in (it said each profile has its own,
+        # to add in every one: round 21's walk).
         notice = QLabel(
-            f"Extensions in your {self.title} profile. Each profile has its own, "
-            "so add one in every profile you want it in. Some Chrome features "
-            "are missing here, so a few extensions may not work."
+            fill(
+                tr(
+                    "Extensions in your {profile} profile: its own, and any it "
+                    "brings in from your other profiles. Some Chrome features are "
+                    "missing here, so a few extensions may not work."
+                ),
+                profile=self.title,
+            )
         )
         notice.setWordWrap(True)
         layout.addWidget(notice)
@@ -67,11 +80,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
         # Quietly, off by default: your other profiles' extensions here too
         # (browser/extensions_from.py).
-        self.others = QPushButton(
-            tr("Choose extensions from your profiles…")
-            if self.private
-            else tr("Use extensions from your other profiles…")
-        )
+        self.others = QPushButton(tr("Bring in extensions from your profiles…"))
         self.others.setProperty("tone", "quiet")
         self.others.setAutoDefault(False)
         self.others.clicked.connect(self.use_others)
@@ -148,7 +157,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self._refresh_list()
 
     def _offer_others(self):
-        """Use extensions from your other profiles…, only when another
+        """Bring in extensions from your profiles…, only when another
         profile has something to bring in (it said "Your other profiles have
         no extensions yet": round 20's walk)."""
         from browser import extensions_from
@@ -455,31 +464,23 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
 
     def use_others(self):
-        """Use extensions from your other profiles…: a switch each, in this
-        dialog's place until it closes (one dialog and one Close: shown over
-        it, the taller one's lower half showed beneath, with a Close that did
-        nothing: round 20's walk), then this one again."""
+        """Bring in extensions from your profiles…: a switch each, in this
+        dialog's place until it closes (steps_aside), then this one again,
+        up to date."""
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
         # The window's (closing this dialog leaves it open).
         dialog = ExtensionsFromDialog(self.browser, self.profile)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.finished.connect(self._others_closed)
-        self.hide()
         dialog.show()
         return dialog
 
     def _others_closed(self, _result=None):
         from PyQt6 import sip
 
-        from ui.interface_mode import native
-
-        if sip.isdeleted(self) or getattr(self.browser, "_closing", False):
-            return
-        if self.presentation_host() is None and not native():
-            return  # Closed meanwhile.
-        self.refresh()
-        self.show()
+        if not sip.isdeleted(self) and not getattr(self.browser, "_closing", False):
+            self.refresh()
 
 
 def _html(text):

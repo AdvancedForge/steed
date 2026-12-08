@@ -110,7 +110,7 @@ window.steedUI = {render(next) {
   // Each profile has its own extensions: a new one can start with these.
   const extensions = next.extensions || [];
   show('new-profile-extensions-row', extensions.length > 0);
-  text('new-profile-extensions-names', extensions.length ? steedT("{names}. Each profile has its own extensions; their settings stay in this one.", {names: extensions.join(', ')}) : '');
+  text('new-profile-extensions-names', extensions.length ? steedT("{names}: each runs there as its own copy, with its own settings, and follows this profile.", {names: extensions.join(', ')}) : '');
   $('customize-newtab').dataset.unavailable = String(!next.window_links || next.private);
   if (switched) { renameTarget = null; show('rename-form', false); }
   show('review-overlay', !!next.review);
@@ -700,7 +700,7 @@ if ($('forget_private')) {
     button.title = next.private_made
       ? steedT('Closes its windows and forgets its sign-ins and site data now.')
       : steedT('Nothing to forget: the private profile is made when you open its first window.');
-    // Extensions in the private profile: Choose… while it is offered.
+    // Private profile: Bring in extensions from your profiles… while it is offered.
     $('private_extensions').hidden = !next.private_offered;
     return done;
   };

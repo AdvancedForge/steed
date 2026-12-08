@@ -5892,11 +5892,18 @@ class BrowserWindow(QMainWindow):
                 "That name is taken or cannot be used. Choose another name.",
             )
             return
-        # As this window looks, with its extensions (Settings → Profile offers
-        # Steed's look and none instead).
+        # As this window looks, bringing in its extensions (Settings → Profile
+        # offers Steed's look, and copies of them or none, instead). Copies
+        # came without a word of choice, listed as its own: round 21's walk.
         here = self.profile_manager.current_profile_name
         self.profile_manager.start_like(clean, here)
-        added = self.profile_manager.copy_extensions(clean, here)
+        from browser import extensions_from
+
+        added = (
+            extensions_from.bring_in_all(self.profile_manager.registry, clean, here)
+            if not is_private(here)
+            else []
+        )
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
         if window is not None:
@@ -5904,9 +5911,15 @@ class BrowserWindow(QMainWindow):
         self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
-                f"{clean} has {profile_title(here)}'s extensions: "
-                + ", ".join(added)
-                + ". Each profile has its own; their settings stay there.",
+                fill(
+                    tr(
+                        "{profile} brings in {source}'s extensions: {names}, each "
+                        "its own copy. Manage extensions stops using any of them."
+                    ),
+                    profile=clean,
+                    source=profile_title(here),
+                    names=", ".join(added),
+                ),
                 10000,
             )
 
@@ -9210,9 +9223,9 @@ class BrowserWindow(QMainWindow):
                 else tr("Incognito windows have no extensions"),
             )
             if name == PRIVATE_NAME:
-                menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
-                    self.open_private_extensions
-                )
+                menu.addAction(
+                    tr("Bring in extensions from your profiles…")
+                ).triggered.connect(self.open_private_extensions)
             return
         from services.start_pages import profile_title
 
@@ -9269,7 +9282,7 @@ class BrowserWindow(QMainWindow):
             # only "No extensions in Work": round 20's walk).
             if extensions_from.anything_to_bring(self.profile_manager.registry, name):
                 menu.addAction(
-                    tr("Use extensions from your other profiles…")
+                    tr("Bring in extensions from your profiles…")
                 ).triggered.connect(
                     lambda: QTimer.singleShot(
                         0, lambda: self.open_extensions_from(name)
@@ -9279,9 +9292,9 @@ class BrowserWindow(QMainWindow):
             menu.addSeparator()
         if name == PRIVATE_NAME:
             # Nothing is installed here: only what you bring in.
-            menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
-                self.open_private_extensions
-            )
+            menu.addAction(
+                tr("Bring in extensions from your profiles…")
+            ).triggered.connect(self.open_private_extensions)
             menu.addAction(tr("Manage extensions…")).triggered.connect(
                 self._open_extensions
             )
@@ -9345,7 +9358,7 @@ class BrowserWindow(QMainWindow):
             self._refresh_extension_shortcuts()
 
     def open_private_extensions(self):
-        """Extensions in the private profile: Choose… (Settings → Privacy &
+        """Bring in extensions from your profiles… for the private profile (Settings → Privacy &
         security → Private windows): your profiles' extensions, a switch
         each. Incognito windows never run any."""
         return self.open_extensions_from(PRIVATE_NAME)
@@ -14506,9 +14519,11 @@ class BrowserWindow(QMainWindow):
                 return super(HtmlPresentation, dialog).exec()
             return dialog.exec()
         host = getattr(dialog, "_html_host", None)
+        aside = []
         if host is None or sip.isdeleted(host) or host.closed:
             host = HtmlDialog(dialog, self, anchor=self._menu_anchor)
             dialog._html_host = host
+            aside = self._step_aside(host)
             self._html_dialogs.append(host)
             host.finished.connect(
                 lambda _: (
@@ -14519,12 +14534,46 @@ class BrowserWindow(QMainWindow):
             )
             host.finished.connect(host.deleteLater)
         if modal:
-            return host.exec()
+            try:
+                return host.exec()
+            finally:
+                self._step_back(aside)
+        if aside:
+            host.finished.connect(lambda _: self._step_back(aside))
         host.hold_window()
         host.show()
         host.raise_()
         host.activateWindow()
         return host
+
+    def _step_aside(self, host):
+        """Dialogs that step aside for one opened over them (Manage
+        extensions: steps_aside) hide until it closes: a shorter one opened
+        at the same top left their lower half showing beneath, with a second
+        set of buttons that did nothing (round 20 and 21's walks)."""
+        found = [
+            other
+            for other in self._html_dialogs
+            if other is not host
+            and not sip.isdeleted(other)
+            and not other.closed
+            and other.isWindow()
+            and other.isVisible()
+            and getattr(other.source, "steps_aside", False)
+        ]
+        for other in found:
+            other.hide()
+        return found
+
+    def _step_back(self, hosts):
+        """Those that stepped aside come back once the one over them closed."""
+        if self._closing or sip.isdeleted(self):
+            return
+        for other in hosts:
+            if not sip.isdeleted(other) and not other.closed:
+                other.show()
+                other.raise_()
+                other.activateWindow()
 
     def _open_management(self, name):
         """One of Steed's pages (Downloads, History…) in its tab, as Ctrl+J

@@ -1580,12 +1580,17 @@ export every browser makes, a Chrome-family `Bookmarks` file, or Firefox's
 ### Extensions
 
 Steed runs Chrome extensions (Manifest V3). Each profile has its own
-extensions, as each has its own sign-ins: one added in Work is not in Global.
-The question before adding says which profile it goes in, Manage extensions
-says whose extensions it lists, and the puzzle menu of a profile with none
-says so ("No extensions in Global: each profile has its own"). A new profile
-can start with the extensions of the window it is made from (Settings →
-Profile → New profile, **Add this window's extensions too**). The puzzle
+extensions, as each has its own sign-ins: one added in Work is not in Global
+unless Global brings it in (below). The question before adding says which
+profile it goes in and that your other profiles can bring it in, Manage
+extensions says whose extensions it lists (its own, and any it brings in),
+and the puzzle menu of a profile with none says so ("No extensions in Global:
+each profile has its own"). A new profile
+can start with the extensions of the window it is made from, brought in
+(listed "from Global", each its own copy following Global; nothing is
+installed twice): Settings → Profile → New profile, **Bring in this window's
+extensions too** (on unless you switch it off), and **Profile → New profile
+in a new window** (Ctrl+Alt+N), which asks nothing and says so. The puzzle
 button in the toolbar
 (also **Tools → Extensions**) lists the switched-on extensions with their
 icons, in Steed's own menu like ☰ (under the button, its right edge on the
@@ -1594,11 +1599,12 @@ asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
-**Extensions from your other profiles.** Off by default. Manage extensions
-has a quiet **Use extensions from your other profiles…** while another profile
-has an extension to bring in (a profile's empty puzzle menu offers it too; it
-opens in Manage extensions' place, which comes back when it closes): your
-other profiles' extensions, a switch each, so your Global profile's uBlock can run
+**Bring in extensions from your profiles.** Off by default. Manage extensions
+has a quiet **Bring in extensions from your profiles…** while another profile
+has an extension this one hasn't installed itself (a profile's empty puzzle
+menu offers it too, and the private profile's menu and Settings use the same
+words; it opens in Manage extensions' place, which comes back when it
+closes): your other profiles' extensions, a switch each, so your Global profile's uBlock can run
 in Work too (`extensions_from` in steed:config). Each one switched on runs
 in this profile as its own copy, loaded from the other profile's installed
 one (nothing is copied): with its own settings and data here (a password
@@ -2874,9 +2880,9 @@ window you used it from, or, from a private window (which closes), in a window
 that remains. With no private profile yet the button
 is greyed and its tooltip says why. Unlike incognito it can run
 extensions: the ones you choose to bring into it from your profiles
-(**Extensions in the private profile: Choose…** under Private browsing in
-Settings → Privacy, shown when the private profile is offered; nothing can be
-installed in it). Each runs there as its own copy with its own settings and
+(**Private profile: Bring in extensions from your profiles…** under Private
+browsing in Settings → Privacy, shown when the private profile is offered, and
+in its puzzle menu and Manage extensions; nothing can be installed in it). Each runs there as its own copy with its own settings and
 data, kept in its folder in memory with everything else of it, and follows
 its own profile as an extension brought into one of yours does (see
 [Extensions](#extensions)); its puzzle button shows once one is in. Steed's
