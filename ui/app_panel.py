@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.incognito import is_private
 from services.start_pages import app_id
 
 
@@ -95,7 +96,7 @@ class AppPanelDock(QDockWidget):
 
     def _apps(self):
         name = self.browser.profile_manager.current_profile_name
-        if name == "search":
+        if is_private(name):
             return []
         return self.pages.state(name).get("apps", [])
 
@@ -118,8 +119,10 @@ class AppPanelDock(QDockWidget):
         self.chooser.setCurrentIndex(index if apps else -1)
         self.chooser.blockSignals(False)
         self.chooser.setVisible(bool(apps))
-        if profile == "search":
-            self._message("Panel apps are not available in incognito windows.")
+        if is_private(profile):
+            self._message(
+                "Panel apps are not available in incognito or private profile windows."
+            )
         elif not apps:
             self._message(
                 "No panel apps yet. Choose Manage… to add one: a small HTML page "

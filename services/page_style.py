@@ -7,6 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from browser.i18n import N_
+from browser.incognito import is_private
 
 DEFAULTS = {
     "theme": "system",
@@ -433,7 +434,7 @@ class PageStyle(QObject):
         document = self._document()
         value = document.get("default", DEFAULTS)
         overrides = document.get("profiles", {})
-        if profile == "search":
+        if is_private(profile):  # Incognito's look, the private profile's too.
             value = self.private if self.private is not None else incognito_style(value)
         elif isinstance(overrides, dict):
             value = overrides.get(self._key(profile), value)
@@ -458,7 +459,7 @@ class PageStyle(QObject):
             raise ValueError(
                 "Appearance changed in another window. Reload before saving."
             )
-        if profile == "search":
+        if is_private(profile):
             if all_profiles:
                 raise ValueError("Switch to a regular profile to change all profiles.")
             self.private = value
@@ -480,7 +481,7 @@ class PageStyle(QObject):
         """target takes source's own style, when it has one: a new profile
         starts as the window it was made from looks. False when source uses
         the style every profile shares (target already does too)."""
-        if "search" in (source, target):
+        if is_private(source) or is_private(target):
             return False
         overrides = self._document().get("profiles")
         if not isinstance(overrides, dict) or self._key(source) not in overrides:
@@ -505,7 +506,7 @@ class PageStyle(QObject):
         """The page colours you chose: the palette's fields, then what your
         own CSS sets at :root (last on the pages, so it wins here too).
         Incognito keeps its purple unless a style was saved there."""
-        if profile == "search" and self.private is None:
+        if is_private(profile) and self.private is None:
             return {}
         value = self.get(profile)
         return {**value["colors"], **root_colors(value["css"])}

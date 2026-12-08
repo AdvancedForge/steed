@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.incognito import is_private
 from browser.password_service import (
     WORLD,
     code_script,
@@ -88,7 +89,7 @@ class PasswordAssistant(QObject):
         return self.window.profile_manager.current_profile_name
 
     def _enabled(self, key):
-        return bool(self.window.config.get(key, True)) and self.profile != "search"
+        return bool(self.window.config.get(key, True)) and not is_private(self.profile)
 
     def _vault(self, *, ask=False, then=None):
         """The profile's vault, open; or None. ask: ask for what opens it (a
@@ -393,8 +394,12 @@ class PasswordAssistant(QObject):
         # permissions: everyday review, round 8).
         menu.setTitle("Passwords" + (f" for {site_of(origin)}" if origin else ""))
         menu.setProperty("steed_titled", True)
-        if self.profile == "search":
-            menu.addAction("Passwords are not saved in incognito").setEnabled(False)
+        if is_private(self.profile):
+            menu.addAction(
+                "Passwords are not saved in incognito"
+                if self.profile == "search"
+                else "Passwords are not saved in the private profile"
+            ).setEnabled(False)
             return menu
         vault = self._vault(ask=True)
         if vault is None:

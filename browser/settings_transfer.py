@@ -27,6 +27,8 @@ import re
 import time
 from copy import deepcopy
 
+from browser.incognito import is_private
+
 KIND = "steed-settings"
 VERSION = 1
 MAX_BYTES = 4 << 20
@@ -132,7 +134,7 @@ def _automation(item):
 
 def build(registry, profile, groups):
     """The file's contents for the chosen groups of profile."""
-    if profile == "search":
+    if is_private(profile):
         raise ValueError("Switch to a regular profile to export its settings.")
     groups = [g for g in GROUPS if g in set(groups)]
     if not groups:
@@ -677,7 +679,7 @@ def apply(registry, profile, found, chosen):
     from browser import config_settings, extensions
     from browser.layout_preferences import LayoutPreferences, preferences_from_config
 
-    if profile == "search":
+    if is_private(profile):
         raise ValueError("Switch to a regular profile to import settings into it.")
     chosen = set(chosen)
     picked = [c for c in changes(registry, profile, found) if c["id"] in chosen]

@@ -19,6 +19,7 @@ from PyQt6.QtCore import QTimer
 
 from browser import access_levels, webengine
 from browser.data_panel_format import stable_id
+from browser.incognito import is_private
 from browser.password_service import (
     WORLD,
     clear_signin_script,
@@ -78,8 +79,10 @@ class VaultSignin:
 
             owner = last_used_owner(registry)
             profile = getattr(owner, "current_profile_name", "global") or "global"
-        if profile == "search":
-            raise ValueError("Saved passwords are not used in incognito.")
+        if is_private(profile):
+            raise ValueError(
+                "Saved passwords are not used in incognito or the private profile."
+            )
         passwords = getattr(registry, "passwords", None)
         vault = passwords.vault(profile) if passwords is not None else None
         if vault is not None and not vault.unlocked:

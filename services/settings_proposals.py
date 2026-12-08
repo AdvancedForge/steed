@@ -29,6 +29,7 @@ from browser import config_settings, memory_modes
 from browser import search_keywords as keywords_module
 from browser.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.data_panel_format import stable_id
+from browser.incognito import is_private
 from browser.site_settings import CHOICES as SITE_CHOICES
 from browser.site_settings import DEFAULTS as SITE_DEFAULTS
 from browser.site_settings import _valid as site_value_ok
@@ -361,7 +362,7 @@ class SettingsProposals:
         window = self._window()
         manager = getattr(window, "profile_manager", None)
         name = getattr(manager, "current_profile_name", None)
-        return name if isinstance(name, str) and name != "search" else "global"
+        return name if isinstance(name, str) and not is_private(name) else "global"
 
     def _window(self):
         registry = self.service.profiles

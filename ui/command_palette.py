@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
 
 from browser import webengine
 from browser.i18n import ENGLISH, fill, language, tr, trn
+from browser.incognito import is_private
 from browser.shortcuts import shown
 from ui.html_dialog import place_popup
 from ui.html_surface import HtmlSurface
@@ -390,7 +391,7 @@ class CommandPalette(QDialog):
 
     def _settings(self):
         """Each of Settings' settings: choosing one opens Settings at it."""
-        if self.browser.profile_manager.current_profile_name == "search":
+        if self.browser.profile_manager.is_private():
             return []  # Incognito has no Settings of its own to open.
         rows = []
         for section, heading, element, name, words in settings_index():
@@ -488,7 +489,7 @@ class CommandPalette(QDialog):
                 }
             )
         bookmarks = []
-        if profile != "search":
+        if not is_private(profile):
             try:
                 state = window.profile_manager.registry.start_pages.state(profile)
                 bookmarks = state["bookmarks"]
@@ -563,7 +564,7 @@ class CommandPalette(QDialog):
         window = self.browser
         if not window.address_bar.ask_agents:
             return None
-        if window.profile_manager.current_profile_name == "search":
+        if window.profile_manager.is_private():
             return None
         from ui.address_bar import site_of
         from ui.page_text import COMMON_WORDS, plain_words, site_names

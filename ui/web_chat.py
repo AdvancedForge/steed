@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.incognito import is_private
 from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
 
 # Focus only an unambiguous visible editor. No provider-specific DOM writes,
@@ -134,7 +135,9 @@ class WebChatDock(QDockWidget):
 
         profile = self.browser.profile_manager.current_profile_name
         profile = (
-            "Incognito" if profile == "search" else "Profile: " + profile_title(profile)
+            profile_title(profile)
+            if is_private(profile)
+            else "Profile: " + profile_title(profile)
         )
         self.status.setText(
             ("Website ready" if ok else "Website could not load · reload its tab")

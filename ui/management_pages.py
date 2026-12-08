@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.i18n import N_, fill, tr
+from browser.incognito import is_private
 from ui.html_dialog import (
     HEADING_ROLE,
     HtmlSettingsDialog,
@@ -780,7 +781,7 @@ def controller(window, name, source_tab=None):
 
         return open_
 
-    if profile == "search" and name in (
+    if is_private(profile) and name in (
         "library",
         "newtab-settings",
         "panels",
@@ -816,8 +817,8 @@ def controller(window, name, source_tab=None):
     if name == "downloads":
         from ui.download_dialog import DownloadDialog
 
-        # The agent library is unavailable from incognito windows.
-        private = window.profile_manager.is_search_profile()
+        # The agent library is unavailable from incognito and private windows.
+        private = window.profile_manager.is_private()
         return DownloadDialog(
             window.download_manager,
             window,

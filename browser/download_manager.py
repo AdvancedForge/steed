@@ -9,6 +9,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QObject, QUrl, pyqtSignal
 
 from browser import webengine
+from browser.incognito import is_private
 from browser.utils import load_json, save_json
 
 logger = logging.getLogger(__name__)
@@ -210,7 +211,7 @@ class DownloadManager(QObject):
         )
         self.records[key] = record
         self.requests[key] = request
-        if profile == "search":
+        if is_private(profile):  # Never kept in downloads.json.
             self.private.add(key)
             self.private_engines[key] = engine
         for signal in (

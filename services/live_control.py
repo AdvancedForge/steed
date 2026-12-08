@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from PyQt6 import sip
 from PyQt6.QtCore import QUrl
 
+from browser.incognito import is_private
 from services.agent_errors import AgentRequestError
 from services.live_tabs import is_website, offered_tab, website_tabs
 from services.task_policy import MAX_SHARED_TABS, origin_url
@@ -140,7 +141,7 @@ def request(service, task_id, request_id, selection="current_tab"):
             "browser_unavailable", "Open a browser window before requesting control."
         )
     profile = window.profile_manager.current_profile_name
-    if profile == "search":
+    if is_private(profile):
         raise AgentRequestError(
             "private_tab_not_shareable",
             "For isolated browsing use profile='private' and session.open(mode='live'). User incognito tabs are not implicitly shared.",

@@ -1023,19 +1023,34 @@ def release_kept(outer) -> None:
     delete_profiles(kept)
 
 
-def stored_profile(name: str, parent, *, storage, cache, keep_session_cookies: bool):
-    profile = _built_profile(name, parent, storage, cache)
+def stored_profile(
+    name: str, parent, *, storage, cache, keep_session_cookies: bool, memory=False
+):
+    """A profile kept in folders: storage (site data) and cache. memory: the
+    private profile's (browser/incognito.py), whose folder is in memory and
+    whose cookies, cache and permissions are kept in memory only."""
+    profile = _built_profile(name, parent, storage, cache, memory)
     if profile is None:
         profile = QWebEngineProfile(name, parent)
         profile.setPersistentStoragePath(str(storage))
         profile.setCachePath(str(cache))
-        profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
-    set_keep_session_cookies(profile, keep_session_cookies)
+        profile.setHttpCacheType(_cache_type(memory))
+        if memory:
+            profile.setPersistentCookiesPolicy(
+                QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies
+            )
+    if not memory:
+        set_keep_session_cookies(profile, keep_session_cookies)
     profile.setHttpAcceptLanguage(page_languages())
     return profile
 
 
-def _built_profile(name, parent, storage, cache):
+def _cache_type(memory):
+    kind = QWebEngineProfile.HttpCacheType
+    return kind.MemoryHttpCache if memory else kind.DiskHttpCache
+
+
+def _built_profile(name, parent, storage, cache, memory=False):
     """A stored profile made with its folders from the start, or None.
 
     Setting a profile's storage folder after creating it makes Qt WebEngine
@@ -1053,7 +1068,7 @@ def _built_profile(name, parent, storage, cache):
     except TypeError:
         pass  # No constructor in these bindings.
     else:
-        return _configure_builder(builder, name, parent, storage, cache)
+        return _configure_builder(builder, name, parent, storage, cache, memory)
     import ctypes
 
     from PyQt6 import sip
@@ -1066,19 +1081,26 @@ def _built_profile(name, parent, storage, cache):
         destroy = library._ZN24QWebEngineProfileBuilderD1Ev
     except (OSError, AttributeError):
         return None
-    memory = ctypes.create_string_buffer(64)  # The builder holds one pointer.
-    construct(memory)
+    buffer = ctypes.create_string_buffer(64)  # The builder holds one pointer.
+    construct(buffer)
     try:
-        builder = sip.wrapinstance(ctypes.addressof(memory), QWebEngineProfileBuilder)
-        return _configure_builder(builder, name, parent, storage, cache)
+        builder = sip.wrapinstance(ctypes.addressof(buffer), QWebEngineProfileBuilder)
+        return _configure_builder(builder, name, parent, storage, cache, memory)
     finally:
-        destroy(memory)
+        destroy(buffer)
 
 
-def _configure_builder(builder, name, parent, storage, cache):
+def _configure_builder(builder, name, parent, storage, cache, memory=False):
     builder.setPersistentStoragePath(str(storage))
     builder.setCachePath(str(cache))
-    builder.setHttpCacheType(QWebEngineProfile.HttpCacheType.DiskHttpCache)
+    builder.setHttpCacheType(_cache_type(memory))
+    if memory:
+        builder.setPersistentCookiesPolicy(
+            QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies
+        )
+        policy = getattr(QWebEngineProfile, "PersistentPermissionsPolicy", None)
+        if policy is not None:
+            builder.setPersistentPermissionsPolicy(policy.StoreInMemory)
     return builder.createProfile(name, parent)
 
 

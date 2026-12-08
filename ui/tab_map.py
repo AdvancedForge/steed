@@ -207,8 +207,7 @@ class TabMap(QWidget):
 
         window = self.browser
         return bool(
-            agent_features(window.config)
-            and window.profile_manager.current_profile_name != "search"
+            agent_features(window.config) and not window.profile_manager.is_private()
         )
 
     def tab_list(self):

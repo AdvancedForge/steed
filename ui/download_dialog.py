@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.i18n import N_, fill, tr, trn
+from browser.incognito import is_private
 from services.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import InputDialog as QInputDialog
@@ -371,14 +372,17 @@ class DownloadDialog(HtmlSettingsDialog):
         from services.file_library import read_import
 
         path = Path(record.path)
-        private = record.profile == "search" or any(
+        private = is_private(record.profile) or any(
             self.manager.records.get(key) is record for key in self.manager.private
         )
         if private:
             QMessageBox.warning(
                 self,
                 tr("Add to library"),
-                tr("Downloads from incognito windows are not added to the library."),
+                tr(
+                    "Downloads from incognito and private profile windows are not "
+                    "added to the library."
+                ),
             )
             return
         if record.state != "DownloadCompleted" or not path.is_file():

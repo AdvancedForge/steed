@@ -21,6 +21,7 @@ from uuid import uuid4
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
+from browser.incognito import is_private
 from browser.utils import load_json, save_json
 from services.agent_once import AgentOnce, agent_command
 
@@ -189,8 +190,8 @@ def is_due(watch, now=None):
     Steed is closed (browser.watch_check), from watches.json alone."""
     if not isinstance(watch, dict) or watch.get("paused"):
         return False
-    if watch.get("profile") == "search":
-        return False  # Incognito pages are never watched.
+    if is_private(watch.get("profile")):
+        return False  # Incognito and private profile pages are never watched.
     try:
         last = float(watch.get("last_checked") or 0)
     except (TypeError, ValueError):
@@ -270,8 +271,8 @@ class WatchService(QObject):
         then="",
         then_mode="ask",
     ):
-        if profile == "search":
-            raise ValueError("Incognito pages are not watched.")
+        if is_private(profile):
+            raise ValueError("Incognito and private profile pages are not watched.")
         found = QUrl(url)
         if found.scheme() not in ("http", "https") or not found.host():
             raise ValueError("Only web pages can be watched.")

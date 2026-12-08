@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from PyQt6.QtCore import QUrl
 
+from browser.incognito import is_private
 from browser.utils import sanitize_profile_name
 from services.connector_policy import ConnectorPermission, connector_permissions
 
@@ -62,7 +63,7 @@ def task_profile_name(selector):
         or len(name) > 128
         or name != sanitize_profile_name(name)
         or not name.isprintable()
-        or name == "search"
+        or is_private(name)
     ):
         raise ValueError("Choose an existing normal profile other than search")
     return name

@@ -52,6 +52,10 @@ def get_profile_path(profiles_dir: Path, profile_name: str) -> Path:
 
 def sanitize_profile_name(name: str) -> str:
     """Sanitize profile name for filesystem use."""
+    from browser.incognito import PRIVATE_NAME
+
+    if name == PRIVATE_NAME:
+        return name  # The private profile's, which no profile of yours can have.
     # Remove invalid characters
     invalid_chars = '<>:"/\\|?*'
     for char in invalid_chars:

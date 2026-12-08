@@ -502,7 +502,7 @@ def usage(windows):
 
     profiles = set()
     for window in windows:
-        private = window.profile_manager.is_search_profile()
+        private = window.profile_manager.is_private()
         profile = profile_title(window.profile_manager.current_profile_name)
         profiles.add(profile)
         for tab in window.tabs:
@@ -524,7 +524,13 @@ def usage(windows):
                 },
             )
             group["names"].append(
-                "An incognito tab" if private else tab.title() or tab.url().host()
+                (
+                    "An incognito tab"
+                    if window.profile_manager.is_search_profile()
+                    else "A private profile tab"
+                )
+                if private
+                else tab.title() or tab.url().host()
             )
             group["unload"] = group["unload"] or can_unload(window, tab)
             # Asked to unload, it is saving its state first: its figure is

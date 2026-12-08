@@ -82,8 +82,12 @@ class ReadSearchDialog(HtmlSettingsDialog):
                 "Steed is not remembering pages. Turn on Settings → General → "
                 "Remember what I read; pages you read from then on can be found here."
             )
-        elif self.browser.profile_manager.is_search_profile():
-            self.status.setText("Incognito pages are never remembered.")
+        elif self.browser.profile_manager.is_private():
+            self.status.setText(
+                "Incognito pages are never remembered."
+                if self.browser.profile_manager.is_search_profile()
+                else "Private profile pages are never remembered."
+            )
         else:
             count = memory.count() if memory is not None else 0
             self.status.setText(f"{count} page{'s' * (count != 1)} remembered.")

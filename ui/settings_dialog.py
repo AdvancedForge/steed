@@ -10,6 +10,7 @@ from PyQt6.QtWidgets import QDialog, QVBoxLayout
 from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.i18n import N_, fill, tr, trn
+from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private, offered
 from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
@@ -275,7 +276,7 @@ class SettingsDialog(QDialog):
             "current_profile": self.manager.current_profile_name
             if self.manager
             else "",
-            "private": self.manager.is_search_profile() if self.manager else False,
+            "private": self.manager.is_private() if self.manager else False,
             # Settings → Profile → New profile offers to add these to it.
             "extensions": self._extension_names(),
             "review": dict(self._review) if self._review else None,
@@ -402,7 +403,7 @@ class SettingsDialog(QDialog):
         """Count a page opened from Settings, for All pages' Most used (not
         in incognito windows)."""
         if page not in ALL_PAGES or (
-            self.manager is not None and self.manager.is_search_profile()
+            self.manager is not None and self.manager.is_private()
         ):
             return
         counts = self.config.get("settings_pages_opened", {})
@@ -416,7 +417,7 @@ class SettingsDialog(QDialog):
 
     def _extension_names(self):
         """The extensions of this window's profile (a new one can get them)."""
-        if self.manager is None or self.manager.is_search_profile():
+        if self.manager is None or self.manager.is_private():
             return []
         extensions = self.manager.registry.extensions
         name = self.manager.current_profile_name
@@ -684,7 +685,7 @@ class SettingsDialog(QDialog):
     def _browser_colours(self):
         """View → Colours: the New Tab photo's, or neutral greys (Style shows
         the same choice; the New Tab's Browser colours is it too)."""
-        if self.manager is None or self.manager.is_search_profile():
+        if self.manager is None or self.manager.is_private():
             return "neutral"
         pages = self.manager.registry.start_pages
         try:
@@ -721,7 +722,7 @@ class SettingsDialog(QDialog):
         automatic), the one in use, and Steed's choices."""
         chosen, private = "", True
         if self.manager is not None:
-            private = self.manager.is_search_profile()
+            private = self.manager.is_private()
             profile = self.manager.current_profile_name
             chosen = self.manager.registry.page_style.get(profile)["chrome"].get(
                 "accent", ""
@@ -742,8 +743,8 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose an accent colour."))
         if self.manager is None:
             raise ValueError(tr("Choose an accent colour."))
-        if self.manager.is_search_profile():
-            raise ValueError(tr("Incognito windows keep their own colours."))
+        if self.manager.is_private():
+            raise ValueError(self._own_colours())
         styles = self.manager.registry.page_style
         profile = self.manager.current_profile_name
         style = styles.get(profile)
@@ -755,8 +756,8 @@ class SettingsDialog(QDialog):
     def _set_browser_colours(self, value):
         if value not in ("photo", "neutral") or self.manager is None:
             raise ValueError(tr("Choose the photo's colours or neutral greys."))
-        if self.manager.is_search_profile():
-            raise ValueError(tr("Incognito windows keep their own colours."))
+        if self.manager.is_private():
+            raise ValueError(self._own_colours())
         self.manager.registry.start_pages.set_from_page(
             self.manager.current_profile_name,
             [("match_theme", "1" if value == "photo" else "0")],
@@ -819,9 +820,17 @@ class SettingsDialog(QDialog):
             self._intent_revision += 1
             self._publish()
 
+    def _own_colours(self):
+        """Why the colours can't change in this window."""
+        if self.manager.is_search_profile():
+            return tr("Incognito windows keep their own colours.")
+        return tr("The private profile keeps its own colours.")
+
     def _signature(self, name):
-        if name == "search":
+        if name == SEARCH_NAME:
             return ("private", id(self.manager.search_profile))
+        if name == PRIVATE_NAME:
+            return ("private", id(self.manager.registry.private_profile))
         path = self.manager.get_profile_path(name)
         info = path.stat()
         return (info.st_dev, info.st_ino)
@@ -829,10 +838,12 @@ class SettingsDialog(QDialog):
     def _block_reason(self, name):
         if name == "global":
             return tr("The profile Steed comes with: it can't be renamed or deleted.")
-        if name == "search":
+        if name == SEARCH_NAME:
             return tr(
                 "Nothing is kept once its windows close; it can't be renamed or deleted."
             )
+        if name == PRIVATE_NAME:
+            return tr("Kept until Steed quits; it can't be renamed or deleted.")
         if name == self.config.default_profile:
             return tr(
                 "Choose another startup profile before renaming or archiving this one."
@@ -859,7 +870,12 @@ class SettingsDialog(QDialog):
         if self.manager is None:
             return
         identities, targets, rows = {}, {}, []
-        for name in [*self.manager.list_profiles(), "search"]:
+        # Incognito and the private profile, as Settings → Privacy offers them
+        # (and this window's, whichever it is).
+        names = [*self.manager.list_profiles(), *offered(self.config)]
+        if self.manager.current_profile_name not in names:
+            names.append(self.manager.current_profile_name)
+        for name in names:
             signature = self._signature(name)
             previous = self._identities.get(name)
             token = (
@@ -875,11 +891,13 @@ class SettingsDialog(QDialog):
                     "label": "Global"
                     if name == "global"
                     else tr("Incognito")
-                    if name == "search"
+                    if name == SEARCH_NAME
+                    else tr("Private profile")
+                    if name == PRIVATE_NAME
                     else name,
                     "current": name == self.manager.current_profile_name,
                     "default": name == self.config.default_profile,
-                    "private": name == "search",
+                    "private": is_private(name),
                     "reason": reason,
                     "can_mutate": not reason,
                 }
@@ -1014,7 +1032,7 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("The settings draft changed. Try the edit again."))
         if key == "default_profile" and self.manager is not None:
             self._refresh_profiles()
-            if value == "search" or value not in self._identities:
+            if is_private(value) or value not in self._identities:
                 raise ValueError(tr("Choose an existing regular startup profile."))
         self._draft = candidate
         self._version = version
@@ -1055,7 +1073,7 @@ class SettingsDialog(QDialog):
             if (
                 not entry
                 or entry[1] != self._default_pin
-                or values["default_profile"] == "search"
+                or is_private(values["default_profile"])
             ):
                 raise ValueError(
                     tr("The startup profile changed. Choose it again before saving.")
@@ -1101,7 +1119,8 @@ class SettingsDialog(QDialog):
             or len(value) > 80
             or any(ord(c) < 32 for c in value)
             or sanitize_profile_name(value) != value.strip()
-            or value.strip() in ("global", "search")
+            or value.strip() == "global"
+            or is_private(value.strip())
         ):
             raise ValueError(
                 tr(
@@ -1462,19 +1481,13 @@ class SettingsDialog(QDialog):
                 )
                 if method and self.browser is not None:
                     self._opened(command["destination"])
-                    if (
-                        command["destination"] == "newtab"
-                        and self.manager.is_search_profile()
-                    ):
+                    if command["destination"] == "newtab" and self.manager.is_private():
                         raise ValueError(
                             tr(
                                 "Switch to a regular profile to customize its New Tab page."
                             )
                         )
-                    if (
-                        command["destination"] == "import"
-                        and self.manager.is_search_profile()
-                    ):
+                    if command["destination"] == "import" and self.manager.is_private():
                         raise ValueError(
                             tr("Switch to a regular profile to import into it.")
                         )
