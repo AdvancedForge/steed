@@ -2507,13 +2507,14 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.assertEqual(self.config.get("home_page"), "about:blank")
 
-    def test_window_shutdown_disposes_dialog_page_before_profile(self):
+    def test_window_shutdown_disposes_dialog_page_and_keeps_the_shared_profile(self):
         window, dialog = self.loaded()
         page, profile = dialog.surface.page, dialog.surface.profile
         window.close()
         self.assertIsNone(window.settings_dialog)
         self.assertTrue(sip.isdeleted(page))
-        self.assertTrue(sip.isdeleted(profile))
+        # Steed's pages share one profile until Steed quits.
+        self.assertFalse(sip.isdeleted(profile))
         self.assertEqual(dialog.result(), QDialog.DialogCode.Rejected)
 
     def test_cancelling_yolo_shows_the_mode_that_is_set(self):

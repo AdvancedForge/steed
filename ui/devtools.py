@@ -158,7 +158,11 @@ class DevToolsHost(QObject):
 
     def _profile(self):
         # The frontend needs no website storage; keep its own off-the-record
-        # profile so DevTools state never mixes with a browsing profile.
+        # profile so DevTools state never mixes with a browsing profile. Not
+        # the one Steed's own pages share (webengine.interface_profile): that
+        # one refuses the frontend's devtools: page, and holds only Steed's
+        # own documents, not what sites send to DevTools. One per window
+        # keeps an incognito window's DevTools to that window.
         if self.profile is None:
             self.profile = webengine.private_profile(self)
         return self.profile

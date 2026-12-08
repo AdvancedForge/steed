@@ -825,10 +825,11 @@ def private_profile(parent=None):
 
 # Qt WebEngine's profile destructor runs every task the engine has ready, and
 # goes on while more are ready (WebEngineContext::flushMessages). A window
-# disposes Steed's own pages before its tabs: deleting their profiles there ran
-# the work of the window's pages still open (seconds for a page logging in a
-# loop; a busy page could hold a test's tearDown in html_surface.dispose for
-# good). While a window closes, they are kept until its pages are gone.
+# disposes its developer tools before its tabs: deleting their profile there
+# ran the work of the window's pages still open (seconds for a page logging in
+# a loop; a busy page could hold a test's tearDown for good). While a window
+# closes, it is kept until its pages are gone. (Steed's own pages delete none:
+# they share interface_profile, kept until Steed quits.)
 _kept_profiles = None
 
 
@@ -996,6 +997,66 @@ def delete_profile_later(profile, gone=None) -> None:
             gone()
 
     check()
+
+
+# Profiles kept for the life of Steed (lasting_profile), by name. Deleting a
+# profile runs the engine's ready work, everywhere (above): one per Steed page,
+# deleted as its window closed, held every other window while one of their
+# pages kept the engine busy (1.6 to 2 s with a page logging in a loop). A
+# lasting profile is made once and goes at quit, after every window and every
+# page on it (release_lasting_profiles, from qt_cleanup).
+_LASTING = {}
+
+
+def lasting_profile(name: str, setup=None):
+    """The private profile kept under name until Steed quits; made, and
+    setup(profile) run on it, the first time it is asked for."""
+    profile = _LASTING.get(name)
+    if profile is None or sip.isdeleted(profile):
+        profile = private_profile()
+        profile.steed_lasting = name
+        if setup is not None:
+            setup(profile)
+        _LASTING[name] = profile
+    return profile
+
+
+def release_lasting_profiles() -> None:
+    """At quit, once the windows are gone (qt_cleanup): delete the lasting
+    profiles, any page still on one first (pages go before their profile)."""
+    profiles = [profile for profile in _LASTING.values() if not sip.isdeleted(profile)]
+    _LASTING.clear()
+    for profile in profiles:
+        watch = getattr(profile, "steed_watch", None)
+        for page in (
+            watch.left() if watch is not None and not sip.isdeleted(watch) else []
+        ):
+            sip.delete(page)
+    delete_profiles(profiles)
+
+
+class _DataOnly(RequestFilter):
+    """Steed's own pages are documents Steed writes (setHtml: a data: URL)
+    with every asset inline; nothing else is fetched. There is deliberately
+    no localhost server, file access or website cookie jar."""
+
+    def filter(self, request):
+        request.block(request.url.scheme() != "data")
+
+
+def _lock_interface(profile) -> None:
+    profile.steed_data_only = _DataOnly(profile)
+    set_request_filter(profile, profile.steed_data_only)
+    on_download(profile, lambda download: download.cancel())
+
+
+def interface_profile():
+    """The private profile all of Steed's own pages (ui/html_surface.py)
+    share, in every window: memory only, no request but data:, every
+    download cancelled; what each page may do besides is set on the page.
+    Made once and kept until Steed quits (lasting_profile), so closing a
+    window or a page deletes no profile."""
+    return lasting_profile("interface", _lock_interface)
 
 
 def keep_profiles():

@@ -202,13 +202,6 @@ def failure_text(name, reason, opened=False):
     return f"{name} {happened}: {why}."
 
 
-class _NoNetwork(webengine.RequestFilter):
-    def filter(self, request):
-        # setHtml uses a data document. All assets are bundled inline; there is
-        # deliberately no localhost server, file access, or website cookie jar.
-        request.block(request.url.scheme() != "data")
-
-
 class _LocalPage(webengine.Page):
     loading_document = False
     # Its Settings link was clicked (see SETTINGS_LINK).
@@ -355,10 +348,10 @@ class HtmlSurface(QWidget):
         self.fallback.raise_()
         # Whatever resizes the page behind the surface's back, it fills it.
         self.view.installEventFilter(self)
-        self.profile = webengine.private_profile(self)
-        self.interceptor = _NoNetwork(self.profile)
-        webengine.set_request_filter(self.profile, self.interceptor)
-        webengine.on_download(self.profile, lambda download: download.cancel())
+        # Every Steed page shares one private profile, kept until Steed quits
+        # (no network but its own data: document, downloads cancelled); the
+        # rest of its lock is its page's own, below.
+        self.profile = webengine.interface_profile()
         self.page = _LocalPage(self.profile, self.view)
         self.view.setPage(self.page)
         # After the click's turn: what it leads to may close this page.
@@ -896,7 +889,8 @@ class HtmlSurface(QWidget):
         self.failed.emit(self.failure)
 
     def dispose(self):
-        """Destroy the page before its private engine profile, on the Qt thread."""
+        """Destroy the page, on the Qt thread; the profile it shares with
+        Steed's other pages stays (webengine.interface_profile)."""
         if self.disposed:
             return
         self.disposed = True
@@ -907,6 +901,3 @@ class HtmlSurface(QWidget):
         self.slow.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)
-        # Now, or, while its window closes, once the window's pages are gone
-        # (webengine.keep_profiles).
-        webengine.release_profile(self.profile)

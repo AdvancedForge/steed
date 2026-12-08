@@ -1010,8 +1010,9 @@ these transient reports are not restored from old chat history after restart.
 
 The maintained interface lives in `ui/web/agents.html`, `agents.js` and
 `theme.css`. There is no frontend installation/build step or localhost server.
-`ui/html_surface.py` loads those assets into its own off-the-record profile,
-with network/navigation/file access denied and a small QWebChannel command API.
+`ui/html_surface.py` loads those assets into the off-the-record profile all of
+Steed's own pages share (`webengine.interface_profile`), with
+network/navigation/file access denied and a small QWebChannel command API.
 Python validates commands against the current document and selected conversation;
 all browser/task authority remains in the existing services. User/agent-editable
 start pages and remote websites do not receive this bridge.

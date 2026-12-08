@@ -10,6 +10,7 @@ the table, leaves PyQt nothing to do.
 """
 
 import gc
+import sys
 
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject
@@ -25,6 +26,8 @@ def _leftovers(app):
                 and not sip.isdeleted(item)
                 and sip.ispyowned(item)
                 and item.parent() is None
+                # A profile kept for the life of Steed goes last, below.
+                and getattr(item, "steed_lasting", None) is None
             ):
                 found.append(item)
         except RuntimeError:
@@ -33,7 +36,10 @@ def _leftovers(app):
 
 
 def release_leftovers(app=None):
-    """Delete parentless Qt objects Python owns: windows first, then the rest."""
+    """Delete parentless Qt objects Python owns: windows first, then the rest,
+    then the engine profiles kept for the life of Steed (webengine's
+    lasting profiles, such as the one Steed's own pages share), once no page
+    is left on them."""
     app = app or QCoreApplication.instance()
     if app is None:
         return
@@ -47,6 +53,9 @@ def release_leftovers(app=None):
             if not sip.isdeleted(item):
                 sip.delete(item)
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    webengine = sys.modules.get("browser.webengine")
+    if webengine is not None:
+        webengine.release_lasting_profiles()
     gc.collect()
 
 

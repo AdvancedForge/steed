@@ -165,15 +165,35 @@ engine means another version of that one module. It provides:
 - **Page actions, options, profiles, versions:** `trigger(page, "back")` and
   the other `PAGE_ACTIONS`, `menu_action`, `find_text`; `set_options(settings,
   javascript=False, …)` with Steed names for each engine setting;
-  `private_profile`, `stored_profile`, `set_keep_session_cookies`; `versions()`.
+  `private_profile`, `stored_profile`, `interface_profile`, `lasting_profile`,
+  `set_keep_session_cookies`; `versions()`.
+- **Steed's own pages' profile:** every `HtmlSurface` (the tab strip, menus,
+  dialogs, Settings, the agents panel and Steed's other pages drawn as HTML),
+  in every window, shares one private profile, `interface_profile()`: memory
+  only, no request but `data:` (the document Steed writes; each page's
+  Content-Security-Policy is the first lock), every download cancelled. What
+  each page may do besides (no permission, no file system access, muted, its
+  settings) is set on the page. It is made once and kept until Steed quits
+  (`lasting_profile`); `qt_cleanup` deletes it last, after every window and
+  any page left on it (`release_lasting_profiles`). The pages' documents
+  (`setHtml` with `about:blank`) have opaque origins, each its own: no local
+  or session storage, IndexedDB or cookies, and a `BroadcastChannel` reaches
+  no other page, so pages sharing the profile share nothing stored. The engine
+  gives each page a renderer process of its own until it has started as many
+  as it allows; past that, pages of one profile can share one, and its crash
+  takes them all down: each says so and comes back with **Try again**
+  (`tests/test_interface_profile.py`).
 - **Deleting a private profile:** `release_profile(profile)`, once its pages
   are gone. Qt WebEngine's profile destructor runs every task the engine has
   ready, and goes on while more are ready, so whatever the open pages keep
   sending runs inside it (seconds for a page logging in a loop; a busy page
-  held a test's tearDown in `html_surface.dispose`). A window closing calls
-  `keep_profiles()` before it disposes its Steed pages and `release_kept()`
-  after its own tabs are gone: their profiles go then, with no work of the
-  window's pages left to run.
+  held a test's tearDown in `html_surface.dispose`). So Steed's own pages
+  delete none: with a profile each, closing a window while a page in another
+  window logged in a loop for a second held every window 1.6 to 2 s, deleting
+  the closing window's five. A window closing calls `keep_profiles()` before
+  it disposes its developer tools and `release_kept()` after its own tabs
+  are gone: their profile goes then, with no work of the window's pages left
+  to run.
 
 Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 `history`, zoom, `loadFinished`, `urlChanged`, `titleChanged` and the like) are
