@@ -243,6 +243,36 @@ class IncognitoModeTests(unittest.TestCase):
         self.window._profile_menu_showing()
         self.assertFalse(self.window.forget_private_action.isVisible())
 
+    def test_the_browser_menu_lists_one_new_private_window_in_every_mode(self):
+        # With both, a fourth row made the ☰ menu taller than an 800-pixel
+        # window, so it scrolled: the private profile's is in Profile there.
+        def top():
+            return [
+                a.text()
+                for a in self.window.browser_menu.actions()
+                if not a.isSeparator() and not a.menu() and a.isVisible()
+            ]
+
+        fresh = top()
+        self.assertIn("New incognito window", fresh)
+        for mode, shown in (
+            ("both", "New incognito window"),
+            ("private", "New private profile window"),
+            ("fresh", "New incognito window"),
+        ):
+            self.choose(mode)
+            self.assertEqual(len(top()), len(fresh), mode)
+            self.assertIn(shown, top())
+        self.choose("both")
+        self.assertNotIn("New private profile window", top())
+        # Its keys are still shown, in Profile.
+        self.assertTrue(self.window.new_private_action.isVisible())
+        self.assertIn(
+            self.window.new_private_action,
+            self.window._layout_menus["profile"].actions(),
+        )
+        self.assertEqual(keys(self.window.new_private_action), ["Ctrl+Alt+Shift+N"])
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

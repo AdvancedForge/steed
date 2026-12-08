@@ -2236,6 +2236,7 @@ class BrowserWindow(QMainWindow):
             for action in group
         ]
         self._browser_menu_tail()
+        self._fit_browser_menu()
         # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
         # QMenu here was cut off below Tabs on a laptop screen.
         self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
@@ -5562,7 +5563,27 @@ class BrowserWindow(QMainWindow):
 
             shortcuts.apply(self)
         self._incognito_mode = incognito_mode(self.config)
+        self._fit_browser_menu()
         self._profile_menu_showing()
+
+    def _fit_browser_menu(self):
+        """The ☰ menu lists one new private window, what Ctrl+Shift+N opens:
+        with both, New private profile window is in Profile only (with its
+        keys), so the ☰ menu fits an 800-pixel-high window in every mode (a
+        fourth row made it scroll: the walk after round 20)."""
+        menu = getattr(self, "browser_menu", None)
+        if menu is None or sip.isdeleted(menu):
+            return
+        action = self.new_private_action
+        listed = action in menu.actions()
+        if incognito_mode(self.config) == "both":
+            if listed:
+                menu.removeAction(action)
+            return
+        if not listed:
+            actions = menu.actions()
+            after = actions.index(self.new_incognito_action) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, action)
 
     def _forget_private_shown(self, *_):
         """Forget private profile: on while there is one, and offered while
