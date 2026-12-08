@@ -1,9 +1,9 @@
 """What Steed's web engine supports, checked in a real web page (steed:features).
 
-Each feature is tested where websites would use it: an https page in a private
-throwaway profile. A missing feature is explained as either newer than this
-engine's Chromium (a Qt upgrade brings it) or left out of Qt WebEngine (no
-upgrade will).
+Each feature is tested as websites would use it, in an https page (in the
+private profile Steed's own pages share, webengine.interface_profile). A
+missing feature is explained as either newer than this engine's Chromium (a Qt
+upgrade brings it) or left out of Qt WebEngine (no upgrade will).
 """
 
 import json
@@ -390,14 +390,21 @@ def results(raw) -> list[dict]:
 
 
 class FeatureProbe(QObject):
-    """Loads a blank https page in a private profile and asks it."""
+    """Loads a blank https page in a private profile and asks it.
+
+    The profile is the one Steed's own pages share, kept until Steed quits:
+    the page loads nothing (its document is written in), and its settings
+    are the engine's defaults, as a website's are, so it answers as a fresh
+    private profile would. A profile made for each check and deleted once it
+    answered ran the engine's ready work everywhere as it went (a freeze
+    while a page elsewhere was busy), and closed mid-check went before its
+    page."""
 
     finished = pyqtSignal(list)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.profile = webengine.private_profile(self)
-        self.page = webengine.Page(self.profile, self)
+        self.page = webengine.Page(webengine.interface_profile(), self)
         self.done = False
         self.page.loadFinished.connect(self._loaded)
         self.timer = QTimer(self, singleShot=True, interval=PROBE_TIMEOUT_MS)
@@ -423,7 +430,5 @@ class FeatureProbe(QObject):
         self.done = True
         self.timer.stop()
         self.finished.emit(results(raw))
-        # The page goes before its profile.
         page, self.page = self.page, None
         page.deleteLater()
-        QTimer.singleShot(0, self.profile.deleteLater)

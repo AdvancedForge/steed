@@ -182,7 +182,12 @@ engine means another version of that one module. It provides:
   gives each page a renderer process of its own until it has started as many
   as it allows; past that, pages of one profile can share one, and its crash
   takes them all down: each says so and comes back with **Try again**
-  (`tests/test_interface_profile.py`).
+  (`tests/test_interface_profile.py`). steed:features asks its https test
+  page there too (`engine_features.FeatureProbe`; its settings left at the
+  engine's defaults, it answers as a fresh private profile would). The
+  developer tools keep a profile of their own per window: the lock refuses
+  their `devtools:` page, and one per window keeps an incognito window's
+  DevTools to that window.
 - **Deleting a private profile:** `release_profile(profile)`, once its pages
   are gone. Qt WebEngine's profile destructor runs every task the engine has
   ready, and goes on while more are ready, so whatever the open pages keep

@@ -149,9 +149,10 @@ startup; `python -m browser.build_codecs status` compares the full checksum.
 **View → Advanced → Engine & features…** or `steed:features` shows the Qt WebEngine
 version, the Chromium version its web features come from, the Chromium version
 of its security fixes, and whether the video-codec build is installed. Below,
-44 web features are tested in a real https page in a private throwaway profile
-(video and audio formats, JavaScript, page features, CSS, devices, sign-in and
-storage, built-in AI). Each missing one says why: newer than this engine (a Qt
+44 web features (video and audio formats, JavaScript, page features, CSS,
+devices, sign-in and storage, built-in AI) are tested in a real https page in a
+private profile: the one Steed's own pages share, which loads nothing, so it
+answers as a fresh private profile would. Each missing one says why: newer than this engine (a Qt
 WebEngine upgrade brings it), left out of Qt WebEngine on Linux (an upgrade will
 not), or missing from the PyPI engine (`browser/build_codecs.py`). **Check again**
 repeats the test, for example after swapping the engine and restarting.
