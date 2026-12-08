@@ -433,6 +433,20 @@ class IncognitoModeTests(unittest.TestCase):
         page = PasswordsPage(self.window)
         self.assertIn("for the Global profile", page._scope("locked"))
 
+    def test_keyboard_shortcuts_finds_what_the_palette_finds(self):
+        # "private" found New incognito window in the palette and nothing in
+        # Keyboard shortcuts (the walk after round 21).
+        from ui.shortcuts_dialog import ShortcutsDialog
+
+        dialog = ShortcutsDialog(self.window)
+        self.addCleanup(dialog.deleteLater)
+        dialog.search.setText("private")
+        names = [
+            dialog.table.item(row, 0).text() for row in range(dialog.table.rowCount())
+        ]
+        self.assertIn("New incognito window", names)
+        self.assertIn("Switch to incognito and back", names)
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})
