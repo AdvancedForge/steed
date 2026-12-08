@@ -53,7 +53,8 @@ body { box-sizing: border-box; margin: 0; border: 1px solid var(--glass-edge); b
 kbd { flex: none; font: var(--text-xs) var(--font-mono); padding: 2px 6px; border-radius: var(--radius-chip);
   border: 1px solid var(--line-strong); color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 /* Nothing matches: said in the middle, with the way on (the web). */
-.empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+/* As tall as what it says (the list takes the rest), so the palette fits it. */
+.empty { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   padding: 18px 20px; color: var(--text-secondary); text-align: center; }
 .empty[hidden] { display: none; }
 .empty svg { width: 28px; height: 28px; fill: none; stroke: var(--text-tertiary); stroke-width: 1.6; stroke-linecap: round; }
