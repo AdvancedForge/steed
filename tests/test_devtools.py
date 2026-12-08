@@ -122,6 +122,38 @@ class DevToolsTests(unittest.TestCase):
         self.window._toggle_devtools()
         self.assertTrue(self.host.is_open(self.current()))
 
+    def test_devtools_close_when_a_steed_page_takes_their_tab_over(self):
+        # DevTools open on New Tab, then History opened from it in its place:
+        # they showed the empty page under History. They close, saying why,
+        # and going back to New Tab opens none again.
+        from services.start_pages import page_name
+
+        blank = self.window._new_tab(return_tab=True)
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and blank.history().count() == 1
+        )
+        self.window._toggle_devtools()
+        self.assertTrue(self.host.is_open(blank))
+        self.assertIs(self.window._open_management("history"), blank)
+        self.assertEqual(blank.workspace_name, "history")
+        self.assertFalse(self.host.is_open(blank))
+        self.assertIsNone(blank.page().devToolsPage())
+        self.assertFalse(self.host.stack.isVisible())
+        self.assertEqual(
+            self.window.status_bar.currentMessage(),
+            "Steed's own pages can't be inspected; developer tools work on websites.",
+        )
+        self.window._go_back()
+        self.wait(
+            lambda: page_name(blank.url()) == "newtab" and not blank.workspace_name
+        )
+        end = time.monotonic() + 0.3
+        while time.monotonic() < end:
+            self.app.processEvents()
+        self.assertFalse(self.host.is_open(blank))
+        self.assertIsNone(blank.page().devToolsPage())
+        self.assertFalse(self.host.stack.isVisible())
+
     def test_a_window_closing_deletes_no_developer_tools_profile(self):
         # A profile per window's developer tools, deleted as it closed, ran
         # the engine's ready work everywhere: every window froze 1.6 s while
