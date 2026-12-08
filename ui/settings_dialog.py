@@ -1238,6 +1238,10 @@ class SettingsDialog(QDialog):
             return
         self._last_sequence = sequence = command["sequence"]
         self._error = ""
+        # Each answer says its own note, or none: a note kept from an earlier
+        # one showed again with the next (round 21's second walk: "Created
+        # Work…" minutes later, over Delete "Home"?).
+        self._notice = ""
         try:
             if action == "forget_private":
                 # Said here, where its button is (it showed twice, here and
