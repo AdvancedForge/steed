@@ -38,6 +38,39 @@ MAX_SNAPSHOT_DISAGREEMENTS = 3
 SNAPSHOT_SETTLE_MS = 250
 
 
+class IncognitoSession:
+    """One incognito window's engine profile (its tabs' and those of the
+    windows opened from it), and what they keep in memory: no other
+    incognito window sees its cookies, history, closed tabs, site settings
+    or website permissions."""
+
+    def __init__(self, profile, registry):
+        self.profile = profile
+        # Given to a window: never to another new incognito window.
+        self.taken = False
+        self.history = BrowsingHistory(None, registry)
+        self.closed_tabs = ClosedTabHistory()
+        self.permission_key = uuid4().hex
+        self.site_settings = None
+        # Its cookie list's inspection, once a window shows it.
+        self.snapshot = None
+        self.bootstrap_page = None
+
+    def dispose(self):
+        """Its pages and what it kept go (before its engine profile)."""
+        if self.snapshot is not None:
+            self.snapshot.dispose()
+            self.snapshot = None
+        if self.bootstrap_page is not None:
+            sip.delete(self.bootstrap_page)
+            self.bootstrap_page = None
+        self.history.close()
+        self.history.deleteLater()
+        if self.site_settings is not None:
+            self.site_settings.deleteLater()
+            self.site_settings = None
+
+
 class ProfileRegistry(QObject):
     """One engine profile per storage path; last window flushes engine storage."""
 
@@ -73,7 +106,9 @@ class ProfileRegistry(QObject):
         self.site_permissions = SitePermissions(
             config.config_dir / "site_permissions.json"
         )
-        self._private_permission_key = uuid4().hex
+        # Incognito windows' profiles, one each (and the windows opened from
+        # it); the newest is search_profile.
+        self.sessions = []
         self._site_settings = {}
         self.site_settings_changed.connect(self._site_settings_applied)
         # Profiles whose cookie inspection waits until it is needed.
@@ -155,10 +190,28 @@ class ProfileRegistry(QObject):
             lambda: self._inspect_on_demand() or self.start_deferred_inspection()
         )
 
-    def site_settings(self, name):
-        """Zoom, JavaScript, autoplay and pop-ups per site for one profile."""
+    def session(self, profile):
+        """The IncognitoSession of an incognito window's engine profile, else
+        None."""
+        if profile is None:
+            return None
+        return next((s for s in self.sessions if s.profile is profile), None)
+
+    def site_settings(self, name, engine=None):
+        """Zoom, JavaScript, autoplay and pop-ups per site for one profile;
+        an incognito window's own (engine: its profile; the newest's when
+        not given), kept in memory only."""
         from browser.site_settings import SiteSettings
 
+        if name == "search":
+            session = self.session(engine) or self.session(self.search_profile)
+            if session.site_settings is None:
+                store = SiteSettings(None, self)
+                store.changed.connect(
+                    lambda host, s=session: self._session_settings_changed(s, host)
+                )
+                session.site_settings = store
+            return session.site_settings
         if name not in self._site_settings:
             path = None
             if name == "global":
@@ -197,12 +250,11 @@ class ProfileRegistry(QObject):
             self._user_scripts[name].install(engine)
 
     def _create_search_profile(self):
-        """A fresh off-the-record profile for incognito windows."""
-        # A new incognito session starts with no remembered site settings.
-        old = getattr(self, "_site_settings", {}).pop("search", None)
-        if old is not None:
-            old.deleteLater()
+        """A fresh off-the-record profile for an incognito window, made
+        ahead (the one Steed starts with, and the next after one goes)."""
         profile = webengine.private_profile(self)
+        session = IncognitoSession(profile, self)
+        self.sessions.append(session)
         webengine.install_scheme(
             profile, b"steed", StartPageHandler(self.start_pages, "search", profile)
         )
@@ -231,23 +283,36 @@ class ProfileRegistry(QObject):
         webengine.block_third_party_cookies(
             profile,
             self._third_party_blocked(),
-            self._third_party_allowed("search"),
-            self._storage_access("search"),
+            self._third_party_allowed("search", profile),
+            self._storage_access("search", profile),
         )
         self.search_profile = profile
         self._spell_profile(profile)
-        self.prepare_inspection("search", profile)
 
-    def reset_search_profile(self):
-        """Forget incognito cookies, storage and cache once nothing uses them.
-
-        Like closing the last incognito window in other browsers: the next
-        incognito window starts empty. Returns False while anything still
-        shows or downloads through the current incognito profile.
-        """
+    def new_incognito(self):
+        """The engine profile of a new incognito window: the one made ahead
+        if no window has taken it, else a new one. Every new incognito
+        window starts empty, sharing nothing with the others."""
         require_owner_thread(self)
-        old = self.search_profile
-        if any(owner.current_profile_name == "search" for owner in self.owners):
+        session = self.session(self.search_profile)
+        if session is None or session.taken:
+            self._create_search_profile()
+            session = self.session(self.search_profile)
+        session.taken = True
+        return session.profile
+
+    def reset_search_profile(self, profile=None):
+        """Forget an incognito window's profile (the newest when not given):
+        its cookies, storage, cache, history and site settings, once nothing
+        uses it. As in other browsers, the next incognito window starts
+        empty. Returns False while a window, a page or a download still uses
+        it."""
+        require_owner_thread(self)
+        session = self.session(profile if profile is not None else self.search_profile)
+        if session is None:
+            return True  # Gone already.
+        old = session.profile
+        if any(owner.incognito_profile is old for owner in self.owners):
             return False
         if any(
             webengine.is_view(widget)
@@ -257,32 +322,32 @@ class ProfileRegistry(QObject):
             for widget in QApplication.allWidgets()
         ):
             return False
-        if any(
-            record.profile == "search" and record.state == "DownloadInProgress"
-            for record in self.downloads.records.values()
-        ):
+        if self.downloads.in_progress(old):
             return False
-        self.deferred_inspection.pop("search", None)
-        snapshot = self.snapshots.pop("search", None)
-        if snapshot is not None:
-            snapshot.dispose()
-        page = self.bootstrap_pages.pop("search", None)
-        if page is not None:
-            sip.delete(page)
-        self._create_search_profile()
-        for owner in self.owners:
-            owner.search_profile = self.search_profile
+        self.sessions.remove(session)
+        session.dispose()
+        if old is self.search_profile:
+            # The next incognito window's, made ahead as Steed starts with one.
+            self._create_search_profile()
         # Pages first, then their profile.
         webengine.delete_profile(old)
         return True
 
-    def schedule_search_reset(self, attempts=10):
+    def schedule_search_reset(self, profile=None, attempts=10):
         """Retry shortly: tabs of the incognito window are deleted later."""
+        profile = profile if profile is not None else self.search_profile
 
         def attempt(remaining):
-            if self.sharing.closed or self.reset_search_profile() or remaining <= 1:
+            if self.sharing.closed or self.reset_search_profile(profile):
                 return
-            QTimer.singleShot(500, lambda: attempt(remaining - 1))
+            if self.downloads.in_progress(profile) and not any(
+                owner.incognito_profile is profile for owner in self.owners
+            ):
+                # Its last download goes on: it goes once that is over.
+                QTimer.singleShot(2000, lambda: attempt(remaining))
+                return
+            if remaining > 1:
+                QTimer.singleShot(500, lambda: attempt(remaining - 1))
 
         QTimer.singleShot(200, lambda: attempt(attempts))
 
@@ -372,8 +437,7 @@ class ProfileRegistry(QObject):
         language = self.config.get("spellcheck_language", "") or ""
         profiles = [*self.profiles.values()]
         profiles += [engine for _, engine in self.containers.loaded()]
-        if getattr(self, "search_profile", None) is not None:
-            profiles.append(self.search_profile)
+        profiles += [session.profile for session in getattr(self, "sessions", ())]
         self.spellcheck.apply(profiles, language)
         if (
             language
@@ -579,9 +643,11 @@ class ProfileRegistry(QObject):
         contained = self.containers.owner(profile)
         if contained is not None:
             profile = self.profiles.get(contained[0])
-        if profile is self.search_profile:
+        session = self.session(profile)
+        if session is not None:
+            # Each incognito window's own, gone with it.
             return {
-                "key": self._private_permission_key,
+                "key": session.permission_key,
                 "profile": "Search (private)",
                 "private": True,
             }
@@ -729,29 +795,38 @@ class ProfileRegistry(QObject):
         return memory_modes.values(self.config)["cookie_inspection"] == "needed"
 
     def prepare_inspection(self, name, profile):
-        # Incognito shares no sign-ins: inspecting it only completes an
-        # incognito window's cookie list, so with Steed it waits for one
-        # (it cost about 80 MB from the start, for good in Performance).
-        if self._inspect_on_demand() or name == "search":
+        if self._inspect_on_demand():
             self.deferred_inspection[name] = profile
             return
         self._start_inspection(name, profile)
 
-    def _incognito_shown(self):
-        return any(owner.current_profile_name == "search" for owner in self.owners)
+    def _inspect_session(self, session):
+        """An incognito window's full cookie list. Incognito shares no
+        sign-ins: inspecting it only completes the list, so it waits for a
+        window to show it (it cost about 80 MB from the start, for good in
+        Performance), and, with "When needed", for the list to ask."""
+        if session.snapshot is None and not self._inspect_on_demand():
+            session.bootstrap_page, session.snapshot = self._inspection(session.profile)
 
-    def ensure_inspection(self, name):
+    def snapshot(self, name, engine=None):
+        """The cookie inspection of a profile (of an incognito window's,
+        engine), or None while it waits."""
+        if name == "search":
+            session = self.session(engine)
+            return session.snapshot if session is not None else None
+        return self.snapshots.get(name)
+
+    def ensure_inspection(self, name, engine=None):
         """Start inspection a shown profile needs: it and the global profile.
 
         Only a normal profile receives shared cookies, so the global profile
         alone, and incognito, need none; nor does one while sharing is off,
         unless the person chose sites from the cookie list to share.
         """
-        if name == "search" and not self._inspect_on_demand():
-            # With Steed: an incognito window's full cookie list.
-            profile = self.deferred_inspection.pop("search", None)
-            if profile is not None and profile is self.search_profile:
-                self._start_inspection("search", profile)
+        if name == "search":
+            session = self.session(engine)
+            if session is not None:
+                self._inspect_session(session)
             return
         if name in ("global", "search"):
             return
@@ -764,25 +839,29 @@ class ProfileRegistry(QObject):
 
     def start_deferred_inspection(self):
         """After switching the setting back to "Start with Steed"."""
+        shown = {owner.incognito_profile for owner in self.owners}
+        for session in self.sessions:
+            if session.profile in shown:  # Until an incognito window shows it.
+                self._inspect_session(session)
         for name, profile in list(self.deferred_inspection.items()):
-            if name == "search" and not self._incognito_shown():
-                continue  # Until an incognito window shows it.
             del self.deferred_inspection[name]
-            if self.profiles.get(name) is profile or (
-                name == "search" and profile is self.search_profile
-            ):
+            if self.profiles.get(name) is profile:
                 self._start_inspection(name, profile)
 
-    def _start_inspection(self, name, profile):
+    def _inspection(self, profile):
+        """(page, CookieSnapshot) inspecting an engine profile's cookies."""
         # A profile with no page may not initialize Chromium's network context,
         # so startup loadAllCookies alone is insufficient (notably for global).
         page = webengine.Page(profile, self)
         page.loadFinished.connect(
             lambda ok: webengine.cookie_store(profile).loadAllCookies()
         )
-        self.bootstrap_pages[name] = page
         page.setUrl(QUrl("about:blank"))
-        snapshot = CookieSnapshot(page, self)
+        return page, CookieSnapshot(page, self)
+
+    def _start_inspection(self, name, profile):
+        page, snapshot = self._inspection(profile)
+        self.bootstrap_pages[name] = page
         self.snapshots[name] = snapshot
         snapshot.loaded.connect(
             lambda cookies, n=name, source=profile: (
@@ -881,10 +960,10 @@ class ProfileRegistry(QObject):
 
         banners = cookie_banners.wanted(self.config)
         third_party = self._third_party_blocked()
-        # Each profile's own, incognito's and the containers' in use.
+        # Each profile's own, incognito windows' and the containers' in use.
         engines = [
             *self.profiles.items(),
-            ("search", self.search_profile),
+            *(("search", session.profile) for session in self.sessions),
             *self.containers.loaded(),
         ]
         for name, profile in engines:
@@ -893,8 +972,8 @@ class ProfileRegistry(QObject):
             webengine.block_third_party_cookies(
                 profile,
                 third_party,
-                self._third_party_allowed(name),
-                self._storage_access(name),
+                self._third_party_allowed(name, profile),
+                self._storage_access(name, profile),
             )
         from browser import container_extensions
 
@@ -922,24 +1001,37 @@ class ProfileRegistry(QObject):
     def _third_party_blocked(self):
         return bool(self.config.get("block_third_party_cookies", False))
 
-    def _third_party_allowed(self, name):
+    def _third_party_allowed(self, name, engine=None):
         """Sites whose pages keep third-party cookies (site menu → Allow
         Third-Party Cookies on This Site)."""
         return [
             host
-            for host, values in self.site_settings(name).sites.items()
+            for host, values in self.site_settings(name, engine).sites.items()
             if values.get("third_party_cookies") == "allow"
         ]
 
-    def _storage_access(self, name):
+    def _storage_access(self, name, engine=None):
         """(Frame's site, page's site) pairs whose frames keep their cookies:
         those you allowed when a frame asked (Storage Access API)."""
         from browser.site_settings import storage_access
 
-        return storage_access(self.site_settings(name).sites)
+        return storage_access(self.site_settings(name, engine).sites)
+
+    def _session_settings_changed(self, session, host):
+        """An incognito window's site settings changed: its profile follows."""
+        if session in self.sessions:
+            webengine.block_third_party_cookies(
+                session.profile,
+                self._third_party_blocked(),
+                self._third_party_allowed("search", session.profile),
+                self._storage_access("search", session.profile),
+            )
+        self.site_settings_changed.emit("search", host)
 
     def _site_settings_applied(self, name, _host):
-        profile = self.search_profile if name == "search" else self.profiles.get(name)
+        if name == "search":
+            return  # Each incognito window's: _session_settings_changed.
+        profile = self.profiles.get(name)
         engines = [profile] if profile is not None else []
         # A container's pages follow its profile's site settings.
         engines += [engine for _, engine in self.containers.loaded(name)]
@@ -951,11 +1043,20 @@ class ProfileRegistry(QObject):
                 self._storage_access(name),
             )
 
-    def get_history(self, name):
+    def closed_tabs_of(self, name, engine=None):
+        """The closed tabs of a profile's windows: an incognito window's own
+        (engine: its profile)."""
+        session = self.session(engine) if name == "search" else None
+        return session.closed_tabs if session is not None else self.closed_tabs
+
+    def get_history(self, name, engine=None):
+        """A profile's history; an incognito window's own (engine: its
+        profile; the newest's when not given), kept in memory."""
+        if name == "search":
+            session = self.session(engine) or self.session(self.search_profile)
+            return session.history
         if name not in self.histories:
-            if name == "search":
-                path = None
-            elif name == "global":
+            if name == "global":
                 path = self.config.config_dir / "global_profile" / "history.json"
             else:
                 path = self.config.profiles_dir / name / "history.json"
@@ -986,8 +1087,8 @@ class ProfileRegistry(QObject):
         if self.last_active_owner is owner:
             self.last_active_owner = None
         if self.owners:
-            if owner.current_profile_name == "search":
-                self.schedule_search_reset()
+            if owner.incognito_profile is not None:
+                self.schedule_search_reset(owner.incognito_profile)
             return
         self.end_agent_access()
         self.sharing.closed = True
@@ -1020,7 +1121,12 @@ class ProfileRegistry(QObject):
         self.extensions.close()
         # Containers' engine profiles, then the profiles they belong to.
         self.containers.close()
-        webengine.delete_profiles([*self.profiles.values(), self.search_profile])
+        sessions, self.sessions = self.sessions, []
+        for session in sessions:
+            session.dispose()
+        webengine.delete_profiles(
+            [*self.profiles.values(), *(session.profile for session in sessions)]
+        )
         self.profiles.clear()
         app = QApplication.instance()
         app._browser_profile_registries.pop(str(self.config.config_dir.resolve()), None)
@@ -1055,8 +1161,18 @@ class ProfileManager(QObject):
     profile_changed = pyqtSignal(str)
     profiles_updated = pyqtSignal()
 
-    def __init__(self, config: Config, initial_profile=None, parent=None):
+    def __init__(
+        self, config: Config, initial_profile=None, parent=None, *, incognito=None
+    ):
+        """incognito: an incognito window's engine profile to share (a window
+        opened from it); else an incognito window starts with a new one."""
         super().__init__(parent)
+        # This window's incognito profile while it shows one, else None.
+        self.incognito_profile = None
+        self._joining = incognito
+        # When its window was last in front (the incognito window Open Link in
+        # Incognito Window uses is the one you used last).
+        self.active_at = 0.0
         app = QApplication.instance()
         if not hasattr(app, "_browser_profile_registries"):
             app._browser_profile_registries = {}
@@ -1074,7 +1190,6 @@ class ProfileManager(QObject):
         self._profile_change_callback = self.profiles_updated.emit
         registry.profiles_updated.connect(self._profile_change_callback)
         self.global_profile = registry.global_profile
-        self.search_profile = registry.search_profile
         self._profiles = registry.profiles
         self._closed = False
         self.current_profile_name = None
@@ -1089,9 +1204,20 @@ class ProfileManager(QObject):
             return self.config.config_dir / "global_profile"
         return get_profile_path(self.config.profiles_dir, name)
 
+    @property
+    def search_profile(self):
+        """This window's incognito profile, else the one the next incognito
+        window gets (if no window has taken it)."""
+        if self.incognito_profile is not None:
+            return self.incognito_profile
+        return self.registry.search_profile
+
     def get_profile(self, name):
         self.registry.check_user_profile(name)
-        return self.registry.get(sanitize_profile_name(name))
+        name = sanitize_profile_name(name)
+        if name == "search" and self.incognito_profile is not None:
+            return self.incognito_profile
+        return self.registry.get(name)
 
     def create_profile(self, name):
         name = sanitize_profile_name(name)
@@ -1147,8 +1273,23 @@ class ProfileManager(QObject):
 
     def switch_to_profile(self, name, startup=False):
         name = sanitize_profile_name(name)
-        leaving_private = self.current_profile_name == "search" and name != "search"
-        profile = self.registry.activate_user_profile(name)
+        leaving = self.incognito_profile
+        if name == "search":
+            if leaving is None:
+                # A window opened from an incognito window shares its profile;
+                # any other starts with a new one.
+                joining, self._joining = self._joining, None
+                self.incognito_profile = (
+                    joining
+                    if self.registry.session(joining) is not None
+                    else self.registry.new_incognito()
+                )
+            leaving = None
+            self.registry.check_user_profile(name)
+            profile = self.incognito_profile
+        else:
+            profile = self.registry.activate_user_profile(name)
+            self.incognito_profile = None
         self.current_profile_name = name
         self.current_profile = profile
         apply_on_startup = self.config.get(
@@ -1171,8 +1312,20 @@ class ProfileManager(QObject):
                 sharing.enable(name)
         self.profile_changed.emit(name)
         self.registry.profile_usage_changed.emit()
-        if leaving_private:
-            self.registry.schedule_search_reset()
+        if leaving is not None:
+            self.registry.schedule_search_reset(leaving)
+
+    def same_profile(self, other) -> bool:
+        """Whether another window's profile manager shows this one's profile:
+        the same name and, for incognito, the same window's profile."""
+        return (
+            other is not None
+            and other.current_profile_name == self.current_profile_name
+            and (
+                self.current_profile_name != "search"
+                or other.incognito_profile is self.incognito_profile
+            )
+        )
 
     def list_profiles(self):
         return self.registry.profile_names()

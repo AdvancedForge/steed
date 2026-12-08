@@ -939,7 +939,10 @@ class BrowserWindow(QMainWindow):
         profile_name: str | None = None,
         restore_states: list | None = None,
         app_url: str | None = None,
+        incognito=None,
     ):
+        """incognito: the incognito window's engine profile this window
+        shares (one opened from it); else an incognito window starts empty."""
         super().__init__()
         from ui.chrome_style import quick_tooltips
 
@@ -976,7 +979,9 @@ class BrowserWindow(QMainWindow):
                 and self.config.default_profile not in self._reopen_profiles
             ):
                 profile_name = self._reopen_profiles[0]
-        self.profile_manager = ProfileManager(self.config, profile_name, self)
+        self.profile_manager = ProfileManager(
+            self.config, profile_name, self, incognito=incognito
+        )
         self.config = self.profile_manager.config
         self.download_manager = self.profile_manager.registry.downloads
         self.download_manager.blocked.connect(self._download_blocked)
@@ -1105,9 +1110,16 @@ class BrowserWindow(QMainWindow):
             self._enter_app_mode()
 
     def _initialize_profile(self, profile_name: str):
+        registry = self.profile_manager.registry
+        profile = self.profile_manager.get_profile(profile_name)
+        # An incognito window's history and closed tabs are its own.
+        session = registry.session(self.profile_manager.incognito_profile)
+        self.closed_tabs = (
+            session.closed_tabs if session is not None else registry.closed_tabs
+        )
         if self.history is not None:
             self.history.changed.disconnect(self._refresh_address_history)
-        self.history = self.profile_manager.registry.get_history(profile_name)
+        self.history = registry.get_history(profile_name, profile)
         self.history.changed.connect(self._refresh_address_history)
         QTimer.singleShot(
             0, lambda: not self._closing and self._refresh_bookmarks_bar()
@@ -1121,11 +1133,8 @@ class BrowserWindow(QMainWindow):
         self.tab_manager = TabManager(
             profile_path, self, window_id=self.browser_window_id
         )
-        profile = self.profile_manager.get_profile(profile_name)
-
-        registry = self.profile_manager.registry
-        registry.ensure_inspection(profile_name)
-        snapshot = registry.snapshots.get(profile_name)
+        registry.ensure_inspection(profile_name, profile)
+        snapshot = registry.snapshot(profile_name, profile)
         self.cookie_manager = CookieManager(profile, self, snapshot)
         # Connect signals for tab groups
         if self.tab_manager:
@@ -5680,7 +5689,8 @@ class BrowserWindow(QMainWindow):
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
             return None
-        return self._open_window(profile)
+        # A new incognito window starts empty, even opened from one.
+        return self._open_window(profile, fresh=True)
 
     def link_hints(self, new_tab=False):
         """Letters on the links you can see; typing one follows it."""
@@ -5699,25 +5709,28 @@ class BrowserWindow(QMainWindow):
             tab.page(), script(new_tab), shown, world=webengine.STEED_WORLD
         )
 
+    @staticmethod
+    def _incognito_window():
+        """The incognito window you used last, or None when none is open."""
+        windows = [
+            w
+            for w in QApplication.topLevelWidgets()
+            if isinstance(w, BrowserWindow)
+            and not sip.isdeleted(w)
+            and not w._closing
+            and not w.app_url
+            and w.profile_manager.current_profile_name == "search"
+        ]
+        return max(windows, key=lambda w: w.profile_manager.active_at, default=None)
+
     def open_in_incognito(self, url):
-        """Open Link in Incognito Window: a new tab in front in the
-        incognito window already open, else a new incognito window, as in
-        Chrome."""
+        """Open Link in Incognito Window: a new tab in front in the incognito
+        window you used last, else a new incognito window, as in Chrome."""
         if self._closing or not url:
             return None
-        target = next(
-            (
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow)
-                and not w._closing
-                and not w.app_url
-                and w.profile_manager.current_profile_name == "search"
-            ),
-            None,
-        )
+        target = self._incognito_window()
         if target is None:
-            target = self._open_window("search", states=[])
+            target = self._open_window("search", states=[], fresh=True)
             if target is not None and target.tabs:
                 target._navigate_tab_to_url(target.tabs[0], url)
             return target
@@ -5966,7 +5979,7 @@ class BrowserWindow(QMainWindow):
                 and not window._closing
                 and not window.app_url
                 and window.isVisible()
-                and window.profile_manager.current_profile_name == profile
+                and window.profile_manager.same_profile(self.profile_manager)
             ):
                 return window
         return self._open_window(profile)
@@ -6284,11 +6297,19 @@ class BrowserWindow(QMainWindow):
         )
         page.printToPdf(path, printer.pageLayout(), printer.pageRanges())
 
-    def _open_window(self, profile, states=None, app_url=None, frame=None):
+    def _open_window(self, profile, states=None, app_url=None, frame=None, fresh=False):
         """Open a window this one owns; states restores specific tabs, and
-        frame (a saved window's) puts it where it was."""
+        frame (a saved window's) puts it where it was. An incognito window
+        opened from an incognito window shares its profile, unless fresh (a
+        new incognito window: Ctrl+Shift+N)."""
+        joining = None
+        if profile == "search" and not fresh:
+            joining = self.profile_manager.incognito_profile
         win = BrowserWindow(
-            profile_name=profile, restore_states=states, app_url=app_url
+            profile_name=profile,
+            restore_states=states,
+            app_url=app_url,
+            incognito=joining,
         )
         win._apply_frame(frame)
         win._opener = self
@@ -8042,6 +8063,7 @@ class BrowserWindow(QMainWindow):
             manager = self.profile_manager
             if not manager._closed:
                 manager.registry.last_active_owner = manager
+                manager.active_at = monotonic()
         if event.type() in (
             QEvent.Type.WindowActivate,
             QEvent.Type.WindowDeactivate,
@@ -8282,7 +8304,8 @@ class BrowserWindow(QMainWindow):
 
     def _site_settings(self):
         return self.profile_manager.registry.site_settings(
-            self.profile_manager.current_profile_name
+            self.profile_manager.current_profile_name,
+            self.profile_manager.current_profile,
         )
 
     def _apply_site_settings(self, page, url):
@@ -9474,12 +9497,12 @@ class BrowserWindow(QMainWindow):
         from ui.download_dialog import reveal_file, size
 
         manager = self.download_manager
-        private = self.profile_manager.is_search_profile()
+        engine = self.profile_manager.current_profile
         records = [
             (key, record)
             for key, record in reversed(list(manager.records.items()))
             # An incognito window's downloads are its own to list.
-            if private or key not in manager.private
+            if manager.shown_in(key, engine)
         ][: self.DOWNLOADS_SHOWN]
         rows = menu.steed_rows
         wanted = [key for key, _ in records] or ["empty"]
@@ -12327,7 +12350,6 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
 
     def _same_profile_windows(self):
-        profile = self.profile_manager.current_profile_name
         return [
             widget
             for widget in QApplication.topLevelWidgets()
@@ -12336,7 +12358,7 @@ class BrowserWindow(QMainWindow):
             and not sip.isdeleted(widget)
             and not widget._closing
             and widget.isVisible()
-            and widget.profile_manager.current_profile_name == profile
+            and widget.profile_manager.same_profile(self.profile_manager)
         ]
 
     def _tab_state(self, tab):
@@ -12357,8 +12379,7 @@ class BrowserWindow(QMainWindow):
             return None
         if target is not None and (
             target is self
-            or target.profile_manager.current_profile_name
-            != self.profile_manager.current_profile_name
+            or not target.profile_manager.same_profile(self.profile_manager)
         ):
             return None
         if getattr(tab, "agent_page", None) is not None:
@@ -12698,6 +12719,9 @@ class BrowserWindow(QMainWindow):
         return True
 
     def _window_for_profile(self, profile):
+        if profile == "search":
+            # Incognito: the incognito window you used last, else a new one.
+            return self._incognito_window() or self._open_window(profile, fresh=True)
         target = next(
             (
                 w
@@ -12716,19 +12740,7 @@ class BrowserWindow(QMainWindow):
         if tab not in self.tabs or profile == self.profile_manager.current_profile_name:
             return None
         url, title = tab.url().toString(), tab.title()
-        target = next(
-            (
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow)
-                and w is not self
-                and not w._closing
-                and w.profile_manager.current_profile_name == profile
-            ),
-            None,
-        )
-        if target is None:
-            target = self._open_window(profile)
+        target = self._window_for_profile(profile)
         opened = target._new_tab(url=url, title=title, return_tab=True)
         target.raise_()
         target.activateWindow()

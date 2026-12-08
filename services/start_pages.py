@@ -1173,7 +1173,9 @@ class StartPages(QObject):
         self._states.pop(profile, None)
         self.news.forget(profile)
 
-    def render(self, profile, name):
+    def render(self, profile, name, engine=None):
+        """engine: the engine profile the page is for (an incognito window's
+        sections are its own closed tabs and history)."""
         state = self.state(profile)
         styles = self.registry.page_style
         root_css = ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile)
@@ -1204,7 +1206,7 @@ class StartPages(QObject):
                 state["settings"],
                 # Your own CSS comes after the photo's colours (live_parts).
                 ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile, own=False),
-                sections=self.sections(profile, state) if classic else None,
+                sections=self.sections(profile, state, engine) if classic else None,
             )
         from services.welcome_questions import answers
         from ui import personality
@@ -1258,7 +1260,7 @@ class StartPages(QObject):
             .encode()
         )
 
-    def sections(self, profile, state):
+    def sections(self, profile, state, engine=None):
         """Classic New Tab's sections, in your order, as cards."""
         cards = []
         for module in state["settings"]["modules"]:
@@ -1275,7 +1277,9 @@ class StartPages(QObject):
                     )
                 )
             elif module == "recent":
-                entries = self.registry.closed_tabs.entries(profile)[:10]
+                entries = self.registry.closed_tabs_of(profile, engine).entries(
+                    profile
+                )[:10]
                 cards.append(
                     section(
                         tr_html("Recently closed"),
@@ -1291,7 +1295,7 @@ class StartPages(QObject):
                     )
                 )
             elif module == "history":
-                entries = self.registry.get_history(profile).entries()[:10]
+                entries = self.registry.get_history(profile, engine).entries()[:10]
                 cards.append(
                     section(
                         tr_html("Recent visits"),
@@ -3679,7 +3683,7 @@ class StartPageHandler(webengine.SchemeHandler):
             request.fail("denied")
             return
         try:
-            data = self.pages.render(self.profile_name, name)
+            data = self.pages.render(self.profile_name, name, engine=self.parent())
         except (OSError, ValueError):
             request.fail("failed")
             return

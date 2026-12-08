@@ -71,7 +71,9 @@ class OnDemandTests(unittest.TestCase):
     def test_only_a_sharing_profile_starts_inspection(self):
         self.assertEqual(self.window.profile_manager.current_profile_name, "global")
         self.assertEqual(set(self.registry.snapshots), set())
-        self.assertEqual(set(self.registry.deferred_inspection), {"global", "search"})
+        self.assertEqual(set(self.registry.deferred_inspection), {"global"})
+        # Incognito's waits for a window to show it.
+        self.assertIsNone(self.incognito_snapshot(self.registry.search_profile))
         self.assertTrue(
             self.window.cookie_manager.status.startswith(
                 "Showing cookies as sites set them"
@@ -82,8 +84,11 @@ class OnDemandTests(unittest.TestCase):
         self.window.profile_manager.create_profile("work")
         self.window._switch_to_profile("work")
         self.wait(lambda: {"work", "global"} <= set(self.registry.snapshots))
-        self.assertNotIn("search", self.registry.snapshots)
+        self.assertIsNone(self.incognito_snapshot(self.registry.search_profile))
         self.assertIsNotNone(self.window.cookie_manager.snapshot)
+
+    def incognito_snapshot(self, engine):
+        return self.registry.snapshot("search", engine)
 
     def settle(self):
         for _ in range(30):
@@ -125,10 +130,16 @@ class OnDemandTests(unittest.TestCase):
 
     def test_incognito_needs_none_and_switching_back_starts_the_rest(self):
         self.window._switch_to_profile("search")
-        self.assertNotIn("search", self.registry.snapshots)
+        engine = self.window.profile_manager.current_profile
+        self.assertIsNone(self.incognito_snapshot(engine))
         memory_modes.set_value(self.window.config, "cookie_inspection", "always")
         self.registry.settings_changed.emit()
-        self.wait(lambda: {"global", "search"} <= set(self.registry.snapshots))
+        self.wait(
+            lambda: (
+                "global" in self.registry.snapshots
+                and self.incognito_snapshot(engine) is not None
+            )
+        )
         self.assertEqual(self.registry.deferred_inspection, {})
 
 
@@ -149,15 +160,17 @@ class WithSteedTests(OnDemandTests):
         # a DevTools page (about 80 MB, for good in Performance) for an empty
         # profile that shares no sign-ins and that no window showed.
         self.assertIn("global", self.registry.snapshots)
-        self.assertNotIn("search", self.registry.snapshots)
+        waiting = self.registry.search_profile
+        self.assertIsNone(self.incognito_snapshot(waiting))
         self.registry.settings_changed.emit()
         self.settle()
-        self.assertNotIn("search", self.registry.snapshots)
+        self.assertIsNone(self.incognito_snapshot(waiting))
         # An incognito window's cookie list still reads every cookie.
         self.window._switch_to_profile("search")
-        self.wait(lambda: "search" in self.registry.snapshots)
+        engine = self.window.profile_manager.current_profile
+        self.wait(lambda: self.incognito_snapshot(engine) is not None)
         self.assertIs(
-            self.window.cookie_manager.snapshot, self.registry.snapshots["search"]
+            self.window.cookie_manager.snapshot, self.incognito_snapshot(engine)
         )
 
 

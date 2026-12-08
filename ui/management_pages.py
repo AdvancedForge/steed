@@ -824,6 +824,7 @@ def controller(window, name, source_tab=None):
             tasks=None if private else lambda: registry.tasks,
             page_for=window._download_page,
             profiles=window.profile_manager.list_profiles,
+            engine=window.profile_manager.current_profile,
         )
     if name == "bookmarks":
         from ui.bookmarks_dialog import BookmarksDialog
@@ -873,7 +874,9 @@ def controller(window, name, source_tab=None):
         return SitePermissionsDialog(
             registry.site_permissions,
             window,
-            site_settings=registry.site_settings(profile),
+            site_settings=registry.site_settings(
+                profile, window.profile_manager.current_profile
+            ),
             profile=profile,
         )
     if name == "agent-setup":

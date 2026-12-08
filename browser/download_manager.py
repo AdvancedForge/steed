@@ -121,6 +121,9 @@ class DownloadManager(QObject):
         self.records = {}
         self.requests = {}
         self.private = set()
+        # Each private download's engine profile: an incognito window lists
+        # its own alone.
+        self.private_engines = {}
         # Download address -> destination for a retry, so it is not asked again.
         self.retries = {}
         raw = load_json(self.history_file, [])
@@ -152,9 +155,9 @@ class DownloadManager(QObject):
             else:
                 handler(request)
             return
-        self.handle(request, name)
+        self.handle(request, name, profile)
 
-    def handle(self, request, profile):
+    def handle(self, request, profile, engine=None):
         view = webengine.view_for(request.page())
         parent = view.window() if view else None
         suggested = Path(request.suggestedFileName()).name or "download"
@@ -209,6 +212,7 @@ class DownloadManager(QObject):
         self.requests[key] = request
         if profile == "search":
             self.private.add(key)
+            self.private_engines[key] = engine
         for signal in (
             request.receivedBytesChanged,
             request.totalBytesChanged,
@@ -249,6 +253,7 @@ class DownloadManager(QObject):
         self.requests.pop(key, None)
         if key in self.private:
             self.private.discard(key)
+            self.private_engines.pop(key, None)
             self.records.pop(key, None)
         elif key in self.records and self.records[key].state in (
             "DownloadRequested",
@@ -269,6 +274,20 @@ class DownloadManager(QObject):
             if key in self.requests
             and record.state in ("DownloadRequested", "DownloadInProgress")
         ]
+
+    def in_progress(self, engine) -> bool:
+        """Whether a private download of this engine profile is still going."""
+        return any(
+            self.private_engines.get(key) is engine
+            and self.records[key].state == "DownloadInProgress"
+            for key in self.private
+            if key in self.records
+        )
+
+    def shown_in(self, key, engine) -> bool:
+        """Whether a window showing engine (its profile) lists this download:
+        every window lists yours, and a private window its own too."""
+        return key not in self.private or self.private_engines.get(key) is engine
 
     def control(self, key, action):
         request = self.requests.get(key)
