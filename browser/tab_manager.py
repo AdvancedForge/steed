@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from browser.incognito import is_private
 from browser.utils import load_json, save_json
 
 
@@ -245,7 +246,7 @@ def last_open_profiles(config_dir: Path) -> list[str]:
         return []
     found = []
     for name in names:
-        if isinstance(name, str) and name.strip() and name != "search":
+        if isinstance(name, str) and name.strip() and not is_private(name):
             if name not in found:
                 found.append(name)
     return found[:MAX_OPEN_PROFILES]
@@ -253,7 +254,8 @@ def last_open_profiles(config_dir: Path) -> list[str]:
 
 def record_open_profiles(config_dir: Path, names: list[str]) -> None:
     """Keep which profiles have a window open now, for the next start."""
-    names = [n for n in dict.fromkeys(names) if n != "search"][:MAX_OPEN_PROFILES]
+    names = [n for n in dict.fromkeys(names) if not is_private(n)]
+    names = names[:MAX_OPEN_PROFILES]
     if names != last_open_profiles(config_dir):
         save_json(
             Path(config_dir) / OPEN_PROFILES_FILE, {"version": 1, "profiles": names}

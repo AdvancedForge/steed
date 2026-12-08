@@ -15,6 +15,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
+from browser.incognito import is_private
 from browser.utils import save_json
 from services.claude_code_provider import ClaudeCodeProvider
 from services.codex_provider import CodexProvider
@@ -540,7 +541,7 @@ class AgentProviders(QObject):
         profile = profile or chat_profile_of(starter)
         if profile is None and continues is not None:
             profile = self.service.store.chat_profile(continues)
-        if profile and profile != "search":
+        if profile and not is_private(profile):
             self.service.store.record_event(
                 task.task_id, "chat.profile", {"profile": profile}
             )
@@ -811,7 +812,7 @@ class AgentProviders(QObject):
             return
         self.spares.discard(task_id)
         profile = chat_profile_of(starter)
-        if profile and profile != "search":
+        if profile and not is_private(profile):
             try:
                 self.service.store.record_event(
                     task_id, "chat.profile", {"profile": profile}

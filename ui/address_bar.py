@@ -649,6 +649,7 @@ class AddressBar(QWidget):
         self.profile_btn.hide()
         self.profile_shown = False
         self.profile_private = False
+        self.profile_until_quit = False
 
         # Stable identifiers let a saved layout reorder or hide individual
         # buttons without depending on widget names.
@@ -815,25 +816,49 @@ class AddressBar(QWidget):
         button.setVisible(bool(name))
 
     def show_profile(
-        self, title: str, *, private: bool, shown: bool, bookmarks: str = ""
+        self,
+        title: str,
+        *,
+        private: bool,
+        shown: bool,
+        bookmarks: str = "",
+        until_quit: bool = False,
     ) -> None:
         """The window's profile: its letter and name, or the incognito badge
-        (bookmarks: the profile whose bookmarks an incognito window shows)."""
+        (bookmarks: the profile whose bookmarks an incognito window shows);
+        until_quit: the private profile's badge, which says so."""
         self.profile_private = private
+        self.profile_until_quit = private and until_quit
         self.profile_shown = shown or private
         button = self.profile_btn
-        button.setText(tr("Incognito") if private else title)
+        badge = tr("Private profile") if until_quit else tr("Incognito")
+        button.setText(badge if private else title)
         if private:
-            from services.start_pages import INCOGNITO_WHY, incognito_bookmarks
+            from services.start_pages import (
+                INCOGNITO_WHY,
+                PRIVATE_WHY,
+                incognito_bookmarks,
+            )
 
             button.setIcon(icon("incognito", "#efe6ff", 18))
             button.setToolTip(
-                tr(
-                    "Incognito window: Steed keeps no history here and forgets its"
-                    " cookies and site data when you close your incognito windows."
+                (
+                    tr(
+                        "Private profile: its windows share its sign-ins and site"
+                        " data until Steed quits or you forget it; Steed keeps no"
+                        " history of it on disk."
+                    )
+                    + "\n"
+                    + tr(PRIVATE_WHY)
+                    if until_quit
+                    else tr(
+                        "Incognito window: Steed keeps no history here and forgets"
+                        " its cookies and site data when you close this window and"
+                        " those opened from it."
+                    )
+                    + "\n"
+                    + tr(INCOGNITO_WHY)
                 )
-                + "\n"
-                + tr(INCOGNITO_WHY)
                 + (f"\n{incognito_bookmarks(bookmarks)}" if bookmarks else "")
             )
         else:
@@ -846,7 +871,7 @@ class AddressBar(QWidget):
                 + profiles_explained()
             )
         button.setAccessibleName(
-            tr("Incognito") if private else fill(tr("Profile: {name}"), name=title)
+            badge if private else fill(tr("Profile: {name}"), name=title)
         )
         button.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
         name = "IncognitoBadge" if private else "TextButton"
@@ -1281,7 +1306,9 @@ class AddressBar(QWidget):
                         words=question,
                     ),
                     question,
-                    hint=tr("Agents are off in incognito"),
+                    hint=tr("Agents are off in the private profile")
+                    if self.profile_until_quit
+                    else tr("Agents are off in incognito"),
                 )
         elif text.startswith("@") and self.ask_agents:
             # "@question" or "@name question": your assistants, first. A web

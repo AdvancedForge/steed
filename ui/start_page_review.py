@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.incognito import is_private
 from browser.start_page_format import state_digest
 from services.task_policy import TaskPermissionError
 from ui.html_dialog import HtmlSettingsDialog
@@ -58,7 +59,7 @@ class StartPageReviewDialog(HtmlSettingsDialog):
         names.update(
             p.name
             for p in service.profiles.config.profiles_dir.iterdir()
-            if p.is_dir() and p.name not in ("search", "global_profile")
+            if p.is_dir() and p.name != "global_profile" and not is_private(p.name)
         )
         self.profile.addItems(sorted(names))
         manager = getattr(parent, "profile_manager", None)

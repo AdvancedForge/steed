@@ -223,10 +223,10 @@ show it on every page) and offers **Import bookmarks…**. An import that
 brings bookmarks in (from another browser, a bookmarks file or the manager's
 Import…) shows it on every page, until you have chosen yourself: a choice
 you made stays, whatever is imported.
-Incognito windows show the bookmarks of the profile they were opened from, to
-open there, and a bookmark you add in incognito (Ctrl+D or the star) is saved
-to that profile ("Saved to Global's bookmarks"), as Firefox keeps bookmarks
-made in private windows; incognito keeps none of its own.
+Incognito and private profile windows show the bookmarks of the profile they
+were opened from, to open there, and a bookmark you add there (Ctrl+D or the
+star) is saved to that profile ("Saved to Global's bookmarks"), as Firefox
+keeps bookmarks made in private windows; neither keeps any of its own.
 Press **Ctrl+Shift+O** to open the manager directly.
 Type in its search field and press **Enter** to open the first matching bookmark;
 the folder chosen on the left applies. If nothing matches, the manager stays open.
@@ -346,7 +346,9 @@ There is no general-purpose HTML app capability bridge in this milestone.
 ### Keyboard shortcuts
 
 - `Ctrl+T`: New tab
-- `Ctrl+N`: New window (of the current profile); `Ctrl+Shift+N`: incognito window
+- `Ctrl+N`: New window (of the current profile); `Ctrl+Shift+N`: incognito
+  window, or the private profile's when Settings → Privacy uses it (with both:
+  `Ctrl+Alt+Shift+N`); see [Incognito and the private profile](#incognito-and-the-private-profile)
 - `Ctrl+P`: Print the page (a page's own Print button opens the same dialog)
 - `F11`: Full screen. A video (or any page) in full screen shows alone, over
   the whole screen without the bars or side panels; `Esc` or `F11` leaves it
@@ -1497,7 +1499,8 @@ for it. Off by default; existing style settings are kept when it is added.
 
 The top menu bar and the bottom status bar are hidden by default; the
 toolbar's ☰ button and the new tab's ☰ open the same menus (the toolbar's ☰
-starts with New tab, New window, New incognito window, History, Downloads,
+starts with New tab, New window, New incognito window (or New private profile
+window, or both, as Settings → Privacy offers), History, Downloads,
 Bookmarks, a Zoom row, Print, Find, Save page as, Command palette and
 Settings, above the menus, and ends with Quit), and View → Show
 top menu bar (Ctrl+Shift+M) or Show bottom status bar brings them back. With
@@ -2817,38 +2820,76 @@ released first. To rename or delete the startup profile, choose another
 startup profile first. These actions, like every change in Settings,
 happen immediately.
 
-### Incognito
+### Incognito and the private profile
 
-Incognito is a special profile that:
+**Settings → Privacy & security → Incognito windows** chooses what Steed
+offers (`incognito_mode` in `config.json`; steed:config lists it):
 
-- Doesn't save cookies
-- Doesn't save browsing history
-- Doesn't save tabs
-- Keeps cookies, site storage and cache in memory only while an incognito window
-  is open. Once no window uses it — you switch the last one away or close it —
-  Steed discards that private profile, and the next incognito window starts
-  empty, as when closing the last incognito window in other browsers. Downloads
-  still running in incognito delay this until they finish. Sites can still
-  recognize you by your network address.
+- **Start fresh every time** (the default): incognito windows.
+- **Use one private profile until Steed quits**: the private profile.
+- **Offer both**: both, each under its own name and keys.
 
-Open it with **Profile → New incognito window** (`Ctrl+Shift+N`), or turn this
-window incognito with **Profile → Switch to incognito** (`Ctrl+Shift+0`). In
-incognito the same item reads **Leave incognito** and takes the window back to
-the profile it was using, and the menu leaves out Rename and Delete profile…,
-which never apply to incognito (Manage profiles… still has them).
+The words never change with the choice: *incognito* always starts empty, and
+*the private profile* always lasts until Steed quits.
 
-An incognito window looks like no other: dark and purple whatever your
-profiles' style, with the same purple light whatever the site, and an
-**Incognito** badge at the right of the toolbar for as long as it is incognito.
+**An incognito window** starts empty every time, as a new window in Chrome's
+or Firefox's private mode does, but on its own: it doesn't share cookies, site
+storage, history, closed tabs, site settings, website permissions or
+downloads with any other incognito window. Tabs and windows opened from it
+(a tab moved to a window of its own, Ctrl+N in it, a link opened in a new
+window) share it. Its cookies, site storage and cache are kept in memory only,
+and once its last window is closed or switched away, and its last download has
+ended, Steed forgets them; closing it doesn't hold up your other windows
+while the engine lets go of it. Incognito windows run no extensions (Qt
+WebEngine runs none off the record). **Open link in incognito window** (a
+link's right-click menu) opens a new tab in the incognito window you used
+last, or a new incognito window when none is open, as in Chrome. Sites can
+still recognize you by your network address.
+
+**The private profile** is one profile all its windows share, kept until Steed
+quits: closing its windows forgets nothing, so a site you signed in to is
+still signed in in its next window. Nothing of it reaches your data folder:
+its folder is in memory (`$XDG_RUNTIME_DIR`, else a temporary folder only you
+can open), its cookies, cache and permissions are kept in memory only, and
+the folder goes when Steed quits; one a crash left behind is removed the next
+time Steed starts. **Profile → Forget private profile** (and **Forget private
+profile now** in Settings → Privacy) closes its windows, after asking, and
+forgets it at once; its next window starts empty. Unlike incognito it can run
+extensions: the ones you choose to bring into it from your profiles. Like
+incognito it has no agents, sync, saved sessions or history on disk, isn't
+one of your profiles (Settings → Profile lists it apart, and it can't be
+renamed, deleted or made the startup profile), and no profile of yours can
+take its name.
+
+| | Fresh incognito | Private profile |
+| --- | --- | --- |
+| New window | **New incognito window** (`Ctrl+Shift+N`) | **New private profile window** (`Ctrl+Shift+N`, or `Ctrl+Alt+Shift+N` with both) |
+| This window | **Switch to incognito** (`Ctrl+Shift+0`) | **Switch to private profile** (`Ctrl+Shift+0`, or `Ctrl+Alt+Shift+0` with both) |
+| A link | **Open link in incognito window** | **Open link in private profile window** |
+| Forgotten | when its windows close | when Steed quits, or Forget private profile |
+
+The menus, the ☰ menu, the command palette, Keyboard shortcuts…, the profile
+button's **Open profile in new window** and a tab's **Send tab to profile**
+offer only what Settings offers; your own keys for either (Keyboard
+shortcuts…) are kept when you change the choice. In incognito or the private
+profile the Switch item reads **Leave incognito** or **Leave private profile**
+and takes the window back to the profile it was using, and the menu leaves out
+Rename and Delete profile…, which never apply to them (Manage profiles… still
+has them).
+
+Both look like no other window: dark and purple whatever your profiles'
+style, with the same purple light whatever the site, and a badge at the right
+of the toolbar, **Incognito** or **Private profile**, that names it (the
+window's title says so too, and its New Tabs wear the mask in the tab strip).
 Its New Tab has its own colour instead of your profiles' photo and says what
-incognito keeps. Extensions don't run in incognito (each is installed in a
-profile, and there is no per-extension "allow in incognito" yet), and an
-incognito window uses none of your profiles' history or sign-ins, so it shows
-neither the extensions nor the profile button. Bookmarks are the exception, as
-in Chrome: its bookmarks bar shows those of the profile you opened it from, and
-Ctrl+D saves there. Its New Tab says so, and the badge's tooltip (and the
-bookmarks bar's) names that profile. A style you save in Style while incognito replaces this until
-the incognito session ends.
+it keeps: "Nothing from this window is saved" in incognito, "This private
+profile lasts until Steed quits" in the private profile. Neither uses your
+profiles' history or sign-ins, so neither shows the profile button.
+Bookmarks are the exception, as in Chrome: the bookmarks bar shows those of
+the profile you opened it from, and Ctrl+D saves there. Its New Tab says so,
+and the badge's tooltip (and the bookmarks bar's) names that profile. A style
+you save in Style there replaces the purple for incognito and the private
+profile until Steed quits.
 
 **Profile → Quick switch** lists existing profiles immediately at startup,
 with a check beside the one this window shows. The numbered shortcuts work

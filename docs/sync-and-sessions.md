@@ -43,7 +43,7 @@ yourself. An import adds and changes; it never removes a bookmark, a shortcut
 or a site's choice. Watches and automations arrive paused (they can run your
 agent); an automation started by a watch comes in to be run by hand, since
 watches are this computer's. Extensions install from the Chrome Web Store.
-Incognito windows neither export nor import. The file is JSON
+Incognito and private profile windows neither export nor import. The file is JSON
 (`"kind": "steed-settings"`), so you can read it, or keep it in your own
 backups.
 
@@ -70,7 +70,7 @@ and opening a session twice gives two sets of tabs (a group already open gets a
 second one beside it, "Trip 2"). A session stays until you delete it, unlike
 Session history, which Steed records by itself and trims. Each profile keeps
 its own sessions, in Steed's session format, in
-`<profile>/named_sessions.json`; incognito keeps none.
+`<profile>/named_sessions.json`; incognito and the private profile keep none.
 
 ## Sync between computers
 
@@ -78,7 +78,8 @@ its own sessions, in Steed's session format, in
 folder you choose that reaches all of them: one kept in step by Syncthing,
 Nextcloud or Dropbox, or a USB stick. Nothing goes to a Steed server, and
 nothing syncs until you choose a folder. Profiles sync with the profile of the
-same name on each computer (Global with Global); incognito never syncs. Steed
+same name on each computer (Global with Global); incognito and the private
+profile never sync. Steed
 syncs when it starts, every five minutes, soon after bookmarks or passwords
 change, and with **Sync now**.
 

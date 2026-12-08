@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.incognito import is_private
 from services.chatbot_protocol import RelayError, encode
 from services.chatbot_relay import ChatbotRelay
 from ui.html_dialog import HtmlSettingsDialog
@@ -41,7 +42,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         self.status = QLabel("Choose a task and how to exchange structured messages.")
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
-        if self.profile == "search":
+        if is_private(self.profile):
             self.status.setText(
                 "Switch to a regular profile to start a chatbot relay. Private task sessions remain available through approved tools."
             )
@@ -153,7 +154,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             self._closed
             or self.browser._closing
             or self.browser.profile_manager.current_profile_name != self.profile
-            or self.profile == "search"
+            or is_private(self.profile)
         ):
             raise RelayError(
                 "profile_changed", "The relay profile is no longer available."
@@ -411,7 +412,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         )
         for widget in (self.goal, self.mode, self.targets, self.consent, self.start):
             widget.setEnabled(
-                not active and self.profile != "search" and not self._closed
+                not active and not is_private(self.profile) and not self._closed
             )
         for widget in (self.prepare, self.review, self.response, self.catalogue):
             widget.setEnabled(ready)

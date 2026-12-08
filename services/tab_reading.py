@@ -143,7 +143,7 @@ class TabReading:
             raise AgentRequestError(
                 "browser_unavailable", "Open a browser window with a page first."
             )
-        if window.profile_manager.current_profile_name == "search":
+        if window.profile_manager.is_private():
             raise AgentRequestError(
                 "private_tab_not_shareable",
                 "Incognito tabs are not shared with agents.",

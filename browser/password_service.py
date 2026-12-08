@@ -13,6 +13,7 @@ from PyQt6.QtCore import QMimeData, QObject, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QGuiApplication
 
 from browser import webengine
+from browser.incognito import is_private
 from browser.password_vault import KeyStore, PasswordVault, VaultError, origin_of
 
 WORLD = webengine.STEED_WORLD
@@ -459,8 +460,8 @@ class PasswordService(QObject):
                 vault.lock()
 
     def path(self, profile):
-        if profile == "search":
-            return None
+        if is_private(profile):
+            return None  # Incognito and the private profile keep no passwords.
         if profile == "global":
             return self.config.config_dir / "global_profile" / "passwords.vault"
         return self.config.profiles_dir / profile / "passwords.vault"

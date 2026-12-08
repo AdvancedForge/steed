@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.incognito import is_private
 from services.task_policy import TaskPermissionError
 from ui.html_dialog import HtmlSettingsDialog
 
@@ -52,7 +53,7 @@ class SettingsReviewDialog(HtmlSettingsDialog):
             registry = service.profiles
             for owner in getattr(registry, "owners", ()) or ():
                 name = getattr(owner, "current_profile_name", None)
-                if name and name != "search" and name not in names:
+                if name and not is_private(name) and name not in names:
                     names.append(name)
             for name in names or ["global"]:
                 self.profile.addItem(name, name)

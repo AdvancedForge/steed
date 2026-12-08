@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from browser.data_panel_format import stable_id
+from browser.incognito import is_private
 from browser.start_page_format import parse_page, state_digest
 from services.command_broker import require_owner_thread
 from services.task_policy import TaskPermissionError
@@ -170,8 +171,8 @@ class StartPageProposals:
         registry = self.service.profiles
         if (
             not self.available
-            or profile == "search"
             or not isinstance(profile, str)
+            or is_private(profile)
             or profile_key != registry.start_pages.profile_key(profile, create=False)
             or not profile_key
         ):

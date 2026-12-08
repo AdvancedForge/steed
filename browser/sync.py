@@ -39,6 +39,7 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import extensions, search_keywords
 from browser.i18n import N_
+from browser.incognito import is_private
 from browser.password_vault import MEMLIMIT, OPSLIMIT, VaultError, master_key
 from browser.reading_list import ReadingList, _entry
 from browser.tab_manager import _saved_group
@@ -1084,7 +1085,7 @@ class SyncService(QObject):
         for path in sorted(config.profiles_dir.iterdir()):
             if (
                 path.is_dir()
-                and path.name != "search"
+                and not is_private(path.name)
                 and self.registry.storage.active(path.name, path)
             ):
                 profiles[path.name] = path

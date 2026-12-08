@@ -35,6 +35,10 @@ from browser import steed_history, webengine
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.cookie_manager import CookieManager
 from browser.i18n import fill, tr, trn
+from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
+from browser.incognito import commands as incognito_commands
+from browser.incognito import mode as incognito_mode
+from browser.incognito import offered as offered_kinds
 from browser.layout_preferences import (
     LayoutConflict,
     LayoutPreferences,
@@ -907,7 +911,7 @@ def last_used_window(registry):
             and not sip.isdeleted(window)
             and not window._closing
             and window.isVisible()
-            and not window.profile_manager.is_search_profile()
+            and not window.profile_manager.is_private()
         ),
         None,
     )
@@ -939,7 +943,10 @@ class BrowserWindow(QMainWindow):
         profile_name: str | None = None,
         restore_states: list | None = None,
         app_url: str | None = None,
+        incognito=None,
     ):
+        """incognito: the incognito window's engine profile this window
+        shares (one opened from it); else an incognito window starts empty."""
         super().__init__()
         from ui.chrome_style import quick_tooltips
 
@@ -976,7 +983,9 @@ class BrowserWindow(QMainWindow):
                 and self.config.default_profile not in self._reopen_profiles
             ):
                 profile_name = self._reopen_profiles[0]
-        self.profile_manager = ProfileManager(self.config, profile_name, self)
+        self.profile_manager = ProfileManager(
+            self.config, profile_name, self, incognito=incognito
+        )
         self.config = self.profile_manager.config
         self.download_manager = self.profile_manager.registry.downloads
         self.download_manager.blocked.connect(self._download_blocked)
@@ -1105,9 +1114,16 @@ class BrowserWindow(QMainWindow):
             self._enter_app_mode()
 
     def _initialize_profile(self, profile_name: str):
+        registry = self.profile_manager.registry
+        profile = self.profile_manager.get_profile(profile_name)
+        # An incognito window's history and closed tabs are its own.
+        session = registry.session(self.profile_manager.incognito_profile)
+        self.closed_tabs = (
+            session.closed_tabs if session is not None else registry.closed_tabs
+        )
         if self.history is not None:
             self.history.changed.disconnect(self._refresh_address_history)
-        self.history = self.profile_manager.registry.get_history(profile_name)
+        self.history = registry.get_history(profile_name, profile)
         self.history.changed.connect(self._refresh_address_history)
         QTimer.singleShot(
             0, lambda: not self._closing and self._refresh_bookmarks_bar()
@@ -1121,11 +1137,8 @@ class BrowserWindow(QMainWindow):
         self.tab_manager = TabManager(
             profile_path, self, window_id=self.browser_window_id
         )
-        profile = self.profile_manager.get_profile(profile_name)
-
-        registry = self.profile_manager.registry
-        registry.ensure_inspection(profile_name)
-        snapshot = registry.snapshots.get(profile_name)
+        registry.ensure_inspection(profile_name, profile)
+        snapshot = registry.snapshot(profile_name, profile)
         self.cookie_manager = CookieManager(profile, self, snapshot)
         # Connect signals for tab groups
         if self.tab_manager:
@@ -1668,9 +1681,7 @@ class BrowserWindow(QMainWindow):
         agents_menu.addAction(apps_action)
         self.file_library_action = QAction("Agent file library…", self)
         self.file_library_action.triggered.connect(self._open_file_library)
-        self.file_library_action.setEnabled(
-            not self.profile_manager.is_search_profile()
-        )
+        self.file_library_action.setEnabled(not self.profile_manager.is_private())
         agents_menu.addAction(self.file_library_action)
         # Says what it does, as access is now (_show_agent_access).
         self.agent_access_action = QAction("Enable local agent access", self)
@@ -1757,7 +1768,7 @@ class BrowserWindow(QMainWindow):
         view_menu.addAction(self.app_panel_action)
         self.data_panels_action = QAction("Agent dashboards", self)
         self.data_panels_action.setCheckable(True)
-        self.data_panels_action.setEnabled(not self.profile_manager.is_search_profile())
+        self.data_panels_action.setEnabled(not self.profile_manager.is_private())
         self.data_panels_action.triggered.connect(self._toggle_data_panels)
         agents_menu.addAction(self.data_panels_action)
         agents_tab_action = QAction("Agents in a tab", self)
@@ -1867,18 +1878,40 @@ class BrowserWindow(QMainWindow):
         delete_profile_action.triggered.connect(self._delete_profile)
         profile_menu.addAction(delete_profile_action)
         profile_menu.addSeparator()
-        pop_search_action = QAction("New incognito window", self)
+        # Incognito, the private profile or both, as Settings → Privacy →
+        # Incognito windows offers them, each with its own words and keys
+        # (_apply_incognito_mode).
+        pop_search_action = self.new_incognito_action = QAction(
+            "New incognito window", self
+        )
         pop_search_action.setShortcut(QKeySequence("Ctrl+Shift+N"))
         pop_search_action.triggered.connect(
-            lambda: self._pop_out_profile_named("search")
+            lambda: self._pop_out_profile_named(SEARCH_NAME)
         )
         profile_menu.addAction(pop_search_action)
+        self.new_private_action = QAction("New private profile window", self)
+        self.new_private_action.triggered.connect(
+            lambda: self._pop_out_profile_named(PRIVATE_NAME)
+        )
+        profile_menu.addAction(self.new_private_action)
         search_profile_action = self.incognito_action = QAction(
             "Switch to incognito", self
         )
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
-        search_profile_action.triggered.connect(self.toggle_incognito)
+        search_profile_action.triggered.connect(lambda: self.toggle_incognito())
         profile_menu.addAction(search_profile_action)
+        self.private_switch_action = QAction("Switch to private profile", self)
+        self.private_switch_action.triggered.connect(
+            lambda: self.toggle_incognito(PRIVATE_NAME)
+        )
+        profile_menu.addAction(self.private_switch_action)
+        self.forget_private_action = QAction("Forget private profile", self)
+        self.forget_private_action.triggered.connect(self.forget_private_profile)
+        profile_menu.addAction(self.forget_private_action)
+        # On while there is a private profile to forget.
+        registry = self.profile_manager.registry
+        for signal in (registry.private_profile_made, registry.profile_usage_changed):
+            signal.connect(self._forget_private_shown)
         self.rename_profile_action = rename_profile_action
         self.delete_profile_action = delete_profile_action
         profile_menu.aboutToShow.connect(self._profile_menu_showing)
@@ -2018,6 +2051,7 @@ class BrowserWindow(QMainWindow):
         # Each command by its id from here on (its label is display text).
         commands.name(self.zoom_reset_action, "reset_zoom")
         commands.assign(self._layout_menus)
+        self._apply_incognito_mode(keys=False)
         self._show_agent_access()
         # Put in Workspaces as it fills.
         commands.adopt(self.switch_workspace_action, "switch_workspace")
@@ -2214,7 +2248,7 @@ class BrowserWindow(QMainWindow):
         attach(self.address_bar.profile_btn, self._layout_menus["profile"], self)
         self._show_profile_button()
         # A window opened incognito has no extensions to show either.
-        self.address_bar.show_extensions(not self.profile_manager.is_search_profile())
+        self.address_bar.show_extensions(self._extensions_here())
         self._show_workspace()
         layout.addWidget(self.address_bar)
         from ui.bookmarks_bar import BookmarksBar
@@ -2510,7 +2544,7 @@ class BrowserWindow(QMainWindow):
         # Incognito's New Tabs wear its mask in the tab strip.
         set_private = getattr(self.tab_bar, "set_private", None)
         if set_private is not None:
-            set_private(self.profile_manager.is_search_profile())
+            set_private(self.profile_manager.is_private())
         previous = getattr(self, "_shown_colors", None)
         self._shown_colors = colors
         fade = (
@@ -3413,8 +3447,10 @@ class BrowserWindow(QMainWindow):
         ask, with this page if the skill looks at it, in the agent chat."""
         from services.skills import message
 
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Skills are not available in incognito.", 5000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Skills are not available in {self._private_place()}.", 5000
+            )
             return
         skill = self.profile_manager.registry.skills.get(skill_id)
         if skill is None:
@@ -3485,7 +3521,7 @@ class BrowserWindow(QMainWindow):
         name = self.profile_manager.current_profile_name
         scripts = (
             None
-            if self.profile_manager.is_search_profile()
+            if self.profile_manager.is_private()
             else self.profile_manager.registry.user_scripts(name)
         )
         if scripts is not None and not getattr(scripts, "_menu_hooked", None):
@@ -3522,7 +3558,7 @@ class BrowserWindow(QMainWindow):
     def run_command(self, identity):
         from browser.user_scripts import run_command
 
-        if self._closing or self.profile_manager.is_search_profile():
+        if self._closing or self.profile_manager.is_private():
             return
         scripts = self.profile_manager.registry.user_scripts(
             self.profile_manager.current_profile_name
@@ -3538,7 +3574,7 @@ class BrowserWindow(QMainWindow):
         from ui import container_tabs
 
         container_tabs.fill_menu(self)  # This profile's containers.
-        self.address_bar.show_extensions(profile_name != "search")
+        self.address_bar.show_extensions(self._extensions_here())
         self._refresh_extension_pins()
         self._refresh_extension_shortcuts()
         for host in list(self._html_dialogs):
@@ -3549,15 +3585,15 @@ class BrowserWindow(QMainWindow):
         self.apply_dark_mode()
         self._update_window_title()
         self._update_profile_shortcuts()
-        self.file_library_action.setEnabled(profile_name != "search")
-        self.data_panels_action.setEnabled(profile_name != "search")
+        self.file_library_action.setEnabled(not is_private(profile_name))
+        self.data_panels_action.setEnabled(not is_private(profile_name))
         if self.data_panels_dock is not None:
             self.data_panels_dock.refresh()
-            if profile_name == "search":
+            if is_private(profile_name):
                 self.data_panels_dock.hide()
 
         if self.agent_sidebar is not None:
-            self.agent_sidebar.set_private(profile_name == "search")
+            self.agent_sidebar.set_private(is_private(profile_name))
             # This profile's chats, not the last one's.
             self.agent_sidebar.refresh()
 
@@ -3587,7 +3623,7 @@ class BrowserWindow(QMainWindow):
             self._ensure_app_panel().show_app(identity)
 
     def _toggle_data_panels(self, visible):
-        if self._closing or self.profile_manager.is_search_profile():
+        if self._closing or self.profile_manager.is_private():
             self.data_panels_action.setChecked(False)
             return
         if self.data_panels_dock is None and visible:
@@ -3668,15 +3704,25 @@ class BrowserWindow(QMainWindow):
         if (
             beside in menu.actions()
             and link.scheme() in ("http", "https")
-            and self.profile_manager.current_profile_name != "search"
+            and not self.profile_manager.is_private()
         ):
-            # As in Chrome (the everyday review missed it, round 10).
-            private = QAction(tr("Open link in incognito window"), menu)
+            # As in Chrome (the everyday review missed it, round 10): each
+            # kind Settings → Privacy offers, in its own words.
             address = link.toString()
-            private.triggered.connect(lambda: self.open_in_incognito(address))
             actions = menu.actions()
             after = actions.index(beside) + 1
-            menu.insertAction(actions[after] if after < len(actions) else None, private)
+            anchor = actions[after] if after < len(actions) else None
+            for kind in offered_kinds(self.config):
+                private = QAction(
+                    tr("Open link in incognito window")
+                    if kind == SEARCH_NAME
+                    else tr("Open link in private profile window"),
+                    menu,
+                )
+                private.triggered.connect(
+                    lambda _=False, k=kind: self.open_in_incognito(address, k)
+                )
+                menu.insertAction(anchor, private)
             from ui import container_tabs
 
             # After it: a tab of one of this profile's containers.
@@ -3745,8 +3791,8 @@ class BrowserWindow(QMainWindow):
         """Your past week grouped into topics by your assistant, on request."""
         from ui.history_topics import HistoryTopicsDialog
 
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Not in incognito.", 4000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
             return
         from ui.assistant_choice import ensure
 
@@ -3764,8 +3810,8 @@ class BrowserWindow(QMainWindow):
 
     def find_in_history(self):
         """Describe a page you saw; your assistant picks it out of history."""
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Not in incognito.", 4000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
             return
         from ui.assistant_choice import ensure
         from ui.history_find import FindInHistoryDialog
@@ -3829,7 +3875,7 @@ class BrowserWindow(QMainWindow):
         the browser's usual items (they had crowded those out: round 9)."""
         from browser.config import agent_features
 
-        if self.profile_manager.current_profile_name == "search":
+        if self.profile_manager.is_private():
             return
         if not agent_features(self.config):
             return
@@ -3985,7 +4031,7 @@ class BrowserWindow(QMainWindow):
         """Explain, Define, Translate: the answer as a note beside the words
         where the page can show one (and Settings → Agents says so), else in
         the sidebar, as Ask Agent's questions always went."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
+        if self._closing or self.profile_manager.is_private():
             return
         if not self.margin_notes.ask(tab, words, question, label):
             self.ask_agent(tab, selection=words, question=question)
@@ -4012,7 +4058,7 @@ class BrowserWindow(QMainWindow):
 
     def run_automation_on_page(self, tab, automation_id):
         """An automation started from the page menu: the page is its {last}."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
+        if self._closing or self.profile_manager.is_private():
             return
         automations = self.profile_manager.registry.automations
 
@@ -4039,7 +4085,7 @@ class BrowserWindow(QMainWindow):
         """Keep an eye on this page (or the selected part) for you."""
         from services.watches import SELECTION_PATH
 
-        if self._closing or self.profile_manager.current_profile_name == "search":
+        if self._closing or self.profile_manager.is_private():
             return
         if tab not in self.tabs or tab.url().scheme() not in ("http", "https"):
             return
@@ -4330,7 +4376,7 @@ class BrowserWindow(QMainWindow):
         window, with no chat open, listed Codex first, and Enter asked Codex
         though Claude Code was chosen."""
         self._agent_keys = []
-        if self._closing or self.profile_manager.current_profile_name == "search":
+        if self._closing or self.profile_manager.is_private():
             return []
         from ui.address_bar import agent_token
 
@@ -4377,8 +4423,10 @@ class BrowserWindow(QMainWindow):
         at once. It goes to the chat shown when that chat is about this page
         (or nothing was sent in it yet), else to a new chat; follow_up (an
         "@" question): to the chat shown, whatever it is about."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self._closing or self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return None
         from ui import tips
 
@@ -4584,8 +4632,10 @@ class BrowserWindow(QMainWindow):
         a chat with that agent (key), or a new one with it. about: the page
         the text is about; a chat about another one is left to itself and a
         new chat starts."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self._closing or self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return None
         self._show_agent_panel()
         sidebar = self.agent_sidebar
@@ -4946,7 +4996,7 @@ class BrowserWindow(QMainWindow):
                 )
             )
         if self.agent_sidebar is not None:
-            self.agent_sidebar.set_private(self.profile_manager.is_search_profile())
+            self.agent_sidebar.set_private(self.profile_manager.is_private())
             self.agent_sidebar.setVisible(visible)
             if visible:
                 self.agent_sidebar.raise_()
@@ -5151,8 +5201,10 @@ class BrowserWindow(QMainWindow):
         """Agents → Give Tab Control… (and the palette): the agent sidebar's
         Give tab control… for the tab in front, starting a chat when none is
         open."""
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return None
         tab = self._current_browser_tab()
         if tab is not None and tab.container:
@@ -5213,8 +5265,10 @@ class BrowserWindow(QMainWindow):
 
     def _add_assistant(self):
         """Agents → Add an Assistant…: the gallery, from the agent sidebar."""
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return
         self._show_agent_panel()
         if self.agent_sidebar is not None:
@@ -5245,8 +5299,10 @@ class BrowserWindow(QMainWindow):
         return bridge
 
     def _open_bridge(self):
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return
         from ui.bridge_dialog import BridgeDialog
 
@@ -5434,18 +5490,139 @@ class BrowserWindow(QMainWindow):
     def _switch_profile(self):
         self._open_settings("profile", intent="switch")
 
-    def toggle_incognito(self):
-        """Into incognito, or back to the profile you were using before."""
+    def _private_place(self):
+        """Where an incognito or private profile window is, as messages say
+        it: "incognito" or "the private profile"."""
+        if self.profile_manager.current_profile_name == PRIVATE_NAME:
+            return "the private profile"
+        return "incognito"
+
+    def _private_windows(self):
+        """ "Incognito windows" or "Private profile windows", for messages."""
+        if self.profile_manager.current_profile_name == PRIVATE_NAME:
+            return "Private profile windows"
+        return "Incognito windows"
+
+    def _nothing_to_clear(self):
+        """What Clear browsing data says in incognito or the private profile."""
+        if self.profile_manager.current_profile_name == PRIVATE_NAME:
+            return (
+                "The private profile keeps nothing on disk: Profile → Forget"
+                " private profile forgets it now."
+            )
+        return "Incognito windows keep nothing to clear."
+
+    def _extensions_here(self):
+        """Whether this window shows extensions: never incognito, and the
+        private profile only once extensions are brought into it."""
+        name = self.profile_manager.current_profile_name
+        if name == PRIVATE_NAME:
+            return self.profile_manager.registry.extensions.available(name)
+        return name != SEARCH_NAME
+
+    def toggle_incognito(self, kind=SEARCH_NAME):
+        """Into incognito (kind: or the private profile), or back to the
+        profile you were using before."""
         current = self.profile_manager.current_profile_name
-        if current == "search":
+        if current == kind:
             back = getattr(self, "_before_incognito", None)
             profiles = self.profile_manager.list_profiles()
             if back not in profiles:
                 back = "global" if "global" in profiles else profiles[0]
             self._switch_to_profile(back)
         else:
-            self._before_incognito = current
-            self._switch_to_profile("search")
+            if not is_private(current):
+                self._before_incognito = current
+            self._switch_to_profile(kind)
+
+    def _apply_incognito_mode(self, keys=True):
+        """Settings → Privacy → Incognito windows: the menus offer incognito,
+        the private profile or both, each under its own words, with Steed's
+        keys for that choice (yours replace them: keys applies them now)."""
+        from ui import commands
+
+        actions = {
+            "new_incognito_window": self.new_incognito_action,
+            "switch_to_incognito": self.incognito_action,
+            "new_private_window": self.new_private_action,
+            "switch_to_private": self.private_switch_action,
+            "forget_private_profile": self.forget_private_action,
+        }
+        for command, (offered, defaults) in incognito_commands(self.config).items():
+            action = actions[command]
+            commands.name(action, command)
+            action.setVisible(offered)
+            # Neither listed in Keyboard shortcuts nor the palette meanwhile.
+            action.setProperty("steed_not_offered", not offered)
+            action.setProperty("steed_default_shortcuts", defaults)
+            if not keys:
+                action.setShortcuts([QKeySequence(k) for k in defaults])
+        if keys:
+            from browser import shortcuts
+
+            shortcuts.apply(self)
+        self._incognito_mode = incognito_mode(self.config)
+        self._profile_menu_showing()
+
+    def _forget_private_shown(self, *_):
+        """Forget private profile: on while there is one, and offered while
+        there is one even once Settings no longer offers the private profile
+        (its windows still open, or kept until Steed quits)."""
+        if getattr(self, "_closing", False) or sip.isdeleted(
+            self.forget_private_action
+        ):
+            return
+        exists = self.profile_manager.registry.private_profile is not None
+        self.forget_private_action.setVisible(
+            exists or PRIVATE_NAME in offered_kinds(self.config)
+        )
+        self.forget_private_action.setEnabled(exists)
+
+    def forget_private_profile(self):
+        """Profile → Forget private profile (and Settings → Privacy): its
+        windows close (asked first while any is open) and it is forgotten
+        once they are gone; its next window starts empty."""
+        registry = self.profile_manager.registry
+        windows = [
+            w
+            for w in QApplication.topLevelWidgets()
+            if isinstance(w, BrowserWindow)
+            and not sip.isdeleted(w)
+            and not w._closing
+            and w.profile_manager.current_profile_name == PRIVATE_NAME
+        ]
+        if registry.private_profile is None and not windows:
+            self.status_bar.showMessage(
+                tr("The private profile keeps nothing now."), 4000
+            )
+            return False
+        if windows:
+            answer = QMessageBox.question(
+                self,
+                tr("Forget private profile"),
+                fill(
+                    trn(
+                        "Close the private profile's window and forget its sign-ins,"
+                        " history and site data now?",
+                        "Close the private profile's {n} windows and forget its"
+                        " sign-ins, history and site data now?",
+                        len(windows),
+                    ),
+                    n=len(windows),
+                ),
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return False
+            for window in windows:
+                window.close()
+        if not registry.forget_private_profile():
+            return False  # A window of it stayed open.
+        if not self._closing:
+            self.status_bar.showMessage(
+                tr("The private profile is forgotten: its next window starts empty."),
+                5000,
+            )
+        return True
 
     def _switch_to_profile(self, profile_name: str):
         """Show profile_name in this window; returns how many of the old
@@ -5517,13 +5694,27 @@ class BrowserWindow(QMainWindow):
         )
 
     def _profile_menu_showing(self):
-        """In incognito the same item (and shortcut) takes you back, and
-        Rename and Delete, which never apply to it, are not offered (design
-        review, 2026-12-02); Manage Profiles… still has them."""
-        private = self.profile_manager.current_profile_name == "search"
-        self.incognito_action.setText(
-            tr("Leave incognito") if private else tr("Switch to incognito")
+        """In incognito (or the private profile) the same item (and shortcut)
+        takes you back, and Rename and Delete, which never apply to it, are
+        not offered (design review, 2026-12-02); Manage Profiles… still has
+        them. Forget private profile is on once there is one."""
+        name = self.profile_manager.current_profile_name
+        kinds = offered_kinds(self.config)
+        # A window of a kind Settings no longer offers can still leave it.
+        self.incognito_action.setVisible(SEARCH_NAME in kinds or name == SEARCH_NAME)
+        self.private_switch_action.setVisible(
+            PRIVATE_NAME in kinds or name == PRIVATE_NAME
         )
+        self.incognito_action.setText(
+            tr("Leave incognito") if name == SEARCH_NAME else tr("Switch to incognito")
+        )
+        self.private_switch_action.setText(
+            tr("Leave private profile")
+            if name == PRIVATE_NAME
+            else tr("Switch to private profile")
+        )
+        self._forget_private_shown()
+        private = is_private(name)
         self.rename_profile_action.setVisible(not private)
         self.delete_profile_action.setVisible(not private)
 
@@ -5610,9 +5801,10 @@ class BrowserWindow(QMainWindow):
                 lambda _=False, n=name: self._pop_out_profile_named(n)
             )
         menu.addSeparator()
-        menu.addAction(tr("Incognito")).triggered.connect(
-            lambda: self._pop_out_profile_named("search")
-        )
+        for kind in offered_kinds(self.config):
+            menu.addAction(
+                tr("Incognito") if kind == SEARCH_NAME else tr("Private profile")
+            ).triggered.connect(lambda _=False, k=kind: self._pop_out_profile_named(k))
 
     def _new_profile_window(self):
         """Make a profile and open it in a new window straight away."""
@@ -5680,7 +5872,8 @@ class BrowserWindow(QMainWindow):
         except ValueError as error:
             QMessageBox.warning(self, "Profile in use", str(error))
             return None
-        return self._open_window(profile)
+        # A new incognito window starts empty, even opened from one.
+        return self._open_window(profile, fresh=True)
 
     def link_hints(self, new_tab=False):
         """Letters on the links you can see; typing one follows it."""
@@ -5699,25 +5892,30 @@ class BrowserWindow(QMainWindow):
             tab.page(), script(new_tab), shown, world=webengine.STEED_WORLD
         )
 
-    def open_in_incognito(self, url):
-        """Open Link in Incognito Window: a new tab in front in the
-        incognito window already open, else a new incognito window, as in
+    @staticmethod
+    def _incognito_window(kind=SEARCH_NAME):
+        """The incognito window (kind: or private profile window) you used
+        last, or None when none is open."""
+        windows = [
+            w
+            for w in QApplication.topLevelWidgets()
+            if isinstance(w, BrowserWindow)
+            and not sip.isdeleted(w)
+            and not w._closing
+            and not w.app_url
+            and w.profile_manager.current_profile_name == kind
+        ]
+        return max(windows, key=lambda w: w.profile_manager.active_at, default=None)
+
+    def open_in_incognito(self, url, kind=SEARCH_NAME):
+        """Open Link in Incognito Window (kind: or Private Profile Window): a
+        new tab in front in the one you used last, else a new window, as in
         Chrome."""
         if self._closing or not url:
             return None
-        target = next(
-            (
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow)
-                and not w._closing
-                and not w.app_url
-                and w.profile_manager.current_profile_name == "search"
-            ),
-            None,
-        )
+        target = self._incognito_window(kind)
         if target is None:
-            target = self._open_window("search", states=[])
+            target = self._open_window(kind, states=[], fresh=True)
             if target is not None and target.tabs:
                 target._navigate_tab_to_url(target.tabs[0], url)
             return target
@@ -5885,7 +6083,7 @@ class BrowserWindow(QMainWindow):
         profile's, and in incognito those of the profile it was opened from
         (incognito's own would not be kept)."""
         name = self.profile_manager.current_profile_name
-        if name != "search":
+        if not is_private(name):
             return name
         profiles = self.profile_manager.list_profiles()
         back = getattr(self, "_before_incognito", None)
@@ -5900,12 +6098,13 @@ class BrowserWindow(QMainWindow):
         if bar is None or bar.isHidden():
             return
         source = self._bookmarks_profile()
-        private = self.profile_manager.is_search_profile()
+        private = self.profile_manager.is_private()
         bar.can_import = not private
         # Incognito shows the bookmarks of the profile it came from: say whose.
         bar.setToolTip(
-            f"{profile_title(source)}'s bookmarks: the profile this incognito"
-            " window was opened from"
+            f"{profile_title(source)}'s bookmarks: the profile this "
+            + ("incognito" if self.profile_manager.is_search_profile() else "private")
+            + " window was opened from"
             if private and source
             else ""
         )
@@ -5966,7 +6165,7 @@ class BrowserWindow(QMainWindow):
                 and not window._closing
                 and not window.app_url
                 and window.isVisible()
-                and window.profile_manager.current_profile_name == profile
+                and window.profile_manager.same_profile(self.profile_manager)
             ):
                 return window
         return self._open_window(profile)
@@ -6016,7 +6215,7 @@ class BrowserWindow(QMainWindow):
             self._closing
             or tab not in self.tabs
             or tab.workspace_name
-            or self.profile_manager.is_search_profile()
+            or self.profile_manager.is_private()
             or self.history is None
             or tab.url().scheme() not in ("http", "https")
         ):
@@ -6284,20 +6483,30 @@ class BrowserWindow(QMainWindow):
         )
         page.printToPdf(path, printer.pageLayout(), printer.pageRanges())
 
-    def _open_window(self, profile, states=None, app_url=None, frame=None):
+    def _open_window(self, profile, states=None, app_url=None, frame=None, fresh=False):
         """Open a window this one owns; states restores specific tabs, and
-        frame (a saved window's) puts it where it was."""
+        frame (a saved window's) puts it where it was. An incognito window
+        opened from an incognito window shares its profile, unless fresh (a
+        new incognito window: Ctrl+Shift+N)."""
+        joining = None
+        if profile == "search" and not fresh:
+            joining = self.profile_manager.incognito_profile
         win = BrowserWindow(
-            profile_name=profile, restore_states=states, app_url=app_url
+            profile_name=profile,
+            restore_states=states,
+            app_url=app_url,
+            incognito=joining,
         )
         win._apply_frame(frame)
         win._opener = self
-        if profile == "search":
-            # Incognito from here: its bookmarks bar shows this profile's, and
-            # Leave Incognito comes back to it.
+        if is_private(profile):
+            # Incognito (or the private profile) from here: its bookmarks bar
+            # shows this profile's, and Leave Incognito comes back to it.
             here = self.profile_manager.current_profile_name
             win._before_incognito = (
-                here if here != "search" else getattr(self, "_before_incognito", None)
+                here
+                if not is_private(here)
+                else getattr(self, "_before_incognito", None)
             )
             win._refresh_bookmarks_bar()
             win._show_profile_button()  # Its badge names whose bookmarks.
@@ -6359,11 +6568,12 @@ class BrowserWindow(QMainWindow):
         if bar is None:
             return
         name = self.profile_manager.current_profile_name
-        private = name == "search"
+        private = is_private(name)
         source = self._bookmarks_profile() if private else None
         bar.show_profile(
             profile_title(name),
             private=private,
+            until_quit=name == PRIVATE_NAME,
             shown=len(self.profile_manager.list_profiles()) > 1,
             bookmarks=profile_title(source) if source else "",
         )
@@ -6568,7 +6778,7 @@ class BrowserWindow(QMainWindow):
         """The engine profile of this window's profile's container key, made
         when a tab first uses it; None for no container, one that is gone, an
         incognito window or a site app's."""
-        if not key or self.app_url or self.profile_manager.is_search_profile():
+        if not key or self.app_url or self.profile_manager.is_private():
             return None
         return self.profile_manager.registry.containers.engine(
             self.profile_manager.current_profile_name, key
@@ -7581,13 +7791,15 @@ class BrowserWindow(QMainWindow):
         if (
             url_text.startswith("@")
             and self.address_bar.ask_agents
-            and self.profile_manager.current_profile_name == "search"
+            and self.profile_manager.is_private()
         ):
             # Agents are off in incognito: an "@" question is searched like
             # anything else you type (your words kept), and a note says why.
             url_text = url_text.lstrip("@").strip()
             self.status_bar.showMessage(
-                "Agents are off in incognito, so this was searched instead.", 6000
+                f"Agents are off in {self._private_place()}, so this was searched"
+                " instead.",
+                6000,
             )
             if not url_text:
                 return
@@ -8042,6 +8254,7 @@ class BrowserWindow(QMainWindow):
             manager = self.profile_manager
             if not manager._closed:
                 manager.registry.last_active_owner = manager
+                manager.active_at = monotonic()
         if event.type() in (
             QEvent.Type.WindowActivate,
             QEvent.Type.WindowDeactivate,
@@ -8282,7 +8495,8 @@ class BrowserWindow(QMainWindow):
 
     def _site_settings(self):
         return self.profile_manager.registry.site_settings(
-            self.profile_manager.current_profile_name
+            self.profile_manager.current_profile_name,
+            self.profile_manager.current_profile,
         )
 
     def _apply_site_settings(self, page, url):
@@ -8518,7 +8732,9 @@ class BrowserWindow(QMainWindow):
             return
         store = self._reading_list()
         if store.private:
-            self.status_bar.showMessage("Incognito windows keep no reading list.", 4000)
+            self.status_bar.showMessage(
+                f"{self._private_windows()} keep no reading list.", 4000
+            )
             return
         url, title = tab.url().toString(), tab.title()
 
@@ -8544,7 +8760,7 @@ class BrowserWindow(QMainWindow):
 
         if self._reading_list().private:
             QMessageBox.information(
-                self, "Reading list", "Incognito windows keep no reading list."
+                self, "Reading list", f"{self._private_windows()} keep no reading list."
             )
             return None
         dialog = ReadingListDialog(self)
@@ -8790,7 +9006,7 @@ class BrowserWindow(QMainWindow):
     def _open_import(self):
         from ui.import_dialog import ImportDialog
 
-        if self.profile_manager.is_search_profile():
+        if self.profile_manager.is_private():
             QMessageBox.information(
                 self, "Import", "Switch to a regular profile to import into it."
             )
@@ -8806,7 +9022,7 @@ class BrowserWindow(QMainWindow):
         from browser import browser_import
         from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 
-        if self.profile_manager.is_search_profile():
+        if self.profile_manager.is_private():
             QMessageBox.information(
                 self, "Import", "Switch to a regular profile to import into it."
             )
@@ -8905,7 +9121,12 @@ class BrowserWindow(QMainWindow):
         name = self.profile_manager.current_profile_name
         extensions = self.profile_manager.registry.extensions
         if not extensions.available(name):
-            placeholder(menu, tr("Incognito windows have no extensions"))
+            placeholder(
+                menu,
+                tr("No extensions in the private profile")
+                if name == PRIVATE_NAME
+                else tr("Incognito windows have no extensions"),
+            )
             return
         from services.start_pages import profile_title
 
@@ -9297,7 +9518,7 @@ class BrowserWindow(QMainWindow):
         """Tools → Import and sync → Export settings…"""
         from ui.settings_transfer_dialog import ExportSettingsDialog
 
-        if self.profile_manager.is_search_profile():
+        if self.profile_manager.is_private():
             QMessageBox.information(
                 self, "Export settings", "Switch to a regular profile to export it."
             )
@@ -9308,7 +9529,7 @@ class BrowserWindow(QMainWindow):
         """Tools → Import and sync → Import settings…: a file's changes to tick."""
         from ui.settings_transfer_dialog import FILTER, open_file
 
-        if self.profile_manager.is_search_profile():
+        if self.profile_manager.is_private():
             QMessageBox.information(
                 self,
                 "Import settings",
@@ -9479,12 +9700,12 @@ class BrowserWindow(QMainWindow):
         from ui.download_dialog import reveal_file, size
 
         manager = self.download_manager
-        private = self.profile_manager.is_search_profile()
+        engine = self.profile_manager.current_profile
         records = [
             (key, record)
             for key, record in reversed(list(manager.records.items()))
             # An incognito window's downloads are its own to list.
-            if private or key not in manager.private
+            if manager.shown_in(key, engine)
         ][: self.DOWNLOADS_SHOWN]
         rows = menu.steed_rows
         wanted = [key for key, _ in records] or ["empty"]
@@ -9707,7 +9928,7 @@ class BrowserWindow(QMainWindow):
         from ui import container_tabs
 
         container_tabs.add_site_rules(self, menu, host)
-        if not self.profile_manager.is_search_profile():
+        if not self.profile_manager.is_private():
             self._add_agent_site_menu(menu, tab.url().host() or host)
         # Short enough for the menu's width (the longer name was cut off).
         forget = menu.addAction("Forget site when tabs close")
@@ -10017,7 +10238,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.set_search_suggestions(
             self.config.get("search_engine", DEFAULT_SEARCH_ENGINE),
             bool(self.config.get("search_suggestions", True))
-            and not self.profile_manager.is_search_profile(),
+            and not self.profile_manager.is_private(),
         )
 
     def _suggestion_tabs(self):
@@ -10599,8 +10820,8 @@ class BrowserWindow(QMainWindow):
         name = self.profile_manager.current_profile_name
         profile = self.profile_manager.current_profile
         done = done or (lambda summary: self.status_bar.showMessage(summary, 8000))
-        if name == "search":
-            done("Incognito windows keep nothing to clear.")
+        if is_private(name):
+            done(self._nothing_to_clear())
             return None
         from ui import container_tabs
 
@@ -10696,10 +10917,8 @@ class BrowserWindow(QMainWindow):
     def _open_clear_data(self):
         from ui.clear_data_dialog import ClearDataDialog
 
-        if self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage(
-                "Incognito windows keep nothing to clear.", 5000
-            )
+        if self.profile_manager.is_private():
+            self.status_bar.showMessage(self._nothing_to_clear(), 5000)
             return None
         dialog = ClearDataDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -10791,7 +11010,7 @@ class BrowserWindow(QMainWindow):
 
         chosen = self.config.get("clear_on_exit", []) or []
         kinds = [k for k in chosen if k in self.CLEAR_KINDS]
-        if not kinds or self.profile_manager.current_profile_name == "search":
+        if not kinds or self.profile_manager.is_private():
             return
         others = [
             owner
@@ -10875,10 +11094,12 @@ class BrowserWindow(QMainWindow):
             or tab not in self.tabs
         ):
             return  # A normal end (the page closed): nothing went wrong.
-        private = self.profile_manager.current_profile_name == "search"
+        private = self.profile_manager.is_private()
         crash_log.record(
             self.config.config_dir,
-            "incognito" if private else tab.url().host(),
+            ("incognito" if self.profile_manager.is_search_profile() else "private")
+            if private
+            else tab.url().host(),
             reason,
             code,
         )
@@ -10943,7 +11164,7 @@ class BrowserWindow(QMainWindow):
             code,
             name,
             known=error_page.known_hosts(addresses)[:500],
-            agents=profile != "search" and agent_features(self.config),
+            agents=not is_private(profile) and agent_features(self.config),
             back=tab.history().canGoBack(),
         )
         token = secrets.token_hex(16)
@@ -11164,7 +11385,7 @@ class BrowserWindow(QMainWindow):
             profile = self.profile_manager.current_profile_name
             if not quiet:
                 self.history.record(tab.url().toString(), tab.title())
-            if not quiet and profile != "search" and not tab.workspace_name:
+            if not quiet and not is_private(profile) and not tab.workspace_name:
                 self.profile_manager.registry.automations.visited(
                     profile, tab.url().toString(), tab.title()
                 )
@@ -11221,11 +11442,7 @@ class BrowserWindow(QMainWindow):
 
     def _save_current_tabs(self):
         # A site app's window is not part of the profile's session.
-        if (
-            self._restoring_tabs
-            or self.app_url
-            or self.profile_manager.is_search_profile()
-        ):
+        if self._restoring_tabs or self.app_url or self.profile_manager.is_private():
             return
         states = []
         if self._normalize_groups():
@@ -11361,7 +11578,7 @@ class BrowserWindow(QMainWindow):
             manager = getattr(window, "profile_manager", None)
             if manager is None or manager.registry is not registry:
                 continue
-            if manager.current_profile_name not in (None, "search"):
+            if manager.current_profile_name is not None and not manager.is_private():
                 names.append(manager.current_profile_name)
         if closing and not names:
             return  # The last window: what it showed comes back.
@@ -11428,7 +11645,7 @@ class BrowserWindow(QMainWindow):
         tab.loadFinished.connect(loaded)
 
     def _restore_tabs(self, reopen_windows=False):
-        if self.profile_manager.is_search_profile():
+        if self.profile_manager.is_private():
             self._new_tab()
             return
         parked = self.tab_manager.take_parked()
@@ -12068,13 +12285,21 @@ class BrowserWindow(QMainWindow):
             for name in self.profile_manager.list_profiles()
             if name != self.profile_manager.current_profile_name
         ]
-        if self.profile_manager.current_profile_name != "search":
-            destinations.append("search")
+        # Incognito, the private profile or both, as Settings offers them.
+        destinations += [
+            kind
+            for kind in offered_kinds(self.config)
+            if kind != self.profile_manager.current_profile_name
+        ]
         send = more.addMenu("Send tab to profile")
         send.setEnabled(bool(destinations) and not tab.workspace_name and web)
         for name in destinations:
             send.addAction(
-                "Incognito window" if name == "search" else name,
+                "Incognito window"
+                if name == SEARCH_NAME
+                else "Private profile window"
+                if name == PRIVATE_NAME
+                else name,
                 lambda name=name: self.send_tab_to_profile(tab, name),
             )
         sessions = not self.tab_manager.private
@@ -12332,7 +12557,6 @@ class BrowserWindow(QMainWindow):
         self._save_current_tabs()
 
     def _same_profile_windows(self):
-        profile = self.profile_manager.current_profile_name
         return [
             widget
             for widget in QApplication.topLevelWidgets()
@@ -12341,7 +12565,7 @@ class BrowserWindow(QMainWindow):
             and not sip.isdeleted(widget)
             and not widget._closing
             and widget.isVisible()
-            and widget.profile_manager.current_profile_name == profile
+            and widget.profile_manager.same_profile(self.profile_manager)
         ]
 
     def _tab_state(self, tab):
@@ -12362,8 +12586,7 @@ class BrowserWindow(QMainWindow):
             return None
         if target is not None and (
             target is self
-            or target.profile_manager.current_profile_name
-            != self.profile_manager.current_profile_name
+            or not target.profile_manager.same_profile(self.profile_manager)
         ):
             return None
         if getattr(tab, "agent_page", None) is not None:
@@ -12687,7 +12910,7 @@ class BrowserWindow(QMainWindow):
         if (
             not profile
             or profile == current
-            or current == "search"
+            or is_private(current)
             or profile not in self.profile_manager.list_profiles()
         ):
             return False
@@ -12703,6 +12926,12 @@ class BrowserWindow(QMainWindow):
         return True
 
     def _window_for_profile(self, profile):
+        if is_private(profile):
+            # Incognito (or the private profile): its window you used last,
+            # else a new one.
+            return self._incognito_window(profile) or self._open_window(
+                profile, fresh=True
+            )
         target = next(
             (
                 w
@@ -12721,19 +12950,7 @@ class BrowserWindow(QMainWindow):
         if tab not in self.tabs or profile == self.profile_manager.current_profile_name:
             return None
         url, title = tab.url().toString(), tab.title()
-        target = next(
-            (
-                w
-                for w in QApplication.topLevelWidgets()
-                if isinstance(w, BrowserWindow)
-                and w is not self
-                and not w._closing
-                and w.profile_manager.current_profile_name == profile
-            ),
-            None,
-        )
-        if target is None:
-            target = self._open_window(profile)
+        target = self._window_for_profile(profile)
         opened = target._new_tab(url=url, title=title, return_tab=True)
         target.raise_()
         target.activateWindow()
@@ -13216,7 +13433,9 @@ class BrowserWindow(QMainWindow):
 
         if self.tab_manager is None or self.tab_manager.private:
             QMessageBox.information(
-                self, "Session history", "Incognito windows keep no session history."
+                self,
+                "Session history",
+                f"{self._private_windows()} keep no session history.",
             )
             return None
         dialog = SessionHistoryDialog(self)
@@ -13235,7 +13454,7 @@ class BrowserWindow(QMainWindow):
 
         if self.tab_manager is None or self.tab_manager.private:
             QMessageBox.information(
-                self, "Sessions", "Incognito windows keep no sessions."
+                self, "Sessions", f"{self._private_windows()} keep no sessions."
             )
             return None
         dialog = NamedSessionsDialog(self, save=save)
@@ -13250,7 +13469,9 @@ class BrowserWindow(QMainWindow):
         from browser.tab_manager import TabGroup
 
         if self.tab_manager is None or self.tab_manager.private:
-            self.status_bar.showMessage("Incognito windows do not save groups.", 5000)
+            self.status_bar.showMessage(
+                f"{self._private_windows()} do not save groups.", 5000
+            )
             return None
         if name is None:
             default = "Tabs " + datetime.now().strftime("%b %d %H:%M")
@@ -13332,7 +13553,12 @@ class BrowserWindow(QMainWindow):
         menu.clear()
         store = self._workspaces()
         if store is None:
-            placeholder(menu, tr("Not in incognito"))
+            placeholder(
+                menu,
+                tr("Not in the private profile")
+                if self.profile_manager.current_profile_name == PRIVATE_NAME
+                else tr("Not in incognito"),
+            )
             return
         for name in store.names():
             action = yours(menu.addAction(name))
@@ -13599,8 +13825,10 @@ class BrowserWindow(QMainWindow):
 
     def organize_tabs(self):
         """Your agent proposes groups and spots duplicates; you apply it."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self._closing or self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return
         from ui.tab_organizer import OrganizeDialog
 
@@ -13625,8 +13853,10 @@ class BrowserWindow(QMainWindow):
         if name == "tabs":
             self.compare_tabs(summarise=True)
             return None
-        if self._closing or self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self._closing or self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return None
         from ui.errands import ErrandDialog
 
@@ -13636,8 +13866,10 @@ class BrowserWindow(QMainWindow):
 
     def compare_tabs(self, summarise=False):
         """The text of the tabs you pick, in a message to your agent."""
-        if self._closing or self.profile_manager.current_profile_name == "search":
-            self.status_bar.showMessage("Agents are not available in incognito.", 5000)
+        if self._closing or self.profile_manager.is_private():
+            self.status_bar.showMessage(
+                f"Agents are not available in {self._private_place()}.", 5000
+            )
             return
         from ui.compare_tabs import CompareDialog
 
@@ -13847,10 +14079,7 @@ class BrowserWindow(QMainWindow):
             if not sip.isdeleted(win) and win._opener is self:
                 win._opener = None
         self._child_windows = []
-        if (
-            self.tab_manager is not None
-            and not self.profile_manager.is_search_profile()
-        ):
+        if self.tab_manager is not None and not self.profile_manager.is_private():
             # Kept for next start when quitting, or when it is the profile's
             # last window; otherwise it is a closed window (Reopen Closed Window).
             self.tab_manager.release(keep=self._keep_session or not others_open)
@@ -14685,6 +14914,8 @@ class BrowserWindow(QMainWindow):
             for tab in self.tabs:
                 webengine.set_options(tab.settings(), dark_pages=dark_pages)
             self._apply_agent_features()
+            if incognito_mode(self.config) != getattr(self, "_incognito_mode", None):
+                self._apply_incognito_mode()
             self._start_page_changed(self.profile_manager.current_profile_name)
 
     def agent_features_turned(self, on, also=None):
@@ -14763,7 +14994,7 @@ class BrowserWindow(QMainWindow):
     def _startup_page(self):
         home = self.config.get("home_page", NEW_TAB) or NEW_TAB
         if (
-            not self.profile_manager.is_search_profile()
+            not self.profile_manager.is_private()
             and home in (NEW_TAB, "steed::newtab", "steed://newtab/")
             and not self.config.get("welcome_completed", False)
         ):
@@ -15101,7 +15332,7 @@ class BrowserWindow(QMainWindow):
                 )
                 return
             added = True
-            if self.profile_manager.is_search_profile():
+            if self.profile_manager.is_private():
                 # Incognito keeps none: where it went is worth a word.
                 self.status_bar.showMessage(
                     f"Saved to {profile_title(profile)}'s bookmarks.", 3000
@@ -15189,7 +15420,7 @@ class BrowserWindow(QMainWindow):
             # Saved: the star fills (bookmarks changed) and this says so.
             where = (
                 f"{profile_title(profile)}'s bookmarks"
-                if self.profile_manager.is_search_profile()
+                if self.profile_manager.is_private()
                 else "your bookmarks"
             )
             # Brief (it stayed too long: AI review, round 9); a click
@@ -15256,7 +15487,7 @@ class BrowserWindow(QMainWindow):
         if task is None:
             return
         sidebar.greet(task)
-        if not self.profile_manager.is_search_profile():
+        if not self.profile_manager.is_private():
             self.config.set("welcome_completed", True)
         self._navigate_tab_to_url(tab, NEW_TAB)
 
@@ -15424,7 +15655,7 @@ class BrowserWindow(QMainWindow):
                         summary.removeprefix("Nothing was imported. "),
                     )
             elif action == "start":
-                if not self.profile_manager.is_search_profile():
+                if not self.profile_manager.is_private():
                     self.config.set("welcome_completed", True)
                 self._navigate_tab_to_url(tab, NEW_TAB)
             elif action == "newtab-photo":

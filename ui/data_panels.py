@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.incognito import is_private
 from services.app_accounts import AccountError
 from services.start_pages import profile_title
 from services.task_store import ACTIVE_STATUSES
@@ -322,10 +323,12 @@ class DataPanelController(HtmlSettingsDialog):
             return
         profile = self.browser.profile_manager.current_profile_name
         self.profile_label.setText(
-            "Incognito" if profile == "search" else "Profile: " + profile_title(profile)
+            profile_title(profile)
+            if is_private(profile)
+            else "Profile: " + profile_title(profile)
         )
         old = self.selector.currentData()
-        if self.service._closed or self.service.failure or profile == "search":
+        if self.service._closed or self.service.failure or is_private(profile):
             rows = []
         else:
             try:
@@ -366,7 +369,7 @@ class DataPanelController(HtmlSettingsDialog):
             bool(key) and not self.service.failure and not self.service._closed
         )
         self.picture.setVisible(
-            not key and not self.browser.profile_manager.is_search_profile()
+            not key and not self.browser.profile_manager.is_private()
         )
         if not key:
             self._clear()
@@ -374,7 +377,7 @@ class DataPanelController(HtmlSettingsDialog):
             self.refresh_button.setVisible(False)
             self.status.setText(
                 "Agent dashboards are unavailable in private browsing."
-                if self.browser.profile_manager.is_search_profile()
+                if self.browser.profile_manager.is_private()
                 else "No dashboards in this profile yet. Ask an agent to propose one."
             )
             return

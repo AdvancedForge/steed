@@ -3,6 +3,7 @@
 import json
 from uuid import uuid4
 
+from browser.incognito import is_private
 from browser.utils import sanitize_profile_name, save_json
 
 MANIFEST = ".steed_profile.json"
@@ -21,7 +22,8 @@ class ProfileStorage:
         if not isinstance(raw, list) or any(
             not isinstance(name, str)
             or sanitize_profile_name(name) != name
-            or name in ("global", "search")
+            or name == "global"
+            or is_private(name)
             for name in raw
         ):
             raise ValueError("The retired-profile index is invalid")

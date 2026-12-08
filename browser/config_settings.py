@@ -258,6 +258,11 @@ TAB_MAP = {
 }
 LINK_RULES = {"steed": "Steed's own", "clearurls": "ClearURLs", "file": "Your file"}
 BANNERS = {"reject": "Reject", "accept": "Accept", "leave": "Leave them"}
+INCOGNITO = {
+    "fresh": "Start fresh every time",
+    "private": "Use one private profile until Steed quits",
+    "both": "Offer both",
+}
 DNS = {
     "off": "Off: your computer's DNS",
     "automatic": "On, with your computer's DNS if it fails",
@@ -378,6 +383,10 @@ SETTINGS = (
       "Plain system-style tabs, menus and dialogs: lighter, without Steed's styling.",
       page="memory", restart="Tabs change in new windows and after Steed restarts."),
     # Settings → Privacy & security
+    S("incognito_mode", "choice", "fresh",
+      "Incognito windows start empty every time, or one private profile lasts "
+      "until Steed quits, or both.",
+      choices=_choices(INCOGNITO)),
     S("block_third_party_cookies", "bool", NEW_INSTALL["block_third_party_cookies"],
       "Ads and trackers inside a page can't keep cookies to follow you."),
     S("global_cookie_sharing_mode", "choice", NEW_INSTALL["global_cookie_sharing_mode"],

@@ -675,6 +675,20 @@ if ($('global_cookie_sharing_mode')) {
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSharing(); return done; };
 }
+// Forget private profile now: while the private profile is offered, and on
+// once there is one to forget.
+if ($('forget_private')) {
+  const render = window.steedUI.render;
+  window.steedUI.render = next => {
+    const done = render(next);
+    const button = $('forget_private');
+    // Offered, or kept from when it was (until Steed quits).
+    button.hidden = !(next.private_offered || next.private_made);
+    button.dataset.unavailable = String(!next.private_made);
+    button.disabled = busy !== null || !next.private_made;
+    return done;
+  };
+}
 
 // Search settings by their words, across every section. Matching settings
 // show in their sections, still working; a section's name opens it, and

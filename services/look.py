@@ -19,6 +19,8 @@ import re
 from copy import deepcopy
 from dataclasses import dataclass
 
+from browser.incognito import is_private
+
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 MOST_CHANGES = 24
 
@@ -242,7 +244,7 @@ def check(raw):
 
 def colours(registry, profile):
     """Where the profile's browser colours come from: photo or neutral."""
-    if profile == "search":
+    if is_private(profile):
         return "neutral"
     pages = getattr(registry, "start_pages", None)
     try:
@@ -344,7 +346,7 @@ def apply(registry, profile, changes, *, all_profiles=False, expected=None):
     if values != styles.get(profile):
         styles.save(profile, values, all_profiles=all_profiles, expected=expected)
     if ("colours",) in changes:
-        if profile == "search":
+        if is_private(profile):
             skipped.append("browser colours: incognito windows keep their own")
         else:
             registry.start_pages.set_from_page(

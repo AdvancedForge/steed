@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.i18n import N_, fill, tr, trn
+from browser.incognito import is_private
 from services.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import InputDialog as QInputDialog
@@ -139,10 +140,20 @@ STATES = {
 
 class DownloadDialog(HtmlSettingsDialog):
     def __init__(
-        self, manager, parent=None, *, tasks=None, page_for=None, profiles=None
+        self,
+        manager,
+        parent=None,
+        *,
+        tasks=None,
+        page_for=None,
+        profiles=None,
+        engine=None,
     ):
         super().__init__(parent)
         self.manager = manager
+        # The engine profile of the window it is for: an incognito window
+        # lists its own downloads, and no other window lists them.
+        self.engine = engine
         # Returns the profiles there are: with more than one, each download
         # says which it came from.
         self.profiles = profiles or (lambda: ["global"])
@@ -207,8 +218,12 @@ class DownloadDialog(HtmlSettingsDialog):
         records = [
             (key, record)
             for key, record in reversed(list(self.manager.records.items()))
-            if not query
-            or query in "\n".join((record.name, record.profile, record.path)).casefold()
+            if (self.engine is None or self.manager.shown_in(key, self.engine))
+            and (
+                not query
+                or query
+                in "\n".join((record.name, record.profile, record.path)).casefold()
+            )
         ]
         # Drop old row indices before restoring selection by download identity.
         self.table.setRowCount(0)
@@ -357,14 +372,17 @@ class DownloadDialog(HtmlSettingsDialog):
         from services.file_library import read_import
 
         path = Path(record.path)
-        private = record.profile == "search" or any(
+        private = is_private(record.profile) or any(
             self.manager.records.get(key) is record for key in self.manager.private
         )
         if private:
             QMessageBox.warning(
                 self,
                 tr("Add to library"),
-                tr("Downloads from incognito windows are not added to the library."),
+                tr(
+                    "Downloads from incognito and private profile windows are not "
+                    "added to the library."
+                ),
             )
             return
         if record.state != "DownloadCompleted" or not path.is_file():

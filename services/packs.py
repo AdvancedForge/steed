@@ -11,6 +11,8 @@ because watches are your own.
 
 import json
 
+from browser.incognito import is_private
+
 KIND = "steed-pack"
 VERSION = 1
 MAX_BYTES = 2 * 1024 * 1024
@@ -126,8 +128,8 @@ def _free_page_name(registry, profile, name):
 def install(registry, profile, found, chosen):
     """Add the chosen items ({section: [index, ...]}); what happened, as
     {added: [text], skipped: [text]}."""
-    if profile == "search":
-        raise ValueError("Incognito windows cannot add packs.")
+    if is_private(profile):
+        raise ValueError("Incognito and private profile windows cannot add packs.")
     added, skipped = [], []
     renamed_skills = {}
     for index in chosen.get("skills", ()):
