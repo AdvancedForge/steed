@@ -614,6 +614,27 @@ class OwnCopyTests(Harness):
             dialog.deleteLater()
 
 
+class NoteTests(Harness):
+    def test_a_note_said_while_manage_extensions_is_open_shows_on_it(self):
+        # Round 21's walk: "Steed data test is added" sat under Manage
+        # extensions' top edge, half hidden and blurred.
+        overlay = self.window.status_overlay
+        host = self.window._open_extensions()
+        self.wait(lambda: host.isVisible())
+        self.window.status_bar.showMessage("Marker is added.", 8000)
+        self.wait(lambda: overlay.label.isVisible())
+        self.assertIs(overlay.label.window(), host)
+        box = overlay.label.geometry()
+        self.assertTrue(host.rect().contains(box), box)
+        # The dialog closed: the note is the window's again.
+        host.reject()
+        self.wait(lambda: host.closed)
+        self.assertFalse(overlay.label.isVisible())
+        self.window.status_bar.showMessage("Marker is switched off.", 8000)
+        self.wait(lambda: overlay.label.isVisible())
+        self.assertIs(overlay.label.window(), self.window)
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,

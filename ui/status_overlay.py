@@ -5,11 +5,15 @@ The status bar is hidden by default; its messages ("Saved …", "Downloading …
 in the middle, as Chrome shows its toasts, and go when the message does. The
 note wears the toolbar's colours the other way round (its text colour as its
 background), so it stands out in light and dark: "Hid the cookie banner" was
-a small dark box in a dark corner (everyday review, round 8).
+a small dark box in a dark corner (everyday review, round 8). While one of
+Steed's dialogs is open over the window, the note shows on that dialog: under
+it, it was half hidden and blurred ("… is added" under Manage extensions:
+round 21's walk).
 """
 
 import re
 
+from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
 from PyQt6.QtWidgets import QApplication, QLabel
 
@@ -34,11 +38,8 @@ class StatusOverlay(QObject):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.label = QLabel(window)
-        self.label.setObjectName("StatusOverlay")
-        self.label.setTextFormat(Qt.TextFormat.PlainText)
-        self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.label.hide()
+        self.label = None
+        self._make_label()
         self.timer = QTimer(self, singleShot=True, interval=HIDE_MS)
         self.timer.timeout.connect(self.hide)
         # While the note shows, a click anywhere takes it away (as a toast
@@ -46,8 +47,47 @@ class StatusOverlay(QObject):
         self.watching = False
         window.installEventFilter(self)
 
-    def hide(self):
+    def _make_label(self):
+        self.label = QLabel(self.window)
+        self.label.setObjectName("StatusOverlay")
+        self.label.setTextFormat(Qt.TextFormat.PlainText)
+        self.label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.label.hide()
+
+    def _front_dialog(self):
+        """The dialog of Steed's open over this window, in front, or None."""
+        for host in reversed(getattr(self.window, "_html_dialogs", None) or []):
+            if (
+                not sip.isdeleted(host)
+                and not host.closed
+                and host.isWindow()
+                and host.isVisible()
+            ):
+                return host
+        return None
+
+    def _home(self):
+        """Where the note shows: on the dialog in front, else the window."""
+        if self.label is None or sip.isdeleted(self.label):
+            self._make_label()
+        host = self._front_dialog()
+        home = host or self.window
+        if self.label.parentWidget() is not home:
+            self.label.setParent(home)
+            if host is not None:
+                host.finished.connect(lambda _=None, h=host: self._dialog_gone(h))
+        return home
+
+    def _dialog_gone(self, host):
+        """Back on the window before the dialog goes (and the note with it)."""
+        if self.label is not None and not sip.isdeleted(self.label):
+            if self.label.parentWidget() is host:
+                self.label.hide()
+                self.label.setParent(self.window)
+
+    def hide(self):
+        if self.label is not None and not sip.isdeleted(self.label):
+            self.label.hide()
         self.timer.stop()
         if self.watching:
             self.watching = False
@@ -58,6 +98,7 @@ class StatusOverlay(QObject):
         if not text or bar is None or bar.isVisible() or routine(text):
             self.hide()
             return
+        home = self._home()
         colors = getattr(getattr(self.window, "address_bar", None), "colors", None)
         if colors:
             self.label.setStyleSheet(
@@ -74,9 +115,7 @@ class StatusOverlay(QObject):
         self.label.setWordWrap(False)
         self.label.setText(text)
         self.label.adjustSize()
-        widest = max(
-            160, min(self.window.width() - 32, max(560, self.window.width() // 2))
-        )
+        widest = max(160, min(home.width() - 32, max(560, home.width() // 2)))
         if self.label.width() > widest:
             self.label.setWordWrap(True)
             self.label.resize(widest, self.label.heightForWidth(widest))
@@ -89,6 +128,16 @@ class StatusOverlay(QObject):
             QApplication.instance().installEventFilter(self)
 
     def _place(self):
+        if self.label is None or sip.isdeleted(self.label):
+            return
+        home = self.label.parentWidget()
+        if home is not None and home is not self.window:
+            # On a dialog: at its foot, in the middle.
+            self.label.move(
+                max(8, (home.width() - self.label.width()) // 2),
+                max(8, home.height() - 16 - self.label.height()),
+            )
+            return
         x = max(8, (self.window.width() - self.label.width()) // 2)
         tabs = getattr(self.window, "tabs", None) or []
         index = getattr(self.window, "current_tab_index", -1)
@@ -115,7 +164,13 @@ class StatusOverlay(QObject):
             and event.type() == QEvent.Type.MouseButtonPress
             and isinstance(watched, QObject)
             and watched.isWidgetType()
-            and watched.window() is self.window
+            and watched.window()
+            in (
+                self.window,
+                None
+                if self.label is None or sip.isdeleted(self.label)
+                else self.label.window(),
+            )
         ):
             self.hide()
         return False
