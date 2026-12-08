@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
 from browser.config import DEFAULT_SEARCH_ENGINE
+from browser.profile_manager import PRIVATE_NAME
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
 
@@ -1084,6 +1085,57 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         tab = window._new_tab(url="steed:access", return_tab=True)
         self.assertEqual(tab.title(), "Agent permissions")
+
+    def test_private_browsing_says_what_each_choice_does(self):
+        # Labelled "Incognito windows" with a value "Use one private
+        # profile…", over one line whatever the choice (the walk after
+        # round 20).
+        window, dialog = self.loaded(section="privacy")
+        self.assertEqual(
+            self.value(
+                dialog,
+                "document.querySelector('label[for=incognito_mode]').textContent",
+            ),
+            "Private browsing",
+        )
+
+        def line():
+            return self.value(
+                dialog, "document.getElementById('incognito_mode_line').textContent"
+            )
+
+        self.assertIn("incognito window starts empty", line())
+        for mode, words in (
+            ("private", "One private profile: its windows share sign-ins"),
+            ("both", "the private profile lasts until Steed quits"),
+            ("fresh", "incognito window starts empty"),
+        ):
+            self.value(
+                dialog,
+                f"(s => {{ s.value = {mode!r}; s.dispatchEvent(new Event('change'));"
+                " })(document.getElementById('incognito_mode')); true",
+            )
+            self.wait_for(lambda words=words: words in line())
+            self.wait_for(lambda mode=mode: window.config.get("incognito_mode") == mode)
+
+    def test_forget_private_profile_now_says_why_it_is_greyed_and_when_done(self):
+        window, dialog = self.loaded(section="privacy")
+        window.config.set("incognito_mode", "private")
+        window.profile_manager.registry.settings_changed.emit()
+        dialog.refresh()
+        title = "document.getElementById('forget_private').title"
+        self.wait_for(lambda: "Nothing to forget" in self.value(dialog, title))
+        window._pop_out_profile_named(PRIVATE_NAME).close()
+        dialog.refresh()
+        self.wait_for(lambda: "Closes its windows" in self.value(dialog, title))
+        self.click(dialog, "forget_private")
+        self.wait_for(
+            lambda: (
+                dialog.state.get("notice")
+                == "The private profile is forgotten: its next window starts empty."
+            )
+        )
+        self.assertIsNone(window.profile_manager.registry.private_profile)
 
     def test_each_setting_says_what_it_does_in_one_plain_line(self):
         # Nearly every switch had two or three lines of explanation, some of

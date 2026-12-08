@@ -255,6 +255,27 @@ class TokenTests(unittest.TestCase):
         self.assertGreater(canvas[2], canvas[1])  # Plum: more blue and red
         self.assertGreater(canvas[0], canvas[1])  # than green.
 
+    def test_the_private_profile_is_a_theme_of_its_own_that_reads(self):
+        # Incognito and private profile windows looked alike (the walk after
+        # round 20): the private profile is deep teal, not plum, and reads.
+        from browser.profile_manager import PRIVATE_NAME
+        from services.page_style import (
+            DEFAULTS,
+            INCOGNITO_COLORS,
+            PRIVATE_COLORS,
+            incognito_style,
+        )
+
+        self.assertEqual(
+            incognito_style(DEFAULTS, PRIVATE_NAME)["colors"], PRIVATE_COLORS
+        )
+        self.assertNotEqual(PRIVATE_COLORS["accent"], INCOGNITO_COLORS["accent"])
+        values = theme(True, PRIVATE_COLORS)
+        self.check_text_roles(values, "private profile")
+        canvas = resolve(values, "var(--canvas)")
+        self.assertGreater(canvas[1], canvas[0])  # Teal: more green and blue
+        self.assertGreater(canvas[2], canvas[0])  # than red.
+
     def test_a_list_reads_over_any_words_under_it(self):
         # Round 14's walk: a glass list opened over the card above it in
         # Settings, and that card's words read through it ("Never: each

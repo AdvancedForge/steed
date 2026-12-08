@@ -46,8 +46,8 @@ says what it does.
 
 - **Always ask**: a popup before every site, tab, button and form (your
   capabilities' Always, saved approvals and app account access don't skip it).
-- **Read public sites** (the default): reading public websites in a private
-  window, without your sign-ins, doesn't ask; your own tabs and signed-in
+- **Read public sites** (the default): reading public websites in an agent's
+  own window, without your sign-ins, doesn't ask; your own tabs and signed-in
   profiles, pressing buttons, sending forms, signing in and downloads ask.
 - **Read everything**: reading doesn't ask, your own open tabs and signed-in
   profiles included (an agent asking for your tabs gets them to read and fill

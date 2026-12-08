@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtGui import QKeySequence
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import config_settings, incognito, shortcuts
@@ -101,7 +101,7 @@ class IncognitoModeTests(unittest.TestCase):
             self.offered(),
             {
                 "New incognito window": ["Ctrl+Shift+N"],
-                "Switch to incognito": ["Ctrl+Shift+0"],
+                "Switch to incognito and back": ["Ctrl+Shift+0"],
             },
         )
         before = set(QApplication.topLevelWidgets())
@@ -120,7 +120,7 @@ class IncognitoModeTests(unittest.TestCase):
             self.offered(),
             {
                 "New private profile window": ["Ctrl+Shift+N"],
-                "Switch to private profile": ["Ctrl+Shift+0"],
+                "Switch to private profile and back": ["Ctrl+Shift+0"],
                 "Forget private profile": [],
             },
         )
@@ -136,8 +136,8 @@ class IncognitoModeTests(unittest.TestCase):
             {
                 "New incognito window": ["Ctrl+Shift+N"],
                 "New private profile window": ["Ctrl+Alt+Shift+N"],
-                "Switch to incognito": ["Ctrl+Shift+0"],
-                "Switch to private profile": ["Ctrl+Alt+Shift+0"],
+                "Switch to incognito and back": ["Ctrl+Shift+0"],
+                "Switch to private profile and back": ["Ctrl+Alt+Shift+0"],
                 "Forget private profile": [],
             },
         )
@@ -165,8 +165,10 @@ class IncognitoModeTests(unittest.TestCase):
         window.private_switch_action.trigger()
         self.assertEqual(window.profile_manager.current_profile_name, PRIVATE_NAME)
         window._profile_menu_showing()
-        self.assertEqual(window.private_switch_action.text(), "Leave private profile")
-        self.assertEqual(window.incognito_action.text(), "Switch to incognito")
+        self.assertEqual(
+            window.private_switch_action.text(), "Switch to private profile and back"
+        )
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito and back")
         self.assertTrue(window.forget_private_action.isEnabled())
         self.assertIn("Private profile", window.windowTitle())
         window.private_switch_action.trigger()
@@ -192,8 +194,8 @@ class IncognitoModeTests(unittest.TestCase):
         made = registry.private_profile
         self.assertIsNotNone(made)
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ) as asked:
             self.window.forget_private_action.trigger()
         asked.assert_called_once()
@@ -209,8 +211,8 @@ class IncognitoModeTests(unittest.TestCase):
         old = registry.private_profile
         folder = Path(old.persistentStoragePath()).parent
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ):
             self.window.forget_private_action.trigger()
         self.assertTrue(private._closing)
@@ -227,7 +229,9 @@ class IncognitoModeTests(unittest.TestCase):
         # Its window can still leave it, and it can still be forgotten.
         private._profile_menu_showing()
         self.assertTrue(private.private_switch_action.isVisible())
-        self.assertEqual(private.private_switch_action.text(), "Leave private profile")
+        self.assertEqual(
+            private.private_switch_action.text(), "Switch to private profile and back"
+        )
         self.window._profile_menu_showing()
         self.assertTrue(self.window.forget_private_action.isVisible())
         self.assertTrue(self.window.forget_private_action.isEnabled())
@@ -236,12 +240,146 @@ class IncognitoModeTests(unittest.TestCase):
         private.clear_browsing_data(0, ["history"], said.append)
         self.assertIn("Forget private profile", said[0])
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ):
             self.window.forget_private_action.trigger()
         self.window._profile_menu_showing()
         self.assertFalse(self.window.forget_private_action.isVisible())
+
+    def test_the_browser_menu_lists_one_new_private_window_in_every_mode(self):
+        # With both, a fourth row made the ☰ menu taller than an 800-pixel
+        # window, so it scrolled: the private profile's is in Profile there.
+        def top():
+            return [
+                a.text()
+                for a in self.window.browser_menu.actions()
+                if not a.isSeparator() and not a.menu() and a.isVisible()
+            ]
+
+        fresh = top()
+        self.assertIn("New incognito window", fresh)
+        for mode, shown in (
+            ("both", "New incognito window"),
+            ("private", "New private profile window"),
+            ("fresh", "New incognito window"),
+        ):
+            self.choose(mode)
+            self.assertEqual(len(top()), len(fresh), mode)
+            self.assertIn(shown, top())
+        self.choose("both")
+        self.assertNotIn("New private profile window", top())
+        # Its keys are still shown, in Profile.
+        self.assertTrue(self.window.new_private_action.isVisible())
+        self.assertIn(
+            self.window.new_private_action,
+            self.window._layout_menus["profile"].actions(),
+        )
+        self.assertEqual(keys(self.window.new_private_action), ["Ctrl+Alt+Shift+N"])
+
+    def test_forget_says_what_it_does_in_its_buttons_and_words(self):
+        # Its question's buttons were Yes and No, and in "Start fresh every
+        # time" its note said "its next window starts empty" though nothing
+        # opens one there (the walk after round 20).
+        self.choose("private")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        with (
+            patch(
+                "browser.browser_window.QMessageBox.confirm", return_value=False
+            ) as asked,
+            patch("browser.browser_window.QMessageBox.question", return_value=0),
+        ):
+            self.window.forget_private_action.trigger()
+        self.assertEqual(asked.call_args.args[3], "Forget")
+        self.assertFalse(private._closing)
+        private.close()
+        notes = []
+        self.window.status_bar.showMessage = lambda text, *_: notes.append(text)
+        with patch("browser.browser_window.QMessageBox.confirm") as asked:
+            self.assertTrue(self.window.forget_private_profile())
+        asked.assert_not_called()  # No window of it to close.
+        self.assertEqual(
+            notes[-1], "The private profile is forgotten: its next window starts empty."
+        )
+        self.choose("fresh")
+        self.window._pop_out_profile_named(PRIVATE_NAME).close()
+        self.assertTrue(self.window.forget_private_profile())
+        self.assertEqual(notes[-1], "The private profile is forgotten.")
+
+    def test_the_badges_tooltip_says_whose_bookmarks_once(self):
+        # It said the bookmarks fact twice: once in general, once naming the
+        # profile (the walk after round 20).
+        for kind in ("search", PRIVATE_NAME):
+            window = self.window._pop_out_profile_named(kind)
+            tip = window.address_bar.profile_btn.toolTip()
+            self.assertIn("Bookmarks: Global's", tip, kind)
+            self.assertNotIn("Its bookmarks bar shows", tip, kind)
+            self.assertEqual(tip.lower().count("bookmarks"), 1, tip)
+
+    def test_the_note_after_switching_names_the_key_that_comes_back(self):
+        # "switch back (Ctrl+Shift+1)", while back from incognito is
+        # Ctrl+Shift+0 (the walk after round 20).
+        window = self.window
+        window._navigate_tab_to_url(window.tabs[0], "data:text/html,<p>kept</p>")
+        self.wait(lambda: window.tabs[0].url().scheme() == "data")
+        notes = []
+        window.status_bar.showMessage = lambda text, *_: notes.append(text)
+        window.toggle_incognito()
+        said = [n for n in notes if "kept for this window" in n]
+        self.assertTrue(said, notes)
+        self.assertIn("(Ctrl+Shift+0)", said[-1])
+        self.assertNotIn("Ctrl+Shift+1", said[-1])
+
+    def test_one_name_per_command_and_either_word_finds_it(self):
+        # The palette found nothing for "private" with incognito alone, nor
+        # for "incognito" with the private profile; Keyboard shortcuts listed
+        # a bare "Incognito" and named Ctrl+Shift+0 "Leave incognito" when
+        # opened from an incognito window (the walk after round 20).
+        from ui.command_palette import keywords
+
+        def listed(window):
+            window._fill_profile_windows_menu()
+            return dict(
+                (name, action.shortcuts())
+                for name, action in shortcuts.commands(window, english=True)
+            )
+
+        self.assertIn("private", keywords(self.window.new_incognito_action))
+        self.assertIn("incognito", keywords(self.window.new_private_action))
+        incognito = self.window._pop_out_profile_named("search")
+        names = listed(incognito)
+        self.assertIn("Switch to incognito and back", names)
+        self.assertNotIn("Leave incognito", names)
+        self.assertNotIn("Incognito", names)
+        self.choose("both")
+        self.assertNotIn("Private profile", listed(self.window))
+
+    def test_a_private_profile_window_looks_its_own(self):
+        # Same mask, same plum as incognito (the walk after round 20).
+        from services.page_style import INCOGNITO_TOOLBAR, PRIVATE_TOOLBAR
+
+        incognito = self.window._pop_out_profile_named("search")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        self.assertEqual(incognito.address_bar.colors["toolbar"], INCOGNITO_TOOLBAR)
+        self.assertEqual(private.address_bar.colors["toolbar"], PRIVATE_TOOLBAR)
+        self.assertTrue(private.address_bar.colors["dark"])
+        self.assertEqual(
+            incognito.address_bar.profile_btn.objectName(), "IncognitoBadge"
+        )
+        self.assertEqual(private.address_bar.profile_btn.objectName(), "PrivateBadge")
+        self.assertNotEqual(
+            incognito.address_bar.profile_btn.icon().pixmap(18, 18).toImage(),
+            private.address_bar.profile_btn.icon().pixmap(18, 18).toImage(),
+        )
+        self.assertEqual(incognito.tab_bar.private, "incognito")
+        self.assertEqual(private.tab_bar.private, "private")
+        from ui.menu_layout import icon
+
+        self.assertEqual(icon(self.window.new_private_action), "private")
+        self.assertEqual(icon(self.window.new_incognito_action), "incognito")
+        pages = self.window.profile_manager.registry.start_pages
+        html = pages.render(PRIVATE_NAME, "newtab").decode()
+        self.assertIn("--newtab-color: #0f1d21", html)
 
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):

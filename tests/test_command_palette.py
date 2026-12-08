@@ -825,6 +825,31 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertEqual(opened.call_args.kwargs, {"url": expected})
         self.wait(lambda: not palette.isVisible())
 
+    def test_nothing_matches_and_its_button_fit_after_a_short_list(self):
+        # Typed after a list of one, "Search the web for …" was cut by the
+        # palette's bottom and the footer gone (the walk after round 20).
+        palette = self.opened()
+
+        def search(text):
+            self.js(
+                palette,
+                f"(q => {{ q.value = {text!r}; q.dispatchEvent(new Event('input'));"
+                " })(document.getElementById('query')); true",
+            )
+
+        search("Export settings")
+        self.wait(lambda: palette.height() < palette.full_height - 100)
+        search("zqxv wplm")
+        fits = (
+            "(() => { const b = document.getElementById('search-web')"
+            ".getBoundingClientRect(); const f = document.querySelector('footer')"
+            ".getBoundingClientRect(); return !document.getElementById('empty')"
+            ".hidden && b.height > 0 && b.bottom <= f.top"
+            " && f.bottom <= innerHeight + 1; })()"
+        )
+        self.wait(lambda: self.js(palette, fits))
+        palette.hide()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)

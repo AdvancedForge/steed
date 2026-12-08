@@ -23,8 +23,8 @@ msgid "Read public sites"
 msgstr "Lire les sites publics"
 
 #: browser/access_levels.py
-msgid "Reading public sites in a private window doesn't ask; your tabs, buttons and forms ask."
-msgstr "Lire des sites publics dans une fenêtre privée ne demande rien; vos onglets, boutons et formulaires demandent."
+msgid "Reading public sites in an agent's own window doesn't ask; your tabs, buttons and forms ask."
+msgstr "Lire des sites publics dans la fenêtre propre d'un agent ne demande rien; vos onglets, boutons et formulaires demandent."
 
 #: browser/access_levels.py
 msgid "Read everything"
@@ -193,23 +193,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: browser/browser_window.py
+msgid "Forget"
+msgstr ""
+
+#: browser/browser_window.py
 msgid "The private profile is forgotten: its next window starts empty."
 msgstr ""
 
 #: browser/browser_window.py
-msgid "Leave incognito"
-msgstr "Quitter la navigation privée"
-
-#: browser/browser_window.py ui/commands.py
-msgid "Switch to incognito"
-msgstr "Passer en navigation privée"
-
-#: browser/browser_window.py
-msgid "Leave private profile"
-msgstr ""
-
-#: browser/browser_window.py ui/commands.py
-msgid "Switch to private profile"
+msgid "The private profile is forgotten."
 msgstr ""
 
 #: browser/browser_window.py
@@ -1310,6 +1302,14 @@ msgstr "Nouvelle fenêtre de navigation privée"
 
 #: ui/commands.py
 msgid "New private profile window"
+msgstr ""
+
+#: ui/commands.py
+msgid "Switch to incognito and back"
+msgstr "Passer en navigation privée et en revenir"
+
+#: ui/commands.py
+msgid "Switch to private profile and back"
 msgstr ""
 
 #: ui/commands.py
@@ -3870,8 +3870,8 @@ msgid "What asks first?"
 msgstr "Qu'est-ce qui demande d'abord?"
 
 #: services/start_pages.py
-msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in a private window doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
-msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans une fenêtre privée ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
+msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in its own window, signed in nowhere, doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
+msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans sa propre fenêtre, connectée nulle part, ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
 
 #: services/start_pages.py
 msgid "What can it do?"
@@ -3914,8 +3914,8 @@ msgid "It asks you first"
 msgstr "Il vous demande d'abord"
 
 #: services/start_pages.py
-msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in a private window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
-msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans une fenêtre privée ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
+msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in its own window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
+msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans sa propre fenêtre ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
 
 #: services/start_pages.py
 msgid "Keep an eye on things"
@@ -4083,6 +4083,18 @@ msgstr ""
 
 #: services/start_pages.py
 msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown."
+msgstr ""
+
+#: services/start_pages.py
+msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
 msgstr ""
 
 #: services/start_pages.py
@@ -4411,6 +4423,10 @@ msgstr ""
 
 #: ui/web/agents.html
 msgid "Start a chat"
+msgstr ""
+
+#: ui/web/agents.html
+msgid "No agent chats here"
 msgstr ""
 
 #: ui/web/agents.html
@@ -5682,27 +5698,27 @@ msgid "Cookies, tracking, ad blocking, what sites may use, and keeping you safe.
 msgstr "Témoins, pistage, blocage des publicités, ce que les sites peuvent utiliser, et votre sécurité."
 
 #: ui/web/settings.html
-msgid "Private windows"
+msgid "Incognito and the private profile"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Incognito windows"
+msgid "Private browsing"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Start fresh every time"
+msgid "Incognito: start fresh every time"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Use one private profile until Steed quits"
+msgid "One private profile until Steed quits"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Offer both"
+msgid "Both: incognito and the private profile"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Incognito starts empty and forgets all when it closes; a private profile lasts until Steed quits."
+msgid "Each incognito window starts empty and forgets everything once it closes."
 msgstr ""
 
 #: ui/web/settings.html
@@ -6614,6 +6630,14 @@ msgid "View → Developer tools"
 msgstr "Affichage → Outils de développement"
 
 #: ui/web/settings.html
+msgid "One private profile: its windows share sign-ins until Steed quits or you forget it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Incognito starts empty every time; the private profile lasts until Steed quits."
+msgstr ""
+
+#: ui/web/settings.html
 msgid "New incognito window: {}."
 msgstr ""
 
@@ -6914,6 +6938,14 @@ msgstr[1] "Mettre aussi en pause les {n} qui n'utilisent pas d'agent"
 #: ui/web/settings.js
 msgid "{names} and {n} more"
 msgstr "{names} et {n} autres"
+
+#: ui/web/settings.js
+msgid "Closes its windows and forgets its sign-ins and site data now."
+msgstr ""
+
+#: ui/web/settings.js
+msgid "Nothing to forget: the private profile is made when you open its first window."
+msgstr ""
 
 #: ui/web/settings.js
 msgid "No settings match “{words}”. Try other words, or All pages for Steed's other pages."

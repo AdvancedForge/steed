@@ -33,6 +33,49 @@ class AgentSidebarTests(unittest.TestCase):
         self.app.processEvents()
         return window, window.agent_sidebar
 
+    def test_the_close_button_closes_the_sidebar_in_incognito(self):
+        window, sidebar = self.sidebar()
+        window.toggle_incognito()
+        self.app.processEvents()
+        self.assertTrue(sidebar._private)
+        window._show_agent_panel()
+        self.app.processEvents()
+        self.assertTrue(sidebar.isVisible())
+        sidebar._on_command({"action": "hide_sidebar", "context": sidebar._context})
+        self.app.processEvents()
+        self.assertFalse(sidebar.isVisible())
+
+    def test_no_agent_hints_where_agents_are_off(self):
+        # Incognito showed "Start a chat" over "Agent chats are off", and
+        # tips about @ and Ask agent (the walk after round 20).
+        from ui import tips
+
+        window, sidebar = self.sidebar()
+        window.toggle_incognito()
+        window._show_agent_panel()
+        self.app.processEvents()
+        self.wait_for(lambda: sidebar.surface.ready)
+        found = []
+
+        def shown():
+            found.clear()
+            sidebar.surface.page.runJavaScript(
+                "[!document.getElementById('welcome-title').hidden,"
+                " !document.getElementById('welcome-off').hidden]",
+                found.append,
+            )
+            self.wait_for(lambda: found)
+            return found[0]
+
+        self.wait_for(lambda: shown() == [False, True])
+        with patch.dict("os.environ", {"STEED_NO_TIPS": ""}):
+            for key in tips.AGENT_TIPS:
+                self.assertIsNone(tips.offer(window, key, window.address_bar))
+            self.assertIsNotNone(tips.offer(window, "dictation", bar=True))
+        window.toggle_incognito()
+        self.app.processEvents()
+        self.wait_for(lambda: shown() == [True, False])
+
     def test_a_coding_agent_from_welcome_sets_up_the_sidebar_in_plain_words(self):
         from PyQt6.QtCore import QUrl
 

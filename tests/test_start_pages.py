@@ -395,7 +395,7 @@ class AgentTourTests(unittest.TestCase):
             "your own tabs or sign-ins",
             "presses a button",
             "sends a form",
-            "Reading public websites in a private window",
+            "Reading public websites in its own window",
             "doesn't ask",
             "How much agents ask first",
             "Always ask",
@@ -407,7 +407,10 @@ class AgentTourTests(unittest.TestCase):
             "the page in front of you goes with your question",
             tour["Ask about any page"],
         )
-        self.assertIn("public websites in a private window doesn't ask", step)
+        self.assertIn(
+            "public websites in its own window, signed in nowhere, doesn't ask",
+            step,
+        )
         # Their own web search is on, outside Steed, and says so.
         self.assertIn("search the web with their own tools, outside Steed", asks)
         self.assertIn("search the web with their own tools, outside Steed", step)

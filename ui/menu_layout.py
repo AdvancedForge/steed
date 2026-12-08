@@ -349,7 +349,7 @@ ICONS = {
     "view_cookies": "cookie",
     # The ☰ menu's rows all have one (icons on every row of a panel, or none).
     "new_incognito_window": "incognito",
-    "new_private_window": "incognito",
+    "new_private_window": "private",
     "general": "wrench",
     "customize": "brush",
     "import_and_sync": "import",

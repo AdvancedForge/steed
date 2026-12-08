@@ -675,6 +675,16 @@ if ($('global_cookie_sharing_mode')) {
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSharing(); return done; };
 }
+// Privacy → Private browsing: the line under the choice says what it does.
+function syncIncognito() {
+  const mode = $('incognito_mode'), line = $('incognito_mode_line');
+  if (mode && line) line.textContent = line.dataset[mode.value] || line.dataset.fresh;
+}
+if ($('incognito_mode')) {
+  $('incognito_mode').addEventListener('change', syncIncognito);
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncIncognito(); return done; };
+}
 // Forget private profile now: while the private profile is offered, and on
 // once there is one to forget.
 if ($('forget_private')) {
@@ -686,6 +696,10 @@ if ($('forget_private')) {
     button.hidden = !(next.private_offered || next.private_made);
     button.dataset.unavailable = String(!next.private_made);
     button.disabled = busy !== null || !next.private_made;
+    // Greyed, it says why (it was greyed with no word: the walk after round 20).
+    button.title = next.private_made
+      ? steedT('Closes its windows and forgets its sign-ins and site data now.')
+      : steedT('Nothing to forget: the private profile is made when you open its first window.');
     // Extensions in the private profile: Choose… while it is offered.
     $('private_extensions').hidden = !next.private_offered;
     return done;

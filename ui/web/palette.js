@@ -229,7 +229,12 @@ function fit() {
     const list = $('results'), last = list.lastElementChild, box = list.getBoundingClientRect();
     const used = last ? last.getBoundingClientRect().bottom - box.top + list.scrollTop
       + parseFloat(getComputedStyle(list).paddingBottom) : 0;
-    const height = Math.ceil(document.body.getBoundingClientRect().height - box.height + used);
+    // What doesn't fit now counts too: "Nothing matches" and its button,
+    // typed after a short list, were cut at the bottom and the footer gone
+    // (the walk after round 20).
+    const palette = document.querySelector('.palette');
+    const over = Math.max(0, palette.scrollHeight - palette.clientHeight);
+    const height = Math.ceil(document.body.getBoundingClientRect().height + over - box.height + used);
     if (Math.abs(height - fitted) > 1) { fitted = height; command('fit', {height}); }
   });
 }

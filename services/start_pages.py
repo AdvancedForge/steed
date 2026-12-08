@@ -79,6 +79,8 @@ MAX_HIDDEN_SITES = 200
 MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
+# The private profile's New Tab: its own deep teal (services/page_style.py).
+PRIVATE_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#0f1d21"}
 LAYOUTS = ("simple", "classic")
 BACKGROUNDS = ("photo", "color", "image")
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -780,7 +782,13 @@ class StartPages(QObject):
             path = self.path(profile)
             raw = load_json(path, {}) if path is not None else {}
             raw = raw if isinstance(raw, dict) else {}
-            defaults = INCOGNITO_SETTINGS if is_private(profile) else DEFAULT_SETTINGS
+            defaults = (
+                PRIVATE_SETTINGS
+                if profile == PRIVATE_NAME
+                else INCOGNITO_SETTINGS
+                if is_private(profile)
+                else DEFAULT_SETTINGS
+            )
             try:
                 settings = clean_settings(raw.get("settings", defaults))
             except ValueError:
@@ -2118,8 +2126,9 @@ def agent_step():
         "<p>"
         + tr_html(
             "At first it asks before it uses your own tabs or sign-ins, presses "
-            "a button or sends a form; reading public websites in a private "
-            "window doesn't ask. How much it asks first is yours to choose in "
+            "a button or sends a form; reading public websites in its own window, "
+            "signed in nowhere, doesn't ask. How much it asks first is yours to "
+            "choose in "
             "Settings → Agents. Codex and Claude Code can also search the web "
             "with their own tools, outside Steed (Agent permissions turns that "
             "off)."
@@ -2210,7 +2219,7 @@ TOUR = (
         N_("It asks you first"),
         N_(
             "A popup asks before it uses your own tabs or sign-ins, presses a "
-            "button or sends a form. Reading public websites in a private window "
+            "button or sends a form. Reading public websites in its own window "
             "doesn't ask. How much agents ask first (Settings → Agents) changes "
             "that, from Always ask to YOLO (nothing asks). Codex and Claude Code "
             "also search the web with their own tools, outside Steed."
@@ -3274,6 +3283,22 @@ INCOGNITO_WHY = N_(
     "sign-ins, so their buttons aren't shown. Its bookmarks bar shows the "
     "bookmarks of the profile you opened it from, and bookmarks you save here "
     "go there."
+)
+
+
+# The same, apart: what it uses, and whose bookmarks (the badge's tooltip
+# names that profile, so it says the bookmarks once: the walk after round 20).
+INCOGNITO_KEEPS = N_(
+    "Extensions don't run here, and it uses none of your profiles' history or "
+    "sign-ins, so their buttons aren't shown."
+)
+PRIVATE_KEEPS = N_(
+    "It uses none of your profiles' history or sign-ins, and runs only the "
+    "extensions you choose to bring into it."
+)
+BOOKMARKS_FROM = N_(
+    "Its bookmarks bar shows the bookmarks of the profile you opened it from, "
+    "and bookmarks you save here go there."
 )
 
 

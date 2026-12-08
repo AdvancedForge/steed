@@ -158,8 +158,8 @@ with its own CSS and JavaScript (up to 256 KB), kept per profile (up to 12).
 One place to choose how much agents and your own pages may do, from the top:
 
 - **How much agents ask first** (also in Settings → Agents): **Always ask**,
-  **Read public sites** (the default: reading public websites in a private
-  window, without your sign-ins, doesn't ask; your own tabs, buttons, forms,
+  **Read public sites** (the default: reading public websites in an agent's
+  own window, without your sign-ins, doesn't ask; your own tabs, buttons, forms,
   sign-ins and downloads ask), **Read everything** (reading doesn't ask, your
   open tabs too) or **YOLO** (nothing asks; confirmed once in plain words).
   See [agents](agents.md) for what each covers.
@@ -390,9 +390,14 @@ shortcut, and Reader view's × (Exit reader), show the one the command has now.
   the Settings tab with Back to Settings); or, as in Chrome, the window that
   closed (or switched to another profile) after it. A New Tab closed as it
   opened (nothing typed, nowhere gone) isn't kept, as in Chrome and Firefox
-- `Ctrl+Shift+N`: Open search profile in a separate window (incognito)
+- `Ctrl+Shift+N`: New incognito window (with **Private browsing** set to the
+  private profile alone, New private profile window); with both offered,
+  `Ctrl+Alt+Shift+N` is New private profile window. See
+  [Incognito and the private profile](#incognito-and-the-private-profile)
 - `Ctrl+Alt+N`: Make a new profile and open it in a separate window
-- `Ctrl+Shift+0`: Switch the current window to search profile
+- `Ctrl+Shift+0`: Switch to incognito and back (with the private profile alone,
+  Switch to private profile and back; with both, that one is
+  `Ctrl+Alt+Shift+0`)
 - `Ctrl+Shift+1` … `Ctrl+Shift+9`: Switch to the Nth profile
 - `Ctrl+J`: Downloads
 - `Ctrl+D`: Bookmark the current page
@@ -2822,12 +2827,15 @@ happen immediately.
 
 ### Incognito and the private profile
 
-**Settings → Privacy & security → Incognito windows** chooses what Steed
-offers (`incognito_mode` in `config.json`; steed:config lists it):
+**Settings → Privacy & security → Incognito and the private profile →
+Private browsing** chooses what Steed offers (`incognito_mode` in
+`config.json`; steed:config lists it), and the line under it says what the
+chosen one does:
 
-- **Start fresh every time** (the default): incognito windows.
-- **Use one private profile until Steed quits**: the private profile.
-- **Offer both**: both, each under its own name and keys.
+- **Incognito: start fresh every time** (the default): incognito windows.
+- **One private profile until Steed quits**: the private profile.
+- **Both: incognito and the private profile**: both, each under its own name
+  and keys.
 
 The words never change with the choice: *incognito* always starts empty, and
 *the private profile* always lasts until Steed quits.
@@ -2853,10 +2861,12 @@ its folder is in memory (`$XDG_RUNTIME_DIR`, else a temporary folder only you
 can open), its cookies, cache and permissions are kept in memory only, and
 the folder goes when Steed quits; one a crash left behind is removed the next
 time Steed starts. **Profile → Forget private profile** (and **Forget private
-profile now** in Settings → Privacy) closes its windows, after asking, and
-forgets it at once; its next window starts empty. Unlike incognito it can run
+profile now** in Settings → Privacy) closes its windows, after asking
+(**Forget** or **Cancel**), and forgets it at once; its next window starts
+empty, and it says so (Settings too). With no private profile yet the button
+is greyed and its tooltip says why. Unlike incognito it can run
 extensions: the ones you choose to bring into it from your profiles
-(**Extensions in the private profile: Choose…** under Incognito windows in
+(**Extensions in the private profile: Choose…** under Private browsing in
 Settings → Privacy, shown when the private profile is offered; nothing can be
 installed in it). Each runs there as its own copy with its own settings and
 data, kept in its folder in memory with everything else of it, and follows
@@ -2873,23 +2883,29 @@ take its name.
 | | Fresh incognito | Private profile |
 | --- | --- | --- |
 | New window | **New incognito window** (`Ctrl+Shift+N`) | **New private profile window** (`Ctrl+Shift+N`, or `Ctrl+Alt+Shift+N` with both) |
-| This window | **Switch to incognito** (`Ctrl+Shift+0`) | **Switch to private profile** (`Ctrl+Shift+0`, or `Ctrl+Alt+Shift+0` with both) |
+| This window | **Switch to incognito and back** (`Ctrl+Shift+0`) | **Switch to private profile and back** (`Ctrl+Shift+0`, or `Ctrl+Alt+Shift+0` with both) |
 | A link | **Open link in incognito window** | **Open link in private profile window** |
 | Forgotten | when its windows close | when Steed quits, or Forget private profile |
 
-The menus, the ☰ menu, the command palette, Keyboard shortcuts…, the profile
-button's **Open profile in new window** and a tab's **Send tab to profile**
-offer only what Settings offers; your own keys for either (Keyboard
-shortcuts…) are kept when you change the choice. In incognito or the private
-profile the Switch item reads **Leave incognito** or **Leave private profile**
-and takes the window back to the profile it was using, and the menu leaves out
-Rename and Delete profile…, which never apply to them (Manage profiles… still
-has them).
+The menus, the command palette, Keyboard shortcuts…, the profile button's
+**Open profile in new window** and a tab's **Send tab to profile** offer only
+what Settings offers; the ☰ menu lists the one `Ctrl+Shift+N` opens (with
+both, New private profile window is under Profile, with its keys, so the menu
+fits an 800-pixel window). Each command keeps one name in every window, and
+the palette finds either kind by "incognito" or "private". Your own keys for
+either (Keyboard shortcuts…) are kept when you change the choice. **Switch to
+incognito and back** in an incognito window (**Switch to private profile and
+back** in the private profile's) takes it back to the profile it was using,
+and the note when you switch names that key; the menu leaves out Rename and
+Delete profile…, which never apply to them (Manage profiles… still has them).
+Agents are off in both: their tips wait for one of your windows, and the agent
+sidebar says "No agent chats here" (its × still closes it).
 
-Both look like no other window: dark and purple whatever your profiles'
-style, with the same purple light whatever the site, and a badge at the right
-of the toolbar, **Incognito** or **Private profile**, that names it (the
-window's title says so too, and its New Tabs wear the mask in the tab strip).
+Both look like no other window: dark whatever your profiles' style, with one
+light whatever the site, and a badge at the right of the toolbar that names
+it (the window's title says so too, and its New Tabs wear the badge's icon in
+the tab strip). Incognito is plum, with a mask: **Incognito**. The private
+profile is deep teal, with a person and a padlock: **Private profile**.
 Its New Tab has its own colour instead of your profiles' photo and says what
 it keeps: "Nothing from this window is saved" in incognito, "This private
 profile lasts until Steed quits" in the private profile. Neither uses your
@@ -2897,8 +2913,8 @@ profiles' history or sign-ins, so neither shows the profile button.
 Bookmarks are the exception, as in Chrome: the bookmarks bar shows those of
 the profile you opened it from, and Ctrl+D saves there. Its New Tab says so,
 and the badge's tooltip (and the bookmarks bar's) names that profile. A style
-you save in Style there replaces the purple for incognito and the private
-profile until Steed quits.
+you save in Style there replaces its colours until Steed quits, in that kind
+alone.
 
 **Profile → Quick switch** lists existing profiles immediately at startup,
 with a check beside the one this window shows. The numbered shortcuts work

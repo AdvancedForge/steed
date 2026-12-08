@@ -7,7 +7,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from browser.i18n import N_
-from browser.incognito import is_private
+from browser.incognito import PRIVATE_NAME, is_private
 
 DEFAULTS = {
     "theme": "system",
@@ -108,17 +108,41 @@ INCOGNITO_COLORS = {
 }
 
 
-def incognito_style(value):
-    """The profiles' style as an incognito window wears it."""
+# The private profile's: as clearly private (dark, no photo, one light
+# whatever the site), but deep teal, not plum, so its windows aren't taken for
+# incognito's (the walk after round 20: same mask, same purple). Every text
+# role reads at 4.5:1 on it too (test_design_tokens).
+PRIVATE_TOOLBAR = "#123038"
+PRIVATE_ACCENT = "#5ed3c3"
+PRIVATE_COLORS = {
+    "bg": "#0e191d",
+    "surface": "#162428",
+    "ink": "#e4f2f2",
+    "muted": "#a3bcbf",
+    "border": "#2b4147",
+    "soft": "#1d3136",
+    "accent": PRIVATE_ACCENT,
+    "accent-hover": "#8ce4d8",
+}
+
+
+def incognito_style(value, kind="search"):
+    """The profiles' style as an incognito window wears it (kind: the
+    private profile's, PRIVATE_NAME, in its own teal)."""
     value = deepcopy(value) if isinstance(value, dict) else deepcopy(DEFAULTS)
     lumen = value.get("lumen")
+    private = kind == PRIVATE_NAME
+    accent = PRIVATE_ACCENT if private else INCOGNITO_ACCENT
     value.update(
         theme="dark",
         glass=False,
-        accent=INCOGNITO_ACCENT,
-        loading_color=INCOGNITO_ACCENT,
-        colors=dict(INCOGNITO_COLORS),
-        chrome={"toolbar": INCOGNITO_TOOLBAR, "accent": INCOGNITO_ACCENT},
+        accent=accent,
+        loading_color=accent,
+        colors=dict(PRIVATE_COLORS if private else INCOGNITO_COLORS),
+        chrome={
+            "toolbar": PRIVATE_TOOLBAR if private else INCOGNITO_TOOLBAR,
+            "accent": accent,
+        },
         lumen={**(lumen if isinstance(lumen, dict) else {}), "follow_site": False},
     )
     return value
@@ -415,7 +439,13 @@ class PageStyle(QObject):
         super().__init__(registry)
         self.registry = registry
         self.config = registry.config
+        # A style saved in incognito, and in the private profile: each its
+        # own, until Steed quits.
         self.private = None
+        self.private_profile = None
+
+    def _saved_private(self, profile):
+        return self.private_profile if profile == PRIVATE_NAME else self.private
 
     def _document(self):
         raw = self.config.get("page_style", {})
@@ -434,8 +464,9 @@ class PageStyle(QObject):
         document = self._document()
         value = document.get("default", DEFAULTS)
         overrides = document.get("profiles", {})
-        if is_private(profile):  # Incognito's look, the private profile's too.
-            value = self.private if self.private is not None else incognito_style(value)
+        if is_private(profile):  # Incognito's look, or the private profile's.
+            saved = self._saved_private(profile)
+            value = saved if saved is not None else incognito_style(value, profile)
         elif isinstance(overrides, dict):
             value = overrides.get(self._key(profile), value)
         if isinstance(value, dict):
@@ -462,7 +493,10 @@ class PageStyle(QObject):
         if is_private(profile):
             if all_profiles:
                 raise ValueError("Switch to a regular profile to change all profiles.")
-            self.private = value
+            if profile == PRIVATE_NAME:
+                self.private_profile = value
+            else:
+                self.private = value
         else:
             document = self._document()
             if all_profiles:
@@ -474,7 +508,7 @@ class PageStyle(QObject):
                 document["profiles"] = profiles
             self.config.set("page_style", document)
             if all_profiles:
-                self.private = None
+                self.private = self.private_profile = None
         self.changed.emit()
 
     def copy(self, source, target):
@@ -506,7 +540,7 @@ class PageStyle(QObject):
         """The page colours you chose: the palette's fields, then what your
         own CSS sets at :root (last on the pages, so it wins here too).
         Incognito keeps its purple unless a style was saved there."""
-        if is_private(profile) and self.private is None:
+        if is_private(profile) and self._saved_private(profile) is None:
             return {}
         value = self.get(profile)
         return {**value["colors"], **root_colors(value["css"])}

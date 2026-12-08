@@ -36,6 +36,8 @@ def _entries(window):
                 continue  # "No automations yet" and the like: not a command.
             if action.property("steed_not_offered"):
                 continue  # Incognito or the private profile, not offered.
+            if action.property("steed_alias"):
+                continue  # Another way to a command listed already.
             name = label(action)
             saved = command_ids.saved_key(action)
             if name and saved not in seen:
@@ -79,6 +81,11 @@ RENAMED = {
     "Access & Permissions…": "agent_permissions",
     "Task Permissions…": "approvals",
     "Restore closed tab": "restore_closed_tab",
+    # One name each now, in every window (round 20's walk).
+    "Switch to incognito": "switch_to_incognito",
+    "Leave incognito": "switch_to_incognito",
+    "Switch to private profile": "switch_to_private",
+    "Leave private profile": "switch_to_private",
 }
 
 

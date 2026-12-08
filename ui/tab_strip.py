@@ -664,10 +664,15 @@ class TabStrip(QWidget):
             self.chrome = chrome
             self.refresh()
 
-    def set_private(self, private: bool) -> None:
-        """An incognito window's strip: its New Tabs wear the mask."""
-        if bool(private) != self.private:
-            self.private = bool(private)
+    def set_private(self, private) -> None:
+        """An incognito window's strip: its New Tabs wear the mask (private:
+        "incognito", or "private" for the private profile's glyph; falsy
+        for neither)."""
+        private = (
+            (private if isinstance(private, str) else "incognito") if private else False
+        )
+        if private != self.private:
+            self.private = private
             self.refresh()
 
     def set_light(self, light: dict | None) -> None:

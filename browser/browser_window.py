@@ -1895,12 +1895,12 @@ class BrowserWindow(QMainWindow):
         )
         profile_menu.addAction(self.new_private_action)
         search_profile_action = self.incognito_action = QAction(
-            "Switch to incognito", self
+            "Switch to incognito and back", self
         )
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
         search_profile_action.triggered.connect(lambda: self.toggle_incognito())
         profile_menu.addAction(search_profile_action)
-        self.private_switch_action = QAction("Switch to private profile", self)
+        self.private_switch_action = QAction("Switch to private profile and back", self)
         self.private_switch_action.triggered.connect(
             lambda: self.toggle_incognito(PRIVATE_NAME)
         )
@@ -2236,6 +2236,7 @@ class BrowserWindow(QMainWindow):
             for action in group
         ]
         self._browser_menu_tail()
+        self._fit_browser_menu()
         # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
         # QMenu here was cut off below Tabs on a laptop screen.
         self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
@@ -2544,7 +2545,12 @@ class BrowserWindow(QMainWindow):
         # Incognito's New Tabs wear its mask in the tab strip.
         set_private = getattr(self.tab_bar, "set_private", None)
         if set_private is not None:
-            set_private(self.profile_manager.is_private())
+            name = self.profile_manager.current_profile_name
+            set_private(
+                ("private" if name == PRIVATE_NAME else "incognito")
+                if is_private(name)
+                else False
+            )
         previous = getattr(self, "_shown_colors", None)
         self._shown_colors = colors
         fade = (
@@ -5562,7 +5568,27 @@ class BrowserWindow(QMainWindow):
 
             shortcuts.apply(self)
         self._incognito_mode = incognito_mode(self.config)
+        self._fit_browser_menu()
         self._profile_menu_showing()
+
+    def _fit_browser_menu(self):
+        """The ☰ menu lists one new private window, what Ctrl+Shift+N opens:
+        with both, New private profile window is in Profile only (with its
+        keys), so the ☰ menu fits an 800-pixel-high window in every mode (a
+        fourth row made it scroll: the walk after round 20)."""
+        menu = getattr(self, "browser_menu", None)
+        if menu is None or sip.isdeleted(menu):
+            return
+        action = self.new_private_action
+        listed = action in menu.actions()
+        if incognito_mode(self.config) == "both":
+            if listed:
+                menu.removeAction(action)
+            return
+        if not listed:
+            actions = menu.actions()
+            after = actions.index(self.new_incognito_action) + 1
+            menu.insertAction(actions[after] if after < len(actions) else None, action)
 
     def _forget_private_shown(self, *_):
         """Forget private profile: on while there is one, and offered while
@@ -5597,7 +5623,8 @@ class BrowserWindow(QMainWindow):
             )
             return False
         if windows:
-            answer = QMessageBox.question(
+            # Its buttons say what they do: Forget, or Cancel (Enter).
+            if not QMessageBox.confirm(
                 self,
                 tr("Forget private profile"),
                 fill(
@@ -5610,19 +5637,23 @@ class BrowserWindow(QMainWindow):
                     ),
                     n=len(windows),
                 ),
-            )
-            if answer != QMessageBox.StandardButton.Yes:
+                tr("Forget"),
+            ):
                 return False
             for window in windows:
                 window.close()
         if not registry.forget_private_profile():
             return False  # A window of it stayed open.
         if not self._closing:
-            self.status_bar.showMessage(
-                tr("The private profile is forgotten: its next window starts empty."),
-                5000,
-            )
+            self.status_bar.showMessage(self.private_forgotten_note(), 5000)
         return True
+
+    def private_forgotten_note(self):
+        """What Forget private profile says once done: its next window only
+        where a key or menu still opens one."""
+        if PRIVATE_NAME in offered_kinds(self.config):
+            return tr("The private profile is forgotten: its next window starts empty.")
+        return tr("The private profile is forgotten.")
 
     def _switch_to_profile(self, profile_name: str):
         """Show profile_name in this window; returns how many of the old
@@ -5671,6 +5702,18 @@ class BrowserWindow(QMainWindow):
         if kept:
             self._profile_windows_changed(leaving)
             keys = self._quick_switch_keys(leaving)
+            if is_private(profile_name):
+                # Back from incognito (or the private profile) is its own
+                # item's key, not the profile's quick switch (Ctrl+Shift+0
+                # there, where the note said Ctrl+Shift+1: the walk after
+                # round 20).
+                from browser.shortcuts import keys_text
+
+                keys = keys_text(
+                    self.incognito_action
+                    if profile_name == SEARCH_NAME
+                    else self.private_switch_action
+                )
             many = kept != 1
             self.status_bar.showMessage(
                 f"{profile_title(leaving)}'s {kept} tab{'s' * many} "
@@ -5704,14 +5747,6 @@ class BrowserWindow(QMainWindow):
         self.incognito_action.setVisible(SEARCH_NAME in kinds or name == SEARCH_NAME)
         self.private_switch_action.setVisible(
             PRIVATE_NAME in kinds or name == PRIVATE_NAME
-        )
-        self.incognito_action.setText(
-            tr("Leave incognito") if name == SEARCH_NAME else tr("Switch to incognito")
-        )
-        self.private_switch_action.setText(
-            tr("Leave private profile")
-            if name == PRIVATE_NAME
-            else tr("Switch to private profile")
         )
         self._forget_private_shown()
         private = is_private(name)
@@ -5802,9 +5837,15 @@ class BrowserWindow(QMainWindow):
             )
         menu.addSeparator()
         for kind in offered_kinds(self.config):
-            menu.addAction(
+            action = menu.addAction(
                 tr("Incognito") if kind == SEARCH_NAME else tr("Private profile")
-            ).triggered.connect(lambda _=False, k=kind: self._pop_out_profile_named(k))
+            )
+            action.triggered.connect(
+                lambda _=False, k=kind: self._pop_out_profile_named(k)
+            )
+            # New incognito (or private profile) window, again: Keyboard
+            # shortcuts lists that one, not a bare "Incognito" beside it.
+            action.setProperty("steed_alias", True)
 
     def _new_profile_window(self):
         """Make a profile and open it in a new window straight away."""

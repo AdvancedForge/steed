@@ -1109,6 +1109,16 @@ class AgentSidebar(QDockWidget):
             "drop_quote": self.drop_quote,
         }
         if (
+            action == "hide_sidebar"
+            and set(command) == {"action", "context"}
+            and command.get("context") == self._context
+        ):
+            # Its × closes it whatever it shows: in incognito and the private
+            # profile too, where every other command is off (the walk after
+            # round 20: there it did nothing but take the focus).
+            self._hide_sidebar()
+            return
+        if (
             self._detached
             or self._private
             or self.service._closed

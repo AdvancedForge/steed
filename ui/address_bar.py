@@ -835,12 +835,17 @@ class AddressBar(QWidget):
         button.setText(badge if private else title)
         if private:
             from services.start_pages import (
-                INCOGNITO_WHY,
-                PRIVATE_WHY,
+                BOOKMARKS_FROM,
+                INCOGNITO_KEEPS,
+                PRIVATE_KEEPS,
                 incognito_bookmarks,
             )
 
-            button.setIcon(icon("incognito", "#efe6ff", 18))
+            button.setIcon(
+                icon("private", "#e0fbf6", 18)
+                if until_quit
+                else icon("incognito", "#efe6ff", 18)
+            )
             button.setToolTip(
                 (
                     tr(
@@ -849,7 +854,7 @@ class AddressBar(QWidget):
                         " history of it on disk."
                     )
                     + "\n"
-                    + tr(PRIVATE_WHY)
+                    + tr(PRIVATE_KEEPS)
                     if until_quit
                     else tr(
                         "Incognito window: Steed keeps no history here and forgets"
@@ -857,9 +862,11 @@ class AddressBar(QWidget):
                         " those opened from it."
                     )
                     + "\n"
-                    + tr(INCOGNITO_WHY)
+                    + tr(INCOGNITO_KEEPS)
                 )
-                + (f"\n{incognito_bookmarks(bookmarks)}" if bookmarks else "")
+                # Whose bookmarks, once: that profile named when known.
+                + "\n"
+                + (incognito_bookmarks(bookmarks) if bookmarks else tr(BOOKMARKS_FROM))
             )
         else:
             from services.start_pages import profiles_explained
@@ -874,7 +881,11 @@ class AddressBar(QWidget):
             badge if private else fill(tr("Profile: {name}"), name=title)
         )
         button.setIconSize(QSize(self._icon_px(18), self._icon_px(18)))
-        name = "IncognitoBadge" if private else "TextButton"
+        name = (
+            ("PrivateBadge" if until_quit else "IncognitoBadge")
+            if private
+            else "TextButton"
+        )
         if button.objectName() != name:
             button.setObjectName(name)
             button.style().unpolish(button)
@@ -1550,6 +1561,7 @@ class AddressBar(QWidget):
             if button.objectName() not in (
                 "WarningBadge",
                 "IncognitoBadge",
+                "PrivateBadge",
                 "ReaderPill",
             ):
                 glide.attach(button)

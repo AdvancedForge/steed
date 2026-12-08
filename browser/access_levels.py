@@ -167,8 +167,8 @@ MODES = {
     "public": (
         N_("Read public sites"),
         N_(
-            "Reading public sites in a private window doesn't ask; your tabs, "
-            "buttons and forms ask."
+            "Reading public sites in an agent's own window doesn't ask; your "
+            "tabs, buttons and forms ask."
         ),
     ),
     "read": (

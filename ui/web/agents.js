@@ -993,6 +993,9 @@ window.steedUI = {focus() {
   visible("hide-sidebar", !!next.docked);
   $("hide-sidebar").title = next.close_key ? `Close (${next.close_key})` : "Close";
   visible("welcome", !next.usable);
+  // In incognito and the private profile agents are off: no "Start a chat".
+  visible("welcome-title", !next.private);
+  visible("welcome-off", !!next.private);
   visible("welcome-start-row", next.available && next.has_provider);
   text("welcome-copy", next.private ? "Agent chats are off in private browsing. Switch to a regular profile to chat." : next.available ? "Ask for anything. It keeps working while you browse." : "Agent chats are unavailable. Open Connection setup from the Agents menu to check your connection.");
   visible("welcome-note", !next.private);
