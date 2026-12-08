@@ -5858,23 +5858,23 @@ msgid "Incognito and the private profile"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Incognito windows"
+msgid "Private browsing"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Start fresh every time"
+msgid "Incognito: start fresh every time"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Use one private profile until Steed quits"
+msgid "One private profile until Steed quits"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Offer both"
+msgid "Both: incognito and the private profile"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Incognito starts empty and forgets all when it closes; a private profile lasts until Steed quits."
+msgid "Each incognito window starts empty and forgets everything once it closes."
 msgstr ""
 
 #: ui/web/settings.html
@@ -6785,6 +6785,14 @@ msgstr ""
 
 #: ui/web/settings.html
 msgid "View → Developer tools"
+msgstr ""
+
+#: ui/web/settings.html
+msgid "One private profile: its windows share sign-ins until Steed quits or you forget it."
+msgstr ""
+
+#: ui/web/settings.html
+msgid "Incognito starts empty every time; the private profile lasts until Steed quits."
 msgstr ""
 
 #: ui/web/settings.html

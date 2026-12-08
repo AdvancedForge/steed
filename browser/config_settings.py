@@ -259,9 +259,9 @@ TAB_MAP = {
 LINK_RULES = {"steed": "Steed's own", "clearurls": "ClearURLs", "file": "Your file"}
 BANNERS = {"reject": "Reject", "accept": "Accept", "leave": "Leave them"}
 INCOGNITO = {
-    "fresh": "Start fresh every time",
-    "private": "Use one private profile until Steed quits",
-    "both": "Offer both",
+    "fresh": "Incognito: start fresh every time",
+    "private": "One private profile until Steed quits",
+    "both": "Both: incognito and the private profile",
 }
 DNS = {
     "off": "Off: your computer's DNS",
