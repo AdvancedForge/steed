@@ -312,6 +312,20 @@ class IncognitoModeTests(unittest.TestCase):
             self.assertNotIn("Its bookmarks bar shows", tip, kind)
             self.assertEqual(tip.lower().count("bookmarks"), 1, tip)
 
+    def test_the_note_after_switching_names_the_key_that_comes_back(self):
+        # "switch back (Ctrl+Shift+1)", while back from incognito is
+        # Ctrl+Shift+0 (the walk after round 20).
+        window = self.window
+        window._navigate_tab_to_url(window.tabs[0], "data:text/html,<p>kept</p>")
+        self.wait(lambda: window.tabs[0].url().scheme() == "data")
+        notes = []
+        window.status_bar.showMessage = lambda text, *_: notes.append(text)
+        window.toggle_incognito()
+        said = [n for n in notes if "kept for this window" in n]
+        self.assertTrue(said, notes)
+        self.assertIn("(Ctrl+Shift+0)", said[-1])
+        self.assertNotIn("Ctrl+Shift+1", said[-1])
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

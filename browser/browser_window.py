@@ -5697,6 +5697,18 @@ class BrowserWindow(QMainWindow):
         if kept:
             self._profile_windows_changed(leaving)
             keys = self._quick_switch_keys(leaving)
+            if is_private(profile_name):
+                # Back from incognito (or the private profile) is its own
+                # item's key, not the profile's quick switch (Ctrl+Shift+0
+                # there, where the note said Ctrl+Shift+1: the walk after
+                # round 20).
+                from browser.shortcuts import keys_text
+
+                keys = keys_text(
+                    self.incognito_action
+                    if profile_name == SEARCH_NAME
+                    else self.private_switch_action
+                )
             many = kept != 1
             self.status_bar.showMessage(
                 f"{profile_title(leaving)}'s {kept} tab{'s' * many} "
