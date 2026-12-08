@@ -1,7 +1,13 @@
 """Manage extensions → Use extensions from your other profiles…: your other
 profiles' extensions, a switch each (off by default; extensions_from.py)."""
 
-from PyQt6.QtWidgets import QCheckBox, QLabel, QPushButton, QVBoxLayout
+from PyQt6.QtWidgets import (
+    QCheckBox,
+    QDialogButtonBox,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from browser import extensions_from
 from browser.extensions import icon_from
@@ -52,10 +58,19 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         if not rows:
             layout.addWidget(QLabel(tr("Your other profiles have no extensions yet.")))
         layout.addStretch(1)
+        row = QDialogButtonBox()  # Kept in view at the bottom.
         close = QPushButton(tr("Close"))
         close.clicked.connect(self.accept)
-        layout.addWidget(close)
+        row.addButton(close, QDialogButtonBox.ButtonRole.RejectRole)
+        layout.addWidget(row)
         self._show(rows)
+        # As things change in your profiles (one switched on there, say).
+        extensions = self.registry.extensions
+        extensions.changed.connect(self._changed)
+        self.finished.connect(lambda _: extensions.changed.disconnect(self._changed))
+
+    def _changed(self, _profile):
+        self._show(extensions_from.offered(self.registry, self.name))
 
     def _toggled(self, source, extension_id, on):
         extensions_from.choose(self.registry, self.name, source, extension_id, on)

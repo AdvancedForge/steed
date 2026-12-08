@@ -243,6 +243,22 @@ class BringingInTests(Harness):
         finally:
             popup.close()
 
+    def test_the_switches_follow_your_profiles_as_they_change(self):
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        self.extensions.set_enabled("global", self.marker, False)
+        picker = ExtensionsFromDialog(self.window, "Work")
+        try:
+            switch = picker.switches[("global", self.marker)]
+            self.assertIn("Switched off in its profile", switch.property("detail"))
+            # Switched on in Global meanwhile: the switch says so at once.
+            self.extensions.set_enabled("global", self.marker, True)
+            self.wait(lambda: not switch.property("detail"), "still says off")
+        finally:
+            picker.reject()
+            picker.deleteLater()
+        self.settled()
+
     def test_switched_off_updated_and_removed_in_its_profile_it_follows(self):
         extensions_from.choose(self.registry, "Work", "global", self.marker, True)
         self.wait(lambda: self.copies("Work"))
