@@ -959,6 +959,45 @@ def delete_profile(profile) -> None:
     delete_profiles([profile])
 
 
+# How often delete_profile_later looks whether the engine is done with one.
+QUIET_POLL_MS = 50
+
+
+def delete_profile_later(profile, gone=None) -> None:
+    """delete_profiles for one, without holding up Steed's windows: it goes
+    once the engine can no longer ask it (or after FILTER_WAIT_S), while
+    events, timers and input go on (an incognito window's profile, closing
+    with its window, held every window 0.3 s for its renderer to end).
+    gone() is called once it went. The caller must not let anything use it
+    meanwhile, and deletes it with delete_profiles if it quits first."""
+    from PyQt6.QtCore import QTimer
+
+    if profile is None or sip.isdeleted(profile):
+        if gone is not None:
+            gone()
+        return
+    holder = getattr(profile, "steed_cookie_filter", None)
+    if holder is not None:
+        holder.rules = ALLOW_ALL
+        watch = getattr(profile, "steed_watch", None)
+        for page in (
+            watch.left() if watch is not None and not sip.isdeleted(watch) else []
+        ):
+            sip.delete(page)
+    end = time.monotonic() + FILTER_WAIT_S
+
+    def check():
+        if not sip.isdeleted(profile):
+            if holder is not None and time.monotonic() < end and not _quiet(profile):
+                QTimer.singleShot(QUIET_POLL_MS, check)
+                return
+            sip.delete(profile)
+        if gone is not None:
+            gone()
+
+    check()
+
+
 def keep_profiles():
     """From now, release_profile keeps the profiles it is given, until
     release_kept(the value returned): a window closing, before its pages go."""

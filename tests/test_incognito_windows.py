@@ -9,7 +9,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, QTimer, QUrl
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -164,6 +165,26 @@ class IncognitoWindowTests(unittest.TestCase):
         self.assertEqual((len(opened.tabs), len(other.tabs)), (count[0] + 1, count[1]))
         QApplication.sendEvent(other, QEvent(QEvent.Type.WindowActivate))
         self.assertIs(self.window.open_in_incognito(url + "3"), other)
+
+    def test_an_incognito_window_closing_holds_up_no_other_window(self):
+        # Its profile goes once the engine is done with it; meanwhile your
+        # other windows go on (deleting it at once held them all while its
+        # renderer ended: 0.3 s, up to 3 s with a busy page).
+        first = self.incognito()
+        self.load(first, "/page")
+        profile = first.profile_manager.current_profile
+        ticks = [time.monotonic()]
+        timer = QTimer()
+        timer.timeout.connect(lambda: ticks.append(time.monotonic()))
+        timer.start(20)
+        with patch("browser.webengine._quiet", return_value=False):
+            first.close()
+            self.wait(lambda: self.registry.session(profile) is None)
+            self.assertFalse(sip.isdeleted(profile))
+            self.wait(lambda: sip.isdeleted(profile))
+        timer.stop()
+        longest = max(b - a for a, b in zip(ticks, ticks[1:], strict=False))
+        self.assertLess(longest, 1.0)
 
 
 class PrivateDownloadTests(unittest.TestCase):

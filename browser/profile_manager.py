@@ -107,8 +107,10 @@ class ProfileRegistry(QObject):
             config.config_dir / "site_permissions.json"
         )
         # Incognito windows' profiles, one each (and the windows opened from
-        # it); the newest is search_profile.
+        # it); the newest is search_profile. Those going wait in _going for
+        # the engine to be done with them.
         self.sessions = []
+        self._going = []
         self._site_settings = {}
         self.site_settings_changed.connect(self._site_settings_applied)
         # Profiles whose cookie inspection waits until it is needed.
@@ -329,8 +331,12 @@ class ProfileRegistry(QObject):
         if old is self.search_profile:
             # The next incognito window's, made ahead as Steed starts with one.
             self._create_search_profile()
-        # Pages first, then their profile.
-        webengine.delete_profile(old)
+        # Its pages went first; it goes once the engine is done with it,
+        # while your other windows go on.
+        self._going.append(old)
+        webengine.delete_profile_later(
+            old, lambda: old in self._going and self._going.remove(old)
+        )
         return True
 
     def schedule_search_reset(self, profile=None, attempts=10):
@@ -1124,8 +1130,13 @@ class ProfileRegistry(QObject):
         sessions, self.sessions = self.sessions, []
         for session in sessions:
             session.dispose()
+        going, self._going = self._going, []
         webengine.delete_profiles(
-            [*self.profiles.values(), *(session.profile for session in sessions)]
+            [
+                *self.profiles.values(),
+                *(session.profile for session in sessions),
+                *going,
+            ]
         )
         self.profiles.clear()
         app = QApplication.instance()
