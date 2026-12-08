@@ -24,6 +24,7 @@ behind is swept when Steed starts. Like incognito it has no agents, sync,
 saved sessions or history on disk, and it isn't one of your profiles.
 """
 
+import atexit
 import hashlib
 import logging
 import os
@@ -162,8 +163,55 @@ def new_folder(config_dir) -> Path:
 
 def remove(folder) -> None:
     """A private profile's folder goes, whatever is in it."""
-    if folder is not None:
-        shutil.rmtree(folder, ignore_errors=True)
+    if folder is None:
+        return
+    if os.path.islink(folder) or os.path.isfile(folder):
+        try:
+            os.unlink(folder)
+        except OSError:
+            pass
+        return
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+# The folders of private profiles that went while Steed runs. The engine can
+# write to one after its profile went (its storage flushing, under load
+# seconds later), so sweep_gone removes them again: a moment after, and as
+# Steed exits, whenever the write landed. Only these: a data folder's new
+# private profile (Forget, or a window after quitting in the same process,
+# as tests do) is never touched.
+_GONE = set()
+
+
+def let_go(folder) -> None:
+    """A private profile went: its folder goes now, and again whenever
+    sweep_gone runs."""
+    if folder is None:
+        return
+    folder = Path(folder)
+    _GONE.add(folder)
+    remove(folder)
+    _drop_if_empty(folder.parent)
+
+
+def sweep_gone() -> None:
+    """What the engine wrote late to went private profiles' folders goes,
+    and their data folder's place once nothing else is in it. Run a moment
+    after one goes and when Steed exits (atexit); after a crash the next
+    start's sweep() removes what is left."""
+    for folder in list(_GONE):
+        remove(folder)
+        _drop_if_empty(folder.parent)
+
+
+def _drop_if_empty(path) -> None:
+    try:
+        path.rmdir()
+    except OSError:
+        pass  # Missing, or another private profile's folder is in it.
+
+
+atexit.register(sweep_gone)
 
 
 def sweep(config_dir) -> None:

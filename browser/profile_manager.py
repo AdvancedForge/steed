@@ -372,7 +372,7 @@ class ProfileRegistry(QObject):
         in it is still starting (Qt WebEngine 6.11 crashes when a profile goes
         then); pages left after PRIVATE_RETIRE_TRIES go with it."""
         if sip.isdeleted(profile) or profile not in self._going:
-            incognito.remove(folder)
+            incognito.let_go(folder)
             return
         shown = any(
             webengine.is_view(widget)
@@ -396,9 +396,9 @@ class ProfileRegistry(QObject):
         def gone():
             if profile in self._going:
                 self._going.remove(profile)
-            incognito.remove(folder)
-            # What the engine wrote to it late goes too.
-            QTimer.singleShot(PRIVATE_SWEEP_MS, lambda: incognito.remove(folder))
+            incognito.let_go(folder)
+            # What the engine wrote to it late goes too (and as Steed exits).
+            QTimer.singleShot(PRIVATE_SWEEP_MS, incognito.sweep_gone)
 
         webengine.delete_profile_later(profile, gone)
 
@@ -1302,12 +1302,16 @@ class ProfileRegistry(QObject):
             ]
         )
         self.profiles.clear()
-        # The private profile's folder in memory goes with it (and again a
-        # moment later, for what the engine wrote to it late).
-        incognito.sweep(self.config.config_dir)
-        if private is not None:
-            config_dir = self.config.config_dir
-            QTimer.singleShot(PRIVATE_SWEEP_MS, lambda: incognito.sweep(config_dir))
+        # The private profiles' folders in memory go with them (this one's
+        # and those forgotten but still going: no other Steed uses this data
+        # folder), and again a moment later and as Steed exits, for what the
+        # engine writes to them late (incognito.sweep_gone).
+        memory = incognito.memory_folder(self.config.config_dir)
+        went = list(memory.iterdir()) if memory.is_dir() else []
+        for folder in went:
+            incognito.let_go(folder)
+        if went:
+            QTimer.singleShot(PRIVATE_SWEEP_MS, incognito.sweep_gone)
         app = QApplication.instance()
         app._browser_profile_registries.pop(str(self.config.config_dir.resolve()), None)
         self.deleteLater()

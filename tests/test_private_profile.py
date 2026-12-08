@@ -184,15 +184,28 @@ class PrivateProfileTests(unittest.TestCase):
         window = self.private()
         self.load(window, "/set")
         memory = self.memory()
+        folder = Path(self.registry.private_profile.persistentStoragePath()).parent
         window.close()
         self.window.close()
-        self.wait(lambda: not memory.exists())
-        # The engine writing its cache index a moment after its profile went.
-        late = memory / "cache" / "index"
+        # Gone as Steed quits. Steed sweeps again a moment later and as it
+        # exits; the test runs those sweeps itself (incognito.sweep_gone)
+        # rather than racing the timer, which a slow quit can outlast.
+        self.wait(lambda: incognito.sweep_gone() or not memory.exists())
+        # The engine writing to its storage later still, after the sweep a
+        # moment after quitting: the one as Steed exits (atexit) removes it.
+        late = folder / "storage" / "late"
         late.parent.mkdir(parents=True)
         late.write_bytes(b"late")
-        self.wait(lambda: not memory.exists())
+        incognito.sweep_gone()
+        self.assertFalse(memory.exists())
+        # Those sweeps never touch a private profile made since, in the same
+        # process (the sweep a moment after quitting removed the whole data
+        # folder's place, a new private profile's folder with it).
         self.window = BrowserWindow()
+        again = self.private()
+        kept = Path(again.profile_manager.current_profile.persistentStoragePath())
+        incognito.sweep_gone()
+        self.assertTrue(kept.parent.is_dir())
 
     def test_one_left_by_a_crash_is_swept_when_steed_starts(self):
         self.window.close()

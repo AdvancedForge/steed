@@ -484,12 +484,16 @@ same way; extensions are the one difference.
   isn't in `registry.profiles`; its history, site settings and closed tabs
   are kept in memory under its name, and `get_profile_path` gives it no
   folder, so nothing is written to the data folder. It stays when its windows
-  close; `forget_private_profile()` (refused while a page, a download or an
-  extension's starting background uses it) drops it, deletes the engine
-  profile later and removes its folder (and again 2 s later, for late
-  writes). Steed quitting deletes it with the other profiles and removes
-  this data folder's memory folder (also at exit), and a new registry sweeps
-  one a crash left. The registry's `private_profile_made(engine)` and
+  close; `forget_private_profile()` (the next window gets a new one at once)
+  deletes the engine profile once no page, download or starting extension
+  background uses it, and removes its folder. Steed quitting deletes it with
+  the other profiles and removes the folders. The engine can write to a
+  folder after its profile went (storage flushing, seconds later under
+  load), so `incognito.let_go` records each removed folder and
+  `incognito.sweep_gone` removes them again 2 s later and as Steed exits
+  (atexit), whenever the write landed; it touches only those folders, never
+  a private profile made since in the same process. After a crash, a new
+  registry sweeps what is left (`incognito.sweep`). The registry's `private_profile_made(engine)` and
   `private_profile_going(engine)` signals (going: before it is forgotten or
   Steed quits) are where extensions brought into it are attached and let go
   of.
