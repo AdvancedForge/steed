@@ -374,6 +374,19 @@ def entries(registry, name) -> list:
 # ---------- The switches ----------
 
 
+def anything_to_bring(registry, name) -> bool:
+    """Whether profile name has anything to bring in, or brings something
+    in already: else Use extensions from your other profiles… isn't offered
+    (it only said "Your other profiles have no extensions yet")."""
+    if chosen(registry.config, name):
+        return True
+    return any(
+        offered_by(registry, source)
+        for source in registry.profile_names()
+        if source != name
+    )
+
+
 def offered(registry, name) -> list:
     """Your other profiles' extensions for profile name to bring in, each
     {"profile", "id", "name", "icon", "on" (switched on there), "chosen",

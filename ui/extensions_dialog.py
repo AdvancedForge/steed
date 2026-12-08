@@ -131,12 +131,30 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if profile == self.profile:
             self.status.clear()
             self.refresh()
+        else:  # Another profile's: whether there is something to bring in.
+            self._offer_others()
 
     def _failed(self, profile, message):
         if profile == self.profile:
             self.status.setText(f"Not added: {message}")
 
     def refresh(self):
+        self._offer_others()
+        self._refresh_list()
+
+    def _offer_others(self):
+        """Use extensions from your other profiles…, only when another
+        profile has something to bring in (it said "Your other profiles have
+        no extensions yet": round 20's walk)."""
+        from browser import extensions_from
+
+        self.others.setVisible(
+            extensions_from.anything_to_bring(
+                self.browser.profile_manager.registry, self.profile
+            )
+        )
+
+    def _refresh_list(self):
         from browser.i18n import fill, tr
         from services.start_pages import profile_title
 

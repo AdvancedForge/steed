@@ -532,6 +532,24 @@ class WalkTests(Harness):
         self.settled()
 
 
+class OfferedTests(Harness):
+    def test_the_line_shows_only_when_another_profile_has_extensions(self):
+        from ui.extensions_dialog import ExtensionsDialog
+
+        # Global's own extension, and Work with none: nothing to bring in.
+        self.install("global", write_marker(self.root / "marker"))
+        dialog = ExtensionsDialog(self.window)
+        try:
+            self.assertTrue(dialog.others.isHidden())
+            work = self.install("Work", write_marker(self.root / "w", name="Worker"))
+            self.wait(lambda: not dialog.others.isHidden(), "never offered")
+            # Gone again once Work has none.
+            self.extensions.remove("Work", work)
+            self.wait(lambda: dialog.others.isHidden(), "still offered")
+        finally:
+            dialog.deleteLater()
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an
