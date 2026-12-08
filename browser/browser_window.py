@@ -5618,7 +5618,8 @@ class BrowserWindow(QMainWindow):
             )
             return False
         if windows:
-            answer = QMessageBox.question(
+            # Its buttons say what they do: Forget, or Cancel (Enter).
+            if not QMessageBox.confirm(
                 self,
                 tr("Forget private profile"),
                 fill(
@@ -5631,19 +5632,23 @@ class BrowserWindow(QMainWindow):
                     ),
                     n=len(windows),
                 ),
-            )
-            if answer != QMessageBox.StandardButton.Yes:
+                tr("Forget"),
+            ):
                 return False
             for window in windows:
                 window.close()
         if not registry.forget_private_profile():
             return False  # A window of it stayed open.
         if not self._closing:
-            self.status_bar.showMessage(
-                tr("The private profile is forgotten: its next window starts empty."),
-                5000,
-            )
+            self.status_bar.showMessage(self.private_forgotten_note(), 5000)
         return True
+
+    def private_forgotten_note(self):
+        """What Forget private profile says once done: its next window only
+        where a key or menu still opens one."""
+        if PRIVATE_NAME in offered_kinds(self.config):
+            return tr("The private profile is forgotten: its next window starts empty.")
+        return tr("The private profile is forgotten.")
 
     def _switch_to_profile(self, profile_name: str):
         """Show profile_name in this window; returns how many of the old

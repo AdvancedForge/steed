@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtGui import QKeySequence
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import config_settings, incognito, shortcuts
@@ -192,8 +192,8 @@ class IncognitoModeTests(unittest.TestCase):
         made = registry.private_profile
         self.assertIsNotNone(made)
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ) as asked:
             self.window.forget_private_action.trigger()
         asked.assert_called_once()
@@ -209,8 +209,8 @@ class IncognitoModeTests(unittest.TestCase):
         old = registry.private_profile
         folder = Path(old.persistentStoragePath()).parent
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ):
             self.window.forget_private_action.trigger()
         self.assertTrue(private._closing)
@@ -236,8 +236,8 @@ class IncognitoModeTests(unittest.TestCase):
         private.clear_browsing_data(0, ["history"], said.append)
         self.assertIn("Forget private profile", said[0])
         with patch(
-            "browser.browser_window.QMessageBox.question",
-            return_value=QMessageBox.StandardButton.Yes,
+            "browser.browser_window.QMessageBox.confirm",
+            return_value=True,
         ):
             self.window.forget_private_action.trigger()
         self.window._profile_menu_showing()
@@ -272,6 +272,35 @@ class IncognitoModeTests(unittest.TestCase):
             self.window._layout_menus["profile"].actions(),
         )
         self.assertEqual(keys(self.window.new_private_action), ["Ctrl+Alt+Shift+N"])
+
+    def test_forget_says_what_it_does_in_its_buttons_and_words(self):
+        # Its question's buttons were Yes and No, and in "Start fresh every
+        # time" its note said "its next window starts empty" though nothing
+        # opens one there (the walk after round 20).
+        self.choose("private")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        with (
+            patch(
+                "browser.browser_window.QMessageBox.confirm", return_value=False
+            ) as asked,
+            patch("browser.browser_window.QMessageBox.question", return_value=0),
+        ):
+            self.window.forget_private_action.trigger()
+        self.assertEqual(asked.call_args.args[3], "Forget")
+        self.assertFalse(private._closing)
+        private.close()
+        notes = []
+        self.window.status_bar.showMessage = lambda text, *_: notes.append(text)
+        with patch("browser.browser_window.QMessageBox.confirm") as asked:
+            self.assertTrue(self.window.forget_private_profile())
+        asked.assert_not_called()  # No window of it to close.
+        self.assertEqual(
+            notes[-1], "The private profile is forgotten: its next window starts empty."
+        )
+        self.choose("fresh")
+        self.window._pop_out_profile_named(PRIVATE_NAME).close()
+        self.assertTrue(self.window.forget_private_profile())
+        self.assertEqual(notes[-1], "The private profile is forgotten.")
 
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
