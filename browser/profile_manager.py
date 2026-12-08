@@ -1302,8 +1302,12 @@ class ProfileRegistry(QObject):
             ]
         )
         self.profiles.clear()
-        # The private profile's folder in memory goes with it.
+        # The private profile's folder in memory goes with it (and again a
+        # moment later, for what the engine wrote to it late).
         incognito.sweep(self.config.config_dir)
+        if private is not None:
+            config_dir = self.config.config_dir
+            QTimer.singleShot(PRIVATE_SWEEP_MS, lambda: incognito.sweep(config_dir))
         app = QApplication.instance()
         app._browser_profile_registries.pop(str(self.config.config_dir.resolve()), None)
         self.deleteLater()

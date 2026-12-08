@@ -180,6 +180,20 @@ class PrivateProfileTests(unittest.TestCase):
         self.load(window, "/later")
         self.assertEqual(Site.heard[-1], ("/later", ""))
 
+    def test_what_the_engine_writes_late_as_steed_quits_goes_too(self):
+        window = self.private()
+        self.load(window, "/set")
+        memory = self.memory()
+        window.close()
+        self.window.close()
+        self.wait(lambda: not memory.exists())
+        # The engine writing its cache index a moment after its profile went.
+        late = memory / "cache" / "index"
+        late.parent.mkdir(parents=True)
+        late.write_bytes(b"late")
+        self.wait(lambda: not memory.exists())
+        self.window = BrowserWindow()
+
     def test_one_left_by_a_crash_is_swept_when_steed_starts(self):
         self.window.close()
         self.wait(lambda: not self.window.isVisible())
