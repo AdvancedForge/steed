@@ -96,6 +96,30 @@ class DevToolsTests(unittest.TestCase):
         self.assertFalse(self.host.separate.isVisible())
         self.assertTrue(self.host.stack.isVisible())
 
+    def test_a_window_closing_deletes_no_developer_tools_profile(self):
+        # A profile per window's developer tools, deleted as it closed, ran
+        # the engine's ready work everywhere: every window froze 1.6 s while
+        # a page in another logged in a loop. One per browsing profile,
+        # shared by its windows and kept as long as it is.
+        from PyQt6 import sip
+
+        def tools(window):
+            tab = window.tabs[window.current_tab_index]
+            return window.devtools.views[tab].page().profile()
+
+        self.window._toggle_devtools()
+        profile = tools(self.window)
+        second = BrowserWindow()
+        second.show()
+        self.addCleanup(lambda: sip.isdeleted(second) or second.close())
+        second._toggle_devtools()
+        self.assertIs(tools(second), profile)
+        self.assertIsNot(profile, self.window.profile_manager.current_profile)
+        second.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertFalse(sip.isdeleted(profile))
+        self.assertTrue(self.host.is_open(self.current()))
+
     def test_closing_a_tab_closes_its_panel_and_agent_owned_pages_are_refused(self):
         self.window._new_tab(url="about:blank")
         tab = self.current()

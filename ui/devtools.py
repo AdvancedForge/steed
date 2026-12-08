@@ -1,11 +1,15 @@
 """Chrome-style Developer Tools for ordinary tabs: docked right, bottom or apart."""
 
+import itertools
+
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWidgets import QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from browser import webengine
 
+# Each browsing profile's developer tools profile, by number.
+_NAMES = itertools.count(1)
 SIDES = ("right", "bottom", "window")
 DEFAULT_SIDE = "right"
 
@@ -50,7 +54,6 @@ class DevToolsHost(QObject):
         self.content.addWidget(self.stack)
         self.content.setCollapsible(1, False)
         self.views = {}
-        self.profile = None
         self.separate = None
         side = window.config.get("devtools_side", DEFAULT_SIDE)
         self.side = side if side in SIDES else DEFAULT_SIDE
@@ -142,11 +145,6 @@ class DevToolsHost(QObject):
             self.separate.close()
             sip.delete(self.separate)
             self.separate = None
-        if self.profile is not None:
-            # Once the window's pages are gone, while it closes (as Steed's
-            # own pages': webengine.keep_profiles).
-            webengine.release_profile(self.profile)
-            self.profile = None
 
     # ---------- Internals ----------
 
@@ -157,11 +155,20 @@ class DevToolsHost(QObject):
         return None
 
     def _profile(self):
-        # The frontend needs no website storage; keep its own off-the-record
-        # profile so DevTools state never mixes with a browsing profile.
-        if self.profile is None:
-            self.profile = webengine.private_profile(self)
-        return self.profile
+        """The frontend's profile: a private one of its own, so DevTools state
+        never mixes with a browsing profile; one for each browsing profile
+        (each incognito window's its own), shared by its windows and kept as
+        long as it is (webengine.lasting_profile). A profile per window,
+        deleted as the window closed, held every other window while a page
+        in one of them kept the engine busy (1.6 s with a page logging in a
+        loop). Not the one Steed's own pages share (interface_profile): that
+        one refuses the frontend's devtools: page, and holds only Steed's own
+        documents, not what sites send to DevTools."""
+        browsing = self.window.profile_manager.current_profile
+        name = getattr(browsing, "steed_devtools", None)
+        if name is None:
+            name = browsing.steed_devtools = f"devtools {next(_NAMES)}"
+        return webengine.lasting_profile(name, owner=browsing)
 
     def _apply_side(self):
         if self.side == "window":

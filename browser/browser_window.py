@@ -7984,14 +7984,27 @@ class BrowserWindow(QMainWindow):
         if target is None:
             self._update_history_buttons()
             return
+        from ui import page_sleep
+
+        # Back from a Steed page whose empty page is still loading (History
+        # opened over New Tab, then Back at once): it lands after this, and
+        # would leave the tab on it. While each Steed page had an engine
+        # profile of its own, deleting it (in _leave_steed_page) ran the
+        # engine's ready work, which landed the empty page first by chance.
+        arriving = (
+            steed_history.arriving(tab)
+            and page_sleep.waiting_place(tab) is None
+            and steed_history.empty(tab.page().url())
+        )
         self._leave_steed_page(tab)
         if getattr(tab, "agent_panel", False):
             self._return_agent_sidebar(tab)
         history = tab.history()
-        from ui import page_sleep
-
         shown = steed_history.at(tab, target)
-        if target == history.currentItemIndex():
+        if arriving:
+            # Back goes once the empty page has landed.
+            page_sleep.after_arriving(tab, lambda: self._send_step(tab, target), target)
+        elif target == history.currentItemIndex():
             # Back and then Forward before the Back had gone (it waited for
             # the empty page, below): the tab is still where it leads.
             page_sleep.drop_step(tab)
@@ -14100,10 +14113,6 @@ class BrowserWindow(QMainWindow):
             event.accept()
             return
         self._closing = True
-        # Steed's own pages disposed below give up their engine profiles at the
-        # end, once this window's pages are gone: deleting a profile runs the
-        # engine work of every page still open (webengine.keep_profiles).
-        kept_profiles = webengine.keep_profiles()
         if self.__dict__.get("_margin_notes") is not None:
             self._margin_notes.close()  # Their questions stop.
         if self._dictation is not None:
@@ -14215,7 +14224,6 @@ class BrowserWindow(QMainWindow):
             job.dispose()
             for page in job.findChildren(webengine.Page):
                 sip.delete(page)
-        webengine.release_kept(kept_profiles)
         self.profile_manager.close()
 
         event.accept()

@@ -1010,8 +1010,9 @@ these transient reports are not restored from old chat history after restart.
 
 The maintained interface lives in `ui/web/agents.html`, `agents.js` and
 `theme.css`. There is no frontend installation/build step or localhost server.
-`ui/html_surface.py` loads those assets into its own off-the-record profile,
-with network/navigation/file access denied and a small QWebChannel command API.
+`ui/html_surface.py` loads those assets into the off-the-record profile all of
+Steed's own pages share (`webengine.interface_profile`), with
+network/navigation/file access denied and a small QWebChannel command API.
 Python validates commands against the current document and selected conversation;
 all browser/task authority remains in the existing services. User/agent-editable
 start pages and remote websites do not receive this bridge.
@@ -1019,7 +1020,8 @@ start pages and remote websites do not receive this bridge.
 If the interface fails to load or its renderer exits, the panel says so in plain
 words ("The agents panel couldn't open: its page didn't load.", or "stopped: its
 page crashed" once it had shown), and **Try again** restores
-the selected conversation and local draft received by the controller. It does not
+the selected conversation and local draft received by the controller (a panel
+hidden when its renderer exited does that by itself when next shown). It does not
 replay sent messages, start another task, or repeat browser/app actions. Browser
 windows retain independent unsent drafts. Private-profile changes immediately
 cover the previous view and clear conversation text and drafts before showing the

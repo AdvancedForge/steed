@@ -79,6 +79,68 @@ class FeaturePageTests(unittest.TestCase):
         self.wait(lambda: page.probe is None)
         self.assertEqual(len(page.features), len(engine_features.FEATURES))
 
+    def test_a_check_deletes_no_engine_profile_and_answers_as_a_fresh_one(self):
+        # Each check made a private profile and deleted it once answered:
+        # deleting one runs the engine's ready work everywhere, a freeze
+        # while a page elsewhere is busy. It asks a page in the profile
+        # Steed's own pages share instead, its settings the engine's
+        # defaults: the answers are those of a fresh private profile.
+        from PyQt6 import sip
+
+        from browser import webengine
+
+        webengine.interface_profile()
+        made, private_profile = [], webengine.private_profile
+
+        def counted(*args, **kwargs):
+            made.append(private_profile(*args, **kwargs))
+            return made[-1]
+
+        answers = []
+        with patch.object(webengine, "private_profile", counted):
+            probe = engine_features.FeatureProbe()
+            probe.finished.connect(answers.append)
+            probe.start()
+            self.wait(lambda: answers)
+        self.assertEqual(made, [])
+        self.assertIs(probe.page, None)
+
+        fresh = webengine.private_profile()
+        page = webengine.Page(fresh)
+        loaded, raw = [], []
+        page.loadFinished.connect(loaded.append)
+        page.setHtml("<!doctype html><title>probe</title>", engine_features.PROBE_URL)
+        self.wait(lambda: loaded)
+        webengine.run_script(
+            page, engine_features.probe_script(), raw.append, world=webengine.PAGE_WORLD
+        )
+        self.wait(lambda: raw)
+        sip.delete(page)
+        webengine.delete_profile(fresh)
+        self.assertTrue(any(f["supported"] for f in answers[0]))
+        self.assertEqual(answers[0], engine_features.results(raw[0]))
+
+    def test_a_check_closed_midway_leaves_no_page_without_its_profile(self):
+        # Its own profile was made before its page, so closing steed:features
+        # mid-check deleted the profile first: "Release of profile requested
+        # but WebEnginePage still not deleted. Expect troubles !"
+        from PyQt6 import sip
+        from PyQt6.QtCore import QObject, qInstallMessageHandler
+
+        said = []
+        before = qInstallMessageHandler(lambda _kind, _where, text: said.append(text))
+        try:
+            owner = QObject()
+            engine_features.FeatureProbe(owner).start()
+            sip.delete(owner)
+            end = time.monotonic() + 0.5
+            while time.monotonic() < end:
+                self.app.processEvents()
+                time.sleep(0.01)
+        finally:
+            qInstallMessageHandler(before)
+        self.assertEqual([text for text in said if "still not deleted" in text], [])
+
     def test_warning_only_after_pip_replaced_the_build_until_ignored(self):
         with patch.object(build_codecs, "replaced_by_pip", return_value=False):
             self.window._warn_codecs_replaced()

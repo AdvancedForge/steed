@@ -165,15 +165,45 @@ engine means another version of that one module. It provides:
 - **Page actions, options, profiles, versions:** `trigger(page, "back")` and
   the other `PAGE_ACTIONS`, `menu_action`, `find_text`; `set_options(settings,
   javascript=False, …)` with Steed names for each engine setting;
-  `private_profile`, `stored_profile`, `set_keep_session_cookies`; `versions()`.
-- **Deleting a private profile:** `release_profile(profile)`, once its pages
-  are gone. Qt WebEngine's profile destructor runs every task the engine has
-  ready, and goes on while more are ready, so whatever the open pages keep
-  sending runs inside it (seconds for a page logging in a loop; a busy page
-  held a test's tearDown in `html_surface.dispose`). A window closing calls
-  `keep_profiles()` before it disposes its Steed pages and `release_kept()`
-  after its own tabs are gone: their profiles go then, with no work of the
-  window's pages left to run.
+  `private_profile`, `stored_profile`, `interface_profile`, `lasting_profile`,
+  `set_keep_session_cookies`; `versions()`.
+- **Steed's own pages' profile:** every `HtmlSurface` (the tab strip, menus,
+  dialogs, Settings, the agents panel and Steed's other pages drawn as HTML),
+  in every window, shares one private profile, `interface_profile()`: memory
+  only, no request but `data:` (the document Steed writes; each page's
+  Content-Security-Policy is the first lock), every download cancelled. What
+  each page may do besides (no permission, no file system access, muted, its
+  settings) is set on the page. It is made once and kept until Steed quits
+  (`lasting_profile`); `qt_cleanup` deletes it last, after every window and
+  any page left on it (`release_lasting_profiles`). The pages' documents
+  (`setHtml` with `about:blank`) have opaque origins, each its own: no local
+  or session storage, IndexedDB or cookies, and a `BroadcastChannel` reaches
+  no other page, so pages sharing the profile share nothing stored. The engine
+  gives each page a renderer process of its own until it has started as many
+  as it allows; past that, pages of one profile can share one, and its crash
+  takes them all down: those in view say so and come back with **Try
+  again** (nothing reloads under your eyes), and those hidden then load
+  again by themselves when next shown (`tests/test_interface_profile.py`). steed:features asks its https test
+  page there too (`engine_features.FeatureProbe`; its settings left at the
+  engine's defaults, it answers as a fresh private profile would).
+- **The developer tools' profiles:** not that one (its lock refuses their
+  `devtools:` page, and it holds only Steed's own documents). Each browsing
+  profile's DevTools have a private profile of their own, shared by its
+  windows and kept as long as it is (`lasting_profile(name,
+  owner=browsing_profile)`: it goes on the next turn after its browsing
+  profile does, or last at quit). So an incognito window's DevTools keep to
+  its session and go with it, and closing a window deletes none.
+- **Deleting a private profile:** `delete_profile`, `delete_profiles` or
+  `delete_profile_later`, once its pages are gone. Qt WebEngine's profile
+  destructor runs every task the engine has ready, and goes on while more are
+  ready, so whatever the open pages keep sending runs inside it, holding every
+  window (seconds for a page logging in a loop; a busy page held a test's
+  tearDown in `html_surface.dispose`). So closing a window deletes no
+  profile of Steed's own: with one per Steed page and per window's DevTools,
+  closing a window while a page in another window logged in a loop for a
+  second held every window 1.6 to 2 s. What still deletes one: an incognito
+  session ending (its own profile, after its last window), forgetting the
+  private profile, deleting a profile, and Steed quitting.
 
 Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 `history`, zoom, `loadFinished`, `urlChanged`, `titleChanged` and the like) are

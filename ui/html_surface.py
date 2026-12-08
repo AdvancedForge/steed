@@ -202,13 +202,6 @@ def failure_text(name, reason, opened=False):
     return f"{name} {happened}: {why}."
 
 
-class _NoNetwork(webengine.RequestFilter):
-    def filter(self, request):
-        # setHtml uses a data document. All assets are bundled inline; there is
-        # deliberately no localhost server, file access, or website cookie jar.
-        request.block(request.url.scheme() != "data")
-
-
 class _LocalPage(webengine.Page):
     loading_document = False
     # Its Settings link was clicked (see SETTINGS_LINK).
@@ -300,6 +293,9 @@ class HtmlSurface(QWidget):
         # Put to sleep while hidden (Memory saver): no page process until
         # shown again; see sleep().
         self.asleep = False
+        # Its page's process ended while it was hidden: it loads again when
+        # next shown (_renderer_ended).
+        self.reload_when_shown = False
         self._scroll_back = None
         # What you had typed, kept while the page sleeps (sleep, _ready).
         self._drafts = None
@@ -355,10 +351,10 @@ class HtmlSurface(QWidget):
         self.fallback.raise_()
         # Whatever resizes the page behind the surface's back, it fills it.
         self.view.installEventFilter(self)
-        self.profile = webengine.private_profile(self)
-        self.interceptor = _NoNetwork(self.profile)
-        webengine.set_request_filter(self.profile, self.interceptor)
-        webengine.on_download(self.profile, lambda download: download.cancel())
+        # Every Steed page shares one private profile, kept until Steed quits
+        # (no network but its own data: document, downloads cancelled); the
+        # rest of its lock is its page's own, below.
+        self.profile = webengine.interface_profile()
         self.page = _LocalPage(self.profile, self.view)
         self.view.setPage(self.page)
         # After the click's turn: what it leads to may close this page.
@@ -398,9 +394,7 @@ class HtmlSurface(QWidget):
             self._dispatch, Qt.ConnectionType.QueuedConnection
         )
         self.page.renderProcessTerminated.connect(
-            lambda status, _code: (
-                self.asleep or self._failed(webengine.crash_reason(status))
-            )
+            lambda status, _code: self._renderer_ended(status)
         )
         self.page.loadFinished.connect(self._loaded)
         self.timeout = QTimer(self)
@@ -458,6 +452,7 @@ class HtmlSurface(QWidget):
         if self.disposed:
             return
         self.asleep = False
+        self.reload_when_shown = False
         self.ready = False
         self.failure = ""
         self.opened = False
@@ -797,6 +792,8 @@ class HtmlSurface(QWidget):
     def showEvent(self, event):
         super().showEvent(event)
         self.wake()
+        if self.reload_when_shown:
+            self.reload()
         QTimer.singleShot(0, lambda: None if sip.isdeleted(self) else self.fit())
 
     def sleep(self, scroll=None, drafts=None):
@@ -878,6 +875,18 @@ class HtmlSurface(QWidget):
             return f"“{self.title}”"
         return NAMES.get(self.label, f"This {self.label} page")
 
+    def _renderer_ended(self, status):
+        """Its page's process ended. Shown, it says what happened, with Try
+        again (nothing reloads under your eyes). Hidden (most often taken down
+        with another of Steed's pages: they share a profile, so the engine
+        can put them in one process), it loads again by itself when next
+        shown, rather than waiting there on a Try again you never saw."""
+        if self.asleep:
+            return
+        self._failed(webengine.crash_reason(status))
+        if not self.disposed and not self.isVisible():
+            self.reload_when_shown = True
+
     def _failed(self, reason="load"):
         """Its page failed (FAILURES' reason): say so in plain words, with
         Try again (and Close, for one that can be closed); nothing is sent
@@ -896,7 +905,8 @@ class HtmlSurface(QWidget):
         self.failed.emit(self.failure)
 
     def dispose(self):
-        """Destroy the page before its private engine profile, on the Qt thread."""
+        """Destroy the page, on the Qt thread; the profile it shares with
+        Steed's other pages stays (webengine.interface_profile)."""
         if self.disposed:
             return
         self.disposed = True
@@ -907,6 +917,3 @@ class HtmlSurface(QWidget):
         self.slow.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)
-        # Now, or, while its window closes, once the window's pages are gone
-        # (webengine.keep_profiles).
-        webengine.release_profile(self.profile)

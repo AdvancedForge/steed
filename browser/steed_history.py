@@ -34,6 +34,12 @@ def _over(tab) -> bool:
     return bool(tab.workspace_name or getattr(tab, "agent_panel", False))
 
 
+def arriving(tab) -> bool:
+    """A Steed page is in front of tab and the empty page under it is still
+    on its way (it has not taken its place in Back and Forward yet)."""
+    return _over(tab) and place(tab) is None
+
+
 def place(tab):
     """Where the Steed page in front sits in its tab's Back and Forward: the
     index of the empty page under it, or None while that page is still on
@@ -79,7 +85,7 @@ def step(tab, direction, shows=None, start=None):
     index, count = history.currentItemIndex(), history.count()
     if start is not None:
         index = start
-    elif _over(tab) and place(tab) is None:
+    elif arriving(tab):
         # Its empty page is still on its way: Back is the page it took the
         # place of, and nothing is ahead.
         if direction > 0:
