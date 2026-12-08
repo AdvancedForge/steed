@@ -220,6 +220,29 @@ class IncognitoModeTests(unittest.TestCase):
         self.assertIs(registry.private_profile, again.profile_manager.current_profile)
         self.wait(lambda: not folder.exists())
 
+    def test_a_private_profile_can_be_forgotten_once_settings_stop_offering_it(self):
+        self.choose("private")
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        self.choose("fresh")
+        # Its window can still leave it, and it can still be forgotten.
+        private._profile_menu_showing()
+        self.assertTrue(private.private_switch_action.isVisible())
+        self.assertEqual(private.private_switch_action.text(), "Leave private profile")
+        self.window._profile_menu_showing()
+        self.assertTrue(self.window.forget_private_action.isVisible())
+        self.assertTrue(self.window.forget_private_action.isEnabled())
+        self.assertFalse(self.window.private_switch_action.isVisible())
+        said = []
+        private.clear_browsing_data(0, ["history"], said.append)
+        self.assertIn("Forget private profile", said[0])
+        with patch(
+            "browser.browser_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ):
+            self.window.forget_private_action.trigger()
+        self.window._profile_menu_showing()
+        self.assertFalse(self.window.forget_private_action.isVisible())
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

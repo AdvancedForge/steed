@@ -682,7 +682,8 @@ if ($('forget_private')) {
   window.steedUI.render = next => {
     const done = render(next);
     const button = $('forget_private');
-    button.hidden = !next.private_offered;
+    // Offered, or kept from when it was (until Steed quits).
+    button.hidden = !(next.private_offered || next.private_made);
     button.dataset.unavailable = String(!next.private_made);
     button.disabled = busy !== null || !next.private_made;
     return done;

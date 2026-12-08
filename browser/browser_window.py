@@ -5503,6 +5503,15 @@ class BrowserWindow(QMainWindow):
             return "Private profile windows"
         return "Incognito windows"
 
+    def _nothing_to_clear(self):
+        """What Clear browsing data says in incognito or the private profile."""
+        if self.profile_manager.current_profile_name == PRIVATE_NAME:
+            return (
+                "The private profile keeps nothing on disk: Profile → Forget"
+                " private profile forgets it now."
+            )
+        return "Incognito windows keep nothing to clear."
+
     def _extensions_here(self):
         """Whether this window shows extensions: never incognito, and the
         private profile only once extensions are brought into it."""
@@ -5556,12 +5565,18 @@ class BrowserWindow(QMainWindow):
         self._profile_menu_showing()
 
     def _forget_private_shown(self, *_):
-        if not getattr(self, "_closing", False) and not sip.isdeleted(
+        """Forget private profile: on while there is one, and offered while
+        there is one even once Settings no longer offers the private profile
+        (its windows still open, or kept until Steed quits)."""
+        if getattr(self, "_closing", False) or sip.isdeleted(
             self.forget_private_action
         ):
-            self.forget_private_action.setEnabled(
-                self.profile_manager.registry.private_profile is not None
-            )
+            return
+        exists = self.profile_manager.registry.private_profile is not None
+        self.forget_private_action.setVisible(
+            exists or PRIVATE_NAME in offered_kinds(self.config)
+        )
+        self.forget_private_action.setEnabled(exists)
 
     def forget_private_profile(self):
         """Profile → Forget private profile (and Settings → Privacy): its
@@ -5684,6 +5699,12 @@ class BrowserWindow(QMainWindow):
         not offered (design review, 2026-12-02); Manage Profiles… still has
         them. Forget private profile is on once there is one."""
         name = self.profile_manager.current_profile_name
+        kinds = offered_kinds(self.config)
+        # A window of a kind Settings no longer offers can still leave it.
+        self.incognito_action.setVisible(SEARCH_NAME in kinds or name == SEARCH_NAME)
+        self.private_switch_action.setVisible(
+            PRIVATE_NAME in kinds or name == PRIVATE_NAME
+        )
         self.incognito_action.setText(
             tr("Leave incognito") if name == SEARCH_NAME else tr("Switch to incognito")
         )
@@ -10795,7 +10816,7 @@ class BrowserWindow(QMainWindow):
         profile = self.profile_manager.current_profile
         done = done or (lambda summary: self.status_bar.showMessage(summary, 8000))
         if is_private(name):
-            done(f"{self._private_windows()} keep nothing to clear.")
+            done(self._nothing_to_clear())
             return None
         from ui import container_tabs
 
@@ -10892,9 +10913,7 @@ class BrowserWindow(QMainWindow):
         from ui.clear_data_dialog import ClearDataDialog
 
         if self.profile_manager.is_private():
-            self.status_bar.showMessage(
-                f"{self._private_windows()} keep nothing to clear.", 5000
-            )
+            self.status_bar.showMessage(self._nothing_to_clear(), 5000)
             return None
         dialog = ClearDataDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
