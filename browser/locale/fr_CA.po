@@ -4094,6 +4094,18 @@ msgid "Extensions don't run here, and it uses none of your profiles' history or 
 msgstr ""
 
 #: services/start_pages.py
+msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown."
+msgstr ""
+
+#: services/start_pages.py
+msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it."
+msgstr ""
+
+#: services/start_pages.py
+msgid "Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: services/start_pages.py
 msgid "Bookmarks: {profile}'s, the profile this window was opened from; Ctrl+D saves there."
 msgstr ""
 

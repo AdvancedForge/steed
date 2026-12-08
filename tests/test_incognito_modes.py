@@ -302,6 +302,16 @@ class IncognitoModeTests(unittest.TestCase):
         self.assertTrue(self.window.forget_private_profile())
         self.assertEqual(notes[-1], "The private profile is forgotten.")
 
+    def test_the_badges_tooltip_says_whose_bookmarks_once(self):
+        # It said the bookmarks fact twice: once in general, once naming the
+        # profile (the walk after round 20).
+        for kind in ("search", PRIVATE_NAME):
+            window = self.window._pop_out_profile_named(kind)
+            tip = window.address_bar.profile_btn.toolTip()
+            self.assertIn("Bookmarks: Global's", tip, kind)
+            self.assertNotIn("Its bookmarks bar shows", tip, kind)
+            self.assertEqual(tip.lower().count("bookmarks"), 1, tip)
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

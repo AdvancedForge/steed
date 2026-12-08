@@ -3278,6 +3278,22 @@ INCOGNITO_WHY = N_(
 )
 
 
+# The same, apart: what it uses, and whose bookmarks (the badge's tooltip
+# names that profile, so it says the bookmarks once: the walk after round 20).
+INCOGNITO_KEEPS = N_(
+    "Extensions don't run here, and it uses none of your profiles' history or "
+    "sign-ins, so their buttons aren't shown."
+)
+PRIVATE_KEEPS = N_(
+    "It uses none of your profiles' history or sign-ins, and runs only the "
+    "extensions you choose to bring into it."
+)
+BOOKMARKS_FROM = N_(
+    "Its bookmarks bar shows the bookmarks of the profile you opened it from, "
+    "and bookmarks you save here go there."
+)
+
+
 def incognito_bookmarks(title):
     """Whose bookmarks an incognito window shows, named (its badge says it)."""
     return fill(
