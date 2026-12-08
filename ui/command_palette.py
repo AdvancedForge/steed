@@ -565,6 +565,15 @@ class CommandPalette(QDialog):
         if target != self.height():
             self.resize(self.width(), target)
 
+    def _ask_off(self):
+        """Why agents are off in this window, or None where "@" asks them."""
+        window = self.browser
+        if window.profile_manager.is_search_profile():
+            return "incognito"
+        if window.profile_manager.is_private():
+            return "private"
+        return None if window.address_bar.ask_agents else "settings"
+
     def _ask(self):
         """Who "@" asks: {"agents": [[token, name]]}, or None where agents are
         off (Settings, or an incognito window)."""
@@ -629,6 +638,9 @@ class CommandPalette(QDialog):
                 "rows": rows,
                 "mode": self.mode,
                 "ask": self._ask(),
+                # Why "@" asks nobody here: "incognito", "private" (the
+                # private profile) or "settings" (agent features off).
+                "ask_off": self._ask_off(),
                 "dark": window.profile_manager.registry.page_style.dark(
                     window.profile_manager.current_profile_name
                 ),

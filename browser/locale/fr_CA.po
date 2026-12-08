@@ -1124,7 +1124,7 @@ msgstr "Rechercher les onglets et les commandes"
 msgid "Matching tabs and commands"
 msgstr "Onglets et commandes correspondants"
 
-#: ui/command_palette.py ui/web/palette.js
+#: ui/command_palette.py
 msgid "Agents are off here (Settings → Agents, or an incognito window). % searches your tabs."
 msgstr "Les agents sont désactivés ici (Paramètres → Agents, ou une fenêtre de navigation privée). % recherche dans vos onglets."
 
@@ -6816,6 +6816,22 @@ msgstr "Rechercher dans vos signets"
 #: ui/web/palette.js
 msgid "Ask your agent about this page"
 msgstr "Demander à votre agent à propos de cette page"
+
+#: ui/web/palette.js
+msgid "Search tabs, history, commands and settings"
+msgstr ""
+
+#: ui/web/palette.js
+msgid "Agents are off in incognito. % searches your tabs."
+msgstr ""
+
+#: ui/web/palette.js
+msgid "Agents are off in the private profile. % searches your tabs."
+msgstr ""
+
+#: ui/web/palette.js
+msgid "Agents are off (Settings → Agents). % searches your tabs."
+msgstr ""
 
 #: ui/web/palette.js
 msgid "another"

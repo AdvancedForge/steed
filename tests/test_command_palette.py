@@ -850,6 +850,50 @@ class CommandPaletteTests(unittest.TestCase):
         self.wait(lambda: self.js(palette, fits))
         palette.hide()
 
+    def test_private_windows_dont_offer_agents_and_say_which_window_it_is(self):
+        # The palette offered "…or @ to ask your agent" and the "@ agent"
+        # chip in incognito and the private profile, and @ there said "an
+        # incognito window" in the private profile (the walk after round 21).
+        from browser.profile_manager import PRIVATE_NAME
+
+        for kind, words in (
+            ("search", "Agents are off in incognito."),
+            (PRIVATE_NAME, "Agents are off in the private profile."),
+        ):
+            self.window._switch_to_profile(kind)
+            palette = self.opened()
+            self.assertNotIn(
+                "@", self.js(palette, "document.getElementById('query').placeholder")
+            )
+            self.assertTrue(
+                self.js(
+                    palette,
+                    "getComputedStyle(document.querySelector('[data-scope=\"@\"]'))"
+                    ".display === 'none'",
+                )
+            )
+            self.js(
+                palette,
+                "(q => { q.value = '@hello'; q.dispatchEvent(new Event('input'));"
+                " })(document.getElementById('query')); true",
+            )
+            self.wait(
+                lambda words=words, palette=palette: (
+                    words
+                    in self.js(
+                        palette, "document.getElementById('empty-text').textContent"
+                    )
+                )
+            )
+            palette.hide()
+            self.wait(lambda palette=palette: not palette.isVisible())
+        self.window._switch_to_profile("global")
+        palette = self.opened()
+        self.assertIn(
+            "@", self.js(palette, "document.getElementById('query').placeholder")
+        )
+        palette.hide()
+
     def test_tab_search_switches_to_tabs_in_other_windows(self):
         profile = self.window.profile_manager.current_profile_name
         self.window._pop_out_profile_named(profile)

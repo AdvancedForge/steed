@@ -9,6 +9,14 @@ const SCOPES = {'>': [steedT('Commands and settings'), 'command'], '%': [steedT(
 const PLACEHOLDERS = {'>': steedT('Search commands and settings'), '%': steedT('Search your tabs'),
   '#': steedT('Search your history'), '*': steedT('Search your bookmarks'), '@': steedT('Ask your agent about this page')};
 const EVERYTHING = steedT('Search tabs, history, commands and settings, or @ to ask your agent');
+// Where agents are off (incognito, the private profile, or Settings), the
+// box and its footer don't offer them (the walk after round 21).
+const EVERYTHING_NO_AGENTS = steedT('Search tabs, history, commands and settings');
+const AGENTS_OFF = {
+  incognito: steedT('Agents are off in incognito. % searches your tabs.'),
+  private: steedT('Agents are off in the private profile. % searches your tabs.'),
+  settings: steedT('Agents are off (Settings → Agents). % searches your tabs.'),
+};
 // What each row is, said beside it (and to screen readers).
 const BADGES = {tab: steedT('Tab'), closed: steedT('Closed tab'), history: steedT('History'), bookmark: steedT('Bookmark'),
   group: steedT('Group'), ask: steedT('Ask'), setting: steedT('Setting')};
@@ -35,7 +43,7 @@ function setScope(next) {
   $('scope').hidden = !scope;
   $('scope-key').textContent = scope;
   $('scope-name').textContent = scope ? SCOPES[scope][0] : '';
-  $('query').placeholder = PLACEHOLDERS[scope] || EVERYTHING;
+  $('query').placeholder = PLACEHOLDERS[scope] || (state && !state.ask ? EVERYTHING_NO_AGENTS : EVERYTHING);
   for (const button of document.querySelectorAll('[data-scope]')) button.setAttribute('aria-pressed', button.dataset.scope === scope ? 'true' : 'false');
 }
 // A prefix at the start of the box (typed, or set as the box's value) goes
@@ -155,7 +163,7 @@ function filter() {
   if (scope === '@') {
     shown = state.ask ? askRows(typed) : [];
     $('empty-text').textContent = state.ask ? steedT('Nothing matches')
-      : steedT('Agents are off here (Settings → Agents, or an incognito window). % searches your tabs.');
+      : AGENTS_OFF[state.ask_off] || AGENTS_OFF.settings;
     selected = 0; draw(); return;
   }
   $('empty-text').textContent = typed ? steedT('Nothing matches “{typed}”', {typed}) : steedT('Nothing matches');
@@ -283,11 +291,14 @@ window.steedUI = {render(next) {
   const fresh = !state || state.context !== next.context;
   state = next;
   document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
+  // The footer's "@ agent" chip only where "@" asks someone.
+  const agentChip = document.querySelector('[data-scope="@"]');
+  if (agentChip) agentChip.hidden = !next.ask;
   // Opened again, it is at its full height: what it shows is fitted again,
   // even when the page's own height is as it was (fit sent nothing new, and
   // the palette stayed 440 px tall over one result).
   if (fresh) { fitted = 0; setScope(next.mode || ''); $('query').value = ''; filter(); }
-  else { const keep = selected; filter(); selected = Math.max(0, Math.min(keep, shown.length - 1)); draw(); }  // A setting changed here: its row shows it.
+  else { setScope(scope); const keep = selected; filter(); selected = Math.max(0, Math.min(keep, shown.length - 1)); draw(); }  // A setting changed here: its row shows it.
   $('query').focus();
   return true;
 }};
