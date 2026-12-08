@@ -398,12 +398,9 @@ window.steedUI = {render(next) {
   // the menus and Settings → Everything lead between them.
   $('workspace-nav').hidden = true;
   $('workspace-picker').hidden = true;
-  $('scope').hidden = !next.workspace || (!next.several_profiles && next.profile !== 'search');
-  const profileName = next.profile === 'search' ? 'Incognito' : 'Profile: ' + next.profile.charAt(0).toUpperCase() + next.profile.slice(1);
-  $('scope').textContent = next.shared ? steedT('All profiles') : profileName;
-  $('scope').title = next.shared ? steedT('This page is the same in every profile.')
-    : next.profile === 'search' ? steedT('Incognito windows keep nothing once the last one closes.')
-    : steedT('This page shows what belongs to this profile. Switch with the profile button in the toolbar.');
+  $('scope').hidden = !next.workspace || (!next.several_profiles && !next.private);
+  $('scope').textContent = next.shared ? steedT('All profiles') : next.profile_scope;
+  $('scope').title = next.shared ? steedT('This page is the same in every profile.') : next.profile_note;
   $('title').textContent = next.title; $('error').textContent = next.error; $('error').hidden = !next.error;
   // Shown in the Settings tab: Open in new tab moves it to a tab of its own.
   $('new-tab').hidden = !next.new_tab;

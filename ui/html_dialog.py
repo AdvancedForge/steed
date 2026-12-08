@@ -1132,6 +1132,7 @@ class HtmlDialog(QDialog):
         )
         from ui.management_pages import SHARED_PAGES
 
+        scope, scope_note = self._profile_scope()
         # What it is called if its page fails ("“Edit Bookmark” couldn't…").
         self.surface.title = self.source.windowTitle()
         self.surface.publish(
@@ -1147,6 +1148,11 @@ class HtmlDialog(QDialog):
                 "popover": self.popover,
                 "header": self.header,
                 "profile": self.owner.profile_manager.current_profile_name,
+                # Whose page it is, as people read it ("Profile: :private"
+                # showed in the private profile: the walk after round 21).
+                "private": self.owner.profile_manager.is_private(),
+                "profile_scope": scope,
+                "profile_note": scope_note,
                 "shared": self.workspace in SHARED_PAGES,
                 "new_tab": self._offers_new_tab(),
                 # The profile is worth naming only when there is a choice.
@@ -1175,6 +1181,28 @@ class HtmlDialog(QDialog):
             None,
         )
         return bool(tab is not None and getattr(tab, "workspace_back", None))
+
+    def _profile_scope(self):
+        """(What the page's corner says, its tooltip): the profile's name as
+        people read it, or Incognito / Private profile and what it keeps."""
+        from browser.i18n import fill, tr
+        from browser.incognito import PRIVATE_NAME, SEARCH_NAME
+        from services.start_pages import profile_title
+
+        name = self.owner.profile_manager.current_profile_name
+        if name == SEARCH_NAME:
+            return tr("Incognito"), tr(
+                "An incognito window keeps nothing once it closes."
+            )
+        if name == PRIVATE_NAME:
+            return tr("Private profile"), tr(
+                "The private profile keeps nothing once Steed quits."
+            )
+        title = profile_title(name)
+        return fill(tr("Profile: {name}"), name=title[:1].upper() + title[1:]), tr(
+            "This page shows what belongs to this profile. Switch with the profile"
+            " button in the toolbar."
+        )
 
     def _fit(self, height):
         """Fit a popup dialog to its content: shorter, or taller as far as

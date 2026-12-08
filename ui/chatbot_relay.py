@@ -21,6 +21,7 @@ from browser import webengine
 from browser.incognito import is_private
 from services.chatbot_protocol import RelayError, encode
 from services.chatbot_relay import ChatbotRelay
+from services.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 from ui.web_chat import FOCUS_COMPOSER
 
@@ -48,7 +49,9 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             )
         self.status.setProperty("htmlStatus", True)
         layout.addWidget(self.status)
-        self.binding = QLabel("Profile: " + self.profile + " · Relay not started")
+        self.binding = QLabel(
+            "Profile: " + profile_title(self.profile) + " · Relay not started"
+        )
         self.binding.setTextFormat(Qt.TextFormat.PlainText)
         self.binding.setWordWrap(True)
         layout.addWidget(self.binding)
@@ -62,7 +65,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         )
         note.setWordWrap(True)
         form.addWidget(note)
-        form.addWidget(QLabel("Profile: " + self.profile))
+        form.addWidget(QLabel("Profile: " + profile_title(self.profile)))
         self.goal = self._editor(form, "Task for the chatbot")
         self.mode = QComboBox()
         self.mode.addItems(["Copy/paste JSON manually", "Enabled chat tab"])

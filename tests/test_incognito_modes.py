@@ -397,6 +397,42 @@ class IncognitoModeTests(unittest.TestCase):
         )
         self.assertEqual(theirs, [])
 
+    def test_a_private_window_names_its_profile_as_people_read_it(self):
+        # The private profile's History said "Profile: :private" and its
+        # Passwords "Incognito" (the walk after round 21).
+        from ui.passwords_page import PasswordsPage
+
+        def scope(window):
+            tab = window._new_tab(url="steed:history", return_tab=True)
+            self.wait(
+                lambda: (
+                    getattr(tab, "workspace_controller", None) is not None
+                    and tab.workspace_controller.surface.ready
+                )
+            )
+            host = tab.workspace_controller
+            found = []
+
+            def shown():
+                found.clear()
+                host.surface.page.runJavaScript(
+                    "document.getElementById('scope').textContent", found.append
+                )
+                self.wait(lambda: found)
+                return found[0]
+
+            return shown
+
+        for kind, words in ((PRIVATE_NAME, "Private profile"), ("search", "Incognito")):
+            window = self.window._pop_out_profile_named(kind)
+            shown = scope(window)
+            self.wait(lambda shown=shown, words=words: shown() == words)
+            page = PasswordsPage(window)  # Goes with its window.
+            self.assertEqual(page._scope("private"), words)
+        self.window.profile_manager.create_profile("work")
+        page = PasswordsPage(self.window)
+        self.assertIn("for the Global profile", page._scope("locked"))
+
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):
             SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})

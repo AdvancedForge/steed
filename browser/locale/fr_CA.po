@@ -208,11 +208,11 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr "{profile} (profil de cette fenêtre)"
 
-#: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py services/start_pages.py
 msgid "Incognito"
 msgstr "Navigation privée"
 
-#: browser/browser_window.py ui/address_bar.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py services/start_pages.py
 msgid "Private profile"
 msgstr ""
 
@@ -786,7 +786,7 @@ msgstr ""
 msgid "Profile: {name} · switch or manage profiles"
 msgstr ""
 
-#: ui/address_bar.py services/start_pages.py
+#: ui/address_bar.py ui/html_dialog.py services/start_pages.py
 msgid "Profile: {name}"
 msgstr "Profil : {name}"
 
@@ -2252,6 +2252,18 @@ msgstr ""
 msgid "Your own colour, as #rrggbb"
 msgstr ""
 
+#: ui/html_dialog.py
+msgid "An incognito window keeps nothing once it closes."
+msgstr ""
+
+#: ui/html_dialog.py
+msgid "The private profile keeps nothing once Steed quits."
+msgstr ""
+
+#: ui/html_dialog.py
+msgid "This page shows what belongs to this profile. Switch with the profile button in the toolbar."
+msgstr ""
+
 #: ui/html_surface.py
 msgid "‹ Settings"
 msgstr ""
@@ -2797,6 +2809,10 @@ msgstr "Modèle par défaut de Claude Code"
 #: ui/new_chat_settings.py
 msgid "{name}'s default"
 msgstr "Modèle par défaut de {name}"
+
+#: ui/passwords_page.py
+msgid "Saved logins, addresses and cards for the {profile} profile, encrypted on this computer."
+msgstr ""
 
 #: ui/search_keywords_dialog.py ui/web/settings.html
 msgid "Search keywords"
@@ -4856,6 +4872,10 @@ msgid "Incognito windows never save passwords. Switch to a regular profile to ma
 msgstr ""
 
 #: ui/web/passwords.html
+msgid "The private profile never saves passwords. Switch to a regular profile to manage them."
+msgstr ""
+
+#: ui/web/passwords.html
 msgid "Unlock"
 msgstr ""
 
@@ -6779,14 +6799,6 @@ msgstr ""
 
 #: ui/web/dialog.js
 msgid "This page is the same in every profile."
-msgstr ""
-
-#: ui/web/dialog.js
-msgid "Incognito windows keep nothing once the last one closes."
-msgstr ""
-
-#: ui/web/dialog.js
-msgid "This page shows what belongs to this profile. Switch with the profile button in the toolbar."
 msgstr ""
 
 #: ui/web/palette.js
