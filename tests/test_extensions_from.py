@@ -375,6 +375,34 @@ class StartingTests(Harness):
         self.assertEqual(self.manager.list_profiles(), ["global"])
 
 
+class ContainerTests(Harness):
+    def test_with_extensions_in_containers_the_profiles_containers_run_it_too(self):
+        marker = self.install("global", write_marker(self.root / "marker"))
+        extensions_from.choose(self.registry, "Work", "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        # Manage containers → Run extensions in container tabs too.
+        self.window.config.set("container_extensions", True)
+        self.manager.refresh_settings()
+        work = self.open_window("Work")
+        tab = work._new_tab(
+            url=self.url + "?boxed", return_tab=True, container="personal"
+        )
+
+        def held():
+            engine = self.registry.containers.engines.get(("Work", "personal"))
+            return extension_copies.held(engine)
+
+        self.wait(lambda: held() == {marker: self.path("global", marker)}, "none")
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        # Its own copy, with its own data.
+        self.assertIn("?boxed", self.first(tab))
+        self.settled()
+        # Switched off in Global: the container lets go of it too.
+        self.extensions.set_enabled("global", marker, False)
+        self.wait(lambda: not held() and not self.copies("Work"), "still there")
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

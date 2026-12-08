@@ -5,8 +5,9 @@ container_extensions; steed:config lists it). Firefox runs one copy of each
 extension across its containers; Steed can't: each container is an engine
 profile of its own (browser/containers.py), and Qt WebEngine keeps an
 extension, its background and its data per engine profile. So a container in
-use gets its own copy of each extension switched on in its profile, loaded
-from the profile's installed copy (Qt's loadExtension: nothing copied,
+use gets its own copy of each extension switched on in its profile (and of
+each it brings in from your other profiles: browser/extensions_from.py), loaded
+from the installed copy (Qt's loadExtension: nothing copied,
 nothing kept in the container's folder; browser/extension_copies.py keeps
 them in step):
 
@@ -61,17 +62,23 @@ def attach(registry, profile, key, engine):
 
 def want(registry, profile) -> dict:
     """What a container of profile runs: {extension id: (path, the profile
-    it is from)}, the profile's switched-on extensions if you chose so."""
+    it is from)}, if you chose so: the profile's switched-on extensions, and
+    those it brings in from your other profiles (extensions_from.py)."""
     if not wanted(registry.config):
         return {}
     extensions = registry.extensions
     going = extension_copies.going(registry)
     entries = extensions.installed(profile) if extensions.available(profile) else []
-    return {
+    found = {
         entry["id"]: (entry["path"], profile)
         for entry in entries
         if entry["enabled"] and (profile, entry["id"]) not in going
     }
+    from browser import extensions_from
+
+    for extension_id, item in extensions_from.wanted(registry, profile).items():
+        found.setdefault(extension_id, (item["path"], item["profile"]))
+    return found
 
 
 def sync(registry):

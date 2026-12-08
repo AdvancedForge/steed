@@ -1595,7 +1595,8 @@ one (nothing is copied): with its own settings and data here (a password
 manager is signed in to separately) and its own background in memory. It is
 listed in Manage extensions and the puzzle menu with a small "from Global"
 note, its popup and toolbar button work as the profile's own extensions' do,
-and **Stop using here** lets it go. It follows its own profile: switched
+and **Stop using here** lets it go. With **Run extensions in container
+tabs too** on, the profile's containers run their own copy of it as well. It follows its own profile: switched
 off, updated or removed there, it is here too at once (removed, the choice
 goes as well). A profile renamed keeps its choices, both what it brings in
 and what others bring in from it (they load again from its new folder);
