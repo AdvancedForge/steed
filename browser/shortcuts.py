@@ -34,6 +34,8 @@ def _entries(window):
                 continue
             if action.property("placeholder"):
                 continue  # "No automations yet" and the like: not a command.
+            if action.property("steed_not_offered"):
+                continue  # Incognito or the private profile, not offered.
             name = label(action)
             saved = command_ids.saved_key(action)
             if name and saved not in seen:

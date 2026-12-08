@@ -49,6 +49,7 @@ DEFAULTS = {
     "remember_pages_except": "",
     "user_agent_override": "",
     "google_login_compatibility": True,
+    "incognito_mode": "fresh",
     "global_cookie_sharing_mode": "on_switch",
     "global_cookie_sharing_apply_on_startup": True,
     "block_third_party_cookies": False,
@@ -234,6 +235,8 @@ class SettingsDialog(QDialog):
                 "Search what you've read…",
                 "Toggle developer tools",
                 "Command palette…",
+                "New incognito window",
+                "New private profile window",
             ),
         )
 
@@ -277,6 +280,10 @@ class SettingsDialog(QDialog):
             if self.manager
             else "",
             "private": self.manager.is_private() if self.manager else False,
+            # Privacy → Incognito windows: Forget private profile now.
+            "private_offered": PRIVATE_NAME in offered(self.config),
+            "private_made": self.manager is not None
+            and self.manager.registry.private_profile is not None,
             # Settings → Profile → New profile offers to add these to it.
             "extensions": self._extension_names(),
             "review": dict(self._review) if self._review else None,
@@ -1005,8 +1012,10 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose where notifications appear."))
         if values["notifications_often"] not in OFTEN:
             raise ValueError(tr("Choose how often notifications come."))
-        from browser import cookie_banners
+        from browser import cookie_banners, incognito
 
+        if values["incognito_mode"] not in incognito.MODES:
+            raise ValueError(tr("Choose how incognito windows start."))
         if values["cookie_banners"] not in cookie_banners.MODES:
             raise ValueError(tr("Choose what Steed does with cookie banners."))
         if values["cookie_banners_agents"] not in cookie_banners.AGENT_MODES:
@@ -1205,6 +1214,7 @@ class SettingsDialog(QDialog):
             "web_chat": {"url"},
             "web_chat_tool": {"tool"},
             "agent_features_off": {"also"},
+            "forget_private": set(),
         }
         if (
             self._closed
@@ -1220,7 +1230,10 @@ class SettingsDialog(QDialog):
         self._last_sequence = sequence = command["sequence"]
         self._error = ""
         try:
-            if action == "navigate":
+            if action == "forget_private":
+                if self.browser is not None:
+                    self.browser.forget_private_profile()
+            elif action == "navigate":
                 self.open_section(command["section"])
             elif action == "edit":
                 self.set_preference(

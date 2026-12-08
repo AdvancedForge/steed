@@ -214,6 +214,18 @@ def _place_tip(command):
 
 # What an item does, shown when you point at it (and in the status bar).
 TIPS = {
+    # The words stay with the kind, whatever Settings → Privacy offers.
+    "new_incognito_window": N_(
+        "A window that starts empty and forgets everything once it and the "
+        "windows opened from it close"
+    ),
+    "new_private_window": N_(
+        "The private profile: its windows share its sign-ins until Steed quits "
+        "or you forget it"
+    ),
+    "forget_private_profile": N_(
+        "Close the private profile's windows and forget its sign-ins and site data now"
+    ),
     "agent_sidebar": N_("Open or close the chat with your assistant beside the page"),
     "agents_in_a_tab": N_("The agent sidebar, with your chats, in a tab of its own"),
     "watches": _place_tip("watches"),
@@ -337,6 +349,7 @@ ICONS = {
     "view_cookies": "cookie",
     # The ☰ menu's rows all have one (icons on every row of a panel, or none).
     "new_incognito_window": "incognito",
+    "new_private_window": "incognito",
     "general": "wrench",
     "customize": "brush",
     "import_and_sync": "import",
@@ -356,7 +369,9 @@ def icon(action):
 # The browser menu's (☰) own items, above its sub-menus: what people open it
 # for every day, as other browsers' menus have them.
 EVERYDAY = (
-    ("new_tab", "new_window", "new_incognito_window"),
+    # Incognito, the private profile or both, as Settings → Privacy offers
+    # them (the others are hidden).
+    ("new_tab", "new_window", "new_incognito_window", "new_private_window"),
     ("browsing_history", "downloads", "manage_bookmarks"),
     # Zoom − 100% + on one row (the everyday review missed it, and Find, Save
     # Page As and Quit, which Chrome's and Firefox's menus have).

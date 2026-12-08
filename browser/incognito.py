@@ -71,6 +71,46 @@ def first(config) -> str:
     return offered(config)[0]
 
 
+# The menus' commands for each kind (ui/commands.py ids).
+COMMANDS = {
+    SEARCH_NAME: ("new_incognito_window", "switch_to_incognito"),
+    PRIVATE_NAME: ("new_private_window", "switch_to_private", "forget_private_profile"),
+}
+# Steed's own keys for them, by mode: the kind Ctrl+Shift+N opens takes
+# Ctrl+Shift+N and Ctrl+Shift+0; with both, the private profile takes
+# Ctrl+Alt+Shift+N and Ctrl+Alt+Shift+0 (Ctrl+Shift+P is the command palette
+# and Ctrl+Alt+N New profile in new window). Yours (Keyboard shortcuts…)
+# replace them.
+KEYS = {
+    "fresh": {
+        "new_incognito_window": ["Ctrl+Shift+N"],
+        "switch_to_incognito": ["Ctrl+Shift+0"],
+    },
+    "private": {
+        "new_private_window": ["Ctrl+Shift+N"],
+        "switch_to_private": ["Ctrl+Shift+0"],
+    },
+    "both": {
+        "new_incognito_window": ["Ctrl+Shift+N"],
+        "switch_to_incognito": ["Ctrl+Shift+0"],
+        "new_private_window": ["Ctrl+Alt+Shift+N"],
+        "switch_to_private": ["Ctrl+Alt+Shift+0"],
+    },
+}
+
+
+def commands(config) -> dict:
+    """{command id: (offered, Steed's own keys)} for incognito's and the
+    private profile's commands, as the mode offers them."""
+    kinds = offered(config)
+    keys = KEYS[mode(config)]
+    return {
+        command: (kind in kinds, list(keys.get(command, [])))
+        for kind, ids in COMMANDS.items()
+        for command in ids
+    }
+
+
 # ---------- The private profile's folder in memory ----------
 
 

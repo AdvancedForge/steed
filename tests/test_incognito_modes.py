@@ -1,0 +1,213 @@
+"""Settings → Privacy → Incognito windows: incognito, the private profile or
+both, each under its own words and keys, fresh by default."""
+
+import os
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from PyQt6.QtCore import QCoreApplication, QEvent
+from PyQt6.QtGui import QKeySequence
+from PyQt6.QtWidgets import QApplication, QMessageBox
+from qt_test_support import WAIT_SECONDS, application, keep_directory
+
+from browser import config_settings, incognito, shortcuts
+from browser.browser_window import BrowserWindow
+from browser.config import Config
+from browser.profile_manager import PRIVATE_NAME
+from ui.settings_dialog import DEFAULTS, SettingsDialog
+
+
+def keys(action):
+    return [k.toString() for k in action.shortcuts()]
+
+
+class IncognitoModeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        keep_directory(self.directory)
+        home = Path(self.directory.name)
+        runtime = home / "runtime"
+        runtime.mkdir(mode=0o700)
+        self.patches = [
+            patch("pathlib.Path.home", return_value=home),
+            patch.dict(os.environ, {"XDG_RUNTIME_DIR": str(runtime)}),
+        ]
+        for each in self.patches:
+            each.start()
+        self.window = BrowserWindow()
+        self.window.show()
+
+    def tearDown(self):
+        for widget in QApplication.topLevelWidgets():
+            if isinstance(widget, BrowserWindow) and widget is not self.window:
+                widget.close()
+        self.window.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        for each in reversed(self.patches):
+            each.stop()
+
+    def wait(self, predicate, timeout=WAIT_SECONDS):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            self.app.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            if predicate():
+                return
+            time.sleep(0.01)
+        self.fail("Timed out")
+
+    def choose(self, mode):
+        self.window.config.set("incognito_mode", mode)
+        self.window.profile_manager.registry.settings_changed.emit()
+
+    def offered(self):
+        """{label: keys} of the private-window commands the menus offer."""
+        window = self.window
+        window._profile_menu_showing()
+        actions = (
+            window.new_incognito_action,
+            window.new_private_action,
+            window.incognito_action,
+            window.private_switch_action,
+            window.forget_private_action,
+        )
+        return {a.text(): keys(a) for a in actions if a.isVisible()}
+
+    def by_key(self, sequence):
+        wanted = QKeySequence(sequence)
+        found = [
+            action
+            for action in self.window.findChildren(type(self.window.incognito_action))
+            if action.isVisible()
+            and action.isEnabled()
+            and wanted in action.shortcuts()
+        ]
+        self.assertEqual(len(found), 1, [a.text() for a in found])
+        return found[0]
+
+    def test_the_default_is_a_fresh_incognito_window_every_time(self):
+        self.assertEqual(DEFAULTS["incognito_mode"], "fresh")
+        self.assertEqual(incognito.mode(Config()), "fresh")
+        setting = next(s for s in config_settings.SETTINGS if s.key == "incognito_mode")
+        self.assertEqual(setting.default, "fresh")
+        self.assertEqual(
+            self.offered(),
+            {
+                "New incognito window": ["Ctrl+Shift+N"],
+                "Switch to incognito": ["Ctrl+Shift+0"],
+            },
+        )
+        before = set(QApplication.topLevelWidgets())
+        self.by_key("Ctrl+Shift+N").trigger()
+        opened = [
+            w
+            for w in QApplication.topLevelWidgets()
+            if isinstance(w, BrowserWindow) and w not in before
+        ]
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(opened[0].profile_manager.current_profile_name, "search")
+
+    def test_each_choice_offers_its_windows_under_their_words_and_keys(self):
+        self.choose("private")
+        self.assertEqual(
+            self.offered(),
+            {
+                "New private profile window": ["Ctrl+Shift+N"],
+                "Switch to private profile": ["Ctrl+Shift+0"],
+                "Forget private profile": [],
+            },
+        )
+        # Ctrl+Shift+N opens it.
+        window = self.window
+        self.by_key("Ctrl+Shift+N").trigger()
+        private = window._incognito_window(PRIVATE_NAME)
+        self.assertIsNotNone(private)
+        self.assertEqual(private.profile_manager.current_profile_name, PRIVATE_NAME)
+        self.choose("both")
+        self.assertEqual(
+            self.offered(),
+            {
+                "New incognito window": ["Ctrl+Shift+N"],
+                "New private profile window": ["Ctrl+Alt+Shift+N"],
+                "Switch to incognito": ["Ctrl+Shift+0"],
+                "Switch to private profile": ["Ctrl+Alt+Shift+0"],
+                "Forget private profile": [],
+            },
+        )
+        # No other command has these keys.
+        for sequence in ("Ctrl+Alt+Shift+N", "Ctrl+Alt+Shift+0"):
+            self.by_key(sequence)
+        # The menus that name them use the same words.
+        window._fill_profile_windows_menu()
+        names = [a.text() for a in window.profile_windows_menu.actions()]
+        self.assertEqual(names[-2:], ["Incognito", "Private profile"])
+        listed = [name for name, _ in shortcuts.commands(window, english=True)]
+        self.assertIn("New private profile window", listed)
+        self.choose("fresh")
+        listed = [name for name, _ in shortcuts.commands(window, english=True)]
+        self.assertIn("New incognito window", listed)
+        self.assertNotIn("New private profile window", listed)
+        window._fill_profile_windows_menu()
+        names = [a.text() for a in window.profile_windows_menu.actions()]
+        self.assertEqual(names[-1], "Incognito")
+        self.assertNotIn("Private profile", names)
+
+    def test_a_private_profile_window_says_so_and_switches_back(self):
+        self.choose("both")
+        window = self.window
+        window.private_switch_action.trigger()
+        self.assertEqual(window.profile_manager.current_profile_name, PRIVATE_NAME)
+        window._profile_menu_showing()
+        self.assertEqual(window.private_switch_action.text(), "Leave private profile")
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito")
+        self.assertTrue(window.forget_private_action.isEnabled())
+        self.assertIn("Private profile", window.windowTitle())
+        window.private_switch_action.trigger()
+        self.assertEqual(window.profile_manager.current_profile_name, "global")
+
+    def test_open_link_in_a_private_profile_window_uses_the_one_used_last(self):
+        self.choose("private")
+        first = self.window.open_in_incognito("http://127.0.0.1:9/a", PRIVATE_NAME)
+        second = self.window._pop_out_profile_named(PRIVATE_NAME)
+        for window in (second, first):
+            QApplication.sendEvent(window, QEvent(QEvent.Type.WindowActivate))
+        count = len(first.tabs)
+        target = self.window.open_in_incognito("http://127.0.0.1:9/b", PRIVATE_NAME)
+        self.assertIs(target, first)
+        self.assertEqual(len(first.tabs), count + 1)
+        # No incognito window was made for it.
+        self.assertIsNone(self.window._incognito_window())
+
+    def test_forget_private_profile_closes_its_windows_and_forgets_it(self):
+        self.choose("private")
+        registry = self.window.profile_manager.registry
+        private = self.window._pop_out_profile_named(PRIVATE_NAME)
+        made = registry.private_profile
+        self.assertIsNotNone(made)
+        with patch(
+            "browser.browser_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ) as asked:
+            self.window.forget_private_action.trigger()
+        asked.assert_called_once()
+        self.wait(lambda: private._closing or not private.isVisible())
+        self.wait(lambda: registry.private_profile is None)
+        self.window._profile_menu_showing()
+        self.assertFalse(self.window.forget_private_action.isEnabled())
+
+    def test_settings_refuse_an_unknown_choice(self):
+        with self.assertRaises(ValueError):
+            SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": "maybe"})
+        for mode in incognito.MODES:
+            SettingsDialog._validate_values({**DEFAULTS, "incognito_mode": mode})
+
+
+if __name__ == "__main__":
+    unittest.main()
