@@ -195,8 +195,24 @@ class ExtensionsDialog(HtmlSettingsDialog):
         entries = getattr(self, "entries", [])
         return entries[row] if 0 <= row < len(entries) else None
 
+    def _used_by(self, entry):
+        """The other profiles that bring this profile's extension in."""
+        from browser import extensions_from
+
+        if entry is None or entry.get("from"):
+            return []
+        return extensions_from.used_by(
+            self.browser.profile_manager.registry, self.profile, entry["id"]
+        )
+
+    @staticmethod
+    def _named(users):
+        from browser import extensions_from
+
+        return extensions_from.named(users)
+
     def update_selection(self, *_):
-        from browser.i18n import fill, tr
+        from browser.i18n import fill, tr, trn
         from services.start_pages import profile_title
 
         entry = self.selected()
@@ -250,6 +266,23 @@ class ExtensionsDialog(HtmlSettingsDialog):
                     )
                 )
             ]
+        users = self._used_by(entry)
+        if users:
+            # Where else it runs: they follow what you do with it here.
+            lines.append(
+                _html(
+                    fill(
+                        trn(
+                            "{profiles} uses it too: switched off or removed "
+                            "here, it is there too.",
+                            "{profiles} use it too: switched off or removed "
+                            "here, it is there too.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    )
+                )
+            )
         if entry["error"]:
             lines.append(f"Problem: {_html(entry['error'])}")
         if entry["sites"] is not None:
@@ -302,9 +335,24 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if entry is not None and entry.get("from"):
             self.stop_using(entry)
         elif entry is not None:
+            users = self._used_by(entry)
             self.extensions.set_enabled(self.profile, entry["id"], not entry["enabled"])
             if not entry["enabled"]:  # Switched on: its background starts now.
                 self.extensions.watch_start(self.profile, entry["id"])
+            elif users:
+                from browser.i18n import fill, trn
+
+                # Quietly, where else it went off.
+                self.status.setText(
+                    fill(
+                        trn(
+                            "Switched off here and in {profiles}, which uses it too.",
+                            "Switched off here and in {profiles}, which use it too.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    )
+                )
 
     def toggle_pin(self):
         entry = self.selected()
@@ -372,6 +420,26 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if entry is not None and entry.get("from"):
             self.stop_using(entry)
         elif entry is not None:
+            users = self._used_by(entry)
+            if users:
+                from browser.i18n import fill, tr, trn
+                from ui.prompts import MessageBox
+
+                # It goes from where it is brought in too: ask first.
+                if not MessageBox.confirm(
+                    self,
+                    fill(tr("Remove {name}?"), name=entry["name"]),
+                    fill(
+                        trn(
+                            "{profiles} uses it too; it goes there as well.",
+                            "{profiles} use it too; it goes there as well.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    ),
+                    tr("Remove"),
+                ):
+                    return
             self.extensions.remove(self.profile, entry["id"])
 
     def stop_using(self, entry):

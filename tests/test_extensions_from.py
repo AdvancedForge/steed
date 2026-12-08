@@ -532,6 +532,54 @@ class WalkTests(Harness):
         self.settled()
 
 
+class WhereElseTests(Harness):
+    def test_removing_or_switching_off_says_where_else_it_runs(self):
+        # Round 20's walk: no word that Work and the private profile used it,
+        # and Remove took their choice away without asking.
+        from browser.incognito import PRIVATE_NAME
+        from ui.extensions_dialog import ExtensionsDialog
+        from ui.prompts import MessageBox
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        for name in ("Work", PRIVATE_NAME):
+            extensions_from.choose(self.registry, name, "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        config = self.window.config
+        dialog = ExtensionsDialog(self.window)
+        try:
+            dialog.list.setCurrentRow(0)
+            said = "Work and the private profile use it too"
+            self.assertIn(said, dialog.about.text())
+            # Switched off: quietly, where else it went off.
+            dialog.toggle()
+            self.assertEqual(
+                dialog.status.text(),
+                "Switched off here and in Work and the private profile, which "
+                "use it too.",
+            )
+            dialog.toggle()
+            self.wait(lambda: self.copies("Work"), "not back in Work")
+            self.settled()
+            # Remove asks first, naming them; Cancel keeps it everywhere.
+            with patch.object(MessageBox, "confirm", return_value=False) as asked:
+                dialog.remove()
+            asked.assert_called_once()
+            self.assertEqual(asked.call_args.args[1], "Remove Marker?")
+            self.assertEqual(
+                asked.call_args.args[2],
+                "Work and the private profile use it too; it goes there as well.",
+            )
+            self.assertTrue(self.extensions.installed("global"))
+            self.assertEqual(len(extensions_from.choices(config)), 2)
+            with patch.object(MessageBox, "confirm", return_value=True):
+                dialog.remove()
+            self.wait(lambda: not self.extensions.installed("global"))
+            self.assertEqual(extensions_from.choices(config), {})
+        finally:
+            dialog.deleteLater()
+
+
 class OfferedTests(Harness):
     def test_the_line_shows_only_when_another_profile_has_extensions(self):
         from ui.extensions_dialog import ExtensionsDialog

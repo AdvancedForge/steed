@@ -374,6 +374,33 @@ def entries(registry, name) -> list:
 # ---------- The switches ----------
 
 
+def used_by(registry, source, extension_id) -> list:
+    """The profiles that bring source's extension in (the private profile
+    last), leaving out one that has it installed itself."""
+    found = [
+        target
+        for target, pairs in choices(registry.config).items()
+        if (source, extension_id) in pairs and extension_id not in own(registry, target)
+    ]
+    order = {name: at for at, name in enumerate(registry.profile_names())}
+    return sorted(found, key=lambda name: (is_private(name), order.get(name, 0), name))
+
+
+def named(names) -> str:
+    """Profiles as a sentence names them: "Work and the private profile"."""
+    from browser.i18n import fill, tr
+    from browser.incognito import PRIVATE_NAME
+    from services.start_pages import profile_title
+
+    words = [
+        tr("the private profile") if name == PRIVATE_NAME else profile_title(name)
+        for name in names
+    ]
+    if len(words) < 2:
+        return "".join(words)
+    return fill(tr("{names} and {last}"), names=", ".join(words[:-1]), last=words[-1])
+
+
 def anything_to_bring(registry, name) -> bool:
     """Whether profile name has anything to bring in, or brings something
     in already: else Use extensions from your other profiles… isn't offered

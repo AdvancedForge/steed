@@ -1608,7 +1608,9 @@ own copy of it as well (with what containers' copies get: no page menu
 items, badges or scripting).
 
 It follows its own profile: switched off, updated or removed there, it is
-here too at once (removed, the choice goes as well). A profile renamed keeps
+here too at once (removed, the choice goes as well). There, Manage extensions
+says where else it runs ("Work and the private profile use it too"), says so
+again when it is switched off, and asks before Remove takes it from them. A profile renamed keeps
 its choices, both what it brings in and what others bring in from it (they
 load again from its new folder); deleted, they go. One installed in this
 profile itself wins over a copy of the same extension: its switch says
