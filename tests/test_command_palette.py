@@ -885,6 +885,19 @@ class CommandPaletteTests(unittest.TestCase):
                     )
                 )
             )
+            # No "@ Ask your agent" chip nor its placeholder over that line
+            # (the walk after round 21, second pass): "@" stays as typed,
+            # and what follows it can be searched, as the address bar does.
+            shown = self.js(
+                palette,
+                "[document.getElementById('scope').hidden,"
+                " document.getElementById('query').value,"
+                " document.getElementById('query').placeholder,"
+                " document.getElementById('search-web').textContent]",
+            )
+            self.assertEqual(shown[:2], [True, "@hello"], (kind, shown))
+            self.assertNotIn("agent", shown[2].lower())
+            self.assertEqual(shown[3], "Search the web for “hello”")
             palette.hide()
             self.wait(lambda palette=palette: not palette.isVisible())
         self.window._switch_to_profile("global")
