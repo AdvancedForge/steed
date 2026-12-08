@@ -1590,8 +1590,10 @@ it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
 **Extensions from your other profiles.** Off by default. Manage extensions
-has a quiet **Use extensions from your other profiles…**: your other
-profiles' extensions, a switch each, so your Global profile's uBlock can run
+has a quiet **Use extensions from your other profiles…** while another profile
+has an extension to bring in (a profile's empty puzzle menu offers it too; it
+opens in Manage extensions' place, which comes back when it closes): your
+other profiles' extensions, a switch each, so your Global profile's uBlock can run
 in Work too (`extensions_from` in steed:config). Each one switched on runs
 in this profile as its own copy, loaded from the other profile's installed
 one (nothing is copied): with its own settings and data here (a password
