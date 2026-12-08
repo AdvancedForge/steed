@@ -532,6 +532,58 @@ class WalkTests(Harness):
         self.settled()
 
 
+class OverTests(Harness):
+    def test_no_dialog_opened_from_manage_extensions_shows_beside_it(self):
+        # Round 21's walk: Remove's question opened over Manage extensions,
+        # shorter, and Manage extensions' second set of buttons showed beneath
+        # (the picker did so in round 20). Every one of them takes its place.
+        from PyQt6.QtCore import QTimer
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        self.install("Work", write_marker(self.root / "work", name="Worker"))
+        extensions_from.choose(self.registry, "Work", "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        host = self.window._open_extensions()
+        dialog = host.source
+        self.wait(lambda: host.isVisible())
+        dialog.list.setCurrentRow([e["id"] for e in dialog.entries].index(marker))
+        self.extensions.bridges.errors[("global", marker)] = [
+            {"time": time.time(), "message": "boom", "source": "", "line": 0}
+        ]
+        dialog.update_selection()
+        opened = {
+            "Remove's question": dialog.remove,
+            "Errors": dialog.show_errors,
+            "Site access": dialog.site_access,
+            "Add extension": lambda: dialog.install(self.root / "work"),
+            "Other profiles' extensions": dialog.use_others,
+        }
+        for name, action in opened.items():
+            seen = []
+
+            def look(name=name, seen=seen):
+                others = [
+                    h
+                    for h in self.window._html_dialogs
+                    if h is not host and h.isVisible() and not h.closed
+                ]
+                if not others:
+                    QTimer.singleShot(20, look)
+                    return
+                seen.append(host.isVisible())
+                others[-1].reject()
+
+            QTimer.singleShot(0, look)
+            action()
+            self.wait(lambda seen=seen: seen, f"{name} never opened")
+            self.assertEqual(seen, [False], f"Manage extensions beside {name}")
+            self.wait(lambda: host.isVisible(), f"not back after {name}")
+        # Nothing was removed or added meanwhile.
+        self.assertEqual(len(self.extensions.installed("global")), 1)
+        host.reject()
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,

@@ -14478,9 +14478,11 @@ class BrowserWindow(QMainWindow):
                 return super(HtmlPresentation, dialog).exec()
             return dialog.exec()
         host = getattr(dialog, "_html_host", None)
+        aside = []
         if host is None or sip.isdeleted(host) or host.closed:
             host = HtmlDialog(dialog, self, anchor=self._menu_anchor)
             dialog._html_host = host
+            aside = self._step_aside(host)
             self._html_dialogs.append(host)
             host.finished.connect(
                 lambda _: (
@@ -14491,12 +14493,46 @@ class BrowserWindow(QMainWindow):
             )
             host.finished.connect(host.deleteLater)
         if modal:
-            return host.exec()
+            try:
+                return host.exec()
+            finally:
+                self._step_back(aside)
+        if aside:
+            host.finished.connect(lambda _: self._step_back(aside))
         host.hold_window()
         host.show()
         host.raise_()
         host.activateWindow()
         return host
+
+    def _step_aside(self, host):
+        """Dialogs that step aside for one opened over them (Manage
+        extensions: steps_aside) hide until it closes: a shorter one opened
+        at the same top left their lower half showing beneath, with a second
+        set of buttons that did nothing (round 20 and 21's walks)."""
+        found = [
+            other
+            for other in self._html_dialogs
+            if other is not host
+            and not sip.isdeleted(other)
+            and not other.closed
+            and other.isWindow()
+            and other.isVisible()
+            and getattr(other.source, "steps_aside", False)
+        ]
+        for other in found:
+            other.hide()
+        return found
+
+    def _step_back(self, hosts):
+        """Those that stepped aside come back once the one over them closed."""
+        if self._closing or sip.isdeleted(self):
+            return
+        for other in hosts:
+            if not sip.isdeleted(other) and not other.closed:
+                other.show()
+                other.raise_()
+                other.activateWindow()
 
     def _open_management(self, name):
         """One of Steed's pages (Downloads, History…) in its tab, as Ctrl+J
