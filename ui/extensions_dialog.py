@@ -116,6 +116,11 @@ class ExtensionsDialog(HtmlSettingsDialog):
                 "Check for updates",
             ):
                 self.buttons[label].hide()
+            # The main and default button is the harmless one: with the
+            # store's buttons gone, Stop using here was (round 20's walk).
+            close = self.buttons["Close"]
+            close.setProperty("primary", True)
+            close.setDefault(True)
         layout.addLayout(grid)
         self.list.currentRowChanged.connect(self.update_selection)
         self.extensions.changed.connect(self._changed)
@@ -131,12 +136,30 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if profile == self.profile:
             self.status.clear()
             self.refresh()
+        else:  # Another profile's: whether there is something to bring in.
+            self._offer_others()
 
     def _failed(self, profile, message):
         if profile == self.profile:
             self.status.setText(f"Not added: {message}")
 
     def refresh(self):
+        self._offer_others()
+        self._refresh_list()
+
+    def _offer_others(self):
+        """Use extensions from your other profiles…, only when another
+        profile has something to bring in (it said "Your other profiles have
+        no extensions yet": round 20's walk)."""
+        from browser import extensions_from
+
+        self.others.setVisible(
+            extensions_from.anything_to_bring(
+                self.browser.profile_manager.registry, self.profile
+            )
+        )
+
+    def _refresh_list(self):
         from browser.i18n import fill, tr
         from services.start_pages import profile_title
 
@@ -172,8 +195,24 @@ class ExtensionsDialog(HtmlSettingsDialog):
         entries = getattr(self, "entries", [])
         return entries[row] if 0 <= row < len(entries) else None
 
+    def _used_by(self, entry):
+        """The other profiles that bring this profile's extension in."""
+        from browser import extensions_from
+
+        if entry is None or entry.get("from"):
+            return []
+        return extensions_from.used_by(
+            self.browser.profile_manager.registry, self.profile, entry["id"]
+        )
+
+    @staticmethod
+    def _named(users):
+        from browser import extensions_from
+
+        return extensions_from.named(users)
+
     def update_selection(self, *_):
-        from browser.i18n import fill, tr
+        from browser.i18n import fill, tr, trn
         from services.start_pages import profile_title
 
         entry = self.selected()
@@ -227,6 +266,23 @@ class ExtensionsDialog(HtmlSettingsDialog):
                     )
                 )
             ]
+        users = self._used_by(entry)
+        if users:
+            # Where else it runs: they follow what you do with it here.
+            lines.append(
+                _html(
+                    fill(
+                        trn(
+                            "{profiles} uses it too: switched off or removed "
+                            "here, it is there too.",
+                            "{profiles} use it too: switched off or removed "
+                            "here, it is there too.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    )
+                )
+            )
         if entry["error"]:
             lines.append(f"Problem: {_html(entry['error'])}")
         if entry["sites"] is not None:
@@ -279,9 +335,24 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if entry is not None and entry.get("from"):
             self.stop_using(entry)
         elif entry is not None:
+            users = self._used_by(entry)
             self.extensions.set_enabled(self.profile, entry["id"], not entry["enabled"])
             if not entry["enabled"]:  # Switched on: its background starts now.
                 self.extensions.watch_start(self.profile, entry["id"])
+            elif users:
+                from browser.i18n import fill, trn
+
+                # Quietly, where else it went off.
+                self.status.setText(
+                    fill(
+                        trn(
+                            "Switched off here and in {profiles}, which uses it too.",
+                            "Switched off here and in {profiles}, which use it too.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    )
+                )
 
     def toggle_pin(self):
         entry = self.selected()
@@ -349,6 +420,26 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if entry is not None and entry.get("from"):
             self.stop_using(entry)
         elif entry is not None:
+            users = self._used_by(entry)
+            if users:
+                from browser.i18n import fill, tr, trn
+                from ui.prompts import MessageBox
+
+                # It goes from where it is brought in too: ask first.
+                if not MessageBox.confirm(
+                    self,
+                    fill(tr("Remove {name}?"), name=entry["name"]),
+                    fill(
+                        trn(
+                            "{profiles} uses it too; it goes there as well.",
+                            "{profiles} use it too; it goes there as well.",
+                            len(users),
+                        ),
+                        profiles=self._named(users),
+                    ),
+                    tr("Remove"),
+                ):
+                    return
             self.extensions.remove(self.profile, entry["id"])
 
     def stop_using(self, entry):
@@ -364,14 +455,31 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
 
     def use_others(self):
-        """Use extensions from your other profiles…: a switch each."""
+        """Use extensions from your other profiles…: a switch each, in this
+        dialog's place until it closes (one dialog and one Close: shown over
+        it, the taller one's lower half showed beneath, with a Close that did
+        nothing: round 20's walk), then this one again."""
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
         # The window's (closing this dialog leaves it open).
         dialog = ExtensionsFromDialog(self.browser, self.profile)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(self._others_closed)
+        self.hide()
         dialog.show()
         return dialog
+
+    def _others_closed(self, _result=None):
+        from PyQt6 import sip
+
+        from ui.interface_mode import native
+
+        if sip.isdeleted(self) or getattr(self.browser, "_closing", False):
+            return
+        if self.presentation_host() is None and not native():
+            return  # Closed meanwhile.
+        self.refresh()
+        self.show()
 
 
 def _html(text):

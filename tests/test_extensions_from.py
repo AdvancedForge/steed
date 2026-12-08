@@ -506,6 +506,121 @@ class StandInTests(Harness):
         self.assertEqual(titles, ["Work's"])
 
 
+class WalkTests(Harness):
+    """What round 20's walk of the real app found."""
+
+    def setUp(self):
+        super().setUp()
+        self.marker = self.install("global", write_marker(self.root / "marker"))
+
+    def test_the_picker_takes_manage_extensions_place_then_gives_it_back(self):
+        # It opened over Manage extensions, shorter: the lower half showed
+        # beneath it, with a second Close that did nothing.
+        work = self.open_window("Work")
+        host = work._open_extensions()
+        dialog = host.source
+        self.wait(lambda: host.isVisible())
+        picker = dialog.use_others()
+        self.wait(lambda: picker.isVisible(), "no picker")
+        self.assertFalse(host.isVisible())
+        self.assertFalse(host.closed)
+        picker.switches[("global", self.marker)].setChecked(True)
+        picker._html_host.reject()
+        self.wait(lambda: host.isVisible(), "Manage extensions never came back")
+        self.wait(lambda: dialog.entries, "not listed")
+        self.assertEqual(dialog.entries[0]["from"], "global")
+        self.settled()
+
+
+class WhereElseTests(Harness):
+    def test_removing_or_switching_off_says_where_else_it_runs(self):
+        # Round 20's walk: no word that Work and the private profile used it,
+        # and Remove took their choice away without asking.
+        from browser.incognito import PRIVATE_NAME
+        from ui.extensions_dialog import ExtensionsDialog
+        from ui.prompts import MessageBox
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        for name in ("Work", PRIVATE_NAME):
+            extensions_from.choose(self.registry, name, "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        config = self.window.config
+        dialog = ExtensionsDialog(self.window)
+        try:
+            dialog.list.setCurrentRow(0)
+            said = "Work and the private profile use it too"
+            self.assertIn(said, dialog.about.text())
+            # Switched off: quietly, where else it went off.
+            dialog.toggle()
+            self.assertEqual(
+                dialog.status.text(),
+                "Switched off here and in Work and the private profile, which "
+                "use it too.",
+            )
+            dialog.toggle()
+            self.wait(lambda: self.copies("Work"), "not back in Work")
+            self.settled()
+            # Remove asks first, naming them; Cancel keeps it everywhere.
+            with patch.object(MessageBox, "confirm", return_value=False) as asked:
+                dialog.remove()
+            asked.assert_called_once()
+            self.assertEqual(asked.call_args.args[1], "Remove Marker?")
+            self.assertEqual(
+                asked.call_args.args[2],
+                "Work and the private profile use it too; it goes there as well.",
+            )
+            self.assertTrue(self.extensions.installed("global"))
+            self.assertEqual(len(extensions_from.choices(config)), 2)
+            with patch.object(MessageBox, "confirm", return_value=True):
+                dialog.remove()
+            self.wait(lambda: not self.extensions.installed("global"))
+            self.assertEqual(extensions_from.choices(config), {})
+        finally:
+            dialog.deleteLater()
+
+
+class OfferedTests(Harness):
+    def test_the_line_shows_only_when_another_profile_has_extensions(self):
+        from ui.extensions_dialog import ExtensionsDialog
+
+        # Global's own extension, and Work with none: nothing to bring in.
+        self.install("global", write_marker(self.root / "marker"))
+        dialog = ExtensionsDialog(self.window)
+        try:
+            self.assertTrue(dialog.others.isHidden())
+            work = self.install("Work", write_marker(self.root / "w", name="Worker"))
+            self.wait(lambda: not dialog.others.isHidden(), "never offered")
+            # Gone again once Work has none.
+            self.extensions.remove("Work", work)
+            self.wait(lambda: dialog.others.isHidden(), "still offered")
+        finally:
+            dialog.deleteLater()
+
+
+class MenuTests(Harness):
+    def test_an_empty_puzzle_menu_points_to_other_profiles_extensions(self):
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        work = self.open_window("Work")
+        line = "Use extensions from your other profiles…"
+        menu = QMenu()
+        work._fill_extensions_menu(menu)
+        # Nothing anywhere: nothing to point to.
+        self.assertNotIn(line, [a.text() for a in menu.actions()])
+        self.install("global", write_marker(self.root / "marker"))
+        menu = QMenu()
+        work._fill_extensions_menu(menu)
+        (action,) = [a for a in menu.actions() if a.text() == line]
+        action.trigger()
+        self.wait(lambda: work.findChildren(ExtensionsFromDialog), "no picker")
+        (picker,) = work.findChildren(ExtensionsFromDialog)
+        self.assertEqual(picker.name, "Work")
+        picker.reject()
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

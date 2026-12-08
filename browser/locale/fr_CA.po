@@ -280,6 +280,10 @@ msgstr "Épingler à la barre d'outils"
 msgid "No extensions in {profile}: each profile has its own"
 msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
 
+#: browser/browser_window.py ui/extensions_dialog.py
+msgid "Use extensions from your other profiles…"
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Manage extensions…"
 msgstr "Gérer les extensions…"
@@ -473,6 +477,14 @@ msgstr "Steed ouvre maintenant les liens et pages Web des autres applications."
 #: browser/default_browser.py
 msgid "Your desktop did not accept the change. Choose Steed in your system settings under Default applications."
 msgstr "Votre bureau n'a pas accepté le changement. Choisissez Steed dans les paramètres de votre système, sous Applications par défaut."
+
+#: browser/extensions_from.py
+msgid "the private profile"
+msgstr ""
+
+#: browser/extensions_from.py
+msgid "{names} and {last}"
+msgstr ""
 
 #: browser/search_keywords.py
 msgid "Use a keyword of 1 to 12 letters or digits."
@@ -930,7 +942,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
+#: ui/bookmarks_dialog.py ui/extensions_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
 msgid "Remove"
 msgstr ""
 
@@ -2159,10 +2171,6 @@ msgid "Choose extensions from your profiles…"
 msgstr ""
 
 #: ui/extensions_dialog.py
-msgid "Use extensions from your other profiles…"
-msgstr ""
-
-#: ui/extensions_dialog.py
 msgid "Nothing brought into the private profile yet."
 msgstr ""
 
@@ -2173,6 +2181,28 @@ msgstr ""
 #: ui/extensions_dialog.py
 msgid "from your {profile} profile. It runs here as its own copy, with its own settings and data; switched off, updated or removed there, it follows here."
 msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "{profiles} uses it too: switched off or removed here, it is there too."
+msgid_plural "{profiles} use it too: switched off or removed here, it is there too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/extensions_dialog.py
+msgid "Switched off here and in {profiles}, which uses it too."
+msgid_plural "Switched off here and in {profiles}, which use it too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/extensions_dialog.py
+msgid "Remove {name}?"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "{profiles} uses it too; it goes there as well."
+msgid_plural "{profiles} use it too; it goes there as well."
+msgstr[0] ""
+msgstr[1] ""
 
 #: ui/extensions_from_dialog.py
 msgid "Extensions in the private profile"

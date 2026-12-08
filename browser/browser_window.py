@@ -9222,6 +9222,18 @@ class BrowserWindow(QMainWindow):
 
                 empty.setStatusTip(tr(GLOBAL_EXPLAINED))
                 empty.setToolTip(empty.statusTip())
+            from browser import extensions_from
+
+            # Your other profiles' extensions, when they have some (it said
+            # only "No extensions in Work": round 20's walk).
+            if extensions_from.anything_to_bring(self.profile_manager.registry, name):
+                menu.addAction(
+                    tr("Use extensions from your other profiles…")
+                ).triggered.connect(
+                    lambda: QTimer.singleShot(
+                        0, lambda: self.open_extensions_from(name)
+                    )
+                )
         if menu.actions():
             menu.addSeparator()
         if name == PRIVATE_NAME:
@@ -9295,9 +9307,14 @@ class BrowserWindow(QMainWindow):
         """Extensions in the private profile: Choose… (Settings → Privacy &
         security → Private windows): your profiles' extensions, a switch
         each. Incognito windows never run any."""
+        return self.open_extensions_from(PRIVATE_NAME)
+
+    def open_extensions_from(self, name):
+        """Profile name's switches for the extensions of your other
+        profiles (browser/extensions_from.py)."""
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
-        dialog = ExtensionsFromDialog(self, PRIVATE_NAME)
+        dialog = ExtensionsFromDialog(self, name)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.show()
         return dialog

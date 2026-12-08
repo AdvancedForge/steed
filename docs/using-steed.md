@@ -1595,8 +1595,10 @@ it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
 **Extensions from your other profiles.** Off by default. Manage extensions
-has a quiet **Use extensions from your other profiles…**: your other
-profiles' extensions, a switch each, so your Global profile's uBlock can run
+has a quiet **Use extensions from your other profiles…** while another profile
+has an extension to bring in (a profile's empty puzzle menu offers it too; it
+opens in Manage extensions' place, which comes back when it closes): your
+other profiles' extensions, a switch each, so your Global profile's uBlock can run
 in Work too (`extensions_from` in steed:config). Each one switched on runs
 in this profile as its own copy, loaded from the other profile's installed
 one (nothing is copied): with its own settings and data here (a password
@@ -1613,7 +1615,9 @@ own copy of it as well (with what containers' copies get: no page menu
 items, badges or scripting).
 
 It follows its own profile: switched off, updated or removed there, it is
-here too at once (removed, the choice goes as well). A profile renamed keeps
+here too at once (removed, the choice goes as well). There, Manage extensions
+says where else it runs ("Work and the private profile use it too"), says so
+again when it is switched off, and asks before Remove takes it from them. A profile renamed keeps
 its choices, both what it brings in and what others bring in from it (they
 load again from its new folder); deleted, they go. One installed in this
 profile itself wins over a copy of the same extension: its switch says
