@@ -1249,6 +1249,11 @@ class ProfileManager(QObject):
         if history is not None:
             history.close()
             history.deleteLater()
+        from browser import extension_copies
+
+        # Copies of its extensions brought into other profiles go before
+        # its files move.
+        extension_copies.release(self.registry, name)
         return True
 
     def delete_profile(self, name):
@@ -1266,6 +1271,10 @@ class ProfileManager(QObject):
         except OSError:
             logger.exception("Could not archive profile %s", name)
             return False
+        from browser import extensions_from
+
+        # Extensions it brought in from other profiles, or they from it.
+        extensions_from.deleted(self.registry, name)
         self.registry.profiles_updated.emit()
         return True
 
@@ -1291,6 +1300,10 @@ class ProfileManager(QObject):
             self.config.set(
                 "profile_order", [new if name == old else name for name in order]
             )
+        from browser import extensions_from
+
+        # And the extensions it brings in from other profiles, or they from it.
+        extensions_from.renamed(self.registry, old, new)
         self.registry.profiles_updated.emit()
         return True
 

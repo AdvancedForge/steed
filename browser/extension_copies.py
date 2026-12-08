@@ -11,8 +11,9 @@ an extension's background is still starting (the Bitwarden crash, November
 2026; browser/extensions.py waits for a profile's own). Copies are watched
 the same way (Extensions.watch_start with their engine): Steed waits for
 them before it closes. A copy is let go of before its extension's files go
-(removed or installed again in its profile: before_uninstall), and is
-loaded again once they are back.
+(removed or installed again in its profile: before_uninstall, or the
+profile renamed or deleted: release), and is loaded again once they are
+back.
 """
 
 from PyQt6 import sip
@@ -166,3 +167,14 @@ def before_uninstall(registry, profile, extension_id):
 def after_uninstall(registry, profile, extension_id):
     """profile's extension has gone (removed) or is back (installed again)."""
     going(registry).discard((profile, extension_id))
+
+
+def release(registry, profile):
+    """Before profile's files move (renamed, or deleted): the copies of its
+    extensions elsewhere go (its own engine profiles go anyway)."""
+    for engine in engines(registry):
+        if engine.steed_copies["owner"] == profile:
+            continue
+        for extension_id in held(engine):
+            if engine.steed_from.get(extension_id) == profile:
+                _let_go(engine, extension_id)

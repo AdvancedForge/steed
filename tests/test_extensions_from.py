@@ -306,6 +306,45 @@ class BringingInTests(Harness):
         self.assertEqual(entry["from"], "")
 
 
+class RenameTests(Harness):
+    def test_renamed_profiles_carry_their_choices_and_deleted_ones_drop_them(self):
+        self.assertTrue(self.manager.create_profile("Home"))
+        marker = self.install("Home", write_marker(self.root / "marker"))
+        extensions_from.choose(self.registry, "global", "Home", marker, True)
+        extensions_from.choose(self.registry, "Work", "Home", marker, True)
+        self.wait(lambda: self.copies("global") and self.copies("Work"))
+        self.settled()
+        config = self.window.config
+        # The profile it is from, renamed: carried along, and loaded again
+        # from its new folder (let go of before the old one moved).
+        self.assertTrue(self.manager.rename_profile("Home", "House"))
+        self.assertEqual(
+            extensions_from.choices(config),
+            {"global": [("House", marker)], "Work": [("House", marker)]},
+        )
+        house = self.path("House", marker)
+        self.assertIn("House", house)
+        self.wait(lambda: self.copies("global") == {marker: house}, "not reloaded")
+        self.wait(lambda: self.copies("Work") == {marker: house}, "not reloaded")
+        self.settled()
+        # The profile it is brought into, renamed: its choices go along.
+        self.assertTrue(self.manager.rename_profile("Work", "Office"))
+        self.assertEqual(
+            extensions_from.choices(config),
+            {"global": [("House", marker)], "Office": [("House", marker)]},
+        )
+        self.manager.get_profile("Office")
+        self.wait(lambda: self.copies("Office") == {marker: house}, "not in Office")
+        self.settled()
+        # Deleted: no longer chosen anywhere, and its copies go.
+        self.assertTrue(self.manager.delete_profile("House"))
+        self.assertEqual(extensions_from.choices(config), {})
+        self.wait(lambda: not self.copies("global") and not self.copies("Office"))
+        self.settled()
+        self.assertTrue(self.manager.delete_profile("Office"))
+        self.assertEqual(config.get("extensions_from"), {})
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

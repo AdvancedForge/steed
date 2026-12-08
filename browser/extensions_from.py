@@ -104,6 +104,32 @@ def choose(registry, name, source, extension_id, on):
     extension_copies.sync(registry)
 
 
+def renamed(registry, old, new):
+    """A profile was renamed: what it brings in, and what others bring in
+    from it, go along (loaded again from its new folder)."""
+    found = {}
+    for target, pairs in choices(registry.config).items():
+        target = new if target == old else target
+        found.setdefault(target, []).extend(
+            (new if source == old else source, extension_id)
+            for source, extension_id in pairs
+        )
+    _save(registry.config, found)
+    extension_copies.sync(registry)
+
+
+def deleted(registry, name):
+    """A profile was deleted: what it brought in, and what others brought
+    in from it, are no longer chosen."""
+    found = {
+        target: [pair for pair in pairs if pair[0] != name]
+        for target, pairs in choices(registry.config).items()
+        if target != name
+    }
+    _save(registry.config, found)
+    extension_copies.sync(registry)
+
+
 def _forget(registry, name, extension_id):
     """No longer brought in: what Steed kept for its copy here (pinned, its
     page menu items, scripts and network rules) goes, unless the profile

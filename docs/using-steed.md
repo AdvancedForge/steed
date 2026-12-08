@@ -1597,7 +1597,9 @@ listed in Manage extensions and the puzzle menu with a small "from Global"
 note, its popup and toolbar button work as the profile's own extensions' do,
 and **Stop using here** lets it go. It follows its own profile: switched
 off, updated or removed there, it is here too at once (removed, the choice
-goes as well). One installed in this profile itself wins over a copy of the
+goes as well). A profile renamed keeps its choices, both what it brings in
+and what others bring in from it (they load again from its new folder);
+deleted, they go. One installed in this profile itself wins over a copy of the
 same extension: its switch says "Already here". A copy's background is
 watched while it starts, as a newly installed extension's is: closing Steed
 waits for it. Steed's own stand-ins that go through the profile's hidden
