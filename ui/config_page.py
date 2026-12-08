@@ -34,6 +34,7 @@ DIALOGS = {
     "clear-data": "_open_clear_data",
     "sync": "_open_sync",
     "agents": "_open_agent_tab",
+    "extensions": "_open_extensions",
 }
 
 

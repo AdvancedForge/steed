@@ -548,8 +548,17 @@ class Extensions(QObject):
         self._settle_timer.setInterval(SETTLE_POLL_MS)
         self._settle_timer.timeout.connect(self._check_settling)
         # Called (profile, extension id) before an extension's files go
-        # (removed, or installed again): containers' copies let go of them.
+        # (removed, or installed again): copies of it elsewhere (containers',
+        # other profiles': browser/extension_copies.py) let go of them; and
+        # once they are gone or back.
         self.before_uninstall = []
+        self.after_uninstall = []
+        # Called (profile, extension id) before one is installed there afresh:
+        # a copy of it brought in from another profile goes first.
+        self.before_install = []
+        # The extensions a profile brings in from your other profiles
+        # (browser/extensions_from.py): profile name -> their entries.
+        self.brought_in = None
 
     def attach(self, name, profile, folder):
         manager = profile.extensionManager()
@@ -567,7 +576,7 @@ class Extensions(QObject):
         """Before a profile goes: its bridge pages, then its message ports."""
         if name not in self.profiles:
             return
-        busy = bool(self.installed(name))
+        busy = bool(self.listed(name))
         self._stop_settling(name)
         self.bridges.close(name)
         if busy:
@@ -764,9 +773,11 @@ class Extensions(QObject):
             )
 
     def _info(self, name, extension_id):
+        """The profile's own installed extension (not a copy brought in from
+        another profile)."""
         manager = self._manager(name)
         for info in manager.extensions() if manager else []:
-            if info.id() == extension_id:
+            if info.id() == extension_id and info.isInstalled():
                 return info
         return None
 
@@ -781,30 +792,56 @@ class Extensions(QObject):
         if manager is None:
             return []
         state = self.state(name)
-        stores = {qt: store for store, qt in state["ids"].items()}
-        found = []
-        for info in manager.extensions():
-            if info.isInstalled():
-                entry = describe(info)
-                entry["store"] = stores.get(entry["id"], "")
-                entry["pinned"] = entry["id"] in state["pinned"]
-                entry["sites"] = state["sites"].get(entry["id"])
-                entry["update"] = state["updates"].get(entry["store"], "")
-                source = self.source(name, entry["id"])
-                entry["source"] = str(source if source.is_dir() else entry["path"])
-                manifest = _dict(self.bridges.manifest(entry))
-                entry["action"] = isinstance(manifest.get("action"), dict)
-                entry["commands"] = _dict(manifest.get("commands"))
-                page = _dict(manifest.get("options_ui")).get("page") or manifest.get(
-                    "options_page"
-                )
-                entry["options"] = (
-                    f"chrome-extension://{entry['id']}/{page.lstrip('/')}"
-                    if isinstance(page, str) and page
-                    else ""
-                )
-                found.append(entry)
+        found = [self.entry(name, i, state) for i in manager.extensions()]
+        return sorted(
+            [e for e in found if e is not None], key=lambda e: e["name"].lower()
+        )
+
+    def entry(self, name, info, state=None, *, brought_from="") -> dict | None:
+        """What the interface knows of one of the profile's installed
+        extensions (info), or (brought_from: the profile it is from) of a
+        copy brought in from another profile; None for neither."""
+        if not brought_from and not info.isInstalled():
+            return None
+        state = state or {}
+        stores = {qt: store for store, qt in _dict(state.get("ids")).items()}
+        entry = describe(info)
+        entry["from"] = brought_from
+        entry["store"] = "" if brought_from else stores.get(entry["id"], "")
+        entry["pinned"] = entry["id"] in state.get("pinned", [])
+        entry["sites"] = (
+            None if brought_from else _dict(state.get("sites")).get(entry["id"])
+        )
+        entry["update"] = _dict(state.get("updates")).get(entry["store"], "")
+        source = self.source(name, entry["id"]) if name in self.profiles else Path("")
+        entry["source"] = str(
+            source if not brought_from and source.is_dir() else entry["path"]
+        )
+        manifest = _dict(self.bridges.manifest(entry))
+        entry["action"] = isinstance(manifest.get("action"), dict)
+        entry["commands"] = _dict(manifest.get("commands"))
+        page = _dict(manifest.get("options_ui")).get("page") or manifest.get(
+            "options_page"
+        )
+        entry["options"] = (
+            f"chrome-extension://{entry['id']}/{page.lstrip('/')}"
+            if isinstance(page, str) and page
+            else ""
+        )
+        return entry
+
+    def listed(self, name) -> list[dict]:
+        """The profile's own extensions and the copies it brings in from your
+        other profiles (each with "from": that profile; installed() has
+        only its own), by name."""
+        found = self.installed(name)
+        if self.brought_in is not None:
+            found += self.brought_in(name)
         return sorted(found, key=lambda e: e["name"].lower())
+
+    def installing(self, name) -> set:
+        """Ids of the profile's extensions being installed (or again)."""
+        return set(self._pending.get(name, {}))
 
     def details(self, entry) -> dict | None:
         """Version, icon and permissions as the extension itself asks."""
@@ -923,6 +960,8 @@ class Extensions(QObject):
                 callback(name, extension_id)
             self._manager(name).uninstallExtension(current)
         else:
+            for callback in self.before_install:
+                callback(name, extension_id)
             self._manager(name).installExtension(str(build_dir))
 
     def _installed(self, name, info):
@@ -931,6 +970,9 @@ class Extensions(QObject):
         )
         if pending["build"] is not None:
             shutil.rmtree(pending["build"], ignore_errors=True)
+        if info.id():
+            for callback in self.after_uninstall:  # Installed again: back.
+                callback(name, info.id())
         if info.error() or not info.isInstalled():
             self.failed.emit(name, info.error() or "The extension did not install.")
             return
@@ -959,6 +1001,8 @@ class Extensions(QObject):
             self.failed.emit(name, info.error())
         elif name in self.profiles:
             shutil.rmtree(self.source(name, info.id()), ignore_errors=True)
+        for callback in self.after_uninstall:
+            callback(name, info.id())
         self.changed.emit(name)
 
     def set_enabled(self, name, extension_id, enabled):
@@ -1000,16 +1044,14 @@ class Extensions(QObject):
 
     def popups(self, name) -> list[dict]:
         """Switched-on extensions with a toolbar popup."""
-        return [e for e in self.installed(name) if e["enabled"] and e["popup"]]
+        return [e for e in self.listed(name) if e["enabled"] and e["popup"]]
 
     # -- toolbar buttons and site access
 
     def clickable(self, name) -> list[dict]:
         """Switched-on extensions with a toolbar action (a popup or a click)."""
         return [
-            e
-            for e in self.installed(name)
-            if e["enabled"] and (e["popup"] or e["action"])
+            e for e in self.listed(name) if e["enabled"] and (e["popup"] or e["action"])
         ]
 
     def pinned(self, name) -> list[dict]:

@@ -234,6 +234,10 @@ msgstr "Désactiver l'accès local des agents"
 msgid "Incognito windows have no extensions"
 msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
 
+#: browser/browser_window.py ui/extensions_dialog.py
+msgid "from {profile}"
+msgstr ""
+
 #: browser/browser_window.py ui/commands.py
 msgid "Pin to toolbar"
 msgstr "Épingler à la barre d'outils"
@@ -956,7 +960,7 @@ msgstr "Importer…"
 msgid "Export HTML…"
 msgstr ""
 
-#: ui/bookmarks_dialog.py ui/download_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
+#: ui/bookmarks_dialog.py ui/download_dialog.py ui/extensions_from_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -2086,6 +2090,46 @@ msgstr ""
 
 #: ui/error_page.py
 msgid "Details"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Use extensions from your other profiles…"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Stop using here"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "from your {profile} profile. It runs here as its own copy, with its own settings and data; switched off, updated or removed there, it follows here."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Extensions from your other profiles"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Run extensions from your other profiles in {profile} too. Each runs here as its own copy, with its own settings and data: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows here."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "From {profile}"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Your other profiles have no extensions yet."
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Already here: installed in this profile"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Already here from {profile}"
+msgstr ""
+
+#: ui/extensions_from_dialog.py
+msgid "Switched off in its profile: runs here once it is on"
 msgstr ""
 
 #: ui/group_dialog.py

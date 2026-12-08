@@ -8907,10 +8907,17 @@ class BrowserWindow(QMainWindow):
         if not extensions.available(name):
             placeholder(menu, tr("Incognito windows have no extensions"))
             return
-        for entry in extensions.installed(name):
+        from services.start_pages import profile_title
+
+        for entry in extensions.listed(name):
             if not entry["enabled"]:
                 continue
             action = yours(menu.addAction(entry["name"]))
+            if entry.get("from"):
+                # Brought in from another profile: a small note says whose.
+                said = fill(tr("from {profile}"), profile=profile_title(entry["from"]))
+                action.setProperty("steed_detail", said)
+                action.setStatusTip(said)
             details = extensions.details(entry)
             if details is not None:
                 action.setIcon(icon_from(details["icon"]))
@@ -8934,10 +8941,8 @@ class BrowserWindow(QMainWindow):
                 action.toggled.connect(
                     lambda on, e=entry: extensions.set_pinned(name, e["id"], on)
                 )
-        if not extensions.installed(name):
+        if not extensions.listed(name):
             # Each profile has its own (one added in Work was missing here).
-            from services.start_pages import profile_title
-
             empty = placeholder(
                 menu,
                 fill(
@@ -9066,7 +9071,7 @@ class BrowserWindow(QMainWindow):
 
         for index, entry in enumerate(extensions.pinned(name)[:9], start=1):
             bind(f"Alt+Shift+{index}", lambda e=entry: self._open_pinned(e))
-        for entry in extensions.installed(name):
+        for entry in extensions.listed(name):
             if not entry["enabled"]:
                 continue
             for command, spec in entry["commands"].items():
@@ -11547,7 +11552,7 @@ class BrowserWindow(QMainWindow):
         if origin.scheme() != "chrome-extension":
             return None
         try:
-            installed = self.profile_manager.registry.extensions.installed(
+            installed = self.profile_manager.registry.extensions.listed(
                 self.profile_manager.current_profile_name
             )
         except (AttributeError, ValueError, OSError):

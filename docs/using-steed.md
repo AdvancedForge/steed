@@ -1586,6 +1586,24 @@ asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
+**Extensions from your other profiles.** Off by default. Manage extensions
+has a quiet **Use extensions from your other profiles…**: your other
+profiles' extensions, a switch each, so your Global profile's uBlock can run
+in Work too (`extensions_from` in steed:config). Each one switched on runs
+in this profile as its own copy, loaded from the other profile's installed
+one (nothing is copied): with its own settings and data here (a password
+manager is signed in to separately) and its own background in memory. It is
+listed in Manage extensions and the puzzle menu with a small "from Global"
+note, its popup and toolbar button work as the profile's own extensions' do,
+and **Stop using here** lets it go. It follows its own profile: switched
+off, updated or removed there, it is here too at once (removed, the choice
+goes as well). One installed in this profile itself wins over a copy of the
+same extension: its switch says "Already here". A copy's background is
+watched while it starts, as a newly installed extension's is: closing Steed
+waits for it. Steed's own stand-ins that go through the profile's hidden
+bridge pages (page menu items, badges, scripting, offscreen documents,
+bookmarks, history, opening tabs) answer the profile's own extensions only.
+
 **Finding and adding.** Browse the Chrome Web Store in a tab: on an
 extension's page a bar offers **Add to Steed** (the store's own "Add to
 Chrome" button needs Chrome, and the bar says Add to Steed works even when the

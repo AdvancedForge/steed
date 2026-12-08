@@ -1,0 +1,358 @@
+"""Extensions from your other profiles, when you choose so (off by default).
+
+A profile's Manage extensions has **Use extensions from your other
+profiles…**: your other profiles' extensions, a switch each, so your Global
+profile's uBlock can run in Work too. config.json's extensions_from keeps
+the choices ({profile: [{"profile": the one it is from, "id": extension
+id}]}, empty by default; steed:config lists it).
+
+Each one brought in is its own copy, loaded from the other profile's
+installed copy (Qt's loadExtension: nothing copied), with its own settings
+and data in this profile: a password manager is signed in to separately. It
+is listed with the profile's own (Manage extensions, the puzzle menu, "from
+Global"), and its popup and toolbar button work as theirs do.
+
+Kept in step (browser/extension_copies.py, as containers' copies are):
+switched off, updated or removed in its own profile, it follows here at once
+(let go of before its files go); removed there, the choice goes too. One the
+profile has installed itself wins over a copy of the same id (its switch
+says "already here"). Copies are watched while their background starts:
+Steed waits for them before it closes.
+
+attach(registry, name, engine) takes any engine profile and the name its
+choices are kept under: a profile's own (ProfileRegistry.create), and the
+private profile's.
+"""
+
+import base64
+import json
+import re
+
+from browser import extension_copies
+
+SETTING = "extensions_from"
+# Where Qt WebEngine installs a profile's extensions, in its storage folder.
+INSTALLED = "Extensions"
+_ID = re.compile(r"^[a-p]{32}$")
+
+
+def settle_name(name) -> str:
+    """What the copies brought into a profile are watched under."""
+    return f"{name}/from"
+
+
+# ---------- The choices ----------
+
+
+def choices(config) -> dict:
+    """{profile: [(the profile it is from, extension id)]}, in the order
+    chosen (what config.json holds, cleaned)."""
+    raw = config.get(SETTING, {})
+    found = {}
+    for target, items in raw.items() if isinstance(raw, dict) else ():
+        if not isinstance(target, str) or not isinstance(items, list):
+            continue
+        pairs = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            source, extension_id = item.get("profile"), item.get("id")
+            if (
+                isinstance(source, str)
+                and source
+                and source != target
+                and isinstance(extension_id, str)
+                and _ID.match(extension_id)
+                and (source, extension_id) not in pairs
+            ):
+                pairs.append((source, extension_id))
+        if pairs:
+            found[target] = pairs
+    return found
+
+
+def _save(config, found):
+    config.set(
+        SETTING,
+        {
+            target: [{"profile": p, "id": i} for p, i in pairs]
+            for target, pairs in found.items()
+            if pairs
+        },
+    )
+
+
+def chosen(config, name) -> list:
+    """[(profile it is from, extension id)] a profile brings in."""
+    return choices(config).get(name, [])
+
+
+def choose(registry, name, source, extension_id, on):
+    """Bring source's extension into profile name, or stop (on False)."""
+    found = choices(registry.config)
+    pairs = found.setdefault(name, [])
+    pair = (source, extension_id)
+    if bool(on) == (pair in pairs) or source == name:
+        return
+    if on:
+        pairs.append(pair)
+    else:
+        pairs.remove(pair)
+    _save(registry.config, found)
+    if not on:
+        _forget(registry, name, extension_id)
+    extension_copies.sync(registry)
+
+
+def _forget(registry, name, extension_id):
+    """No longer brought in: what Steed kept for its copy here (pinned, its
+    page menu items, scripts and network rules) goes, unless the profile
+    has it installed itself."""
+    extensions = registry.extensions
+    if not extensions.available(name) or extension_id in own(registry, name):
+        return
+    state = extensions.state(name)
+    state["pinned"] = [i for i in state["pinned"] if i != extension_id]
+    state["menus"].pop(extension_id, None)
+    state["scripts"].pop(extension_id, None)
+    extensions._write(name, state)
+    extensions.bridges.rules.forget(name, extension_id)
+
+
+# ---------- What a profile has, and brings in ----------
+
+
+def folder(registry, name):
+    """A profile's folder, or None (incognito, the private profile, one
+    that is gone)."""
+    from browser.utils import get_profile_path
+
+    config = registry.config
+    if name == "global":
+        path = config.config_dir / "global_profile"
+    elif not name or name == "search":
+        return None
+    else:
+        path = get_profile_path(config.profiles_dir, name)
+        if not registry.storage.active(name, path):
+            return None
+    return path if path.is_dir() else None
+
+
+def on_disk(registry, name) -> dict:
+    """{extension id: {"id", "path", "enabled"}} a profile has installed, read
+    from its folder: for a profile Steed hasn't opened yet this time."""
+    from browser.extension_build import extension_id
+    from browser.extensions import SOURCES, read_state
+
+    where = folder(registry, name)
+    if where is None:
+        return {}
+    try:
+        manifest = registry.storage.manifest(where)
+    except (OSError, ValueError):
+        return {}
+    suffix = manifest["identity"] if manifest and manifest["isolated"] else ""
+    root = where / "storage" / suffix / INSTALLED
+    enabled = set(read_state(where)["enabled"])
+    found = {}
+    try:
+        children = sorted(root.iterdir()) if root.is_dir() else []
+    except OSError:
+        children = []
+    for path in children:
+        try:
+            raw = json.loads((path / "manifest.json").read_text("utf-8-sig"))
+            key = base64.b64decode(raw["key"], validate=True)
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        identity = extension_id(key)
+        kept = where / SOURCES / identity
+        found[identity] = {
+            "id": identity,
+            "path": str(path),
+            "enabled": identity in enabled,
+            "source": str(kept if kept.is_dir() else path),
+        }
+    return found
+
+
+def offered_by(registry, name) -> dict:
+    """{extension id: entry} a profile has installed: Extensions' entries
+    while it is open, else read from its folder."""
+    extensions = registry.extensions
+    if extensions.available(name):
+        return {entry["id"]: entry for entry in extensions.installed(name)}
+    return on_disk(registry, name)
+
+
+def own(registry, name) -> set:
+    """Ids of the extensions a profile has installed itself (or is
+    installing): a copy of one of those is never brought in."""
+    extensions = registry.extensions
+    found = set(on_disk(registry, name)) | extensions.installing(name)
+    engine = _engines(registry).get(name)
+    manager = engine.extensionManager() if extension_copies.alive(engine) else None
+    for info in manager.extensions() if manager else []:
+        if info.isInstalled():
+            found.add(info.id())
+    return found
+
+
+def wanted(registry, name) -> dict:
+    """{extension id: {"path", "profile"}} a profile brings in now: each
+    one chosen that is switched on in its own profile, isn't being removed
+    or installed again there, and isn't installed here (its own wins)."""
+    pairs = chosen(registry.config, name)
+    if not pairs:
+        return {}
+    here = own(registry, name)
+    going = extension_copies.going(registry)
+    sources, found = {}, {}
+    for source, extension_id in pairs:
+        if (
+            extension_id in found
+            or extension_id in here
+            or (source, extension_id) in going
+        ):
+            continue
+        if source not in sources:
+            sources[source] = offered_by(registry, source)
+        entry = sources[source].get(extension_id)
+        if entry is not None and entry["enabled"]:
+            found[extension_id] = {"path": entry["path"], "profile": source}
+    return found
+
+
+# ---------- Engine profiles ----------
+
+
+def _engines(registry) -> dict:
+    """name -> the engine profile copies are brought into, still there."""
+    kept = {
+        name: engine
+        for name, engine in getattr(registry, "steed_from_engines", {}).items()
+        if extension_copies.alive(engine)
+    }
+    registry.steed_from_engines = kept
+    return kept
+
+
+def attach(registry, name, engine):
+    """An engine profile was just made for profile name (its own, or the
+    private profile's): load what it brings in from your other profiles,
+    and keep them in step."""
+    _engines(registry)[name] = engine
+    extensions = registry.extensions
+
+    def changed():
+        extensions.changed.emit(name)
+
+    def before_unload(extension_id):
+        # Its bridge page first: Chromium stops the extension's process if
+        # one goes while its page is showing.
+        extensions.bridges.drop(name, extension_id)
+
+    extension_copies.keep(
+        registry,
+        engine,
+        lambda: {
+            extension_id: (item["path"], item["profile"])
+            for extension_id, item in wanted(registry, name).items()
+        },
+        settle_name(name),
+        owner=name,
+        changed=changed,
+        before_unload=before_unload,
+    )
+
+
+def before_install(registry, name, extension_id):
+    """Profile name is about to install an extension itself: a copy of it
+    brought in goes first (Qt WebEngine keeps the copy and loses the
+    installed one otherwise)."""
+    engine = _engines(registry).get(name)
+    if extension_id in extension_copies.held(engine):
+        extension_copies._let_go(engine, extension_id)
+
+
+def removing(registry, name, extension_id):
+    """Profile name's extension is about to go: removed (not installed
+    again), it is no longer brought in anywhere."""
+    if extension_id in registry.extensions.installing(name):
+        return  # Installed again: it comes back.
+    found = choices(registry.config)
+    changed = False
+    for pairs in found.values():
+        if (name, extension_id) in pairs:
+            pairs.remove((name, extension_id))
+            changed = True
+    if changed:
+        _save(registry.config, found)
+
+
+def entries(registry, name) -> list:
+    """The copies a profile brings in that are loaded, as Extensions lists
+    its own, each with "from": the profile it is from."""
+    engine = _engines(registry).get(name)
+    loaded = extension_copies.held(engine)
+    if not loaded:
+        return []
+    from browser.extensions import SOURCES
+
+    extensions = registry.extensions
+    state = extensions.state(name) if extensions.available(name) else None
+    found = []
+    for info in engine.extensionManager().extensions():
+        if info.id() not in loaded:
+            continue
+        source = engine.steed_from.get(info.id(), "")
+        entry = extensions.entry(name, info, state, brought_from=source or "?")
+        where = folder(registry, source)
+        kept = where / SOURCES / info.id() if where else None
+        if kept is not None and kept.is_dir():
+            entry["source"] = str(kept)  # Its permissions as it asks.
+        found.append(entry)
+    return found
+
+
+# ---------- The switches ----------
+
+
+def offered(registry, name) -> list:
+    """Your other profiles' extensions for profile name to bring in, each
+    {"profile", "id", "name", "icon", "on" (switched on there), "chosen",
+    "here" (installed in name itself), "taken" (brought in from another
+    profile already)}, by profile and then name."""
+    from browser.extensions import inspect
+
+    pairs = chosen(registry.config, name)
+    here = own(registry, name)
+    first = {}
+    for source, extension_id in pairs:
+        first.setdefault(extension_id, source)
+    rows = []
+    for source in registry.profile_names():
+        if source == name:
+            continue
+        items = []
+        for extension_id, entry in offered_by(registry, source).items():
+            try:
+                details = inspect(entry.get("source") or entry["path"])
+            except (OSError, ValueError):
+                continue
+            taken = first.get(extension_id, source)
+            items.append(
+                {
+                    "profile": source,
+                    "id": extension_id,
+                    "name": details["name"],
+                    "icon": details["icon"],
+                    "on": bool(entry["enabled"]),
+                    "chosen": (source, extension_id) in pairs,
+                    "here": extension_id in here,
+                    "taken": taken if taken != source else "",
+                }
+            )
+        rows += sorted(items, key=lambda row: row["name"].lower())
+    return rows

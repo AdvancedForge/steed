@@ -125,19 +125,34 @@ class ProfileRegistry(QObject):
 
         # Tabs of one profile with their own sign-ins (browser/containers.py).
         self.containers = Containers(self)
-        from browser import container_extensions
+        from browser import extension_copies, extensions_from
 
-        # Extensions in containers, if you chose so: in step with the profile's.
-        self.extensions.changed.connect(
-            lambda name: container_extensions.sync(self, name, changed=True)
-        )
+        # Extensions in containers, and those a profile brings in from your
+        # other profiles, if you chose so: in step with their profile's.
+        self.extensions.changed.connect(lambda _name: extension_copies.sync(self))
         # A copy left alone while it started (it couldn't go then) goes now.
-        self.extensions.settled.connect(lambda: container_extensions.sync(self))
+        self.extensions.settled.connect(lambda: extension_copies.sync(self))
         self.extensions.before_uninstall.append(
-            lambda name, extension_id: container_extensions.before_uninstall(
+            lambda name, extension_id: extensions_from.removing(
                 self, name, extension_id
             )
         )
+        self.extensions.before_uninstall.append(
+            lambda name, extension_id: extension_copies.before_uninstall(
+                self, name, extension_id
+            )
+        )
+        self.extensions.after_uninstall.append(
+            lambda name, extension_id: extension_copies.after_uninstall(
+                self, name, extension_id
+            )
+        )
+        self.extensions.before_install.append(
+            lambda name, extension_id: extensions_from.before_install(
+                self, name, extension_id
+            )
+        )
+        self.extensions.brought_in = lambda name: extensions_from.entries(self, name)
         from browser.sync import SyncService
 
         self.sync = SyncService(self)
@@ -656,6 +671,10 @@ class ProfileRegistry(QObject):
         self.profiles[name] = profile
         self.prepare_engine(name, profile)
         self.extensions.attach(name, profile, directory)
+        from browser import extensions_from
+
+        # Extensions it brings in from your other profiles, if you chose so.
+        extensions_from.attach(self, name, profile)
         if hasattr(self, "sharing"):
             self.sharing.register(name, profile, directory, fresh)
         self.prepare_inspection(name, profile)
@@ -896,10 +915,10 @@ class ProfileRegistry(QObject):
                 self._third_party_allowed(name),
                 self._storage_access(name),
             )
-        from browser import container_extensions
+        from browser import extension_copies
 
         # Run extensions in containers too, switched on or off.
-        container_extensions.sync(self)
+        extension_copies.sync(self)
         override = self.config.get("user_agent_override", "").strip()
         languages = self._page_languages()
         for name, profile in engines:

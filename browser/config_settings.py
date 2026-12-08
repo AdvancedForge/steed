@@ -354,6 +354,9 @@ SETTINGS = (
     S("container_extensions", "bool", False,
       "Run extensions in container tabs too: each container in use gets its "
       "own copy, settings and sign-ins."),
+    S("extensions_from", "object", {},
+      "Extensions a profile uses from your other profiles, each its own copy "
+      "with its own data.", page="extensions"),
     # Settings → View
     S("dark_mode", "bool", False,
       "Steed's own pages, menus and tabs in dark colours (Style's Theme too)."),
@@ -727,6 +730,7 @@ PLACES = {
     "search_keywords": "Search keywords",
     "shortcuts": "Keyboard shortcuts",
     "sync": "Sync",
+    "extensions": "Manage extensions",
 }
 
 
