@@ -1,7 +1,7 @@
-"""Manage extensions → Use extensions from your other profiles…: your other
-profiles' extensions, a switch each (off by default; extensions_from.py).
-The same for the private profile (Settings → Privacy & security → Private
-windows → Extensions in the private profile: Choose…), with all of yours."""
+"""Bring in extensions from your profiles… (Manage extensions, an empty
+puzzle menu): your other profiles' extensions, a switch each (off by
+default; extensions_from.py). The same for the private profile (Settings →
+Privacy & security → Private browsing), with all of yours."""
 
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -28,7 +28,7 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         self.resize(560, 480)
         layout = QVBoxLayout(self)
         if self.name == PRIVATE_NAME:
-            self.setWindowTitle(tr("Extensions in the private profile"))
+            self.setWindowTitle(tr("Bring in extensions from your profiles"))
             said = tr(
                 "Choose which of your profiles' extensions the private profile "
                 "runs. Each runs there as its own copy, with its own settings and "
@@ -38,7 +38,7 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
                 "there. Incognito windows never run any."
             )
         else:
-            self.setWindowTitle(tr("Extensions from your other profiles"))
+            self.setWindowTitle(tr("Bring in extensions from your profiles"))
             said = fill(
                 tr(
                     "Run extensions from your other profiles in {profile} too. "

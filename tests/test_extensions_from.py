@@ -196,7 +196,7 @@ class BringingInTests(Harness):
         try:
             # A quiet line on Work's Manage extensions, a switch each.
             self.assertEqual(
-                dialog.others.text(), "Use extensions from your other profiles…"
+                dialog.others.text(), "Bring in extensions from your profiles…"
             )
             picker = dialog.use_others()
             self.assertIsInstance(picker, ExtensionsFromDialog)
@@ -687,7 +687,7 @@ class MenuTests(Harness):
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
         work = self.open_window("Work")
-        line = "Use extensions from your other profiles…"
+        line = "Bring in extensions from your profiles…"
         menu = QMenu()
         work._fill_extensions_menu(menu)
         # Nothing anywhere: nothing to point to.

@@ -1594,11 +1594,12 @@ asks for (up to 800 × 600, as in Chrome; Escape or clicking elsewhere closes
 it). It also offers **Manage extensions…**, **Browse Chrome
 Web Store** and **Add from Chrome Web Store link…**.
 
-**Extensions from your other profiles.** Off by default. Manage extensions
-has a quiet **Use extensions from your other profiles…** while another profile
-has an extension to bring in (a profile's empty puzzle menu offers it too; it
-opens in Manage extensions' place, which comes back when it closes): your
-other profiles' extensions, a switch each, so your Global profile's uBlock can run
+**Bring in extensions from your profiles.** Off by default. Manage extensions
+has a quiet **Bring in extensions from your profiles…** while another profile
+has an extension this one hasn't installed itself (a profile's empty puzzle
+menu offers it too, and the private profile's menu and Settings use the same
+words; it opens in Manage extensions' place, which comes back when it
+closes): your other profiles' extensions, a switch each, so your Global profile's uBlock can run
 in Work too (`extensions_from` in steed:config). Each one switched on runs
 in this profile as its own copy, loaded from the other profile's installed
 one (nothing is copied): with its own settings and data here (a password
@@ -2870,9 +2871,9 @@ profile now** in Settings → Privacy) closes its windows, after asking
 empty, and it says so (Settings too). With no private profile yet the button
 is greyed and its tooltip says why. Unlike incognito it can run
 extensions: the ones you choose to bring into it from your profiles
-(**Extensions in the private profile: Choose…** under Private browsing in
-Settings → Privacy, shown when the private profile is offered; nothing can be
-installed in it). Each runs there as its own copy with its own settings and
+(**Private profile: Bring in extensions from your profiles…** under Private
+browsing in Settings → Privacy, shown when the private profile is offered, and
+in its puzzle menu and Manage extensions; nothing can be installed in it). Each runs there as its own copy with its own settings and
 data, kept in its folder in memory with everything else of it, and follows
 its own profile as an extension brought into one of yours does (see
 [Extensions](#extensions)); its puzzle button shows once one is in. Steed's

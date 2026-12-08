@@ -1,6 +1,6 @@
 """Extensions from your other profiles, when you choose so (off by default).
 
-A profile's Manage extensions has **Use extensions from your other
+A profile's Manage extensions has **Bring in extensions from your
 profiles…**: your other profiles' extensions, a switch each, so your Global
 profile's uBlock can run in Work too. config.json's extensions_from keeps
 the choices ({profile: [{"profile": the one it is from, "id": extension
@@ -25,7 +25,7 @@ Steed waits for them before it closes.
 attach(registry, name, engine) takes any engine profile and the name its
 choices are kept under: a profile's own (ProfileRegistry.create), and the
 private profile's (":private": Settings → Privacy & security → Private
-windows → Extensions in the private profile: Choose…), whose copies keep
+browsing → Private profile: Bring in extensions from your profiles…), whose copies keep
 their data, and Steed's state for them, in its folder in memory; going()
 before it goes. Incognito windows never run any.
 """
@@ -403,7 +403,7 @@ def named(names) -> str:
 
 def anything_to_bring(registry, name) -> bool:
     """Whether profile name has anything to bring in, or brings something
-    in already: else Use extensions from your other profiles… isn't offered
+    in already: else Bring in extensions from your profiles… isn't offered
     (it only said "Your other profiles have no extensions yet")."""
     here = own(registry, name)
     if any(

@@ -83,7 +83,7 @@ class SettingsTests(PrivateHarness):
             self.choose(mode)
             self.wait(lambda: self.evaluate(page, f"!{row}.hidden"), mode)
         self.assertIn(
-            "Extensions in the private profile",
+            "Private profile: Bring in extensions from your profiles…",
             self.evaluate(page, f"{row}.textContent"),
         )
         self.evaluate(page, f"{row}.querySelector('button').click(); true")
@@ -214,6 +214,39 @@ class PrivateTests(PrivateHarness):
 
         self.assertEqual(call("chrome.history.search({text: ''})"), "ok")
         self.assertIn("no bookmarks of its own", call("chrome.bookmarks.getTree()"))
+
+
+class OneNameTests(PrivateHarness):
+    def test_bringing_in_has_one_name_everywhere(self):
+        # Round 21's walk: four wordings for one thing.
+        from PyQt6.QtWidgets import QMenu
+
+        from ui.extensions_dialog import ExtensionsDialog
+        from ui.extensions_from_dialog import ExtensionsFromDialog
+
+        name = "Bring in extensions from your profiles…"
+        marker = self.install("global", write_marker(self.root / "marker"))
+        work = self.open_window("Work")
+        menu = QMenu()
+        work._fill_extensions_menu(menu)
+        self.assertIn(name, [a.text() for a in menu.actions()])
+        dialog = ExtensionsDialog(work)
+        self.assertEqual(dialog.others.text(), name)
+        dialog.deleteLater()
+        extensions_from.choose(self.registry, PRIVATE_NAME, "global", marker, True)
+        private = self.private_window()
+        self.wait(lambda: self.private_copies(), "no copy in the private profile")
+        self.settled()
+        menu = QMenu()
+        private._fill_extensions_menu(menu)
+        self.assertIn(name, [a.text() for a in menu.actions()])
+        dialog = ExtensionsDialog(private)
+        self.assertEqual(dialog.others.text(), name)
+        dialog.deleteLater()
+        for window, profile in ((work, "Work"), (private, PRIVATE_NAME)):
+            picker = ExtensionsFromDialog(window, profile)
+            self.assertEqual(picker.windowTitle(), name.rstrip("…"))
+            picker.reject()
 
 
 class DefaultButtonTests(PrivateHarness):

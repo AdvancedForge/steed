@@ -700,7 +700,7 @@ if ($('forget_private')) {
     button.title = next.private_made
       ? steedT('Closes its windows and forgets its sign-ins and site data now.')
       : steedT('Nothing to forget: the private profile is made when you open its first window.');
-    // Extensions in the private profile: Choose… while it is offered.
+    // Private profile: Bring in extensions from your profiles… while it is offered.
     $('private_extensions').hidden = !next.private_offered;
     return done;
   };

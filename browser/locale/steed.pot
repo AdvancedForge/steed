@@ -272,8 +272,8 @@ msgstr ""
 msgid "Incognito windows have no extensions"
 msgstr ""
 
-#: browser/browser_window.py
-msgid "Choose extensions to bring in…"
+#: browser/browser_window.py ui/extensions_dialog.py ui/web/settings.html
+msgid "Bring in extensions from your profiles…"
 msgstr ""
 
 #: browser/browser_window.py ui/extensions_dialog.py
@@ -288,10 +288,6 @@ msgstr ""
 #: browser/browser_window.py
 #, python-brace-format
 msgid "No extensions in {profile}: each profile has its own"
-msgstr ""
-
-#: browser/browser_window.py ui/extensions_dialog.py
-msgid "Use extensions from your other profiles…"
 msgstr ""
 
 #: browser/browser_window.py ui/commands.py
@@ -2244,10 +2240,6 @@ msgid "Extensions brought into the private profile from your profiles, each its 
 msgstr ""
 
 #: ui/extensions_dialog.py
-msgid "Choose extensions from your profiles…"
-msgstr ""
-
-#: ui/extensions_dialog.py
 msgid "Nothing brought into the private profile yet."
 msgstr ""
 
@@ -2287,15 +2279,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/extensions_from_dialog.py
-msgid "Extensions in the private profile"
+msgid "Bring in extensions from your profiles"
 msgstr ""
 
 #: ui/extensions_from_dialog.py
 msgid "Choose which of your profiles' extensions the private profile runs. Each runs there as its own copy, with its own settings and data, kept in memory until Steed quits or you forget the private profile: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows there. Incognito windows never run any."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Extensions from your other profiles"
 msgstr ""
 
 #: ui/extensions_from_dialog.py
@@ -5928,11 +5916,7 @@ msgid "Forget private profile now"
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Extensions in the private profile:"
-msgstr ""
-
-#: ui/web/settings.html
-msgid "Choose…"
+msgid "Private profile:"
 msgstr ""
 
 #: ui/web/settings.html

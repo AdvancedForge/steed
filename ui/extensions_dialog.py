@@ -71,11 +71,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
         # Quietly, off by default: your other profiles' extensions here too
         # (browser/extensions_from.py).
-        self.others = QPushButton(
-            tr("Choose extensions from your profiles…")
-            if self.private
-            else tr("Use extensions from your other profiles…")
-        )
+        self.others = QPushButton(tr("Bring in extensions from your profiles…"))
         self.others.setProperty("tone", "quiet")
         self.others.setAutoDefault(False)
         self.others.clicked.connect(self.use_others)
@@ -152,7 +148,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self._refresh_list()
 
     def _offer_others(self):
-        """Use extensions from your other profiles…, only when another
+        """Bring in extensions from your profiles…, only when another
         profile has something to bring in (it said "Your other profiles have
         no extensions yet": round 20's walk)."""
         from browser import extensions_from
@@ -459,7 +455,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
 
     def use_others(self):
-        """Use extensions from your other profiles…: a switch each, in this
+        """Bring in extensions from your profiles…: a switch each, in this
         dialog's place until it closes (steps_aside), then this one again,
         up to date."""
         from ui.extensions_from_dialog import ExtensionsFromDialog

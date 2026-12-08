@@ -9182,9 +9182,9 @@ class BrowserWindow(QMainWindow):
                 else tr("Incognito windows have no extensions"),
             )
             if name == PRIVATE_NAME:
-                menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
-                    self.open_private_extensions
-                )
+                menu.addAction(
+                    tr("Bring in extensions from your profiles…")
+                ).triggered.connect(self.open_private_extensions)
             return
         from services.start_pages import profile_title
 
@@ -9241,7 +9241,7 @@ class BrowserWindow(QMainWindow):
             # only "No extensions in Work": round 20's walk).
             if extensions_from.anything_to_bring(self.profile_manager.registry, name):
                 menu.addAction(
-                    tr("Use extensions from your other profiles…")
+                    tr("Bring in extensions from your profiles…")
                 ).triggered.connect(
                     lambda: QTimer.singleShot(
                         0, lambda: self.open_extensions_from(name)
@@ -9251,9 +9251,9 @@ class BrowserWindow(QMainWindow):
             menu.addSeparator()
         if name == PRIVATE_NAME:
             # Nothing is installed here: only what you bring in.
-            menu.addAction(tr("Choose extensions to bring in…")).triggered.connect(
-                self.open_private_extensions
-            )
+            menu.addAction(
+                tr("Bring in extensions from your profiles…")
+            ).triggered.connect(self.open_private_extensions)
             menu.addAction(tr("Manage extensions…")).triggered.connect(
                 self._open_extensions
             )
@@ -9317,7 +9317,7 @@ class BrowserWindow(QMainWindow):
             self._refresh_extension_shortcuts()
 
     def open_private_extensions(self):
-        """Extensions in the private profile: Choose… (Settings → Privacy &
+        """Bring in extensions from your profiles… for the private profile (Settings → Privacy &
         security → Private windows): your profiles' extensions, a switch
         each. Incognito windows never run any."""
         return self.open_extensions_from(PRIVATE_NAME)
