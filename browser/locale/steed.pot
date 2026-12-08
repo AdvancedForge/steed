@@ -206,22 +206,6 @@ msgid "The private profile is forgotten."
 msgstr ""
 
 #: browser/browser_window.py
-msgid "Leave incognito"
-msgstr ""
-
-#: browser/browser_window.py ui/commands.py
-msgid "Switch to incognito"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Leave private profile"
-msgstr ""
-
-#: browser/browser_window.py ui/commands.py
-msgid "Switch to private profile"
-msgstr ""
-
-#: browser/browser_window.py
 #, python-brace-format
 msgid "{profile} (this window's profile)"
 msgstr ""
@@ -1377,6 +1361,14 @@ msgstr ""
 
 #: ui/commands.py
 msgid "New private profile window"
+msgstr ""
+
+#: ui/commands.py
+msgid "Switch to incognito and back"
+msgstr ""
+
+#: ui/commands.py
+msgid "Switch to private profile and back"
 msgstr ""
 
 #: ui/commands.py

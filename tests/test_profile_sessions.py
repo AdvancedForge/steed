@@ -409,7 +409,7 @@ class ProfileSessionTests(unittest.TestCase):
         items = shown()
         self.assertNotIn("Rename profile…", items)
         self.assertNotIn("Delete profile…", items)
-        self.assertIn("Leave incognito", items)
+        self.assertIn("Switch to incognito and back", items)
         self.assertIn("Manage profiles…", items)
         window.toggle_incognito()
         self.assertIn("Rename profile…", shown())

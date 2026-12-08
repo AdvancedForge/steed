@@ -1895,12 +1895,12 @@ class BrowserWindow(QMainWindow):
         )
         profile_menu.addAction(self.new_private_action)
         search_profile_action = self.incognito_action = QAction(
-            "Switch to incognito", self
+            "Switch to incognito and back", self
         )
         search_profile_action.setShortcut(QKeySequence("Ctrl+Shift+0"))
         search_profile_action.triggered.connect(lambda: self.toggle_incognito())
         profile_menu.addAction(search_profile_action)
-        self.private_switch_action = QAction("Switch to private profile", self)
+        self.private_switch_action = QAction("Switch to private profile and back", self)
         self.private_switch_action.triggered.connect(
             lambda: self.toggle_incognito(PRIVATE_NAME)
         )
@@ -5743,14 +5743,6 @@ class BrowserWindow(QMainWindow):
         self.private_switch_action.setVisible(
             PRIVATE_NAME in kinds or name == PRIVATE_NAME
         )
-        self.incognito_action.setText(
-            tr("Leave incognito") if name == SEARCH_NAME else tr("Switch to incognito")
-        )
-        self.private_switch_action.setText(
-            tr("Leave private profile")
-            if name == PRIVATE_NAME
-            else tr("Switch to private profile")
-        )
         self._forget_private_shown()
         private = is_private(name)
         self.rename_profile_action.setVisible(not private)
@@ -5840,9 +5832,15 @@ class BrowserWindow(QMainWindow):
             )
         menu.addSeparator()
         for kind in offered_kinds(self.config):
-            menu.addAction(
+            action = menu.addAction(
                 tr("Incognito") if kind == SEARCH_NAME else tr("Private profile")
-            ).triggered.connect(lambda _=False, k=kind: self._pop_out_profile_named(k))
+            )
+            action.triggered.connect(
+                lambda _=False, k=kind: self._pop_out_profile_named(k)
+            )
+            # New incognito (or private profile) window, again: Keyboard
+            # shortcuts lists that one, not a bare "Incognito" beside it.
+            action.setProperty("steed_alias", True)
 
     def _new_profile_window(self):
         """Make a profile and open it in a new window straight away."""

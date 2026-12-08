@@ -59,6 +59,13 @@ KEYWORDS = {
     "give_tab_control": "agent use my tab hand over share delegate",
     "take_back_tab": "stop agent return tab",
     "tab_map": "constellation overview all tabs zoom out expose clusters topics groups",
+    # Either word finds whichever Settings offers ("private" found nothing
+    # with incognito alone, "incognito" nothing with the private profile).
+    "new_incognito_window": "private window private browsing secret",
+    "new_private_window": "incognito private window private browsing",
+    "switch_to_incognito": "private window private browsing leave",
+    "switch_to_private": "incognito private window private browsing leave",
+    "forget_private_profile": "incognito private browsing clear",
 }
 # What narrows the search when typed first (and "@", which asks your agent).
 SCOPES = ">%#*@"

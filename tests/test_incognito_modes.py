@@ -101,7 +101,7 @@ class IncognitoModeTests(unittest.TestCase):
             self.offered(),
             {
                 "New incognito window": ["Ctrl+Shift+N"],
-                "Switch to incognito": ["Ctrl+Shift+0"],
+                "Switch to incognito and back": ["Ctrl+Shift+0"],
             },
         )
         before = set(QApplication.topLevelWidgets())
@@ -120,7 +120,7 @@ class IncognitoModeTests(unittest.TestCase):
             self.offered(),
             {
                 "New private profile window": ["Ctrl+Shift+N"],
-                "Switch to private profile": ["Ctrl+Shift+0"],
+                "Switch to private profile and back": ["Ctrl+Shift+0"],
                 "Forget private profile": [],
             },
         )
@@ -136,8 +136,8 @@ class IncognitoModeTests(unittest.TestCase):
             {
                 "New incognito window": ["Ctrl+Shift+N"],
                 "New private profile window": ["Ctrl+Alt+Shift+N"],
-                "Switch to incognito": ["Ctrl+Shift+0"],
-                "Switch to private profile": ["Ctrl+Alt+Shift+0"],
+                "Switch to incognito and back": ["Ctrl+Shift+0"],
+                "Switch to private profile and back": ["Ctrl+Alt+Shift+0"],
                 "Forget private profile": [],
             },
         )
@@ -165,8 +165,10 @@ class IncognitoModeTests(unittest.TestCase):
         window.private_switch_action.trigger()
         self.assertEqual(window.profile_manager.current_profile_name, PRIVATE_NAME)
         window._profile_menu_showing()
-        self.assertEqual(window.private_switch_action.text(), "Leave private profile")
-        self.assertEqual(window.incognito_action.text(), "Switch to incognito")
+        self.assertEqual(
+            window.private_switch_action.text(), "Switch to private profile and back"
+        )
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito and back")
         self.assertTrue(window.forget_private_action.isEnabled())
         self.assertIn("Private profile", window.windowTitle())
         window.private_switch_action.trigger()
@@ -227,7 +229,9 @@ class IncognitoModeTests(unittest.TestCase):
         # Its window can still leave it, and it can still be forgotten.
         private._profile_menu_showing()
         self.assertTrue(private.private_switch_action.isVisible())
-        self.assertEqual(private.private_switch_action.text(), "Leave private profile")
+        self.assertEqual(
+            private.private_switch_action.text(), "Switch to private profile and back"
+        )
         self.window._profile_menu_showing()
         self.assertTrue(self.window.forget_private_action.isVisible())
         self.assertTrue(self.window.forget_private_action.isEnabled())
@@ -325,6 +329,30 @@ class IncognitoModeTests(unittest.TestCase):
         self.assertTrue(said, notes)
         self.assertIn("(Ctrl+Shift+0)", said[-1])
         self.assertNotIn("Ctrl+Shift+1", said[-1])
+
+    def test_one_name_per_command_and_either_word_finds_it(self):
+        # The palette found nothing for "private" with incognito alone, nor
+        # for "incognito" with the private profile; Keyboard shortcuts listed
+        # a bare "Incognito" and named Ctrl+Shift+0 "Leave incognito" when
+        # opened from an incognito window (the walk after round 20).
+        from ui.command_palette import keywords
+
+        def listed(window):
+            window._fill_profile_windows_menu()
+            return dict(
+                (name, action.shortcuts())
+                for name, action in shortcuts.commands(window, english=True)
+            )
+
+        self.assertIn("private", keywords(self.window.new_incognito_action))
+        self.assertIn("incognito", keywords(self.window.new_private_action))
+        incognito = self.window._pop_out_profile_named("search")
+        names = listed(incognito)
+        self.assertIn("Switch to incognito and back", names)
+        self.assertNotIn("Leave incognito", names)
+        self.assertNotIn("Incognito", names)
+        self.choose("both")
+        self.assertNotIn("Private profile", listed(self.window))
 
     def test_settings_refuse_an_unknown_choice(self):
         with self.assertRaises(ValueError):

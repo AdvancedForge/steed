@@ -73,8 +73,11 @@ COMMANDS = {
     "delete_profile": N_("Delete profile…"),
     "new_incognito_window": N_("New incognito window"),
     "new_private_window": N_("New private profile window"),
-    "switch_to_incognito": N_("Switch to incognito"),
-    "switch_to_private": N_("Switch to private profile"),
+    # One name each, whichever window it is used in (it was "Leave
+    # incognito" in one, so Keyboard shortcuts named it after the window it
+    # was opened from: the walk after round 20).
+    "switch_to_incognito": N_("Switch to incognito and back"),
+    "switch_to_private": N_("Switch to private profile and back"),
     "forget_private_profile": N_("Forget private profile"),
     "quick_switch": N_("Quick switch"),
     "open_profile_in_new_window": N_("Open profile in new window"),

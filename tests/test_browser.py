@@ -1391,12 +1391,14 @@ class BrowserTests(unittest.TestCase):
         window._switch_to_profile("work")
         profile_menu = window._layout_menus["profile"]
         profile_menu.aboutToShow.emit()
-        self.assertEqual(window.incognito_action.text(), "Switch to incognito")
+        # One name in and out (Keyboard shortcuts named it after the window
+        # it was opened from: the walk after round 20).
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito and back")
         window.incognito_action.trigger()
         self.assertEqual(window.profile_manager.current_profile_name, "search")
         self.assertEqual(window.windowTitle().split(" - ")[:2], ["Steed", "Incognito"])
         profile_menu.aboutToShow.emit()
-        self.assertEqual(window.incognito_action.text(), "Leave incognito")
+        self.assertEqual(window.incognito_action.text(), "Switch to incognito and back")
         window.incognito_action.trigger()  # Back where you were.
         self.assertEqual(window.profile_manager.current_profile_name, "work")
         window._switch_to_profile("default")
