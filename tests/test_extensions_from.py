@@ -345,6 +345,36 @@ class RenameTests(Harness):
         self.assertEqual(config.get("extensions_from"), {})
 
 
+class StartingTests(Harness):
+    def test_no_profile_goes_while_a_copy_in_it_or_from_it_starts(self):
+        # Qt WebEngine 6.11 crashes when an engine profile goes while an
+        # extension's background is still starting: neither the profile a
+        # copy runs in nor the one it is from is deleted or renamed then.
+        self.assertTrue(self.manager.create_profile("Home"))
+        data = self.install("Home", FIXTURES / "data")
+        extensions_from.choose(self.registry, "Work", "Home", data, True)
+        self.wait(lambda: self.copies("Work"), "no copy in Work")
+        if not self.extensions.unsettled():  # Started already: once more.
+            self.extensions.watch_start(
+                extensions_from.settle_name("Work"), data, self.engine("Work")
+            )
+        self.assertEqual(self.extensions.unsettled(), ["Steed data test"])
+        self.assertFalse(self.manager.delete_profile("Work"))
+        self.assertFalse(self.manager.rename_profile("Work", "Office"))
+        self.assertFalse(self.manager.delete_profile("Home"))
+        self.assertFalse(self.manager.rename_profile("Home", "House"))
+        self.assertEqual(self.manager.list_profiles(), ["Home", "Work", "global"])
+        self.assertIn("Work", self.registry.profiles)
+        self.assertTrue(self.copies("Work"))
+        # Started: they can go.
+        self.settled()
+        self.assertTrue(self.manager.delete_profile("Home"))
+        self.wait(lambda: not self.copies("Work"), "still in Work")
+        self.settled()
+        self.assertTrue(self.manager.delete_profile("Work"))
+        self.assertEqual(self.manager.list_profiles(), ["global"])
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

@@ -10,7 +10,8 @@ The crash risk: Qt WebEngine 6.11 crashes when an engine profile goes while
 an extension's background is still starting (the Bitwarden crash, November
 2026; browser/extensions.py waits for a profile's own). Copies are watched
 the same way (Extensions.watch_start with their engine): Steed waits for
-them before it closes. A copy is let go of before its extension's files go
+them before it closes, and no engine profile holding one still loading or
+starting goes, nor does the profile it is from (busy). A copy is let go of before its extension's files go
 (removed or installed again in its profile: before_uninstall, or the
 profile renamed or deleted: release), and is loaded again once they are
 back.
@@ -167,6 +168,21 @@ def before_uninstall(registry, profile, extension_id):
 def after_uninstall(registry, profile, extension_id):
     """profile's extension has gone (removed) or is back (installed again)."""
     going(registry).discard((profile, extension_id))
+
+
+def busy(registry, profile) -> bool:
+    """Whether a copy is still loading or starting in one of profile's
+    engine profiles, or one from profile in any: none of them can go then
+    (nor can the files it is loaded from)."""
+    settling = registry.extensions.settling
+    for engine in engines(registry):
+        pending = set(engine.steed_loading.values())
+        pending |= {key[1] for key, entry in settling.items() if entry[2] is engine}
+        if pending and engine.steed_copies["owner"] == profile:
+            return True
+        if any(engine.steed_from.get(i) == profile for i in pending):
+            return True
+    return False
 
 
 def release(registry, profile):

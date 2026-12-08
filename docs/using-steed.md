@@ -1602,7 +1602,9 @@ and what others bring in from it (they load again from its new folder);
 deleted, they go. One installed in this profile itself wins over a copy of the
 same extension: its switch says "Already here". A copy's background is
 watched while it starts, as a newly installed extension's is: closing Steed
-waits for it. Steed's own stand-ins that go through the profile's hidden
+waits for it, and neither the profile it runs in nor the one it is from is
+deleted or renamed meanwhile (Qt WebEngine 6.11 crashes when a profile goes
+then; Settings says the profile is still in use, try again in a moment). Steed's own stand-ins that go through the profile's hidden
 bridge pages (page menu items, badges, scripting, offscreen documents,
 bookmarks, history, opening tabs) answer the profile's own extensions only.
 

@@ -1222,6 +1222,12 @@ class ProfileManager(QObject):
             return False
         if self.registry.passwords.busy(name):
             return False
+        from browser import extension_copies
+
+        # Not while a copy of an extension in it, or from it, is still
+        # starting: Qt WebEngine 6.11 crashes when an engine profile goes then.
+        if extension_copies.busy(self.registry, name):
+            return False
         # Its containers' engine profiles go first (their folders are inside).
         if not self.registry.containers.unload(name):
             return False
@@ -1240,6 +1246,7 @@ class ProfileManager(QObject):
             if page is not None:
                 sip.delete(page)
             self.registry.extensions.detach(name)
+            self.registry.extensions.forget_engine(profile)
             webengine.delete_profile(profile)
             del self._profiles[name]
         self.registry.sharing.unregister(name)
@@ -1249,8 +1256,6 @@ class ProfileManager(QObject):
         if history is not None:
             history.close()
             history.deleteLater()
-        from browser import extension_copies
-
         # Copies of its extensions brought into other profiles go before
         # its files move.
         extension_copies.release(self.registry, name)
