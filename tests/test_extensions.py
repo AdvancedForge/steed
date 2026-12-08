@@ -1093,7 +1093,8 @@ class NewProfileTests(WindowBase):
                 self.assertEqual(self.extensions.installed(name), [])  # no copy.
                 self.assertTrue(entry["enabled"])
                 self.assertEqual(self.extensions.state(name)["pinned"], [qt_id])
-                self.assertIn("bringing in its 1 extension", dialog.state["notice"])
+                # Whose, by name ("its" read as the new profile's: round 21).
+                self.assertIn("bringing in Global's extension", dialog.state["notice"])
             else:
                 time.sleep(0.3)
                 self.app.processEvents()
