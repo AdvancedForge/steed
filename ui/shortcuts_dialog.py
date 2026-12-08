@@ -251,12 +251,25 @@ class ShortcutsDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self, *_):
+        from ui.command_palette import keywords
+
         words = self.search.text().lower().split()
-        rows = [
-            (name, action.shortcut().toString(QKeySequence.SequenceFormat.NativeText))
+        found = [
+            (
+                name,
+                action.shortcut().toString(QKeySequence.SequenceFormat.NativeText),
+                # The words the palette finds it by, too ("private" found
+                # New incognito window there and nothing here: the walk after
+                # round 21).
+                keywords(action),
+            )
             for name, action in shortcuts.commands(self.browser)
         ]
-        rows = [r for r in rows if all(w in (r[0] + " " + r[1]).lower() for w in words)]
+        rows = [
+            (name, keys)
+            for name, keys, also in found
+            if all(w in f"{name} {keys} {also}".lower() for w in words)
+        ]
         # What an empty list says: a search that found nothing isn't "yet".
         self.table.setProperty(
             "empty", tr("No matches") if words else tr("No commands")

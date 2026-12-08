@@ -6,6 +6,8 @@ from secrets import token_hex
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
 
+from browser.i18n import fill, tr
+from browser.incognito import PRIVATE_NAME
 from browser.password_service import copy_secret
 from browser.password_vault import (
     AUTOFILL_FIELDS,
@@ -16,6 +18,7 @@ from browser.password_vault import (
     generate_password,
     totp_code,
 )
+from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
 from ui.prompts import MessageBox
 
@@ -65,6 +68,22 @@ class PasswordsPage(QWidget):
     def _changed(self, *_):
         self.revealed.clear()
         self.publish()
+
+    def _scope(self, state):
+        """The page's corner: whose passwords, or why there are none."""
+        if state == "private":
+            return (
+                tr("Private profile")
+                if self.profile == PRIVATE_NAME
+                else tr("Incognito")
+            )
+        return fill(
+            tr(
+                "Saved logins, addresses and cards for the {profile} profile,"
+                " encrypted on this computer."
+            ),
+            profile=profile_title(self.profile),
+        )
 
     def publish(self):
         if self.disposed:
@@ -136,6 +155,10 @@ class PasswordsPage(QWidget):
                 "ack": self.sequence,
                 "state": state,
                 "profile": self.profile,
+                # Its corner, as people read it (in the private profile it
+                # said "Incognito": the walk after round 21).
+                "scope": self._scope(state),
+                "private_kind": "private" if self.profile == PRIVATE_NAME else "",
                 "logins": logins,
                 "never": never,
                 "passkeys": passkeys,

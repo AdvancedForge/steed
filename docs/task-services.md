@@ -2280,7 +2280,7 @@ An internal client can request `"profile": "existing:work"` to use the existing
 **work** profile. Use the identical selector in `session.open`; omitting it selects
 `private` and fails a named-profile grant. The profile must already exist under
 Steed's profiles directory. Arbitrary paths, aliases outside that directory,
-the global-cookie source, and the incognito search profile are rejected.
+the global-cookie source, incognito and the private profile are rejected.
 
 Approval permits a task and the user to use the **same live Qt profile at the
 same time**. Multiple approved tasks can share it too; every task retains its own

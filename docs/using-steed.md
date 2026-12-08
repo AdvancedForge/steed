@@ -2764,7 +2764,9 @@ Extension pages (popups, options and background pages) don't get this yet.
 - Profiles are stored in `~/.custom_browser/profiles/{profile_name}/`
 - The `global` profile is stored in `~/.custom_browser/global_profile/`; its cookies form a one-way shared baseline while separate profile logins remain local
 - Windows share application-owned engine profiles; a second browser process cannot open the same storage directory
-- Search profile acts as incognito mode (no persistence)
+- Incognito windows and the private profile keep nothing past Steed: each
+  incognito window forgets everything when it closes, the private profile when
+  Steed quits (see [Incognito and the private profile](#incognito-and-the-private-profile))
 - Easy profile switching without losing current session
 - Within one profile, [containers](containers.md) keep their own cookies and
   site data (two accounts on one site side by side) while sharing the
@@ -2867,7 +2869,9 @@ the folder goes when Steed quits; one a crash left behind is removed the next
 time Steed starts. **Profile → Forget private profile** (and **Forget private
 profile now** in Settings → Privacy) closes its windows, after asking
 (**Forget** or **Cancel**), and forgets it at once; its next window starts
-empty, and it says so (Settings too). With no private profile yet the button
+empty, and it says so once: in Settings when you used its button, else in the
+window you used it from, or, from a private window (which closes), in a window
+that remains. With no private profile yet the button
 is greyed and its tooltip says why. Unlike incognito it can run
 extensions: the ones you choose to bring into it from your profiles
 (**Extensions in the private profile: Choose…** under Private browsing in
@@ -2902,8 +2906,11 @@ incognito and back** in an incognito window (**Switch to private profile and
 back** in the private profile's) takes it back to the profile it was using,
 and the note when you switch names that key; the menu leaves out Rename and
 Delete profile…, which never apply to them (Manage profiles… still has them).
-Agents are off in both: their tips wait for one of your windows, and the agent
-sidebar says "No agent chats here" (its × still closes it).
+Agents are off in both: their tips wait for one of your windows, the agent
+sidebar says "No agent chats here" (its × still closes it), and the command
+palette offers no "@" there (typed, it says agents are off in incognito, or in
+the private profile). Steed's own pages name the window's kind in their corner:
+**Incognito** or **Private profile**.
 
 Both look like no other window: dark whatever your profiles' style, with one
 light whatever the site, and a badge at the right of the toolbar that names
@@ -3033,7 +3040,7 @@ Incognito windows do not save groups.
   or Settings → All pages → Cookies)
 - Delete selected cookies, selected sites, or all cookies through the viewer/menu
 - Filter cookies by domain or name
-- Search profile has no cookie persistence
+- Incognito and the private profile keep their cookies in memory only
 - **Settings → Privacy & security → Block third-party cookies** refuses cookies that other
   sites (ads, trackers, embedded content) set or read inside a page, in every
   profile; the site you are on keeps its own. On for a new install; Steed

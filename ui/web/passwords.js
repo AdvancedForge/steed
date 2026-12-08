@@ -138,7 +138,10 @@ window.steedUI = {render(next) {
   $('locked').hidden = next.state !== 'locked';
   $('keyring').hidden = next.state !== 'keyring';
   $('unlocked').hidden = next.state !== 'unlocked';
-  $('scope').textContent = next.state === 'private' ? 'Incognito' : `Saved logins, addresses and cards for the ${next.profile} profile, encrypted on this computer.`;
+  $('scope').textContent = next.scope;
+  // Incognito's words, or the private profile's.
+  $('private-incognito').hidden = next.private_kind === 'private';
+  $('private-profile').hidden = next.private_kind !== 'private';
   if (next.state === 'unlocked') { list(); autofill(); passkeys(); checkup(); settings(); }
   if (next.generated && !$('editor').hidden) {
     $('f-password').value = next.generated;
