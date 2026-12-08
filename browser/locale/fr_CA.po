@@ -2203,14 +2203,22 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: ui/extensions_dialog.py
-msgid "Remove {name}?"
-msgstr ""
-
-#: ui/extensions_dialog.py
 msgid "{profiles} uses it too; it goes there as well."
 msgid_plural "{profiles} use it too; it goes there as well."
 msgstr[0] ""
 msgstr[1] ""
+
+#: ui/extensions_dialog.py
+msgid "It goes from your {profile} profile."
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Remove {name}?"
+msgstr ""
+
+#: ui/extensions_dialog.py
+msgid "Stopped using {name} here. Bring in extensions from your profiles… brings it back."
+msgstr ""
 
 #: ui/extensions_from_dialog.py
 msgid "Bring in extensions from your profiles"

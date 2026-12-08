@@ -429,31 +429,40 @@ class ExtensionsDialog(HtmlSettingsDialog):
         if entry is not None and entry.get("from"):
             self.stop_using(entry)
         elif entry is not None:
-            users = self._used_by(entry)
-            if users:
-                from browser.i18n import fill, tr, trn
-                from ui.prompts import MessageBox
+            from browser.i18n import fill, tr, trn
+            from ui.prompts import MessageBox
 
-                # It goes from where it is brought in too: ask first.
-                if not MessageBox.confirm(
-                    self,
-                    fill(tr("Remove {name}?"), name=entry["name"]),
-                    fill(
-                        trn(
-                            "{profiles} uses it too; it goes there as well.",
-                            "{profiles} use it too; it goes there as well.",
-                            len(users),
-                        ),
-                        profiles=self._named(users),
+            # Asked first, as Chrome does (Cancel is the default): it went at
+            # once (round 21's second walk). And where else it goes with it.
+            users = self._used_by(entry)
+            said = (
+                fill(
+                    trn(
+                        "{profiles} uses it too; it goes there as well.",
+                        "{profiles} use it too; it goes there as well.",
+                        len(users),
                     ),
-                    tr("Remove"),
-                ):
-                    return
-            self.extensions.remove(self.profile, entry["id"])
+                    profiles=self._named(users),
+                )
+                if users
+                else fill(
+                    tr("It goes from your {profile} profile."), profile=self.title
+                )
+            )
+            if MessageBox.confirm(
+                self,
+                fill(tr("Remove {name}?"), name=entry["name"]),
+                said,
+                tr("Remove"),
+            ):
+                self.extensions.remove(self.profile, entry["id"])
 
     def stop_using(self, entry):
-        """A copy brought in from another profile: no longer used here."""
+        """A copy brought in from another profile: no longer used here, and
+        a note says so and where to bring it back (it went without a word:
+        round 21's second walk)."""
         from browser import extensions_from
+        from browser.i18n import fill, tr
 
         extensions_from.choose(
             self.browser.profile_manager.registry,
@@ -461,6 +470,16 @@ class ExtensionsDialog(HtmlSettingsDialog):
             entry["from"],
             entry["id"],
             False,
+        )
+        self.browser.status_bar.showMessage(
+            fill(
+                tr(
+                    "Stopped using {name} here. Bring in extensions from your "
+                    "profiles… brings it back."
+                ),
+                name=entry["name"],
+            ),
+            8000,
         )
 
     def use_others(self):

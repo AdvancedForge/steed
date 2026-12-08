@@ -709,7 +709,18 @@ class WindowTests(WindowBase):
             self.wait(lambda: not tab.page().isLoading())
             time.sleep(0.3)
             self.assertEqual(self.marker(tab), "undefined undefined")
-            dialog.remove()
+            # Remove asks first, as Chrome does (it went at once: round 21).
+            from ui.prompts import MessageBox
+
+            with patch.object(MessageBox, "confirm", return_value=False) as asked:
+                dialog.remove()
+            self.assertEqual(asked.call_args.args[1], "Remove Steed Test Extension?")
+            self.assertEqual(
+                asked.call_args.args[2], "It goes from your Global profile."
+            )
+            self.assertTrue(dialog.entries)
+            with patch.object(MessageBox, "confirm", return_value=True):
+                dialog.remove()
             self.wait(lambda: dialog.entries == [])
             self.assertFalse(self.extensions.available("search"))
         finally:

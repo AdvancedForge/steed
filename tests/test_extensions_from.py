@@ -666,6 +666,30 @@ class SameExtensionTests(Harness):
         self.assertEqual([r["name"] for r in rows], ["Marker"])
 
 
+class StopUsingTests(Harness):
+    def test_stop_using_here_says_so_and_where_to_bring_it_back(self):
+        from ui.extensions_dialog import ExtensionsDialog
+
+        marker = self.install("global", write_marker(self.root / "marker"))
+        extensions_from.choose(self.registry, "Work", "global", marker, True)
+        self.wait(lambda: self.copies("Work"))
+        self.settled()
+        work = self.open_window("Work")
+        dialog = ExtensionsDialog(work)
+        try:
+            self.wait(lambda: dialog.entries, "not listed")
+            dialog.list.setCurrentRow(0)
+            dialog.toggle()  # Stop using here.
+            self.assertEqual(
+                work.status_bar.currentMessage(),
+                "Stopped using Marker here. Bring in extensions from your "
+                "profiles… brings it back.",
+            )
+            self.wait(lambda: not self.copies("Work"), "still in Work")
+        finally:
+            dialog.deleteLater()
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,

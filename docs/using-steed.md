@@ -1616,7 +1616,7 @@ manager is signed in to separately) and its own background in memory. A tab
 already open runs it once it loads again. It is listed in Manage extensions
 and the puzzle menu with a small "from Global" note, its popup and toolbar
 button work as the profile's own extensions' do, and **Stop using here**
-lets it go. Steed's own stand-ins (page menu items, badges, scripting,
+lets it go (a note says so, and that Bring in brings it back). Steed's own stand-ins (page menu items, badges, scripting,
 offscreen documents, notifications, bookmarks, history, recently closed
 tabs, opening tabs, network rules) answer it as they do the profile's own:
 with this profile's bookmarks and history, in its windows. With **Run
@@ -1627,7 +1627,8 @@ items, badges or scripting).
 It follows its own profile: switched off, updated or removed there, it is
 here too at once (removed, the choice goes as well). There, Manage extensions
 says where else it runs ("Work and the private profile use it too"), says so
-again when it is switched off, and asks before Remove takes it from them. A profile renamed keeps
+again when it is switched off, and Remove's question (Remove always asks,
+Cancel first) says it goes from them too. A profile renamed keeps
 its choices, both what it brings in and what others bring in from it (they
 load again from its new folder); deleted, they go. One installed in this
 profile itself wins over a copy of the same extension, which isn't offered:
