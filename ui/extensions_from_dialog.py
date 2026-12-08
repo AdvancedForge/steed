@@ -6,6 +6,7 @@ Privacy & security → Private browsing), with all of yours."""
 from PyQt6.QtWidgets import (
     QCheckBox,
     QDialogButtonBox,
+    QGroupBox,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -53,26 +54,32 @@ class ExtensionsFromDialog(HtmlSettingsDialog):
         note.setWordWrap(True)
         layout.addWidget(note)
         self.switches = {}  # (profile, extension id) -> its switch
-        self.headings = {}  # profile -> its "From …" heading
+        # profile -> its group, "From …" and its switches: set apart from the
+        # paragraph above (a bare heading sat right under it: the second walk).
+        self.headings = {}
         rows = extensions_from.offered(self.registry, self.name)
         for row in rows:
             if row["profile"] not in self.headings:
-                heading = QLabel(
+                group = QGroupBox(
                     fill(tr("From {profile}"), profile=profile_title(row["profile"]))
                 )
-                self.headings[row["profile"]] = heading
-                layout.addWidget(heading)
+                QVBoxLayout(group)
+                self.headings[row["profile"]] = group
+                layout.addWidget(group)
             switch = QCheckBox(row["name"])
             switch.setIcon(icon_from(row["icon"]))
             switch.toggled.connect(
                 lambda on, r=row: self._toggled(r["profile"], r["id"], on)
             )
-            layout.addWidget(switch)
+            self.headings[row["profile"]].layout().addWidget(switch)
             self.switches[(row["profile"], row["id"])] = switch
-        self.empty = QLabel(
-            tr("Your profiles have no extensions yet.")
-            if self.name == PRIVATE_NAME
-            else tr("Your other profiles have no extensions yet.")
+        self.empty = QGroupBox()  # Set apart the same way.
+        QVBoxLayout(self.empty).addWidget(
+            QLabel(
+                tr("Your profiles have no extensions yet.")
+                if self.name == PRIVATE_NAME
+                else tr("Your other profiles have no extensions yet.")
+            )
         )
         layout.addWidget(self.empty)
         layout.addStretch(1)

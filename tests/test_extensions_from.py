@@ -697,6 +697,29 @@ class StopUsingTests(Harness):
             dialog.deleteLater()
 
 
+class PickerLookTests(Harness):
+    def test_each_profiles_switches_are_set_apart_from_the_words_above(self):
+        # Round 21's second walk: "From …" sat right under the paragraph.
+        self.install("global", write_marker(self.root / "marker"))
+        work = self.open_window("Work")
+        picker = work.open_extensions_from("Work")
+        host = picker._html_host
+        self.wait(lambda: host.isVisible() and host.surface.ready)
+        gap = (
+            "(() => { const all = [...document.querySelectorAll('#controls *')];"
+            " const words = all.find(e => e.children.length === 0"
+            " && e.textContent.startsWith('Run extensions'));"
+            " const heading = all.find(e => e.children.length === 0"
+            " && e.textContent === 'From Global');"
+            " if (!words || !heading) return null;"
+            " return heading.getBoundingClientRect().top"
+            " - words.getBoundingClientRect().bottom; })()"
+        )
+        self.wait(lambda: self.evaluate(host.surface.page, gap) is not None)
+        self.assertGreaterEqual(self.evaluate(host.surface.page, gap), 12)
+        host.reject()
+
+
 class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,
