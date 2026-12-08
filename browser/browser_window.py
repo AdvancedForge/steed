@@ -5864,11 +5864,18 @@ class BrowserWindow(QMainWindow):
                 "That name is taken or cannot be used. Choose another name.",
             )
             return
-        # As this window looks, with its extensions (Settings → Profile offers
-        # Steed's look and none instead).
+        # As this window looks, bringing in its extensions (Settings → Profile
+        # offers Steed's look, and copies of them or none, instead). Copies
+        # came without a word of choice, listed as its own: round 21's walk.
         here = self.profile_manager.current_profile_name
         self.profile_manager.start_like(clean, here)
-        added = self.profile_manager.copy_extensions(clean, here)
+        from browser import extensions_from
+
+        added = (
+            extensions_from.bring_in_all(self.profile_manager.registry, clean, here)
+            if not is_private(here)
+            else []
+        )
         self._update_profile_shortcuts()
         window = self._pop_out_profile_named(clean)
         if window is not None:
@@ -5876,9 +5883,15 @@ class BrowserWindow(QMainWindow):
         self._opened_new_profile(window, clean)
         if added and window is not None:
             window.status_bar.showMessage(
-                f"{clean} has {profile_title(here)}'s extensions: "
-                + ", ".join(added)
-                + ". Each profile has its own; their settings stay there.",
+                fill(
+                    tr(
+                        "{profile} brings in {source}'s extensions: {names}, each "
+                        "its own copy. Manage extensions stops using any of them."
+                    ),
+                    profile=clean,
+                    source=profile_title(here),
+                    names=", ".join(added),
+                ),
                 10000,
             )
 

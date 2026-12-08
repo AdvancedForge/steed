@@ -1088,8 +1088,9 @@ class NewProfileTests(WindowBase):
                 self.assertNotIn("extension", dialog.state["notice"])
             child.close()
             self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())
-        # Profile → New Profile in New Window (Ctrl+Alt+N) gets them too.
-        from browser import browser_window
+        # Profile → New Profile in New Window (Ctrl+Alt+N), which asks
+        # nothing, brings them in (round 21: copies came listed as its own).
+        from browser import browser_window, extensions_from
 
         with patch.object(
             browser_window.QInputDialog, "getText", return_value=("Quick", True)
@@ -1098,8 +1099,17 @@ class NewProfileTests(WindowBase):
         child = self.window._child_windows.pop()
         try:
             # Said at once (its first page's loading message follows).
-            self.assertIn("Steed Test Extension", child.status_bar.currentMessage())
-            self.wait(lambda: self.extensions.installed("Quick"))
+            said = child.status_bar.currentMessage()
+            self.assertIn("Quick brings in Global's extensions", said)
+            self.assertIn("Steed Test Extension", said)
+            self.assertEqual(
+                extensions_from.chosen(self.window.config, "Quick"),
+                [(self.name, qt_id)],
+            )
+            self.wait(lambda: self.extensions.listed("Quick"))
+            (entry,) = self.extensions.listed("Quick")
+            self.assertEqual(entry["from"], self.name)
+            self.assertEqual(self.extensions.installed("Quick"), [])
         finally:
             child.close()
             self.wait(lambda: sip.isdeleted(child) or not child.isVisible())

@@ -401,6 +401,17 @@ def named(names) -> str:
     return fill(tr("{names} and {last}"), names=", ".join(words[:-1]), last=words[-1])
 
 
+def bring_in_all(registry, name, source) -> list:
+    """Profile name brings in every extension source has installed (a new
+    profile made from source's window with New profile in a new window).
+    Their names."""
+    names = []
+    for extension_id, entry in offered_by(registry, source).items():
+        choose(registry, name, source, extension_id, True)
+        names.append(entry.get("name") or extension_id)
+    return sorted(names, key=str.lower)
+
+
 def anything_to_bring(registry, name) -> bool:
     """Whether profile name has anything to bring in, or brings something
     in already: else Bring in extensions from your profiles… isn't offered

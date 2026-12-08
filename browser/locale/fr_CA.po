@@ -217,6 +217,10 @@ msgid "Private profile"
 msgstr ""
 
 #: browser/browser_window.py
+msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Manage extensions stops using any of them."
+msgstr ""
+
+#: browser/browser_window.py
 msgid "The page could not be printed."
 msgstr ""
 
