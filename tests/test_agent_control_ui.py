@@ -66,6 +66,55 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(repeat["state"], "returned")
         self.assertIsNone(self.service.backend.live_session(view))
 
+    def test_control_status_right_after_allow_waits_for_steeds_first_look(self):
+        # Asked right after Allow, control_status listed the tab without its
+        # summary while Steed's first look at it was still under way: it had
+        # one only when closing the approval dialog (deleting its page's own
+        # engine profile) ran that look's work first. Here the look is slow.
+        from concurrent.futures import Future
+
+        from PyQt6.QtCore import QTimer
+
+        window, view = self.window()
+        task = self.task()
+        backend = self.service.backend
+        inspect = backend.inspect_page
+
+        def slow(*args, **kwargs):
+            later = Future()
+
+            def start():
+                try:
+                    source = inspect(*args, **kwargs)
+                except Exception as error:
+                    later.set_exception(error)
+                    return
+                source.add_done_callback(
+                    lambda done: (
+                        later.set_exception(done.exception())
+                        if done.exception()
+                        else later.set_result(done.result())
+                    )
+                )
+
+            QTimer.singleShot(300, start)
+            return later
+
+        self.command("browser.request_control", task_id=task, request_id="slow")
+        queue = self.registry.task_approvals
+        self.wait_for(lambda: isinstance(queue.dialog, LiveControlDialog))
+        with patch.object(backend, "inspect_page", slow):
+            queue.dialog.allow_button.click()
+            status = self.command(
+                "browser.control_status", task_id=task, request_id="slow"
+            )
+        self.assertEqual(status["state"], "approved")
+        (tab,) = status["tabs"]
+        self.assertIn("characters of text", tab.get("summary", ""))
+        self.assertEqual(
+            status["tabs"], self.command("browser.tabs", task_id=task)["tabs"]
+        )
+
     def test_all_tabs_with_a_steed_page_in_front_are_offered_to_untick(self):
         # Round 8 (power): "summarise my open tabs" with eleven website tabs
         # and steed:memory in front was refused twice (more than ten; a

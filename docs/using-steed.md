@@ -650,9 +650,13 @@ The menu bar has six categories, in this order:
   menu selects that element. Each tab keeps its own panel; dock it to the right,
   to the bottom or into a separate window (remembered, and also set in
   `steed:settings` → View). DevTools settings use a
-  private, unsaved profile. A tab whose DevTools connection is held by an agent
-  task cannot open DevTools until the task releases it, and a tab with DevTools
-  open cannot be delegated to an agent.
+  private, unsaved profile, one per profile of yours (each incognito window's
+  its own). Steed's own pages (Settings, History, the agents panel…) can't be
+  inspected: on one, F12 says so in the status bar, and DevTools open on a tab
+  that one of them then takes over (History opened from New Tab) close with
+  the same note, and don't come back when the tab goes back to a website. A tab whose DevTools
+  connection is held by an agent task cannot open DevTools until the task
+  releases it, and a tab with DevTools open cannot be delegated to an agent.
 - **Cookies:** Clear browsing history, View cookies, Clear all cookies and Use
   global cookies for this site. Clearing history affects the current profile's
   visits and address suggestions; it does not clear cookies.

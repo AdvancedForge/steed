@@ -94,6 +94,10 @@ def request_hosts(item):
 
 # A waiting call must answer within the adapter's 35 s reply limit.
 MESSAGE_WAIT_MS = 25000
+# The longest browser.control_status waits for Steed's first look at the tabs
+# just handed over, to list them with its summary (_with_tabs); it takes tens
+# of milliseconds.
+FIRST_LOOK_WAIT_MS = 2000
 
 
 class TaskService(QObject):
@@ -1897,13 +1901,49 @@ class TaskService(QObject):
     def _with_tabs(self, task_id, payload):
         """An approved takeover says which tabs, with each one's session_id
         to work in at once (browser.tabs' answer): round 13's agents spent a
-        call asking browser.tabs after every approval (14k and 16k tokens)."""
-        if isinstance(payload, dict) and payload.get("state") == "approved":
+        call asking browser.tabs after every approval (14k and 16k tokens).
+
+        With Steed's first look at a tab just handed over still under way
+        (live_tabs._first_look), the answer waits for it, at most
+        FIRST_LOOK_WAIT_MS, so each tab comes with its summary. Asked right
+        after Allow, it used to come without one: that it came with one at
+        all was chance, as closing the approval dialog deleted its page's own
+        engine profile, which ran the engine's ready work (the look's) first;
+        Steed's pages share one profile now, deleted only at quit."""
+        if not isinstance(payload, dict) or payload.get("state") != "approved":
+            return payload
+
+        def listed():
             try:
                 payload["tabs"] = self.live_tabs.list(task_id)["tabs"]
             except (TaskPermissionError, AgentRequestError, KeyError):
                 pass
-        return payload
+            return payload
+
+        looks = self.live_tabs.looks_under_way(task_id)
+        if not looks:
+            return listed()
+        result = Future()
+        timer = QTimer(self)
+        timer.setSingleShot(True)
+
+        def finish(*_):
+            if result.done() or (
+                timer.isActive() and not all(look.done() for look in looks)
+            ):
+                return
+            timer.stop()
+            timer.deleteLater()
+            try:
+                result.set_result(listed())
+            except Exception as error:
+                result.set_exception(error)
+
+        timer.timeout.connect(finish)
+        timer.start(FIRST_LOOK_WAIT_MS)
+        for look in looks:
+            look.add_done_callback(finish)
+        return result
 
     def _control_status(self, task_id, request_id):
         self._active(task_id)

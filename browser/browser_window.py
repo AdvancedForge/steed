@@ -5164,6 +5164,7 @@ class BrowserWindow(QMainWindow):
             return
         self.removeDockWidget(self.agent_sidebar)
         tab.agent_panel = True
+        self._steed_page_took_over(tab)
         self.agent_tab = tab
         # The web view owns its internal layout; overlay the native panel
         # without replacing or deleting that engine-owned layout.
@@ -12256,6 +12257,15 @@ class BrowserWindow(QMainWindow):
         elif number <= len(indexes):
             self._switch_tab(indexes[number - 1])
 
+    def _steed_page_took_over(self, tab):
+        """One of Steed's own pages took over tab: DevTools open there close
+        (they showed only the empty page under it), saying why."""
+        devtools = getattr(self, "devtools", None)
+        if devtools is not None and devtools.steed_page_shown(tab):
+            from ui.devtools import NOT_INSPECTED
+
+            self.status_bar.showMessage(tr(NOT_INSPECTED), 6000)
+
     def _devtools_tab(self):
         if not self.tabs or not 0 <= self.current_tab_index < len(self.tabs):
             return None
@@ -14655,6 +14665,7 @@ class BrowserWindow(QMainWindow):
         tab.workspace_name = name
         tab.workspace_controller = controller
         tab.native_panel = panel
+        self._steed_page_took_over(tab)
         from ui.html_surface import HtmlSurface
 
         surface = getattr(controller, "surface", None)

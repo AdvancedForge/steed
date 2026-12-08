@@ -7,6 +7,7 @@ from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWidgets import QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from browser import webengine
+from browser.i18n import N_, tr
 
 # Each browsing profile's developer tools profile, by number.
 _NAMES = itertools.count(1)
@@ -34,6 +35,11 @@ PICK_ELEMENT = (
     "UI.InspectorView.InspectorView.instance().showPanel('elements');"
     "UI.ActionRegistry.ActionRegistry.instance()"
     ".getAction('elements.toggle-element-search').execute();"
+)
+# What F12 on one of Steed's own pages says, and what shows when one takes
+# over a tab whose DevTools were open.
+NOT_INSPECTED = N_(
+    "Steed's own pages can't be inspected; developer tools work on websites."
 )
 
 
@@ -72,6 +78,14 @@ class DevToolsHost(QObject):
 
     def open(self, tab, action=None) -> None:
         """Show DevTools for a tab, optionally running a frontend action."""
+        if getattr(tab, "workspace_name", None) or getattr(tab, "agent_panel", False):
+            # One of Steed's own pages (Settings, History, the agents panel)
+            # is drawn over an empty page in the tab: DevTools showed that
+            # about:blank, never the page you see (and Chromium logged
+            # rejected Widget messages for its hidden view). Steed's pages
+            # are drawn in a profile of their own, which DevTools never
+            # joins (webengine.interface_profile).
+            raise DevToolsUnavailable(tr(NOT_INSPECTED))
         view = self.views.get(tab)
         if view is None:
             page = tab.page()
@@ -113,6 +127,16 @@ class DevToolsHost(QObject):
         # Destroy the frontend page before its profile, on the Qt thread.
         sip.delete(view)
         self.show_for(self._current())
+
+    def steed_page_shown(self, tab) -> bool:
+        """One of Steed's own pages took over tab (History opened from New
+        Tab in its place): its DevTools close, as they would show only the
+        empty page under it, and nothing brings them back when the tab goes
+        back to a website. Whether they were open."""
+        if tab not in self.views:
+            return False
+        self.close(tab)
+        return True
 
     def show_for(self, tab) -> None:
         view = self.views.get(tab)

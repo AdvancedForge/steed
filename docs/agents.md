@@ -523,7 +523,9 @@ one plain sentence what the agent may do and offers the same **Buttons and forms
 choice as Give tab control (details on request). Poll
 `steed_browser_control_status`; once approved, its answer (and
 `steed_browser_request_control`'s, when approved at once) lists the tabs as
-`steed_browser_tabs` does, with each one's `session_id` to work in (round 13:
+`steed_browser_tabs` does, with each one's `session_id` to work in and Steed's
+first look at it (asked right after approval, it waits for that look, at most
+2 s; round 13:
 agents spent a whole request asking `steed_browser_tabs` after every
 approval, 14k and 16k tokens, and Steed's own chats no longer check
 `steed_browser_context` first, another 14k). The selected profile/sites are pinned;
