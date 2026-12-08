@@ -284,6 +284,9 @@ class SettingsDialog(QDialog):
             "private_offered": PRIVATE_NAME in offered(self.config),
             "private_made": self.manager is not None
             and self.manager.registry.private_profile is not None,
+            # Bring in extensions from your profiles… for it, when they have
+            # some (it offered none: round 21's second walk).
+            "private_bring_in": self.manager is not None and self._private_bring_in(),
             # Settings → Profile → New profile offers to add these to it.
             "extensions": self._extension_names(),
             "review": dict(self._review) if self._review else None,
@@ -421,6 +424,11 @@ class SettingsDialog(QDialog):
         }
         counts[page] = min(counts.get(page, 0) + 1, 10**6)
         self.config.set("settings_pages_opened", counts)
+
+    def _private_bring_in(self):
+        from browser import extensions_from
+
+        return extensions_from.anything_to_bring(self.manager.registry, PRIVATE_NAME)
 
     def _extension_names(self):
         """The extensions of this window's profile (a new one can get them)."""
