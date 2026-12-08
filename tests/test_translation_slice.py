@@ -199,8 +199,8 @@ class CanadianFrenchTests(unittest.TestCase):
                 "Tous les profils",
                 "{} ouvre la palette de commandes.",
                 "Toujours demander",
-                "Lire des sites publics dans une fenêtre privée ne demande rien; vos "
-                "onglets, boutons et formulaires demandent.",
+                "Lire des sites publics dans la fenêtre propre d'un agent ne demande "
+                "rien; vos onglets, boutons et formulaires demandent.",
             ],
         )
 

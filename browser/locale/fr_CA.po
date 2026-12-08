@@ -24,7 +24,7 @@ msgstr "Lire les sites publics"
 
 #: browser/access_levels.py
 msgid "Reading public sites in an agent's own window doesn't ask; your tabs, buttons and forms ask."
-msgstr ""
+msgstr "Lire des sites publics dans la fenêtre propre d'un agent ne demande rien; vos onglets, boutons et formulaires demandent."
 
 #: browser/access_levels.py
 msgid "Read everything"
@@ -1306,7 +1306,7 @@ msgstr ""
 
 #: ui/commands.py
 msgid "Switch to incognito and back"
-msgstr ""
+msgstr "Passer en navigation privée et en revenir"
 
 #: ui/commands.py
 msgid "Switch to private profile and back"
@@ -3871,7 +3871,7 @@ msgstr "Qu'est-ce qui demande d'abord?"
 
 #: services/start_pages.py
 msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in its own window, signed in nowhere, doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
-msgstr ""
+msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans sa propre fenêtre, connectée nulle part, ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
 
 #: services/start_pages.py
 msgid "What can it do?"
@@ -3915,7 +3915,7 @@ msgstr "Il vous demande d'abord"
 
 #: services/start_pages.py
 msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in its own window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
-msgstr ""
+msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans sa propre fenêtre ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
 
 #: services/start_pages.py
 msgid "Keep an eye on things"
