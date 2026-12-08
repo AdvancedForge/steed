@@ -4414,6 +4414,10 @@ msgid "Start a chat"
 msgstr ""
 
 #: ui/web/agents.html
+msgid "No agent chats here"
+msgstr ""
+
+#: ui/web/agents.html
 msgid "Ask for anything. It keeps working while you browse."
 msgstr ""
 

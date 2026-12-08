@@ -29,7 +29,7 @@
       <div id="bridge-on" class="notice" role="status" hidden><strong data-i18n>A cloud pairing link is open</strong><span data-i18n>Steed asks you about everything a cloud agent requests.</span><button data-action="bridge" data-i18n>Manage link</button></div>
       <div id="unsafe" class="notice warning" role="status" hidden><strong data-i18n>Agent requests are approved automatically</strong><span data-i18n>Steed approves agent requests for all profiles this run.</span></div>
       <section id="welcome" class="welcome">
-        <h2 data-i18n>Start a chat</h2>
+        <h2 id="welcome-title" data-i18n>Start a chat</h2><h2 id="welcome-off" data-i18n hidden>No agent chats here</h2>
         <p id="welcome-copy" data-i18n>Ask for anything. It keeps working while you browse.</p>
         <div class="start-row" id="welcome-start-row"><button id="welcome-start" class="primary" data-action="new_chat" data-i18n>Start</button><label class="sr-only" for="welcome-agent" data-i18n>Agent</label><select id="welcome-agent" class="agent-pick" data-control="list"></select></div><div class="model-row" id="welcome-model-row"><label for="welcome-model" data-i18n>Model</label><select id="welcome-model" class="agent-pick" data-control="list"></select></div><p id="welcome-model-hint" class="model-hint" hidden></p>
         <div class="more-ways" id="more-ways"><button id="continue-session" class="text-button" data-action="continue_session" data-i18n>Continue a Claude Code session</button><button class="text-button" data-action="add_assistant" data-i18n>Add an assistant</button></div>

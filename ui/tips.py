@@ -335,6 +335,12 @@ class TipBar(QFrame):
     dismiss = TipBubble.dismiss
 
 
+# Tips about agents, not shown where agents are off (incognito and the
+# private profile: "Start with @ to ask your agent" there, the walk after
+# round 20); they wait for a window of yours.
+AGENT_TIPS = ("address", "agent")
+
+
 def offer(
     window,
     key,
@@ -354,6 +360,9 @@ def offer(
     if getattr(window, "_closing", False) or not window.isVisible():
         return None
     if when is not None and not when():
+        return None
+    manager = getattr(window, "profile_manager", None)
+    if key in AGENT_TIPS and manager is not None and manager.is_private():
         return None
     current = getattr(window, "_tip", None)
     if current is not None and not sip.isdeleted(current):
