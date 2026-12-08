@@ -506,6 +506,32 @@ class StandInTests(Harness):
         self.assertEqual(titles, ["Work's"])
 
 
+class WalkTests(Harness):
+    """What round 20's walk of the real app found."""
+
+    def setUp(self):
+        super().setUp()
+        self.marker = self.install("global", write_marker(self.root / "marker"))
+
+    def test_the_picker_takes_manage_extensions_place_then_gives_it_back(self):
+        # It opened over Manage extensions, shorter: the lower half showed
+        # beneath it, with a second Close that did nothing.
+        work = self.open_window("Work")
+        host = work._open_extensions()
+        dialog = host.source
+        self.wait(lambda: host.isVisible())
+        picker = dialog.use_others()
+        self.wait(lambda: picker.isVisible(), "no picker")
+        self.assertFalse(host.isVisible())
+        self.assertFalse(host.closed)
+        picker.switches[("global", self.marker)].setChecked(True)
+        picker._html_host.reject()
+        self.wait(lambda: host.isVisible(), "Manage extensions never came back")
+        self.wait(lambda: dialog.entries, "not listed")
+        self.assertEqual(dialog.entries[0]["from"], "global")
+        self.settled()
+
+
 class QuitTests(Harness):
     def test_steed_waits_for_a_copy_still_starting_before_it_quits(self):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an

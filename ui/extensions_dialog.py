@@ -364,14 +364,31 @@ class ExtensionsDialog(HtmlSettingsDialog):
         )
 
     def use_others(self):
-        """Use extensions from your other profiles…: a switch each."""
+        """Use extensions from your other profiles…: a switch each, in this
+        dialog's place until it closes (one dialog and one Close: shown over
+        it, the taller one's lower half showed beneath, with a Close that did
+        nothing: round 20's walk), then this one again."""
         from ui.extensions_from_dialog import ExtensionsFromDialog
 
         # The window's (closing this dialog leaves it open).
         dialog = ExtensionsFromDialog(self.browser, self.profile)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.finished.connect(self._others_closed)
+        self.hide()
         dialog.show()
         return dialog
+
+    def _others_closed(self, _result=None):
+        from PyQt6 import sip
+
+        from ui.interface_mode import native
+
+        if sip.isdeleted(self) or getattr(self.browser, "_closing", False):
+            return
+        if self.presentation_host() is None and not native():
+            return  # Closed meanwhile.
+        self.refresh()
+        self.show()
 
 
 def _html(text):
