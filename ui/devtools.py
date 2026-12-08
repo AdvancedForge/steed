@@ -7,6 +7,7 @@ from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWidgets import QSplitter, QStackedWidget, QVBoxLayout, QWidget
 
 from browser import webengine
+from browser.i18n import tr
 
 # Each browsing profile's developer tools profile, by number.
 _NAMES = itertools.count(1)
@@ -72,6 +73,19 @@ class DevToolsHost(QObject):
 
     def open(self, tab, action=None) -> None:
         """Show DevTools for a tab, optionally running a frontend action."""
+        if getattr(tab, "workspace_name", None) or getattr(tab, "agent_panel", False):
+            # One of Steed's own pages (Settings, History, the agents panel)
+            # is drawn over an empty page in the tab: DevTools showed that
+            # about:blank, never the page you see (and Chromium logged
+            # rejected Widget messages for its hidden view). Steed's pages
+            # are drawn in a profile of their own, which DevTools never
+            # joins (webengine.interface_profile).
+            raise DevToolsUnavailable(
+                tr(
+                    "Steed's own pages can't be inspected; developer tools work "
+                    "on websites."
+                )
+            )
         view = self.views.get(tab)
         if view is None:
             page = tab.page()

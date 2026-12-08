@@ -96,6 +96,32 @@ class DevToolsTests(unittest.TestCase):
         self.assertFalse(self.host.separate.isVisible())
         self.assertTrue(self.host.stack.isVisible())
 
+    def test_a_steed_page_is_not_inspected_and_says_so(self):
+        # F12 on Settings opened DevTools on the empty page under it
+        # (about:blank, not the page you see), and Chromium logged rejected
+        # Widget messages: Steed's own pages can't be inspected, and it says so.
+        self.window._new_tab(url="steed:settings")
+        tab = self.current()
+        self.wait(lambda: tab.workspace_name == "settings")
+        for ask in (
+            self.window._toggle_devtools,
+            self.window._devtools_console,
+            self.window._devtools_pick,
+        ):
+            ask()
+            self.assertFalse(self.host.is_open(tab))
+            self.assertIsNone(tab.page().devToolsPage())
+            self.assertFalse(self.host.stack.isVisible())
+            self.assertEqual(
+                self.window.status_bar.currentMessage(),
+                "Steed's own pages can't be inspected; developer tools work on "
+                "websites.",
+            )
+        # The page in the tab beside is inspected as before.
+        self.window._switch_tab(0)
+        self.window._toggle_devtools()
+        self.assertTrue(self.host.is_open(self.current()))
+
     def test_a_window_closing_deletes_no_developer_tools_profile(self):
         # A profile per window's developer tools, deleted as it closed, ran
         # the engine's ready work everywhere: every window froze 1.6 s while

@@ -1908,6 +1908,10 @@ msgstr ""
 msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
 msgstr ""
 
+#: ui/devtools.py
+msgid "Steed's own pages can't be inspected; developer tools work on websites."
+msgstr ""
+
 #: ui/download_dialog.py
 msgid "Save download"
 msgstr ""
