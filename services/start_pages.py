@@ -2118,8 +2118,9 @@ def agent_step():
         "<p>"
         + tr_html(
             "At first it asks before it uses your own tabs or sign-ins, presses "
-            "a button or sends a form; reading public websites in a private "
-            "window doesn't ask. How much it asks first is yours to choose in "
+            "a button or sends a form; reading public websites in its own window, "
+            "signed in nowhere, doesn't ask. How much it asks first is yours to "
+            "choose in "
             "Settings → Agents. Codex and Claude Code can also search the web "
             "with their own tools, outside Steed (Agent permissions turns that "
             "off)."
@@ -2210,7 +2211,7 @@ TOUR = (
         N_("It asks you first"),
         N_(
             "A popup asks before it uses your own tabs or sign-ins, presses a "
-            "button or sends a form. Reading public websites in a private window "
+            "button or sends a form. Reading public websites in its own window "
             "doesn't ask. How much agents ask first (Settings → Agents) changes "
             "that, from Always ask to YOLO (nothing asks). Codex and Claude Code "
             "also search the web with their own tools, outside Steed."

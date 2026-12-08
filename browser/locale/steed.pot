@@ -20,7 +20,7 @@ msgid "Read public sites"
 msgstr ""
 
 #: browser/access_levels.py
-msgid "Reading public sites in a private window doesn't ask; your tabs, buttons and forms ask."
+msgid "Reading public sites in an agent's own window doesn't ask; your tabs, buttons and forms ask."
 msgstr ""
 
 #: browser/access_levels.py
@@ -4032,7 +4032,7 @@ msgid "What asks first?"
 msgstr ""
 
 #: services/start_pages.py
-msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in a private window doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
+msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in its own window, signed in nowhere, doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
 msgstr ""
 
 #: services/start_pages.py
@@ -4076,7 +4076,7 @@ msgid "It asks you first"
 msgstr ""
 
 #: services/start_pages.py
-msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in a private window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
+msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in its own window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
 msgstr ""
 
 #: services/start_pages.py
@@ -5854,7 +5854,7 @@ msgid "Cookies, tracking, ad blocking, what sites may use, and keeping you safe.
 msgstr ""
 
 #: ui/web/settings.html
-msgid "Private windows"
+msgid "Incognito and the private profile"
 msgstr ""
 
 #: ui/web/settings.html
