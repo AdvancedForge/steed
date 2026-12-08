@@ -417,6 +417,29 @@ class HtmlMenuTests(unittest.TestCase):
             self.value(host, "innerHeight"),
         )
 
+    def test_a_question_is_as_short_as_what_it_says(self):
+        # Forget private profile's question stood 220 px tall over two lines
+        # and its buttons, an empty band under them (the walk after round 21).
+        from ui.prompts import MessageBox
+
+        window = self.window()
+        window.resize(1280, 800)
+        source = MessageBox(window)
+        source.setWindowTitle("Forget private profile")
+        source.setText(
+            "Close the private profile's window and forget its sign-ins,"
+            " history and site data now?"
+        )
+        source.setStandardButtons(
+            MessageBox.StandardButton.Ok | MessageBox.StandardButton.Cancel
+        )
+        source.button(MessageBox.StandardButton.Ok).setText("Forget")
+        host = self.present(source, window)
+        self.wait_for(lambda: self.value(host, "window.steedFitted || 0") > 0)
+        self.wait_for(lambda: host.height() == self.value(host, "window.steedFitted"))
+        self.assertLess(host.height(), 220)
+        host.reject()
+
     def test_a_dialog_without_a_trigger_opens_over_the_window(self):
         # Opened by a shortcut or a page's button, a dialog went to the
         # window's top-left corner.

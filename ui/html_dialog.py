@@ -1195,7 +1195,13 @@ class HtmlDialog(QDialog):
         if screen is not None:
             room = screen.availableGeometry().bottom() - self.geometry().top() - 8
             tallest = max(tallest, room)
-        target = max(120 if self.popover else 220, min(height, tallest))
+        # A question (a message box) is as short as what it says: kept 220
+        # pixels tall like the others, Forget private profile's had an empty
+        # band under its buttons (the walk after round 21).
+        from PyQt6.QtWidgets import QMessageBox
+
+        short = self.popover or isinstance(self.source, QMessageBox)
+        target = max(120 if short else 220, min(height, tallest))
         # Exactly: a few pixels short and the page scrolls inside the dialog.
         if target != self.height():
             self.resize(self.width(), target)
