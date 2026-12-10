@@ -179,12 +179,15 @@ def run(model="gpt-6.1-sol"):
             assert discovery["steed_start_page_capabilities"]["result"]["pages"] == [
                 "newtab",
                 "welcome",
+                "style",
             ]
             tab_error = responses.results(1)["steed_browser_tabs"]["error"]
             assert tab_error["code"] == "approval_required"
             assert "Share browser tabs" in tab_error["message"]
+            # steed_grant_request waits for the decision, and the synthetic user
+            # above approves the workspace scope while it waits.
             requested = responses.results(2)["steed_grant_request"]
-            assert requested.get("result", {}).get("status") == "requested", (
+            assert requested.get("result", {}).get("status") == "approved", (
                 requested,
                 driver.host_methods,
             )
@@ -201,7 +204,8 @@ def run(model="gpt-6.1-sol"):
             assert not gateway.connections, (
                 "Native adapter did not disconnect after stop"
             )
-            assert service.store.get(task.task_id).status == "cancelled"
+            # A Steed-run chat whose connection drops is interrupted, not cancelled.
+            assert service.store.get(task.task_id).status == "interrupted"
             print(
                 "Codex handshake, reported model, parallel resource discovery, explicit synthetic grant, streamed follow-ups, task binding, native capability preservation and cleanup passed; no external model calls."
             )
