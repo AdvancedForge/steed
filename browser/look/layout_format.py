@@ -5,7 +5,7 @@ import json
 from copy import deepcopy
 from dataclasses import dataclass
 
-from browser.layout_components import (
+from browser.look.layout_components import (
     MAX_PANEL_ACTIONS,
     MAX_PANELS,
     PANEL_ACTIONS,
@@ -14,7 +14,7 @@ from browser.layout_components import (
     TEXT_SIZES,
     panel_id,
 )
-from browser.layout_preferences import (
+from browser.look.layout_preferences import (
     DENSITIES,
     MENU_ITEMS,
     SIDEBAR_SIDES,
@@ -26,8 +26,8 @@ from browser.layout_preferences import (
     clean_name,
     default_appearance,
 )
-from browser.tab_appearance import capabilities as tab_capabilities
-from browser.tab_appearance import describe_tabs, validate_tabs
+from browser.look.tab_appearance import capabilities as tab_capabilities
+from browser.look.tab_appearance import describe_tabs, validate_tabs
 
 MAX_LAYOUT_BYTES = 16384
 LAYOUT_EXAMPLE = {"version": 3, "name": "Focus", "layout": default_appearance()}

@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.custom import packs
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 FILTER = "Steed packs (*.steedpack *.json)"
 WORDS = {"pages": "Page", "skills": "Skill", "automations": "Automation"}
@@ -78,7 +78,7 @@ class PacksDialog(HtmlSettingsDialog):
         self.registry = registry
         self.profile = window.profile_manager.current_profile_name
         layout = QVBoxLayout(self)
-        from ui import terms
+        from browser.surfaces import terms
 
         intro = QLabel(
             terms.line("packs") + " No logins, history or settings go in it."

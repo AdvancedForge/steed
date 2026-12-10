@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import settings_transfer
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 FILTER = "Steed settings (*.json)"
 NEVER = (

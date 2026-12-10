@@ -216,13 +216,13 @@ def agent_pages_most_state(config):
 def own_claude_tools(config, parent):
     """Claude Code tool names you type (None when cancelled); ValueError for
     names it doesn't use."""
+    from browser.surfaces.prompts import InputDialog
     from services.claude_code_provider import (
         BROWSING_TOOLS,
         MOST_TOOLS,
         TOOL_NAME_RULE,
         chosen_tools,
     )
-    from ui.prompts import InputDialog
 
     now = chosen_tools(config)
     typed, ok = InputDialog.getText(
@@ -263,7 +263,7 @@ def choose(config, providers, key, value, parent=None):
         if agent is None:
             raise ValueError("Add an assistant first.")
         if value == OTHER_MODEL:
-            from ui.prompts import InputDialog
+            from browser.surfaces.prompts import InputDialog
 
             name = dict(agent_choices(providers)).get(agent, "the agent")
             typed, ok = InputDialog.getText(

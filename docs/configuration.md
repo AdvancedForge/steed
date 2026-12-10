@@ -67,8 +67,8 @@ and words, changing the same saved value) or a link to its home:
 | New Tab's background (photo, colour, your image) | New Tab's panel | Welcome; Settings → All pages → Start pages |
 
 Settings → View and Style take their words for these from one place
-(`services/page_style.py`: `BROWSER_COLOURS`, `ACCENTS`;
-`browser/tab_appearance.py`: `VALUE_LABELS`), and a test checks that both
+(`browser/look/page_style.py`: `BROWSER_COLOURS`, `ACCENTS`;
+`browser/look/tab_appearance.py`: `VALUE_LABELS`), and a test checks that both
 show the same names and choices.
 
 Closing Settings while typing keeps what was saved before. Dark appearance
@@ -186,7 +186,7 @@ the glass bars. Every slider shows its value at the end of its track.
 1. Choose a base theme and edit individual **Theme colours** for backgrounds,
    cards, text, borders, hover states, accents and feedback. **Restore base palette
    colours** removes colour overrides. Optionally edit root CSS (up to 16,000 characters).
-   All Steed pages start with `ui/web/root.css` and inherit this profile's overrides:
+   All Steed pages start with `browser/web/root.css` and inherit this profile's overrides:
    New Tab, Welcome, Settings, Style, the management pages (History, Bookmarks…),
    the agent sidebar, and the tab strip, menus and command palette, which are
    pages too. The window's native parts (toolbar, address field) are not, and

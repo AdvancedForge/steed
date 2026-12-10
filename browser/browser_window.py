@@ -38,11 +38,20 @@ from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
 from browser.incognito import commands as incognito_commands
 from browser.incognito import mode as incognito_mode
 from browser.incognito import offered as offered_kinds
-from browser.layout_preferences import (
+from browser.look.chrome_style import (
+    bar_stylesheet,
+    browser_colors,
+    menu_stylesheet,
+    more_contrast,
+    scrollbar_stylesheet,
+)
+from browser.look.layout_preferences import (
     LayoutConflict,
     LayoutPreferences,
     preferences_from_config,
 )
+from browser.menus.shortcuts import shown as shown_keys
+from browser.menus.shortcuts import with_keys
 from browser.newtab.start_pages import (
     NEW_TAB,
     WELCOME,
@@ -63,8 +72,8 @@ from browser.profiles.profile_manager import ProfileManager, registry_open
 from browser.profiles.site_permissions import FEATURES
 from browser.profiles.site_permissions_ui import PermissionBubbles
 from browser.profiles.site_settings import site_key
-from browser.shortcuts import shown as shown_keys
-from browser.shortcuts import with_keys
+from browser.surfaces.prompts import InputDialog as QInputDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 from browser.tab_manager import (
     GROUP_COLORS,
     TabManager,
@@ -78,16 +87,7 @@ from browser.webengine import (
     google_login_user_agent,
 )
 from ui.address_bar import AddressBar
-from ui.chrome_style import (
-    bar_stylesheet,
-    browser_colors,
-    menu_stylesheet,
-    more_contrast,
-    scrollbar_stylesheet,
-)
 from ui.find_bar import FindBar
-from ui.prompts import InputDialog as QInputDialog
-from ui.prompts import MessageBox as QMessageBox
 from ui.settings_dialog import SettingsDialog
 from ui.tab_strip import TabStrip
 
@@ -611,7 +611,7 @@ class BrowserTab(webengine.View):
         if agent_page is not None and not sip.isdeleted(agent_page):
             return agent_page.page_title()  # An agent's page (ui/agent_pages).
         if getattr(self, "workspace_name", None):
-            from ui.management_pages import page_title
+            from browser.surfaces.management_pages import page_title
 
             return page_title(self.workspace_name)
         return self.pending_title if self.pending_url is not None else super().title()
@@ -949,7 +949,7 @@ class BrowserWindow(QMainWindow):
         """incognito: the incognito window's engine profile this window
         shares (one opened from it); else an incognito window starts empty."""
         super().__init__()
-        from ui.chrome_style import quick_tooltips
+        from browser.look.chrome_style import quick_tooltips
 
         # Tooltips after 400 ms, not Qt's 700 (design reviews).
         quick_tooltips(QApplication.instance())
@@ -1181,7 +1181,7 @@ class BrowserWindow(QMainWindow):
         from browser.profiles import container_tabs
 
         self.containers_menu = tabs_menu.addMenu("Containers")
-        from ui.commands import name as named_command
+        from browser.menus.commands import name as named_command
 
         named_command(self.containers_menu.menuAction(), "containers")
         # As Firefox's containers add-on: Ctrl+. and the container's letter.
@@ -2046,8 +2046,8 @@ class BrowserWindow(QMainWindow):
                 if action.menu() is not None:
                     register_actions(action.menu())
 
-        from ui import commands
-        from ui.menu_layout import arrange
+        from browser.menus import commands
+        from browser.menus.menu_layout import arrange
 
         # Each command by its id from here on (its label is display text).
         commands.name(self.zoom_reset_action, "reset_zoom")
@@ -2057,7 +2057,7 @@ class BrowserWindow(QMainWindow):
         # Put in Workspaces as it fills.
         commands.adopt(self.switch_workspace_action, "switch_workspace")
         arrange(self._layout_menus)
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         self._fill_commands_menu()
         self._fill_skills_menu()
@@ -2111,7 +2111,7 @@ class BrowserWindow(QMainWindow):
         # Tab strip. The native one needs no renderer process; switching applies
         # to windows opened afterwards.
         from browser import memory_modes
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         self._memory = memory_modes.apply_process_policies(self.config)
         QTimer.singleShot(0, self._apply_memory_policies)
@@ -2180,7 +2180,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.container_requested.connect(self._container_label_clicked)
         # The desktop's high-contrast setting as last seen: turned while
         # Steed runs, it arrives as a theme change (see event()).
-        from ui.lumen import desktop_contrast, desktop_text_scale
+        from browser.look.lumen import desktop_contrast, desktop_text_scale
 
         self._desktop_contrast = desktop_contrast()
         # And its text size (Settings → View → Text size: Follow the desktop).
@@ -2213,8 +2213,8 @@ class BrowserWindow(QMainWindow):
         self.download_manager.changed.connect(self._downloads_changed)
         self.download_manager.finished.connect(self._download_finished)
         self.browser_menu = QMenu(self)
-        from ui.commands import name as command_named
-        from ui.menu_layout import EVERYDAY_LAST, everyday
+        from browser.menus.commands import name as command_named
+        from browser.menus.menu_layout import EVERYDAY_LAST, everyday
 
         # Zoom − 100% + as one row of the ☰ menu (its buttons in Steed's
         # menu; a sub-menu of the three in a plain one).
@@ -2241,7 +2241,7 @@ class BrowserWindow(QMainWindow):
         # Steed's own ☰ menu (its zoom row, Quit last), not the Qt menu: a
         # QMenu here was cut off below Tabs on a laptop screen.
         self.address_bar.menu_btn.clicked.connect(self._show_browser_menu)
-        from ui.html_menu import attach
+        from browser.surfaces.html_menu import attach
 
         # Steed's menu under it, as every menu (setMenu showed a Qt one).
         attach(self.address_bar.workspace_btn, self.workspaces_menu, self)
@@ -2401,7 +2401,7 @@ class BrowserWindow(QMainWindow):
         background you chose in Style), in this window's theme."""
         from PyQt6.QtGui import QColor
 
-        from services.page_style import palette
+        from browser.look.page_style import palette
 
         styles = self.profile_manager.registry.page_style
         profile = self.profile_manager.current_profile_name
@@ -2447,7 +2447,7 @@ class BrowserWindow(QMainWindow):
         fields = styles.get(self.profile_manager.current_profile_name)["colors"]
         colors = own if fields or "bg" in own else {}
         if colors:
-            from services.page_style import palette
+            from browser.look.page_style import palette
 
             chosen = {
                 **palette(styles.dark(self.profile_manager.current_profile_name)),
@@ -2497,14 +2497,14 @@ class BrowserWindow(QMainWindow):
             else self.profile_manager.registry.start_pages.theme_tint(profile)
         )
         if colors:
-            from ui.contrast import is_dark
+            from browser.look.contrast import is_dark
 
             toolbar = chosen["bg"]
             accent = colors.get("accent")
             # Light text on a dark background you chose, whatever the theme.
             dark = is_dark(toolbar)
         elif tint:  # Colours from the new tab's photo.
-            from ui.chrome_style import tint_colors
+            from browser.look.chrome_style import tint_colors
 
             toolbar, accent = tint_colors(tint, dark)
         elif dark:
@@ -2521,7 +2521,7 @@ class BrowserWindow(QMainWindow):
         # Lumen: the page as a card; with liquid glass it floats over the
         # frosted photo instead of the light.
         colors["lumen"] = True
-        from ui import lumen
+        from browser.look import lumen
 
         # More contrast (Settings → View → Contrast, or the desktop's) for
         # the toolbar, the address field and the tab strip, as for the pages.
@@ -2611,13 +2611,13 @@ class BrowserWindow(QMainWindow):
     # ---------- Lumen: the page as a card in the light ----------
 
     def _apply_lumen(self, colors):
-        from ui import lumen
+        from browser.look import lumen
 
         on = bool(colors.get("lumen"))
         self._lumen = on
         if on:
             self.setStyleSheet(self.styleSheet() + lumen.WINDOW_STYLE)
-        from services.page_style import lumen_settings
+        from browser.look.page_style import lumen_settings
 
         styles = self.profile_manager.registry.page_style
         self._lumen_style = lumen_settings(
@@ -2650,7 +2650,7 @@ class BrowserWindow(QMainWindow):
 
     def _card_shown(self, shown):
         """The page as a floating card (Lumen), or edge to edge."""
-        from ui import lumen
+        from browser.look import lumen
 
         style = getattr(self, "_lumen_style", {})
         margin = style.get("card_margin", lumen.CARD_MARGIN) if shown else 0
@@ -2691,7 +2691,7 @@ class BrowserWindow(QMainWindow):
             or self._shown_colors.get("glass")
         ):
             return
-        from ui import lumen
+        from browser.look import lumen
 
         colors = self._shown_colors
         effects = lumen.level(self.config)
@@ -2726,7 +2726,7 @@ class BrowserWindow(QMainWindow):
         tab.theme_color = None
         if tab.url().scheme() not in ("http", "https"):
             return
-        from ui import lumen
+        from browser.look import lumen
 
         def found(value):
             if sip.isdeleted(tab) or self._closing:
@@ -2761,7 +2761,7 @@ class BrowserWindow(QMainWindow):
 
     @property
     def card_radius(self):
-        from ui.lumen import CARD_RADIUS
+        from browser.look.lumen import CARD_RADIUS
 
         return getattr(self, "_lumen_style", {}).get("card_radius", CARD_RADIUS)
 
@@ -2792,7 +2792,7 @@ class BrowserWindow(QMainWindow):
         return [card for card in cards if card.width() > 0 and card.height() > 0]
 
     def _place_card_corners(self):
-        from ui.lumen import CardCorner
+        from browser.look.lumen import CardCorner
 
         cards = self._cards() if getattr(self, "_cards_on", False) else []
         radius = self.card_radius
@@ -2925,7 +2925,7 @@ class BrowserWindow(QMainWindow):
         strip eases along with a CSS transition)."""
         from PyQt6.QtCore import QEasingCurve, QVariantAnimation
 
-        from ui.chrome_style import mix
+        from browser.look.chrome_style import mix
 
         self._fade_stop()
 
@@ -2971,7 +2971,7 @@ class BrowserWindow(QMainWindow):
         animation.start()
 
     def _style_page_bars(self, colors):
-        from ui.chrome_style import page_bar_stylesheet
+        from browser.look.chrome_style import page_bar_stylesheet
 
         sheet = page_bar_stylesheet(colors)
         assistant = getattr(self, "password_assistant", None)
@@ -3018,7 +3018,7 @@ class BrowserWindow(QMainWindow):
 
         from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QRect
 
-        from ui.chrome_style import glass_canvas
+        from browser.look.chrome_style import glass_canvas
 
         pages = self.profile_manager.registry.start_pages
         found = pages.background_image(profile)
@@ -3186,7 +3186,7 @@ class BrowserWindow(QMainWindow):
 
     def apply_layout(self, preferences: LayoutPreferences) -> None:
         """Show a layout in this window without saving it."""
-        from ui.layout_panel import chrome_font
+        from browser.look.layout_panel import chrome_font
 
         self.layout_preferences = preferences
         self.setFont(chrome_font(preferences.text_size))
@@ -3198,7 +3198,7 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.apply_density(preferences.density)
         if getattr(self, "_shown_density", None) not in (None, preferences.density):
             # Steed's pages take the new density (root.css's tokens) at once.
-            from ui.html_surface import HtmlSurface
+            from browser.surfaces.html_surface import HtmlSurface
 
             for surface in self.findChildren(HtmlSurface):
                 if surface.ready and not surface.disposed:
@@ -3247,7 +3247,7 @@ class BrowserWindow(QMainWindow):
             compact.resync()
 
     def _apply_layout_text(self):
-        from ui.layout_panel import apply_chrome_font
+        from browser.look.layout_panel import apply_chrome_font
 
         roots = [self.menuBar(), self.address_bar, self.tab_bar]
         roots.extend(getattr(self, name, None) for name in ("find_bar", "status_bar"))
@@ -3258,7 +3258,7 @@ class BrowserWindow(QMainWindow):
                 apply_chrome_font(root, self.layout_preferences.text_size)
 
     def _apply_layout_panels(self):
-        from ui.layout_panel import QuickActionsPanel
+        from browser.look.layout_panel import QuickActionsPanel
 
         if not hasattr(self, "tab_container"):
             return
@@ -3302,8 +3302,8 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.commit_layout(preferences)
 
     def _import_layout(self):
-        from browser.layout_format import MAX_LAYOUT_BYTES, parse_layout
-        from ui.layout_review import LayoutReviewDialog
+        from browser.look.layout_format import MAX_LAYOUT_BYTES, parse_layout
+        from browser.look.layout_review import LayoutReviewDialog
 
         filename, _ = QFileDialog.getOpenFileName(
             self, "Import browser layout", "", "Layout JSON (*.json)"
@@ -3325,7 +3325,7 @@ class BrowserWindow(QMainWindow):
             )
 
     def _export_layout(self):
-        from browser.layout_format import export_layout
+        from browser.look.layout_format import export_layout
 
         filename, _ = QFileDialog.getSaveFileName(
             self, "Export browser layout", "steed-layout.json", "Layout JSON (*.json)"
@@ -3344,7 +3344,7 @@ class BrowserWindow(QMainWindow):
             )
 
     def _recover_layout(self):
-        from browser.layout_preferences import LAYOUT_VERSION
+        from browser.look.layout_preferences import LAYOUT_VERSION
 
         previous = self.config.get("layout_previous")
         if (
@@ -3519,7 +3519,7 @@ class BrowserWindow(QMainWindow):
     def _fill_commands_menu(self):
         """View → Your Commands: one entry per command script, so each is
         also in the command palette and can take a shortcut."""
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         menu = getattr(self, "commands_menu", None)
         if menu is None or getattr(self, "_closing", False):
@@ -3700,7 +3700,7 @@ class BrowserWindow(QMainWindow):
         All; Copy first over a selection; and over a link or an image only
         what is about it (no Back or Reload). The agent's items had crowded
         the usual ones out (round 9 reviews)."""
-        from ui.menu_layout import tidy_separators
+        from browser.menus.menu_layout import tidy_separators
 
         page = tab.page()
         link = request.linkUrl() if request is not None else QUrl()
@@ -5551,7 +5551,7 @@ class BrowserWindow(QMainWindow):
         """Settings → Privacy → Incognito windows: the menus offer incognito,
         the private profile or both, each under its own words, with Steed's
         keys for that choice (yours replace them: keys applies them now)."""
-        from ui import commands
+        from browser.menus import commands
 
         actions = {
             "new_incognito_window": self.new_incognito_action,
@@ -5570,7 +5570,7 @@ class BrowserWindow(QMainWindow):
             if not keys:
                 action.setShortcuts([QKeySequence(k) for k in defaults])
         if keys:
-            from browser import shortcuts
+            from browser.menus import shortcuts
 
             shortcuts.apply(self)
         self._incognito_mode = incognito_mode(self.config)
@@ -5741,7 +5741,7 @@ class BrowserWindow(QMainWindow):
                 # item's key, not the profile's quick switch (Ctrl+Shift+0
                 # there, where the note said Ctrl+Shift+1: the walk after
                 # round 20).
-                from browser.shortcuts import keys_text
+                from browser.menus.shortcuts import keys_text
 
                 keys = keys_text(
                     self.incognito_action
@@ -5790,7 +5790,7 @@ class BrowserWindow(QMainWindow):
     def _keys_through_menus(self, menu=None):
         """The window's shortcuts work while its Qt menus are open (menu and
         its sub-menus, or every menu the window has)."""
-        from ui.menu_keys import MenuKeys
+        from browser.menus.menu_keys import MenuKeys
 
         keys = getattr(self, "_menu_keys", None)
         if keys is None:
@@ -6346,7 +6346,7 @@ class BrowserWindow(QMainWindow):
     def show_shortcut_keys(self):
         """Tooltips and labels that name a shortcut show the one its command
         has now (Keyboard Shortcuts can change any of them)."""
-        from browser.shortcuts import keys_text
+        from browser.menus.shortcuts import keys_text
 
         self.shortcut_keys = {
             name: keys_text(action)
@@ -6364,7 +6364,7 @@ class BrowserWindow(QMainWindow):
             self.agent_sidebar._publish()  # Its close button's tip.
 
     def edit_shortcuts(self):
-        from ui.shortcuts_dialog import ShortcutsDialog
+        from browser.menus.shortcuts_dialog import ShortcutsDialog
 
         self._present_dialog(ShortcutsDialog(self), modal=False)
 
@@ -7229,7 +7229,7 @@ class BrowserWindow(QMainWindow):
             and previous.isVisible()
             and getattr(self, "_lumen", False)
         ):
-            from ui import lumen
+            from browser.look import lumen
 
             if lumen.level(self.config) == "full":
                 lumen.Dissolve(self.tab_container, self.tab_container.grab())
@@ -7492,7 +7492,7 @@ class BrowserWindow(QMainWindow):
         was taken."""
         if event.type() == QEvent.Type.KeyRelease:
             return False
-        from ui.menu_keys import shifted_shortcut
+        from browser.menus.menu_keys import shifted_shortcut
 
         run = shifted_shortcut(self, event)
         if run is None:
@@ -7655,7 +7655,7 @@ class BrowserWindow(QMainWindow):
         """The desktop's high contrast or text size, changed: Steed's pages
         follow them (unless Settings → View → Contrast or Text size says
         otherwise)."""
-        from ui.lumen import desktop_contrast, desktop_text_scale
+        from browser.look.lumen import desktop_contrast, desktop_text_scale
 
         if sip.isdeleted(self) or self._closing:
             return
@@ -8464,7 +8464,7 @@ class BrowserWindow(QMainWindow):
         now and after a restart, as Chrome keeps its side panel's. Saved
         without laying the windows out again; each takes it the next time it
         docks the sidebar."""
-        from browser.layout_preferences import (
+        from browser.look.layout_preferences import (
             clean_width,
             preferences_from_config,
             save_preferences,
@@ -8499,7 +8499,7 @@ class BrowserWindow(QMainWindow):
         local agent access while it is off, Turn off local agent access while
         it is on (round 18, ai: it said Enable while on, and turned it off;
         the palette showed no tick)."""
-        from ui import commands
+        from browser.menus import commands
 
         on = self.profile_manager.registry.outside_agent_access
         self.agent_access_action.setText(
@@ -9322,7 +9322,7 @@ class BrowserWindow(QMainWindow):
         round 11), under the button."""
         from PyQt6.QtWidgets import QMenu
 
-        from ui.html_menu import WIDTH
+        from browser.surfaces.html_menu import WIDTH
 
         menu = QMenu(self)
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -9332,7 +9332,7 @@ class BrowserWindow(QMainWindow):
         self.extensions_popup_menu = menu
         button = self.address_bar.extensions_btn
         corner = button.rect().bottomLeft()
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if (
             not native()
@@ -9347,7 +9347,7 @@ class BrowserWindow(QMainWindow):
             popup.finished.connect(lambda _: sip.isdeleted(menu) or menu.deleteLater())
 
     def _add_extension_link(self):
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         text, accepted = InputDialog.getText(
             self,
@@ -9789,8 +9789,8 @@ class BrowserWindow(QMainWindow):
         folder; All Downloads opens the page."""
         from PyQt6.QtWidgets import QMenu
 
-        from ui.html_menu import WIDTH
-        from ui.interface_mode import native
+        from browser.surfaces.html_menu import WIDTH
+        from browser.surfaces.interface_mode import native
 
         if self._closing:
             return
@@ -10456,7 +10456,7 @@ class BrowserWindow(QMainWindow):
         site, or the one the page names, fetched (browser/site_icons.py)."""
         from browser import site_icons
         from browser.newtab.start_pages import site_host
-        from ui.management_pages import png_icon
+        from browser.surfaces.management_pages import png_icon
 
         if (
             self._closing
@@ -11295,8 +11295,8 @@ class BrowserWindow(QMainWindow):
         agent, a site you know a typo away, an archived copy, and the
         error's code under Details."""
         from browser.config import agent_features
+        from browser.look.lumen import level
         from ui import error_page
-        from ui.lumen import level
 
         manager = self.profile_manager
         profile = manager.current_profile_name
@@ -12003,8 +12003,8 @@ class BrowserWindow(QMainWindow):
     def _present_bubble(self, dialog):
         """A small window over this one that never takes the keyboard or
         the window from you (a website's question)."""
-        from ui.html_dialog import HtmlDialog
-        from ui.interface_mode import native
+        from browser.surfaces.html_dialog import HtmlDialog
+        from browser.surfaces.interface_mode import native
 
         if native():
             dialog.setWindowFlags(
@@ -12048,7 +12048,7 @@ class BrowserWindow(QMainWindow):
         """The tab map: every tab of this window as a card, clustered by
         topic, over the window; again, it closes. The plain interface
         (no web pages for Steed's own parts) searches tabs instead."""
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if self._closing or not self.tabs:
             return
@@ -12074,12 +12074,12 @@ class BrowserWindow(QMainWindow):
             tab_map.deleteLater()
 
     def _ensure_palette(self):
-        from ui.command_palette import CommandPalette
-        from ui.interface_mode import native
+        from browser.menus.command_palette import CommandPalette
+        from browser.surfaces.interface_mode import native
 
         if self._palette is None:
             if native():
-                from ui.command_palette import NativeCommandPalette
+                from browser.menus.command_palette import NativeCommandPalette
 
                 self._palette = NativeCommandPalette(self)
             else:
@@ -13219,7 +13219,7 @@ class BrowserWindow(QMainWindow):
     def _ask_group_color(self, group_id):
         """The group menu's Your own colour…: any colour, as #rrggbb (as a
         container takes one); the tab strip keeps it readable."""
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         group = self.tab_manager.groups.get(group_id)
         if group is None:
@@ -14467,7 +14467,7 @@ class BrowserWindow(QMainWindow):
         """The toolbar's ☰: Steed's menu under the button, as tall as its
         rows and scrolling within the screen; a plain Qt menu in the plain
         interface. Another click on ☰ closes it."""
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if self._closing:
             return None
@@ -14478,7 +14478,7 @@ class BrowserWindow(QMainWindow):
             button.setMenu(self.browser_menu)
             button.showMenu()
             return self.browser_menu
-        from ui.html_menu import WIDTH
+        from browser.surfaces.html_menu import WIDTH
 
         corner = button.rect().bottomLeft()
         if button.mapTo(self, button.rect().center()).x() > self.width() // 2:
@@ -14492,13 +14492,13 @@ class BrowserWindow(QMainWindow):
     def _show_html_menu(
         self, menu, anchor, *, context=False, beside=None, trigger=None
     ):
-        from ui.html_menu import HtmlMenu
+        from browser.surfaces.html_menu import HtmlMenu
 
         if self._closing:
             return
         if self._html_menu is not None:
             self._html_menu.close()
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if native():
             # Plain Qt menu; a one-off right-click menu is freed once it closes.
@@ -14526,7 +14526,7 @@ class BrowserWindow(QMainWindow):
         return popup
 
     def _present_dialog(self, dialog, *, modal=True, force_html=False):
-        from ui.html_dialog import HtmlDialog, HtmlPresentation
+        from browser.surfaces.html_dialog import HtmlDialog, HtmlPresentation
 
         if modal and webengine.answering():
             # Inside a page script's answer the engine runs nothing else, so
@@ -14597,7 +14597,7 @@ class BrowserWindow(QMainWindow):
         opens Downloads, from every menu: from New Tab's ☰ Downloads was a
         popup over the page and from the toolbar a tab (everyday review,
         round 10)."""
-        from ui.management_pages import PAGES
+        from browser.surfaces.management_pages import PAGES
 
         if self._closing or name not in PAGES:
             return
@@ -14619,7 +14619,7 @@ class BrowserWindow(QMainWindow):
             controller.hide()
             panel = controller.surface
         elif name == "style":
-            from ui.style_page import StylePage
+            from browser.look.style_page import StylePage
 
             # At the part it was at (Layout), coming back to it.
             controller = panel = StylePage(self, tab.steed_sections.get("style"))
@@ -14652,8 +14652,10 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = ConfigPage(self)
         else:
-            from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
-            from ui.management_pages import controller as create_controller
+            from browser.surfaces.html_dialog import HtmlDialog, HtmlSettingsDialog
+            from browser.surfaces.management_pages import (
+                controller as create_controller,
+            )
 
             try:
                 source = create_controller(self, name, tab.agent_source)
@@ -14673,10 +14675,10 @@ class BrowserWindow(QMainWindow):
         tab.workspace_controller = controller
         tab.native_panel = panel
         self._steed_page_took_over(tab)
-        from ui.html_surface import HtmlSurface
+        from browser.surfaces.html_surface import HtmlSurface
 
         surface = getattr(controller, "surface", None)
-        from ui.management_pages import PLACES
+        from browser.surfaces.management_pages import PLACES
 
         if (
             name != "settings"
@@ -14694,7 +14696,7 @@ class BrowserWindow(QMainWindow):
         panel.setGeometry(tab.rect())
         panel.show()
         panel.raise_()
-        from ui.management_pages import page_title
+        from browser.surfaces.management_pages import page_title
 
         self.tab_bar.set_tab_title(self.tabs.index(tab), page_title(name))
         # Its icon is Steed's own for this page.
@@ -14714,7 +14716,7 @@ class BrowserWindow(QMainWindow):
         """A Steed page's Settings link: Settings at the section that lists
         the page, in the Settings tab if there is one, else here in place of
         the page (Back returns to it)."""
-        from ui.management_pages import SETTINGS_SECTIONS
+        from browser.surfaces.management_pages import SETTINGS_SECTIONS
 
         if self._closing or tab not in self.tabs or not tab.workspace_name:
             return
@@ -14780,7 +14782,7 @@ class BrowserWindow(QMainWindow):
         # The normal tab disposal detaches it after saving that snapshot.
         if self._closing:
             return
-        from ui.management_pages import SAVE_STAYS
+        from browser.surfaces.management_pages import SAVE_STAYS
 
         for tab in self.tabs:
             if tab.workspace_controller is controller:
@@ -14849,7 +14851,7 @@ class BrowserWindow(QMainWindow):
     def _reset_page_style(self):
         from PyQt6.QtWidgets import QMessageBox as NativeMessageBox
 
-        from services.page_style import DEFAULTS
+        from browser.look.page_style import DEFAULTS
 
         previous = self.styleSheet()
         self.setStyleSheet("")
@@ -15071,7 +15073,7 @@ class BrowserWindow(QMainWindow):
     def _settings_changed(self):
         if not self._closing:
             from browser import memory_modes
-            from ui.interface_mode import native
+            from browser.surfaces.interface_mode import native
 
             self._memory = memory_modes.apply_process_policies(self.config)
             from browser import page_unload
@@ -15619,7 +15621,10 @@ class BrowserWindow(QMainWindow):
 
     def _welcome_answer(self, question, answer):
         """Welcome's quick questions: the answer's settings, at once."""
-        from browser.layout_preferences import LayoutConflict, preferences_from_config
+        from browser.look.layout_preferences import (
+            LayoutConflict,
+            preferences_from_config,
+        )
         from browser.newtab import welcome_questions
 
         try:
@@ -15681,7 +15686,7 @@ class BrowserWindow(QMainWindow):
     def _welcome_look(self, name):
         """Welcome's look: Steed's own or one of Style's four personalities,
         at once (the page, and Steed's other pages and bars, take it on)."""
-        from ui import personality
+        from browser.look import personality
 
         axes = personality.MIDDLE if name == "own" else personality.PRESETS.get(name)
         if axes is None:

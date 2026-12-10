@@ -11,12 +11,12 @@ from urllib.parse import urlsplit
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QComboBox, QLabel, QListWidget, QListWidgetItem, QVBoxLayout
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services import live_tabs
 from services.agent_errors import AgentRequestError
 from services.live_tabs import is_website, offered_tab
 from services.task_policy import MAX_SHARED_TABS, network_needs_permission
 from ui import permission_prompt
-from ui.html_dialog import HtmlSettingsDialog
 
 _ERRORS = (ValueError, RuntimeError, OSError, PermissionError, KeyError)
 # Your last choice is chosen next time; until you have chosen, the safe one.

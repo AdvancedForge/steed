@@ -18,7 +18,7 @@ msgstr ""
 "Language: fr_CA\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: ui/commands.py
+#: browser/menus/commands.py
 msgid "New tab"
 msgstr "Nouvel onglet"
 

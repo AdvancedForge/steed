@@ -19,11 +19,11 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+from browser.surfaces.prompts import InputDialog as QInputDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 from services.file_library import FILE_BYTES, read_import
 from services.task_downloads import DownloadDestination
-from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import InputDialog as QInputDialog
-from ui.prompts import MessageBox as QMessageBox
 
 PAGE_ROWS = 200
 # The folder made for files added before there is any (Add files… in the

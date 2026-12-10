@@ -11,8 +11,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.profiles.cookie_manager import CookieInfo, CookieManager
-from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
 class CookieDialog(HtmlSettingsDialog):

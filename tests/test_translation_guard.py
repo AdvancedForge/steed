@@ -179,7 +179,7 @@ class TranslationGuardTests(unittest.TestCase):
             unmarked(found),
             [],
             "Menu text not marked for translation: a new command goes in "
-            "ui/commands.py; other words in tr() (docs/translation.md).",
+            "browser/menus/commands.py; other words in tr() (docs/translation.md).",
         )
 
     def page_and_script(self, name):
@@ -213,9 +213,9 @@ class TranslationGuardTests(unittest.TestCase):
         self.page_and_script("palette")
         # The plain (Qt) palette's words, in Python.
         self.assertEqual(
-            self.unwrapped(ROOT / "ui/command_palette.py"),
+            self.unwrapped(ROOT / "browser/menus/command_palette.py"),
             [],
-            "ui/command_palette.py: shown text not in tr()",
+            "browser/menus/command_palette.py: shown text not in tr()",
         )
 
     def unwrapped(self, path, functions=None):
@@ -416,9 +416,9 @@ class TranslationGuardTests(unittest.TestCase):
     # Files whose every shown word is marked: a new one fails here.
     MARKED_FILES = (
         "browser/bookmarks/import_dialog.py",
-        "ui/shortcuts_dialog.py",
+        "browser/menus/shortcuts_dialog.py",
         "ui/search_keywords_dialog.py",
-        "ui/management_pages.py",
+        "browser/surfaces/management_pages.py",
         "browser/bookmarks/bookmarks_dialog.py",
         "browser/downloads/download_dialog.py",
         "ui/address_bar.py",
@@ -790,7 +790,7 @@ class TranslationGuardTests(unittest.TestCase):
         # Its first two :root blocks are still the light and dark palettes
         # (page_style.palette reads them): a block for the direction put
         # before them left every page without --bg.
-        from services.page_style import palette
+        from browser.look.page_style import palette
 
         self.assertEqual(palette()["bg"], "#f5f7fb")
         self.assertEqual(palette(dark=True)["bg"], "#151b25")
@@ -831,8 +831,8 @@ class TranslationGuardTests(unittest.TestCase):
         dialog.close()
         # The ☰ menu: each row's label at the right, its shortcut at the
         # left; a sub-menu opens on the left.
-        from ui.commands import id_of
-        from ui.html_menu import HtmlMenu
+        from browser.menus.commands import id_of
+        from browser.surfaces.html_menu import HtmlMenu
 
         menu = window._layout_menus["tabs"]
         popup = HtmlMenu(menu, window, window.mapToGlobal(window.rect().center()))

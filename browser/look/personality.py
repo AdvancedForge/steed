@@ -14,8 +14,8 @@ stays changeable one by one afterwards; the tokens it sets (root.css) can be
 overridden by your own CSS, which comes after them.
 """
 
-from ui.chrome_style import mix
-from ui.contrast import TEXT, from_hsl, hsl, readable, text_on
+from browser.look.chrome_style import mix
+from browser.look.contrast import TEXT, from_hsl, hsl, readable, text_on
 
 # Presets, as (boldness, airiness): each puts both sliders somewhere.
 PRESETS = {
@@ -99,7 +99,7 @@ def declarations(boldness, airiness, colors=None, dark=False):
     the page's palette (bg, surface, accent) for the accent's saturation."""
     found = tokens(boldness, airiness)
     if colors and clamp(boldness) != MIDDLE[0] and colors.get("accent"):
-        from ui.chrome_style import overlay_of
+        from browser.look.chrome_style import overlay_of
 
         under = [colors["bg"], colors["surface"], overlay_of(colors["surface"], dark)]
         fill, text = accent(colors["accent"], boldness, under)
@@ -134,8 +134,8 @@ def named(chosen):
 def apply(registry, config, profile, boldness, airiness, all_profiles=False):
     """Set a personality from outside Style (Welcome's look): the page card's
     light, shadow, space and corners, the tokens, and the density, as Style's
-    Personality does (ui/style_page.py, which also keeps its one undo)."""
-    from browser.layout_preferences import LayoutConflict, preferences_from_config
+    Personality does (browser/look/style_page.py, which also keeps its one undo)."""
+    from browser.look.layout_preferences import LayoutConflict, preferences_from_config
 
     boldness, airiness = clamp(boldness), clamp(airiness)
     styles = registry.page_style

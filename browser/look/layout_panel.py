@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser.layout_components import PANEL_ACTIONS
-from browser.shortcuts import shown
+from browser.look.layout_components import PANEL_ACTIONS
+from browser.menus.shortcuts import shown
 
 
 def chrome_font(text_size):

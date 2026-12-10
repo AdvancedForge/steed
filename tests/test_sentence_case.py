@@ -163,8 +163,8 @@ class SentenceCaseTests(unittest.TestCase):
         return window
 
     def test_every_menu_and_palette_command_is_in_sentence_case(self):
-        from ui.command_palette import menu_commands
-        from ui.menu_layout import label
+        from browser.menus.command_palette import menu_commands
+        from browser.menus.menu_layout import label
 
         window = self.window()
         wrong = {}
@@ -272,7 +272,7 @@ class SentenceCaseTests(unittest.TestCase):
     def test_shortcuts_saved_under_old_title_case_labels_keep_working(self):
         # A config from before the change: shortcuts saved by the menus'
         # Title Case names, one of them a name renamed before that.
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         first = self.window()
         first.config.set(
@@ -297,7 +297,7 @@ class SentenceCaseTests(unittest.TestCase):
         self.assertEqual(keys("Agent sidebar"), ["Ctrl+Alt+A"])
         self.assertEqual(keys("Reader view"), [])
         self.assertEqual(keys("Agents in a tab"), ["Ctrl+Alt+J"])
-        # Saved again under the commands' ids (ui/commands.py).
+        # Saved again under the commands' ids (browser/menus/commands.py).
         self.assertEqual(
             window.config.get("shortcuts"),
             {

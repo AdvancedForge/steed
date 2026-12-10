@@ -120,7 +120,7 @@ class PageTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_checkup_flags_logins_and_passkeys_can_be_deleted(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         breached = self.vault.save("https://a.example", "ana", BREACHED)
         first = self.vault.save("https://b.example", "bo", "the same long one")

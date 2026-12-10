@@ -23,7 +23,7 @@ from browser.privacy.ad_blocker import (
     own_lists,
     own_rules,
 )
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 # What it can't block, in one line; the rest (LIMITS) behind More.
 SHORT_LIMITS = (

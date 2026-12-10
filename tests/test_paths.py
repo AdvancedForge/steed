@@ -33,10 +33,11 @@ class PathsTests(unittest.TestCase):
 
     def test_pages_assets_and_data_are_read_through_paths(self):
         from browser import i18n, webengine
+        from browser.look import page_style
+        from browser.menus import command_palette
         from browser.privacy import cookie_banners, link_cleaning, scriptlets
         from browser.reading import reader_engines
-        from services import page_style
-        from ui import command_palette, error_page
+        from ui import error_page
 
         self.assertEqual(webengine.FONTS, paths.FONTS)
         self.assertTrue((webengine.FONTS / "fonts.conf").is_file())

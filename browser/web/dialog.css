@@ -310,7 +310,7 @@ button.control[data-resting="true"]:focus-visible { outline: none; }
    something to act on (a row chosen, text written), instead of greying out
    a row of actions on an empty page. */
 button.control:disabled:not([data-keep="true"]) { display: none; }
-/* An empty page's picture of the thing in use (ui/terms.py, dialog.js's
+/* An empty page's picture of the thing in use (browser/surfaces/terms.py, dialog.js's
    PICTURES), in the page's own colours. */
 .control.picture { margin: 12px auto 4px; max-width: 320px; text-align: center; }
 .control.picture svg { display: block; width: 240px; height: 120px; margin: 0 auto 8px; }

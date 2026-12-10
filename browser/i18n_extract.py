@@ -16,7 +16,7 @@ translations. Settings → Language lists it at once.
 Marked text: tr(), trn(), N_(), tr_html() and tr_attr() in Python (browser/,
 ui/, services/),
 data-i18n elements and data-i18n-attrs attributes in Steed's pages
-(ui/web/*.html, ui/assets/*.html), steedT() and steedT.n() in their scripts.
+(browser/web/*.html, browser/assets/*.html), steedT() and steedT.n() in their scripts.
 Each entry says which files use it (no line numbers, so moving code never
 changes the template).
 """

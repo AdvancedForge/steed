@@ -86,7 +86,7 @@ class ApprovalsPageTests(unittest.TestCase):
         # Round 10 (ai): Approvals' Activity tab showed only the page
         # address list and Revoke/Cancel: a tab that is one text box was
         # drawn empty in Steed's page.
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         task = self.service._create("Find boots")
         self.service.store.record_event(task.task_id, "grant.requested", {})

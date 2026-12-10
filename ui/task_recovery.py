@@ -19,8 +19,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.task_store import TERMINAL_STATUSES
-from ui.html_dialog import HtmlSettingsDialog
 
 
 class TaskRecoveryDialog(HtmlSettingsDialog):

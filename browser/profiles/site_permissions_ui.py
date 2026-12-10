@@ -12,8 +12,8 @@ from PyQt6.QtWidgets import (
 
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME
 from browser.profiles.site_permissions import FEATURES
-from ui.html_dialog import HtmlSettingsDialog, needs_selection
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_selection
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
 def plain_label(text):

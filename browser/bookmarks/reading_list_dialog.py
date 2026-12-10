@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class ReadingListDialog(HtmlSettingsDialog):
@@ -128,7 +128,7 @@ class ReadingListDialog(HtmlSettingsDialog):
         try:
             count = epub.write(self.store().entries(), path)
         except (OSError, ValueError) as error:
-            from ui.prompts import MessageBox
+            from browser.surfaces.prompts import MessageBox
 
             MessageBox.warning(self, "Export as e-book", str(error))
             return None

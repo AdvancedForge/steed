@@ -29,11 +29,11 @@ from browser.privacy.ad_blocker import FilterEngine
 from browser.profiles.cookie_dialog import CookieDialog
 from browser.profiles.cookie_manager import CookieInfo
 from browser.profiles.cookie_sharing import cookie_site, delete_exact
+from browser.surfaces.prompts import MessageBox as QMessageBox
 from browser.tab_manager import TabManager, TabState
 from browser.utils import load_json, sanitize_profile_name, save_json
 from browser.webengine import Permission as QWebEnginePermission
 from main import configure_chromium_flags
-from ui.prompts import MessageBox as QMessageBox
 from ui.settings_dialog import SettingsDialog
 from ui.tab_strip import TabStrip
 
@@ -199,7 +199,7 @@ class BrowserTests(unittest.TestCase):
             for action in menus["Bookmarks and history"].actions()
             if action.text() == "Clear browsing history…"
         )
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         asked = {}
 
@@ -1404,7 +1404,7 @@ class BrowserTests(unittest.TestCase):
         window._switch_to_profile("default")
 
     def test_a_shortcut_set_on_an_old_name_carries_over(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         self.window.config.set(
             "shortcuts", {"Switch to Search Profile (Incognito)": "Ctrl+Alt+I"}
@@ -1415,7 +1415,7 @@ class BrowserTests(unittest.TestCase):
         )
 
     def test_empty_menu_lines_are_not_commands_and_split_view_has_a_menu_item(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window = self.window
         window._fill_automations_menu()

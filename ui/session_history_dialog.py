@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.session_history import describe
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class SessionHistoryDialog(HtmlSettingsDialog):

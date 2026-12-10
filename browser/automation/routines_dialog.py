@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.automation.routines import DAYS, EVERY_HOURS, describe
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 EXAMPLE = (
     "Read these pages and tell me, in a few lines, what needs my attention "

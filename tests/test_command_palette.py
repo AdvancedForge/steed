@@ -11,7 +11,7 @@ from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from ui.command_palette import menu_commands
+from browser.menus.command_palette import menu_commands
 
 
 class CommandPaletteTests(unittest.TestCase):
@@ -234,7 +234,7 @@ class CommandPaletteTests(unittest.TestCase):
             "search everything",
             self.js(palette, "document.querySelector('footer').textContent").lower(),
         )
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
         try:
@@ -306,7 +306,7 @@ class CommandPaletteTests(unittest.TestCase):
             )
         )
         # The lighter palette finds them too.
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
         try:
@@ -348,7 +348,7 @@ class CommandPaletteTests(unittest.TestCase):
         self.assertEqual(titles(">settings")[0], "Settings…")
         # A word's start anywhere in the name still finds it.
         self.assertIn("New profile in new window…", titles(">window"))
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
         try:
@@ -406,7 +406,7 @@ class CommandPaletteTests(unittest.TestCase):
                 == "config"
             )
         )
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
         try:
@@ -421,7 +421,7 @@ class CommandPaletteTests(unittest.TestCase):
         # answers, with this page", but New Tab has no page to send.
         from PyQt6.QtCore import QUrl
 
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         agents = [("claude", "Claude Code")]
         rows = (
@@ -607,7 +607,7 @@ class CommandPaletteTests(unittest.TestCase):
             )
             self.assertFalse(asked.called)
             # The lighter palette asks the same way.
-            from ui.command_palette import NativeCommandPalette
+            from browser.menus.command_palette import NativeCommandPalette
 
             native = NativeCommandPalette(self.window)
             try:
@@ -680,7 +680,7 @@ class CommandPaletteTests(unittest.TestCase):
         QTest.keyClicks(keys, "%")
         self.wait(lambda: self.js(palette, query) == [">", "theme%", 6])
         # The plain palette does the same.
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         native = NativeCommandPalette(self.window)
         try:
@@ -991,7 +991,7 @@ class CommandPaletteTests(unittest.TestCase):
         )
 
     def test_native_palette_searches_history_with_the_same_prefixes(self):
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         self.window.history.record("https://news.example/article", "Morning article")
         palette = NativeCommandPalette(self.window)

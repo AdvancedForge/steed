@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from ui.data_panel_form import plain_label
-from ui.html_dialog import HtmlSettingsDialog
 
 
 class PanelInstruction(QWidget):

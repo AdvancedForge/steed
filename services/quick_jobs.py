@@ -259,7 +259,7 @@ def needs_agent_answer(reply):
     return {"needs_agent": value["needs_agent"]}
 
 
-# Style by talking (ui/style_talk.py): a sentence and the look as it is now,
+# Style by talking (browser/look/style_talk.py): a sentence and the look as it is now,
 # named as style_talk.look_now names it ({"style.lumen.light": 100, …}); the
 # answer is the proposal style_talk applies ({"summary", "style",
 # "preferences", "layout"}, naming only what changes), read by
@@ -268,10 +268,10 @@ def needs_agent_answer(reply):
 
 
 def _style_schema():
-    """The shape of a look's proposal, from Style's own fields (services.look):
+    """The shape of a look's proposal, from Style's own fields (browser.look.look):
     each value's type, its range or its choices, and nothing else."""
     from browser import config_settings
-    from services import look
+    from browser.look import look
 
     def value(kind, spec):
         if kind == "int":
@@ -418,7 +418,7 @@ def _needs_agent_answer(reply, task):
 
 
 def _style_prompt(task, small):
-    from ui.style_talk import prompt
+    from browser.look.style_talk import prompt
 
     return prompt(" ".join(str(task["request"]).split()), task["now"])
 
@@ -427,7 +427,7 @@ def _style_answer(reply, task):
     """{"changes": {name: value}, "summary"}: what the answer would change,
     named as the task's values are (a value already so is no change); None
     when Steed would refuse it (not JSON, or anything outside the look)."""
-    from ui import style_talk
+    from browser.look import style_talk
 
     try:
         proposal = style_talk.parse(reply)

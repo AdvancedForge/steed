@@ -100,7 +100,7 @@ class BrowsingTests(unittest.TestCase):
         self.assertIsNone(window.split_tab)
 
         # Tab search lists the closed tab, and choosing it reopens it.
-        from ui.command_palette import CommandPalette
+        from browser.menus.command_palette import CommandPalette
 
         palette = CommandPalette(window)
         rows = palette._rows()

@@ -12,7 +12,7 @@ from PyQt6.QtCore import QPoint, QUrl
 from PyQt6.QtWidgets import QApplication, QComboBox
 
 from browser import paths
-from ui.management_pages import HistoryDialog, when
+from browser.surfaces.management_pages import HistoryDialog, when
 
 
 class WhenTests(unittest.TestCase):
@@ -111,7 +111,7 @@ class WindowTests(unittest.TestCase):
         self.assertIn("Manage bookmarks…", texts)
 
     def test_prompts_show_their_list_and_buttons(self):
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         seen = []
 

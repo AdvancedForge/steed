@@ -13,8 +13,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.agent_bridge import EXPIRY_HOURS, available_methods
-from ui.html_dialog import HtmlSettingsDialog
 
 HOW_TO = (
     "Paste the link where your assistant adds connectors. On claude.ai: "

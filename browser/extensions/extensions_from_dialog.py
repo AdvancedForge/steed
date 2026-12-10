@@ -17,7 +17,7 @@ from browser.extensions.extensions import icon_from
 from browser.i18n import fill, tr
 from browser.incognito import PRIVATE_NAME
 from browser.newtab.start_pages import profile_title
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class ExtensionsFromDialog(HtmlSettingsDialog):

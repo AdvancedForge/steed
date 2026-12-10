@@ -28,8 +28,8 @@ from browser.newtab.start_pages import (
     clean_html,
     image_data,
 )
-from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 LABELS = {
     "search": "Search bar",

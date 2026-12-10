@@ -254,7 +254,7 @@ class WindowTests(unittest.TestCase):
         # "Connection is secure" and "1 ad or tracker blocked" were greyed
         # rows that read as disabled (design review): they are a header block
         # at the top, each with its icon, at full strength, then the switches.
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if native():
             self.skipTest("plain menus show plain rows")
@@ -306,7 +306,7 @@ class WindowTests(unittest.TestCase):
         popup.close()
 
     def test_no_item_of_the_site_menu_is_cut_off(self):
-        from ui.interface_mode import native
+        from browser.surfaces.interface_mode import native
 
         if native():
             self.skipTest("plain menus size to their items")

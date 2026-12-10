@@ -2,7 +2,7 @@
 
 Every command in the menus can take a different shortcut, or none. Changes
 are kept in config.json ("shortcuts": {command id: "Ctrl+Shift+K" or ""}) by
-the command's id (ui/commands.py), so a shortcut stays with its command when
+the command's id (browser/menus/commands.py), so a shortcut stays with its command when
 its label is reworded or shown in another language; something of yours in a
 menu (an extension's item) is kept by its label. They apply to every window;
 a shortcut taken from another command leaves that one without. Reset brings
@@ -16,8 +16,8 @@ command has now (an automation's not loaded yet) is kept as it is.
 
 from PyQt6.QtGui import QKeySequence
 
-from ui import commands as command_ids
-from ui.menu_layout import key, label
+from browser.menus import commands as command_ids
+from browser.menus.menu_layout import key, label
 
 
 def _entries(window):

@@ -10,14 +10,14 @@ import repo
 from qt_test_support import application
 
 from browser import paths
-from ui.chrome_style import (
+from browser.look.chrome_style import (
     browser_colors,
     more_contrast,
     page_colors,
     tint_colors,
     toolbar_stylesheet,
 )
-from ui.contrast import (
+from browser.look.contrast import (
     DARK_TEXT,
     LARGE,
     LIGHT_TEXT,

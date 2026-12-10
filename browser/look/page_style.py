@@ -31,9 +31,9 @@ DEFAULTS = {
     "pages_match_browser": True,
     # Compact mode: tabs and toolbar float over the page, shown at the top edge.
     "compact": False,
-    # Lumen, Steed's look (ui/lumen.py): see LUMEN_FIELDS.
+    # Lumen, Steed's look (browser/look/lumen.py): see LUMEN_FIELDS.
     "lumen": {},
-    # Calm ↔ Bold and Dense ↔ Airy (ui/personality.py): {"boldness": 0-100,
+    # Calm ↔ Bold and Dense ↔ Airy (browser/look/personality.py): {"boldness": 0-100,
     # "airiness": 0-100}; {} is Steed's own look (the middle of both).
     "personality": {},
 }
@@ -180,7 +180,7 @@ def lumen_settings(value):
     return merged
 
 
-# Every colour of the browser around pages (see ui.chrome_style.chrome_colors).
+# Every colour of the browser around pages (see browser.look.chrome_style.chrome_colors).
 # The settings Settings → View and Style both show, in the same words (one
 # home each; the other is an exact mirror: docs/configuration.md, "Where each
 # setting lives"). Browser colours: from New Tab's background (its photo or
@@ -260,7 +260,7 @@ def with_own_css(css):
     old blue under the pointer: power, round 10), unless it sets them too."""
     if not css:
         return ""
-    from ui.contrast import text_on
+    from browser.look.contrast import text_on
 
     accent = root_colors(css).get("accent")
     follow = []
@@ -587,7 +587,7 @@ class PageStyle(QObject):
         (Settings' unsaved preview), else the saved one. own: with your own
         CSS last, so it has the last word (New Tab adds it after its photo's
         colours itself)."""
-        from ui.contrast import text_on
+        from browser.look.contrast import text_on
 
         value = self.get(profile)
         accent = (
@@ -603,7 +603,7 @@ class PageStyle(QObject):
         if "accent" in chosen and "on-accent" not in chosen:
             chosen["on-accent"] = text_on(chosen["accent"])
         colors = "; ".join("--" + key + ": " + color for key, color in chosen.items())
-        from ui.lumen import text_size_css
+        from browser.look.lumen import text_size_css
 
         return (
             # Settings → View → Text size (or the desktop's), for every
@@ -619,13 +619,13 @@ class PageStyle(QObject):
         )
 
     def _personality_css(self, profile, value, dark=None):
-        """The tokens a personality sets (ui/personality.py): the accent's
+        """The tokens a personality sets (browser/look/personality.py): the accent's
         saturation (kept readable), lines, glass, motion and corners; ""
         for Steed's own look. Your own CSS comes after, and wins."""
         chosen = value.get("personality") or {}
         if not chosen:
             return ""
-        from ui import personality
+        from browser.look import personality
 
         if dark is None:
             dark = self.dark(profile)
@@ -647,8 +647,8 @@ class PageStyle(QObject):
             or value["accent"] != DEFAULTS["accent"]
         ):
             return ""
-        from ui.chrome_style import overlay_of
-        from ui.contrast import TEXT, readable
+        from browser.look.chrome_style import overlay_of
+        from browser.look.contrast import TEXT, readable
 
         if dark is None:
             dark = self.dark(profile)
@@ -668,8 +668,8 @@ class PageStyle(QObject):
 
         if sip.isdeleted(pages):  # Shutting down: pages render no more.
             return ""
-        from ui.chrome_style import page_colors
-        from ui.contrast import text_on
+        from browser.look.chrome_style import page_colors
+        from browser.look.contrast import text_on
 
         if dark is None:
             dark = self.dark(profile)

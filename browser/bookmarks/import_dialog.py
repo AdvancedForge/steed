@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
 
 from browser.bookmarks import browser_import
 from browser.i18n import fill, tr
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class ImportDialog(HtmlSettingsDialog):

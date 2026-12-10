@@ -21,8 +21,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.newtab.start_pages import WORKSPACES, workspace_name
-from ui.management_pages import PAGES, SHARED_PAGES
-from ui.prompts import InputDialog, MessageBox
+from browser.surfaces.management_pages import PAGES, SHARED_PAGES
+from browser.surfaces.prompts import InputDialog, MessageBox
 
 
 class ManagementPageTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class ManagementPageTests(unittest.TestCase):
         # Design reviews: Watches, Your pages, Packs, Agent dashboards and
         # Panel apps came with no example; each page says what it is with
         # one, and while empty shows a small picture of one in use.
-        from ui import terms
+        from browser.surfaces import terms
 
         for page, key in (
             ("watches", "watches"),
@@ -344,7 +344,7 @@ class ManagementPageTests(unittest.TestCase):
         self.assertIn(tab, window.tabs)
 
     def test_a_scrolled_dialog_never_shows_through_its_title(self):
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
 
         window = self.window()
         source = HtmlSettingsDialog(window)
@@ -1321,7 +1321,7 @@ class ManagementPageTests(unittest.TestCase):
         # Design review (Must): New Skill had no scrim, labels sat 4px above
         # their fields, and its two ways (a box, then "Or describe it…")
         # had no order.
-        from ui.html_dialog import Scrim
+        from browser.surfaces.html_dialog import Scrim
 
         window, tab, host = self.opened("skills")
         editor = host.source.new()
@@ -1492,7 +1492,7 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(lambda: shown.isAncestorOf(QApplication.focusWidget()))
 
     def test_keyboard_tabs_skip_disabled_sections_and_keep_visible_focus(self):
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
 
         window = self.window()
         source = HtmlSettingsDialog(window)
@@ -1658,7 +1658,7 @@ class ManagementPageTests(unittest.TestCase):
         )
 
     def test_save_keeps_a_page_open_in_its_tab(self):
-        from ui.management_pages import SAVE_STAYS
+        from browser.surfaces.management_pages import SAVE_STAYS
 
         for name in sorted(SAVE_STAYS):
             with self.subTest(page=name):
@@ -1796,7 +1796,7 @@ class ManagementPageTests(unittest.TestCase):
     def test_reload_retries_unavailable_backend_without_replaying_actions(self):
         window = self.window()
         with patch(
-            "ui.management_pages.controller",
+            "browser.surfaces.management_pages.controller",
             side_effect=ValueError("Synthetic unavailable backend"),
         ):
             tab = window._new_tab(url="steed:downloads", return_tab=True)
@@ -2014,7 +2014,7 @@ class ManagementPageTests(unittest.TestCase):
         self.assertEqual(answers[0], {"answers": {"city": {"answers": ["Lisbon"]}}})
 
     def test_large_tables_page_and_refuse_stale_row_targets(self):
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
 
         window = self.window()
         source = HtmlSettingsDialog(window)
@@ -2056,7 +2056,7 @@ class ManagementPageTests(unittest.TestCase):
     def test_tables_leave_out_hidden_columns_and_show_row_icons(self):
         from PyQt6.QtGui import QIcon
 
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
 
         window = self.window()
         source = HtmlSettingsDialog(window)
@@ -2103,7 +2103,7 @@ class ManagementPageTests(unittest.TestCase):
         self.wait_for(lambda: self.value(host, "state.children[0].headers.length") == 3)
 
     def test_image_previews_render_as_raster_and_clear_from_state_and_cache(self):
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
 
         window = self.window()
         source = HtmlSettingsDialog(window)

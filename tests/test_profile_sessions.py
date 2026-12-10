@@ -357,7 +357,7 @@ class ProfileSessionTests(unittest.TestCase):
         self.wait(lambda: window.profile_manager.current_profile_name == "Work")
         self.assertTrue(menu.closed)
         # The plain interface's Qt menu does the same.
-        with patch("ui.interface_mode.native", return_value=True):
+        with patch("browser.surfaces.interface_mode.native", return_value=True):
             QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         qmenu = window._layout_menus["profile"]
         self.wait(qmenu.isVisible)
@@ -371,7 +371,7 @@ class ProfileSessionTests(unittest.TestCase):
         from PyQt6.QtCore import QEvent, Qt
         from PyQt6.QtGui import QKeyEvent
 
-        from ui.menu_keys import window_shortcut
+        from browser.menus.menu_keys import window_shortcut
 
         window = self.window
         window.profile_manager.create_profile("Work")

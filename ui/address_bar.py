@@ -25,9 +25,7 @@ from PyQt6.QtWidgets import (
 
 from browser.history.browsing_history import HistoryEntry
 from browser.i18n import N_, fill, tr
-from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
-from browser.shortcuts import with_keys
-from ui.chrome_style import (
+from browser.look.chrome_style import (
     avatar,
     chrome_colors,
     icon,
@@ -35,6 +33,8 @@ from ui.chrome_style import (
     popup_stylesheet,
     toolbar_stylesheet,
 )
+from browser.look.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
+from browser.menus.shortcuts import with_keys
 
 TITLE_ROLE = Qt.ItemDataRole.UserRole + 1
 KIND_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -140,7 +140,7 @@ def download_icon(ink, accent, progress=None, done=False, size=DOWNLOAD_ICON):
     from PyQt6.QtGui import QPainter, QPen, QPixmap
     from PyQt6.QtSvg import QSvgRenderer
 
-    from ui.chrome_style import ICONS
+    from browser.look.chrome_style import ICONS
 
     result = QIcon()
     glyph = (
@@ -1138,7 +1138,7 @@ class AddressBar(QWidget):
         animation.start(QAbstractAnimation.DeletionPolicy.DeleteWhenStopped)
 
     def _star_frame(self, value) -> None:
-        from ui.chrome_style import star_frame
+        from browser.look.chrome_style import star_frame
 
         accent, muted = self._star_colors
         self.star_action.setIcon(star_frame(accent, muted, float(value)))
@@ -1546,7 +1546,7 @@ class AddressBar(QWidget):
 
     def _apply_glide(self, colors) -> None:
         """Lumen motion on the toolbar (none in Minimal effects or glass)."""
-        from ui.lumen import Glide
+        from browser.look.lumen import Glide
 
         glide = getattr(self, "glide", None)
         if not colors.get("glide"):

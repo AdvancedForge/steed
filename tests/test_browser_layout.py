@@ -16,7 +16,7 @@ import test_task_profiles as profiles
 from PyQt6.QtCore import Qt
 
 from browser.browser_window import BrowserWindow
-from browser.layout_preferences import (
+from browser.look.layout_preferences import (
     MENU_ITEMS,
     MENU_LABELS,
     TOOLBAR_ITEMS,
@@ -215,7 +215,7 @@ class BrowserLayoutTests(unittest.TestCase):
         # power users reach for directly, two levels from ☰, not three.
         tools = window._layout_menus["general"]
         self.assertEqual(tools.title(), "Tools")
-        from ui.menu_layout import label
+        from browser.menus.menu_layout import label
 
         texts = [label(a) for a in tools.actions()]
         for item in ("User scripts & styles…", "Ad blocking…", "Website permissions…"):
@@ -226,7 +226,7 @@ class BrowserLayoutTests(unittest.TestCase):
         # Tucked away, still a shortcut and still in the command palette.
         self.assertIn(source, window.actions())
         self.assertEqual(source.shortcut().toString(), "Ctrl+U")
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
 
         found = {
             (path, text) for path, text, _action in menu_commands(window._layout_menus)
@@ -603,7 +603,7 @@ class BrowserLayoutTests(unittest.TestCase):
         from PyQt6.QtCore import QPoint
         from PyQt6.QtTest import QTest
 
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         window = self.window()
         window.resize(1280, 800)
@@ -648,7 +648,7 @@ class BrowserLayoutTests(unittest.TestCase):
         from PyQt6.QtCore import QPoint
         from PyQt6.QtTest import QTest
 
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         window = self.window()
         window.resize(1280, 800)

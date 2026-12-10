@@ -290,8 +290,8 @@ class WatchTests(unittest.TestCase):
     def test_the_page_menu_offers_watching_and_the_page_lists_them(self):
         from PyQt6.QtWidgets import QMenu
 
+        from browser.surfaces.management_pages import controller
         from browser.watches.watch_dialog import WatchDialog
-        from ui.management_pages import controller
 
         tab = self.window._new_tab(url=self.url, return_tab=True)
         self.wait(lambda: tab.title() == "Kettle")
@@ -414,7 +414,7 @@ class WatchTests(unittest.TestCase):
     def test_the_watches_page_shows_a_watchs_buttons_at_once(self):
         from PyQt6.QtWidgets import QLabel, QPushButton
 
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         self.service.add(self.url, "global", "Kettle", "", "#price", "Price: $59")
         self.service.add(self.url, "global", "Kettle 2", "", "#price", "Price: $59")
@@ -437,7 +437,7 @@ class WatchTests(unittest.TestCase):
         page.deleteLater()
 
     def test_look_now_shows_progress_and_what_it_found(self):
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         watch = self.service.add(
             self.url, "global", "Kettle", "", "#price", "Price: $59"
@@ -477,7 +477,7 @@ class WatchTests(unittest.TestCase):
     def test_the_watches_page_shows_the_price_now_against_yours_and_each_look(self):
         # "No change", but not £51.77 against the £45 asked for, and no
         # history of what each look found.
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         watch = self.service.add(
             self.url, "global", "Kettle", "when the price drops below $45"
@@ -519,7 +519,7 @@ class WatchTests(unittest.TestCase):
         page.deleteLater()
 
     def test_what_it_found_shows_cut_at_a_word_and_whole_on_hover(self):
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         watch = self.service.add(self.url, "global", "Horse", "", None, "")
         found = (
@@ -547,7 +547,7 @@ class WatchTests(unittest.TestCase):
     def test_now_says_what_a_text_watch_looks_at(self):
         # Round 9 (ai): the Horse watch's Now was empty while the book watch
         # showed its price.
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         price = self.service.add(
             self.url, "global", "Kettle", "when the price drops below $45"
@@ -579,7 +579,7 @@ class WatchTests(unittest.TestCase):
         page.deleteLater()
 
     def test_a_watch_can_be_edited_from_the_watches_page(self):
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         self.service.add(self.url, "global", "Kettle", "any change", "#price", "x")
         page = controller(self.window, "watches")

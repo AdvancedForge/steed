@@ -1,4 +1,4 @@
-"""Style by talking (ui/style_talk.py): on the Style page, "Describe a
+"""Style by talking (browser/look/style_talk.py): on the Style page, "Describe a
 look" asks your agent, whose answer may change only the look; Steed applies
 it at once, one control after another, each lit as it moves, with one Undo
 for the whole change, and refuses anything outside the look."""
@@ -10,8 +10,7 @@ from unittest.mock import patch
 import test_html_settings as fixtures
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from services import look
-from ui import style_talk
+from browser.look import look, style_talk
 
 
 class FakeAgent(QObject):
@@ -125,7 +124,7 @@ class StyleTalkPageTests(unittest.TestCase):
         )
 
     def test_describe_a_look_moves_each_control_and_one_undo_puts_it_back(self):
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         FakeAgent.asked = []
         FakeAgent.reply = json.dumps(
@@ -202,7 +201,7 @@ class StyleTalkPageTests(unittest.TestCase):
         )
 
     def test_a_personality_goes_first_and_its_undo_puts_back_what_it_set(self):
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         FakeAgent.reply = json.dumps(
             {"summary": "Airy", "style": {"personality": {"airiness": 90}}}

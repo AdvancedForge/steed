@@ -11,8 +11,10 @@ from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private, offered
+from browser.look.page_style import ACCENTS, BROWSER_COLOURS
+from browser.look.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.newtab.start_pages import SCOPE_EVERY, SCOPE_THIS
-from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
+from browser.surfaces.html_surface import HtmlSurface
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
 from services.agent_activity import (
@@ -23,9 +25,7 @@ from services.agent_activity import (
     set_spending,
     spending,
 )
-from services.page_style import ACCENTS, BROWSER_COLOURS
 from services.website_chats import WEB_CHATS
-from ui.html_surface import HtmlSurface
 
 DEFAULTS = {
     "home_page": "steed:newtab",
@@ -226,7 +226,7 @@ class SettingsDialog(QDialog):
         """The shortcuts the page mentions, as they are now."""
         if self.browser is None or not hasattr(self.browser, "_layout_menus"):
             return {}
-        from browser.shortcuts import keys_by_label
+        from browser.menus.shortcuts import keys_by_label
 
         return keys_by_label(
             self.browser,
@@ -364,7 +364,7 @@ class SettingsDialog(QDialog):
     def _text_sizes(self):
         """The Text size list: the desktop's (saying how large that is now),
         then Steed's own sizes, as Chrome's Font size lists its own."""
-        from ui.lumen import TEXT_SIZES, desktop_text_scale
+        from browser.look.lumen import TEXT_SIZES, desktop_text_scale
 
         desktop = round(desktop_text_scale() * 100)
         return [
@@ -652,19 +652,19 @@ class SettingsDialog(QDialog):
     def _tab_position(self):
         """Where the tabs go (Style → Tabs & toolbar, View → Tabs on the
         Side): the appearance choice people look for first, here too."""
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         return preferences_from_config(self.config).tabs["position"]
 
     def _density(self):
         """Compact, Comfortable or Airy (Style → Tabs & toolbar too): the
         rows and spacing of the toolbar, tabs, menus and Steed's pages."""
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         return preferences_from_config(self.config).density
 
     def _set_density(self, density):
-        from browser.layout_preferences import (
+        from browser.look.layout_preferences import (
             DENSITIES,
             LayoutConflict,
             preferences_from_config,
@@ -683,7 +683,10 @@ class SettingsDialog(QDialog):
             ) from None
 
     def _set_tab_position(self, position):
-        from browser.layout_preferences import LayoutConflict, preferences_from_config
+        from browser.look.layout_preferences import (
+            LayoutConflict,
+            preferences_from_config,
+        )
 
         if position not in TAB_POSITIONS or self.manager is None:
             raise ValueError(tr("Choose where the tabs go."))
@@ -783,7 +786,7 @@ class SettingsDialog(QDialog):
         the size a chat passes before its note ("note")."""
         if kind == "note":
             if value == OTHER_AMOUNT:
-                from ui.prompts import InputDialog
+                from browser.surfaces.prompts import InputDialog
 
                 value, ok = InputDialog.getText(
                     self.browser,
@@ -796,7 +799,7 @@ class SettingsDialog(QDialog):
                 raise ValueError(tr("Choose a number of tokens, such as 300k or 2M."))
             return
         if value == OTHER_AMOUNT:
-            from ui.prompts import InputDialog
+            from browser.surfaces.prompts import InputDialog
 
             typed, ok = InputDialog.getText(
                 self.browser,
@@ -988,7 +991,7 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose how much animation Steed shows."))
         if values["contrast"] not in ("auto", "more", "standard"):
             raise ValueError(tr("Choose how much contrast Steed's pages have."))
-        from ui.lumen import TEXT_SIZES
+        from browser.look.lumen import TEXT_SIZES
 
         if values["text_size"] not in TEXT_SIZES:
             raise ValueError(tr("Choose a text size from the list."))

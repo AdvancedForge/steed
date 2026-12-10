@@ -713,7 +713,7 @@ class WindowTests(WindowBase):
             time.sleep(0.3)
             self.assertEqual(self.marker(tab), "undefined undefined")
             # Remove asks first, as Chrome does (it went at once: round 21).
-            from ui.prompts import MessageBox
+            from browser.surfaces.prompts import MessageBox
 
             with patch.object(MessageBox, "confirm", return_value=False) as asked:
                 dialog.remove()
@@ -1138,7 +1138,7 @@ class NewProfileTests(WindowBase):
 class PromptTests(WindowBase):
     def test_the_permission_prompt_has_steeds_look(self):
         # An unstyled grey system box among Steed's own pages (power, r9).
-        from ui.html_dialog import HtmlPresentation
+        from browser.surfaces.html_dialog import HtmlPresentation
 
         confirm = self.confirm.temp_original
         shown = []
@@ -1181,7 +1181,7 @@ class PromptTests(WindowBase):
         from PyQt6.QtCore import QBuffer, QIODevice
         from PyQt6.QtGui import QColor, QImage
 
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         confirm = self.confirm.temp_original
         image = QImage(128, 128, QImage.Format.Format_ARGB32)

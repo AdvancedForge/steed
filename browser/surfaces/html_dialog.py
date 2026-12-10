@@ -50,8 +50,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
-from ui.html_surface import HtmlSurface
-from ui.interface_mode import native
+from browser.surfaces.html_surface import HtmlSurface
+from browser.surfaces.interface_mode import native
 
 ROLES = ("quote", "note", "card", "warning", "result", "panes", "saved")
 # Fields a person fills or chooses in: each named on the page by its label.
@@ -208,7 +208,7 @@ class Scrim(QWidget):
             for other in window.findChildren(Scrim)
         )
         if self.dims and window.isVisible():
-            from ui.chrome_style import blurred
+            from browser.look.chrome_style import blurred
 
             # What the window shows, blurred a little, taken before the
             # scrim covers it.
@@ -405,13 +405,13 @@ class HtmlDialog(QDialog):
     def paintEvent(self, event):
         if not self.popover or self.backdrop is None:
             return super().paintEvent(event)
-        from ui.html_menu import paint_rounded
+        from browser.surfaces.html_menu import paint_rounded
 
         paint_rounded(self, self.backdrop, self.frosted)
 
     def _snapshot(self):
         """What the window shows behind the popover, and a frosted copy."""
-        from ui.html_menu import behind
+        from browser.surfaces.html_menu import behind
 
         colors = getattr(getattr(self.owner, "address_bar", None), "colors", {})
         owner = self.owner.window() if isinstance(self.owner, QWidget) else None
@@ -445,11 +445,11 @@ class HtmlDialog(QDialog):
             and colors.get("glide")
             and not getattr(self, "_arrived", False)
         ):
-            from ui.lumen import open_window
+            from browser.look.lumen import open_window
 
             self._arrived = True
             if self.popover:
-                from ui.lumen import POPOVER_MS
+                from browser.look.lumen import POPOVER_MS
 
                 # It grows from the star, as menus do from their button.
                 open_window(self, rise=0, duration=POPOVER_MS)
@@ -1130,7 +1130,7 @@ class HtmlDialog(QDialog):
             if isinstance(start, (QLineEdit, QPlainTextEdit, QTextEdit))
             else None
         )
-        from ui.management_pages import SHARED_PAGES
+        from browser.surfaces.management_pages import SHARED_PAGES
 
         scope, scope_note = self._profile_scope()
         # What it is called if its page fails ("“Edit Bookmark” couldn't…").
@@ -1168,7 +1168,7 @@ class HtmlDialog(QDialog):
     def _offers_new_tab(self):
         """Open in new tab: a page you may keep beside your browsing, shown in
         place of another of Steed's pages (opened from Settings, in its tab)."""
-        from ui.management_pages import OPEN_IN_TAB
+        from browser.surfaces.management_pages import OPEN_IN_TAB
 
         if self.workspace not in OPEN_IN_TAB:
             return False

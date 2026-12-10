@@ -372,7 +372,7 @@ both as they were, all in the one dialog. A shortcut holds Ctrl, Alt or Meta
 Enter saves the keys pressed and Escape cancels, neither becoming the
 shortcut. Changes apply to every
 window and are kept in `config.json` (`shortcuts`, by each command's id, such
-as `command_palette`, listed in `ui/commands.py`, so a shortcut stays with its
+as `command_palette`, listed in `browser/menus/commands.py`, so a shortcut stays with its
 command when the menus are reworded or shown in another language; something of
 yours in a menu, such as an extension's item, is kept by its name. A shortcut
 saved under a command's name, as Steed kept them before December 2026, in any
@@ -627,7 +627,7 @@ The menu bar has six categories, in this order:
   New Tab), but letters scattered through a word don't (">pin" doesn't list
   Print…). Commands are also found by what they do: "theme", "dark" or "css"
   find Page style…, "vertical" Tabs on the side, "task manager" Memory &
-  performance… (`KEYWORDS` in `ui/command_palette.py`). Settings' own
+  performance… (`KEYWORDS` in `browser/menus/command_palette.py`). Settings' own
   settings are there too, by name and by the words Settings' search knows
   ("theme" and "dark" find Dark appearance, "vertical tabs" Tabs): choosing
   one opens Settings at it, lit up and focused (Space switches a switch);
@@ -1327,7 +1327,7 @@ and a capsule address field rest on the light.
   pointer; the address field glows in the accent colour while you type;
   menus are frosted, rounded panels that rise into place.
 - **Steed's typeface.** Mona Sans (SIL Open Font License, bundled in
-  `ui/assets/fonts/`) for everything, with its wide cuts for titles and the
+  `browser/assets/fonts/`) for everything, with its wide cuts for titles and the
   New Tab's name. Steed adds the folder to its own font setup only; nothing is
   installed on your system.
 - **Steed's pages.** Settings, the management pages, Welcome and the New Tab
@@ -1400,8 +1400,8 @@ under light text or a murky bar. The accent is a clear version of the photo's
 hue, moved lighter or darker only as far as needed. In the tests this means
 4.5:1 for text, links and help text (WCAG AA) and 3:1 for icons. Text on accent buttons is white or near-black,
 whichever reads better (`--on-accent` for your own CSS). An accent you chose
-yourself is kept as it is, with readable text on it (`ui/contrast.py`,
-`page_colors` and `tint_colors` in `ui/chrome_style.py`).
+yourself is kept as it is, with readable text on it (`browser/look/contrast.py`,
+`page_colors` and `tint_colors` in `browser/look/chrome_style.py`).
 
 ### Browser colours
 

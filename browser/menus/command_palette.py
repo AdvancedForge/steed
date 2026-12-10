@@ -24,9 +24,9 @@ from PyQt6.QtWidgets import (
 from browser import paths, webengine
 from browser.i18n import ENGLISH, fill, language, tr, trn
 from browser.incognito import is_private
-from browser.shortcuts import shown
-from ui.html_dialog import place_popup
-from ui.html_surface import HtmlSurface
+from browser.menus.shortcuts import shown
+from browser.surfaces.html_dialog import place_popup
+from browser.surfaces.html_surface import HtmlSurface
 
 MAX_ITEMS = 400
 # History and bookmarks are searched too, so their rows are allowed beyond that.
@@ -35,7 +35,7 @@ MAX_PLACES = 1200
 RELEASE_MS = 60000
 # Words people look for a command by, beyond its name (VS Code's ">theme",
 # Chrome's task manager): matched like its menu path.
-# Keyed by command id (ui/commands.py).
+# Keyed by command id (browser/menus/commands.py).
 KEYWORDS = {
     "page_style": "theme dark light colours colors accent css fonts appearance look",
     "tabs_on_the_side": "vertical tabs side bar sidebar layout",
@@ -127,7 +127,7 @@ def plain(label):
 def keywords(command):
     """The words a command is also found by (see KEYWORDS): command is an
     action, a command id, or a label (in any case)."""
-    from ui.commands import by_label, id_of
+    from browser.menus.commands import by_label, id_of
 
     if not isinstance(command, str):
         return KEYWORDS.get(id_of(command), "")
@@ -315,7 +315,7 @@ class CommandPalette(QDialog):
     def _frost(self):
         if getattr(self, "backdrop", False) is False or self.native:
             return
-        from ui.html_menu import behind
+        from browser.surfaces.html_menu import behind
 
         colors = getattr(getattr(self.browser, "address_bar", None), "colors", {})
         self.backdrop, self.frosted = behind(
@@ -325,7 +325,7 @@ class CommandPalette(QDialog):
     def paintEvent(self, event):
         if getattr(self, "backdrop", None) is None:
             return super().paintEvent(event)
-        from ui.html_menu import paint_rounded
+        from browser.surfaces.html_menu import paint_rounded
 
         paint_rounded(self, self.backdrop, self.frosted)
 
@@ -375,7 +375,7 @@ class CommandPalette(QDialog):
                     }
                 )
         open_urls = opened
-        from ui.commands import english
+        from browser.menus.commands import english
 
         for path, text, action in menu_commands(window._layout_menus):
             token = token_hex(8)
@@ -540,7 +540,7 @@ class CommandPalette(QDialog):
 
     def _place(self):
         window = self.browser
-        from ui.lumen import text_scale
+        from browser.look.lumen import text_scale
 
         # Wider with larger text (Text size), so its hint still fits: at
         # 150% "…or @ to ask your agent" was cut at 640 px (round 19's walk).

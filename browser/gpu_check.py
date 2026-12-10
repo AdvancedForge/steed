@@ -380,7 +380,7 @@ def run_phase(phase, tabs, out):
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     app = QApplication(["steed-gpu-check"])
     app.setQuitOnLastWindowClosed(False)
-    from ui.lumen import apply_ui_font
+    from browser.look.lumen import apply_ui_font
 
     apply_ui_font(app)
     results["platform"] = app.platformName()

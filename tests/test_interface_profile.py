@@ -26,7 +26,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import i18n, webengine
 from browser.browser_window import BrowserWindow
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 ROOT = repo.ROOT
 
@@ -253,7 +253,7 @@ sys.path[:0] = [{tests!r}, {root!r}]
 from qt_test_support import application
 app = application()
 from browser.browser_window import BrowserWindow
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 def wait(predicate, seconds=60):
     end = time.monotonic() + seconds
@@ -297,7 +297,7 @@ sys.path[:0] = [{tests!r}, {root!r}]
 from qt_test_support import application
 app = application()
 from browser.browser_window import BrowserWindow
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 def wait(predicate, seconds=60):
     end = time.monotonic() + seconds
@@ -353,7 +353,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QObject, pyqtSlot
 from browser import qt_cleanup, webengine
 from browser.browser_window import BrowserWindow
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 went = []
 

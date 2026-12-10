@@ -27,7 +27,7 @@ QUESTION = (
 def ask(window, config):
     """After your first watch: keep checking while Steed is closed? Asked
     once; only Keep checking adds the timer."""
-    from ui.prompts import MessageBox
+    from browser.surfaces.prompts import MessageBox
 
     box = MessageBox(window)
     box.setWindowTitle("Keep checking while Steed is closed?")

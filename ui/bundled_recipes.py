@@ -5,7 +5,7 @@ import re
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtWidgets import QComboBox, QLabel, QPushButton, QVBoxLayout
 
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from ui.recipe_review import RecipeReviewDialog
 
 

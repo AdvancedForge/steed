@@ -7,8 +7,8 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.look.chrome_style import chrome_colors
 from ui.address_bar import KIND_ROLE, TITLE_ROLE, AddressBar
-from ui.chrome_style import chrome_colors
 
 
 class AddressBarEditingTests(unittest.TestCase):
@@ -238,7 +238,7 @@ class ToolbarStyleTests(unittest.TestCase):
         # while it plays, play while it's paused, in the toolbar's ink.
         from PyQt6.QtCore import QSize
 
-        from ui.chrome_style import icon
+        from browser.look.chrome_style import icon
 
         def drawn(which):
             return which.pixmap(QSize(16, 16)).toImage()

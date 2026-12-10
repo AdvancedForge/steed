@@ -292,7 +292,7 @@ def apply_process_policies(config):
     """Apply the app-wide parts; windows apply tab and palette behaviour."""
     from browser import memory_trim
     from browser.profiles import cookie_snapshot
-    from ui.interface_mode import set_native
+    from browser.surfaces.interface_mode import set_native
 
     forget_old_saver_interface(config)
     current = effective(config)

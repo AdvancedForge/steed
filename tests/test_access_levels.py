@@ -600,7 +600,7 @@ class AccessPageTests(unittest.TestCase):
         # The confirmation says what still applies, in plain words.
         self.window.set_agent_mode("public")
         access_levels.set_site_rule(self.registry.config, "bank.example", "ask")
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         shown = []
 

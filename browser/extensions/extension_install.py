@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QMessageBox, QPushButto
 
 from browser.extensions.extension_build import runs_on
 from browser.extensions.extensions import icon_from, inspect, missing_words, store_id
-from ui.prompts import MessageBox
+from browser.surfaces.prompts import MessageBox
 
 # What an extension asking for one of these does with it, as an example.
 MISSING_EXAMPLES = {"userScripts": "an ad blocker's own custom filters"}

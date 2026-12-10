@@ -13,7 +13,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
 from browser.passwords.web_auth import WebAuthPrompts
-from ui.prompts import InputDialog, MessageBox
+from browser.surfaces.prompts import InputDialog, MessageBox
 
 State = Request.WebAuthUxState
 

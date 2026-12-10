@@ -155,7 +155,7 @@ class BookmarksBar(QWidget):
         """The empty bar says, in a few words, how to bookmark a page (with
         the shortcut Bookmark This Page has now); the rest is its tooltip.
         A whole sentence there read as a wordy help line (ai review, r11)."""
-        from browser.shortcuts import with_keys
+        from browser.menus.shortcuts import with_keys
 
         self.keys = dict(keys)
         key = keys.get("bookmark", "")

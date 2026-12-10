@@ -788,7 +788,7 @@ class WhereElseTests(Harness):
         # and Remove took their choice away without asking.
         from browser.extensions.extensions_dialog import ExtensionsDialog
         from browser.incognito import PRIVATE_NAME
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         marker = self.install("global", write_marker(self.root / "marker"))
         for name in ("Work", PRIVATE_NAME):

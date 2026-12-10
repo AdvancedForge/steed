@@ -9,8 +9,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import QObject
 from PyQt6.QtWidgets import QLineEdit
 
+from browser.surfaces.prompts import InputDialog, MessageBox
 from browser.webengine import WebAuthRequest as Request
-from ui.prompts import InputDialog, MessageBox
 
 State = Request.WebAuthUxState
 FAILURES = {

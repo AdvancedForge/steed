@@ -298,7 +298,7 @@ class QuickEvalTests(unittest.TestCase):
         self.assertTrue(accepts({"min": 14}, 20))
         self.assertFalse(accepts({"min": 14}, True))
         # The prompt is Style by talking's, for any assistant.
-        from ui import style_talk
+        from browser.look import style_talk
 
         asked = style_talk.prompt("rounder and dark", task["now"])
         self.assertEqual(job.prompt(task, False), asked)
@@ -397,7 +397,7 @@ class HardSetTests(unittest.TestCase):
         self.assertTrue(0.4 <= share <= 0.6, share)
         # A look's prompt (the same for any assistant) lists every value
         # Style by talking may change, as it is now; a task names only those.
-        from services import look
+        from browser.look import look
 
         names = {"style." + ".".join(path) for path in look.STYLE}
         names |= {"preferences." + key for key in look.APPEARANCE}

@@ -210,7 +210,7 @@ class WindowTests(unittest.TestCase):
         self.assertIn("https://example.org/second", urls)
 
     def test_dialog_menus_and_palette(self):
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
         from ui.named_sessions_dialog import NamedSessionsDialog
 
         names = {text for _, text, _ in menu_commands(self.window._layout_menus)}

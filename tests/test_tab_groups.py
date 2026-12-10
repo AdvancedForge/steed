@@ -28,7 +28,7 @@ class PaletteTests(unittest.TestCase):
         # Your own colour is moved, keeping its hue, until it stands out from
         # what the strip shows behind it (3:1 for its dot and edge; 4.5:1
         # where it colours the tabs' text); the nine stay as they are.
-        from ui.contrast import TEXT, contrast
+        from browser.look.contrast import TEXT, contrast
 
         records = [{"group": "Work"}, {"group": "Fun"}]
         dark = ["#202124"]
@@ -146,7 +146,7 @@ class GroupTests(unittest.TestCase):
         # to Group → New Group… → a name box with no colour.
         from PyQt6.QtWidgets import QDialog
 
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         window = self.window
         tab = window._new_tab(url="about:blank", return_tab=True)
@@ -197,7 +197,7 @@ class GroupTests(unittest.TestCase):
     def test_the_group_name_box_opens_at_its_tab(self):
         # It opened where the menu was clicked, sized for a settings page:
         # off to one side, half over the agent sidebar.
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         window = self.window
         tab = window._new_tab(url="about:blank", return_tab=True)
@@ -224,7 +224,7 @@ class GroupTests(unittest.TestCase):
 
     def test_the_group_name_box_keeps_off_a_panel_beside_the_page(self):
         # For a tab at the right it ran on over the agent sidebar.
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         window = self.window
         # The page area ends well before the screen does (a sidebar docked
@@ -274,7 +274,7 @@ class GroupTests(unittest.TestCase):
         # the group menu's Colour ▸ Your own colour…, or the group box.
         from PyQt6.QtWidgets import QDialog
 
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         window = self.window
         group, tabs = self.grouped("Work", ["https://example.org/a"])
@@ -299,10 +299,16 @@ class GroupTests(unittest.TestCase):
         )
         own = next(a for a in colours.actions() if a.text() == "Your own colour…")
         self.assertTrue(own.isChecked())
-        with patch("ui.prompts.InputDialog.getText", return_value=("#5B2A86", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText",
+            return_value=("#5B2A86", True),
+        ):
             own.trigger()
         self.assertEqual(group.color, "#5b2a86")
-        with patch("ui.prompts.InputDialog.getText", return_value=("purple-ish", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText",
+            return_value=("purple-ish", True),
+        ):
             own.trigger()
         self.assertEqual(group.color, "#5b2a86")
         # Saved and reopened, it keeps it.
@@ -377,7 +383,7 @@ class GroupTests(unittest.TestCase):
         self.assertFalse(empty.isEnabled())
 
     def test_save_all_tabs_and_find_saved_groups_in_search(self):
-        from ui.command_palette import NativeCommandPalette
+        from browser.menus.command_palette import NativeCommandPalette
 
         self.window._new_tab(url="https://example.org/a")
         self.window._new_tab(url="https://example.org/b")

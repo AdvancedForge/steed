@@ -13,9 +13,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.task_messages import MESSAGE_BYTES
 from services.task_policy import TaskPermissionError
-from ui.html_dialog import HtmlSettingsDialog
 
 
 class PageSourceShareDialog(HtmlSettingsDialog):

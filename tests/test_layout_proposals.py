@@ -11,12 +11,12 @@ from PyQt6 import sip
 from PyQt6.QtNetwork import QLocalSocket
 
 from browser.browser_window import BrowserWindow
-from browser.layout_format import LAYOUT_EXAMPLE, export_layout, parse_layout
-from browser.layout_preferences import LayoutPreferences, preferences_from_config
+from browser.look.layout_format import LAYOUT_EXAMPLE, export_layout, parse_layout
+from browser.look.layout_preferences import LayoutPreferences, preferences_from_config
+from browser.look.layout_review import LayoutReviewDialog
 from services.agent_gateway import AgentGateway
 from services.task_policy import TaskPermissionError
 from services.task_service import TaskService
-from ui.layout_review import LayoutReviewDialog
 from ui.task_dialog import TaskDialog
 
 

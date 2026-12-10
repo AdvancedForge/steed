@@ -3,7 +3,7 @@
 One set of design tokens and a few shared components make every Steed
 surface look and behave alike: Settings, Style, the management pages, the
 agent panel, New Tab, menus, dialogs and popovers. The tokens live in one
-file, `ui/web/root.css`, which every Steed page loads first (New Tab,
+file, `browser/web/root.css`, which every Steed page loads first (New Tab,
 Welcome and your own pages too); the components build on them.
 
 Your own look still wins. The roles are made from the palette people and
@@ -67,14 +67,14 @@ own.
 
 Every text role (primary, secondary, tertiary and `--accent-text`) reads at
 4.5:1 or more on canvas, raised and overlay, in light and dark, and on the
-colours taken from any New Tab photo (`ui.chrome_style.page_colors` clamps
+colours taken from any New Tab photo (`browser.look.chrome_style.page_colors` clamps
 `--muted` and the photo's accent against all three). Success, warning and
 danger text read at 4.5:1 on their own soft backgrounds too (a badge, a
 notice), in light and dark; `tests/test_accessibility.py` measures the text
 on every Steed page. An accent the person
 picks is kept as chosen for buttons, with `--on-accent` text that reads on
 it; as text it is moved just far enough to read (`--accent-text`, written by
-`services.page_style.PageStyle.css`). Never use OS blue: every highlight is
+`browser.look.page_style.PageStyle.css`). Never use OS blue: every highlight is
 the accent.
 
 More contrast (Settings → View → Contrast: More, or Follow the desktop with
@@ -87,10 +87,10 @@ purpose. An engine that reports `prefers-contrast: more` gets the same;
 system's Highlight.
 
 Incognito is a full theme built from the same roles: its own palette
-(`INCOGNITO_COLORS` in `services/page_style.py`: a deep plum canvas and
+(`INCOGNITO_COLORS` in `browser/look/page_style.py`: a deep plum canvas and
 cards, violet lines and a violet accent, every text role 4.5:1 on it) for
 Steed's pages in an incognito window, the plum toolbar and violet focus ring
-in the chrome (`services.page_style.incognito_style`), and its mask on the
+in the chrome (`browser.look.page_style.incognito_style`), and its mask on the
 tab strip's New Tabs (the toolbar badge's glyph, `TabStrip.set_private`).
 The private profile is a theme of its own built the same way, in deep teal
 (`PRIVATE_COLORS`, `PRIVATE_TOOLBAR`), with its own icon (a person with a
@@ -106,7 +106,7 @@ whole around it, and follows the column when the customize panel opens; the
 pencil, the profile's name and the photo's credit have a 78% backing of
 their own; your CSS can set `--band`, its half-width), and white text over a
 dark scrim in dark mode. Steed's own error page, which replaces Chromium's
-(`ui/error_page.py`, `ui/web/error.css`), gets the same tokens from
+(`ui/error_page.py`, `browser/web/error.css`), gets the same tokens from
 `root.css` and the profile's colours.
 
 ## Shapes
@@ -158,13 +158,13 @@ With less motion (the desktop's reduce-motion setting, or Settings → View →
 Motion: Minimal) the durations drop to 120 ms and `--popover-scale` to 1:
 Qt WebEngine doesn't pass the desktop's setting to pages, so Steed reads it
 from the desktop's settings portal (GNOME's and Cinnamon's
-`enable-animations`, KDE's `AnimationDurationFactor`; `ui.lumen.desktop_reduces_motion`)
+`enable-animations`, KDE's `AnimationDurationFactor`; `browser.look.lumen.desktop_reduces_motion`)
 and runs at Minimal while it is on;
 short fades, nothing moves.
 
 Menus grow from where they were opened (their button, the pointer, the row
 of their parent menu: `--origin`, set by `menu.js`) while their window fades
-in (`ui.lumen.open_window` with `POPOVER_MS` and `enter_curve()`, the same
+in (`browser.look.lumen.open_window` with `POPOVER_MS` and `enter_curve()`, the same
 timing in Qt); dialogs arrive in `PANEL_MS`. The choice lists in Steed's pages
 grow in and shrink out (`--motion-exit`, `--ease-exit`). A menu closes at
 once: it is a window of its own, which not every desktop can fade (Wayland
@@ -181,11 +181,11 @@ can't), and a close that waited would hold up the click that closed it.
 
 One control sets it: Settings → View → Density (and the same choice in
 Style → Tabs & toolbar), saved in the layout (`density`: `compact`,
-`comfortable` or `airy`, `browser/layout_preferences.py`). Every Steed page
+`comfortable` or `airy`, `browser/look/layout_preferences.py`). Every Steed page
 gets it as its `data-density` attribute, which picks the column above (the
 Settings cards, the management pages' cards, rows and table cells, the
-choice controls); menus' rows follow it (`ROWS` in `ui/html_menu.py`), and so
-do the toolbar's buttons (28, 32 or 36 px, `ui.chrome_style.toolbar_stylesheet`),
+choice controls); menus' rows follow it (`ROWS` in `browser/surfaces/html_menu.py`), and so
+do the toolbar's buttons (28, 32 or 36 px, `browser.look.chrome_style.toolbar_stylesheet`),
 its spacing (`DENSITY_METRICS` in `ui/address_bar.py`) and the tab strip's
 rows. Changing it reaches every open page at once.
 
@@ -193,7 +193,7 @@ rows. Changing it reaches every open page at once.
 
 ### Menus
 
-Every menu is one component (`ui/html_menu.py`, `ui/web/menu.*`): the ☰
+Every menu is one component (`browser/surfaces/html_menu.py`, `browser/web/menu.*`): the ☰
 menu and its sub-menus, right-click menus on pages, links, images,
 selections and tabs, the site, key, profile and extensions menus, the media
 button's menu, the workspace button's, History, Bookmarks and Downloads rows' menus,
@@ -204,11 +204,11 @@ shortcuts in `--text-tertiary` with tabular numerals, a 12 px chevron icon
 for sub-menus, and the zoom row's −, 100% and + as 28 px targets.
 
 Icons go on every row of a panel or on none: a panel shows its icons only
-when each of its rows has one (`ICONS` in `ui/menu_layout.py`), so the ☰
+when each of its rows has one (`ICONS` in `browser/menus/menu_layout.py`), so the ☰
 menu has an icon on every row and right-click menus have none, as in
-Chrome. `ui.html_menu.show_context_menu(menu, widget, point)` shows any
+Chrome. `browser.surfaces.html_menu.show_context_menu(menu, widget, point)` shows any
 `QMenu` as this component from inside a browser window, and
-`ui.html_menu.attach(button, menu, window)` opens one under a toolbar
+`browser.surfaces.html_menu.attach(button, menu, window)` opens one under a toolbar
 button.
 
 A row can say more (properties on its `QAction`, read by
@@ -223,10 +223,10 @@ colour, an optional `steed_count` pill), not as a greyed-out row. The
 downloads popover (the toolbar's ↓) is built from these.
 
 Tooltips on Steed's own widgets show after 400 ms
-(`ui.chrome_style.TOOLTIP_DELAY_MS`, not Qt's 700) in the toolbar's colours.
+(`browser.look.chrome_style.TOOLTIP_DELAY_MS`, not Qt's 700) in the toolbar's colours.
 
 Still native, on purpose: the plain interface (Settings → View → Simpler
-tabs and menus, `ui.interface_mode.native()`), where every menu is Qt's;
+tabs and menus, `browser.surfaces.interface_mode.native()`), where every menu is Qt's;
 the top menu bar (Ctrl+Shift+M), a Qt menu bar; and the bookmarks bar's
 folders, which open a bookmark in a background tab on a middle-click or
 Ctrl+click, which only a Qt menu tells apart. A menu shown while a modal
@@ -235,7 +235,7 @@ dialog is open stays Qt's (the dialog would block Steed's).
 ### Choices
 
 Steed's pages never show the engine's `<select>` (a bright OS-blue list in a
-dark glass page). `ui/web/controls.js` and `controls.css`, loaded into
+dark glass page). `browser/web/controls.js` and `controls.css`, loaded into
 every Steed page, turn each one into:
 
 - a **segmented control** for two to four short choices (each label up to
@@ -270,7 +270,7 @@ sets the select and fires `input` and `change` as a person's would.
 `<select data-control="segmented">` or `"list"` picks one by hand (the
 agent panel's agent, model and spending lists are lists, as small pills by
 the message box); `<html data-selects="native">` leaves a page's selects
-alone (`NATIVE_SELECT_PAGES` in `ui/html_surface.py`, empty now);
+alone (`NATIVE_SELECT_PAGES` in `browser/surfaces/html_surface.py`, empty now);
 `window.steedControls.enhance(select)` turns one on by hand.
 
 ### Buttons
@@ -297,11 +297,11 @@ heading.
 
 Steed's names for its own things (Errands, Packs, Your pages, Panel apps,
 Watches, Agent dashboards) each come with a one-line example, kept in one
-place (`ui/terms.py`) and said where people meet them: the thing's page,
+place (`browser/surfaces/terms.py`) and said where people meet them: the thing's page,
 its card in Settings → All pages and its menu's tooltip. While the page
 has none of them yet (Packs: always), it shows a small picture of one in
 use: `terms.picture(key)` is a label Steed's pages draw from their own fixed
-pictures (`PICTURES` in `ui/web/dialog.js`, by name; Panel apps' page has its
+pictures (`PICTURES` in `browser/web/dialog.js`, by name; Panel apps' page has its
 own), in the page's colours (`--raised`, `--line-strong`, `--accent-soft`,
 `--agent-soft`), with what it shows under it.
 
@@ -318,7 +318,7 @@ people named themselves (profiles, groups, bookmarks, extensions, commands)
 is left as they wrote it. `tests/test_sentence_case.py` holds Steed's
 windows, pages and docs to this.
 
-Labels are keys too: the menus' tables (`ui/menu_layout.py`), the
+Labels are keys too: the menus' tables (`browser/menus/menu_layout.py`), the
 palette's words, pages asking for a command's shortcut (`data-keys`) and
 the shortcuts you saved (config.json's "shortcuts", by command name) find a
 label with `menu_layout.key()`, whatever its case. A shortcut saved under a
@@ -331,7 +331,7 @@ gone, say) is kept as it is.
 Every dialog of its own (a window: New skill, Tab group, Sessions, Export
 settings, Watch with agent) dims the window behind it, and the window waits
 until it closes (window-modal, though Steed doesn't wait for its answer):
-`ui.html_dialog.Scrim` covers the window with a lightly blurred copy of it
+`browser.surfaces.html_dialog.Scrim` covers the window with a lightly blurred copy of it
 under `--scrim` (black at 40%), and casts the dialog's `--elevation-3`
 shadow on it; a dialog opened from another casts its shadow on the same
 scrim, which dims once. What stays beside the page dims nothing and leaves
@@ -344,7 +344,7 @@ ways of doing one thing is tabs (New skill: Write it / Describe it).
 
 ### Lists and empty states
 
-Steed's pages draw a Qt list's rows (`ui/html_dialog.py`, `dialog.js`). A
+Steed's pages draw a Qt list's rows (`browser/surfaces/html_dialog.py`, `dialog.js`). A
 list can ask for more with properties: `row_actions` (up to four labels,
 with the list's `row_action(item, index)`) puts each row's actions in the
 row, seen as it is pointed at or has the keyboard, so nothing appears below
@@ -372,7 +372,7 @@ a card of several) with a 1.2 s glow as it arrives.
 Style → Personality sets the whole look with one move: two sliders, Calm ↔
 Bold and Dense ↔ Airy, and four presets that place both (Calm, Bold,
 Minimal, Rich). It applies as you move, and one **Undo** puts back
-everything as it was before you began. `ui/personality.py` holds the
+everything as it was before you began. `browser/look/personality.py` holds the
 mapping; the middle of both (50, 50, **Steed's own**) changes nothing.
 
 | Axis | What it sets | Where it is saved (and changeable on its own) |
@@ -390,7 +390,7 @@ the bottom), like the rest of Style. Agents can propose one too:
 (only Steed's pages take the personality's accent). Welcome's first screen
 offers the four presets and Steed's own as cards, each drawn in its own
 tokens (`welcome_look_styles` in `browser/newtab/start_pages.py`), beside a small
-browser in the page's; a choice applies through `ui.personality.apply`
+browser in the page's; a choice applies through `browser.look.personality.apply`
 (Style's own Personality keeps its one undo).
 
 ### Describe a look
@@ -405,11 +405,11 @@ the look from it: Style's own values (`style`: the personality, the page
 card, glass, bars, loading bar, accent and Browser colours), View's Dark
 appearance, Dark websites and Animations and effects, and the tabs' style,
 size, accent and icons, density and browser text from the layout
-(`services/look.py`). Anything else (a privacy setting, shortcuts, your own
+(`browser/look/look.py`). Anything else (a privacy setting, shortcuts, your own
 CSS) refuses the whole answer, and nothing changes. There is no popup: the
 request is your own, on the Style page. Steed makes the changes one after
 another, each control lit in the agent's colour as it moves and scrolled into
 view, lists what changed (*Page corners 12 px → 6 px*), and one **Undo** puts
 every one back. A value already as asked is left alone ("it already looks
 like that"); a personality goes first, as its own sliders would, and values
-named with it win. `ui/style_talk.py` holds the flow.
+named with it win. `browser/look/style_talk.py` holds the flow.

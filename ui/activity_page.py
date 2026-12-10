@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.agent_activity import (
     COST_MOST,
     OTHER_AMOUNT,
@@ -30,7 +31,6 @@ from services.agent_activity import (
     task_line,
     totals_line,
 )
-from ui.html_dialog import HtmlSettingsDialog
 
 
 def day_name(day: date, today: date):
@@ -170,7 +170,7 @@ class ActivityDialog(HtmlSettingsDialog):
     def _limit_chosen(self, kind):
         value = self.limits[kind].currentData()
         if value == OTHER_AMOUNT:
-            from ui.prompts import InputDialog
+            from browser.surfaces.prompts import InputDialog
 
             typed, ok = InputDialog.getText(
                 self,

@@ -92,7 +92,7 @@ def application():
         updates.PROJECT = Path("/nonexistent-steed-checkout")
         QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
         _application = QApplication.instance() or QApplication(["steed-tests"])
-        from ui.lumen import apply_ui_font
+        from browser.look.lumen import apply_ui_font
 
         apply_ui_font(_application)
         _application.setQuitOnLastWindowClosed(False)

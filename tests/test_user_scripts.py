@@ -141,7 +141,7 @@ class InjectionTests(unittest.TestCase):
         self.assertFalse(any(name.startswith(PREFIX) for name in names))
 
     def test_a_command_runs_only_when_chosen_and_can_take_a_shortcut(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         self.store.save(
             {

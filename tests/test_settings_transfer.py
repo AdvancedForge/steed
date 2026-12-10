@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QLabel
 from qt_test_support import application, keep_directory
 
 from browser import settings_transfer as transfer
-from browser.layout_preferences import preferences_from_config
+from browser.look.layout_preferences import preferences_from_config
 
 
 class TransferTests(unittest.TestCase):
@@ -76,7 +76,7 @@ class TransferTests(unittest.TestCase):
         style = dict(self.registry.page_style.get(self.profile), accent="#aa3300")
         self.registry.page_style.save(self.profile, style)
         # Saved by label, as Steed kept shortcuts before commands had ids:
-        # read back by the command's id (ui/commands.py).
+        # read back by the command's id (browser/menus/commands.py).
         self.config.set("shortcuts", {"Reload": "Ctrl+Alt+R"})
         layout = preferences_from_config(self.config)
         layout.set_density("compact")

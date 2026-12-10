@@ -1091,7 +1091,7 @@ def _lock_interface(profile) -> None:
 
 
 def interface_profile():
-    """The private profile all of Steed's own pages (ui/html_surface.py)
+    """The private profile all of Steed's own pages (browser/surfaces/html_surface.py)
     share, in every window: memory only, no request but data:, every
     download cancelled; what each page may do besides is set on the page.
     Made once and kept until Steed quits (lasting_profile), so closing a

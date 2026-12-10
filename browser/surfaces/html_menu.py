@@ -8,10 +8,10 @@ from PyQt6.QtGui import QMouseEvent
 from PyQt6.QtWidgets import QApplication, QDialog, QVBoxLayout, QWidget
 
 from browser.i18n import tr
-from browser.shortcuts import shown
-from ui.html_dialog import place_popup
-from ui.html_surface import HtmlSurface
-from ui.menu_layout import icon, label
+from browser.menus.menu_layout import icon, label
+from browser.menus.shortcuts import shown
+from browser.surfaces.html_dialog import place_popup
+from browser.surfaces.html_surface import HtmlSurface
 
 # A compact popup: rows and separators in pixels (menu.css: --row-menu),
 # inside 6 pixels of padding.
@@ -39,7 +39,7 @@ def behind(popup, owner, fill):
     draws one)."""
     from PyQt6.QtGui import QColor, QPainter, QPixmap
 
-    from ui.chrome_style import blurred
+    from browser.look.chrome_style import blurred
 
     backdrop = QPixmap(popup.size())
     backdrop.fill(QColor(fill))
@@ -208,7 +208,7 @@ class HtmlMenu(QDialog):
         """A key with Ctrl, Alt or Meta (or an F key) that is one of the
         window's shortcuts: every panel closes and it runs, as in Chrome
         (Ctrl+Shift+1 too, which a keyboard sends as Ctrl+Shift+!)."""
-        from ui.menu_keys import window_shortcut
+        from browser.menus.menu_keys import window_shortcut
 
         run = window_shortcut(self.owner, event)
         if run is None:
@@ -229,7 +229,7 @@ class HtmlMenu(QDialog):
         # The menu has the keyboard (Escape, the arrow keys, Enter) as soon
         # as it shows, not only once clicked.
         self.surface.focus_content()
-        from ui.lumen import FADE_MS, POPOVER_MS, open_window
+        from browser.look.lumen import FADE_MS, POPOVER_MS, open_window
 
         # Its page grows from where it was opened (menu.css); the window
         # fades in with it. Less motion: a short fade, nothing moves.

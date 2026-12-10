@@ -14,7 +14,7 @@ from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QWidget
 
 from browser.i18n import tr
-from browser.layout_preferences import SIDEBAR_WIDTH_RANGE
+from browser.look.layout_preferences import SIDEBAR_WIDTH_RANGE
 
 # How wide the grip is, and its pill's size, in pixels.
 WIDTH = 8

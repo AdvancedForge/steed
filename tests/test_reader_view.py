@@ -639,7 +639,7 @@ class ReaderTests(unittest.TestCase):
         )
 
     def test_the_exit_button_names_reader_views_shortcut_now(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         tab = self.open()
         panel = self.reader(tab)

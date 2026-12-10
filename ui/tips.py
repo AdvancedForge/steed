@@ -298,7 +298,7 @@ class TipBar(QFrame):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         colors = getattr(getattr(window, "address_bar", None), "colors", None)
         if colors:
-            from ui.chrome_style import page_bar_stylesheet
+            from browser.look.chrome_style import page_bar_stylesheet
 
             self.setStyleSheet(page_bar_stylesheet(colors))
         row = QHBoxLayout(self)

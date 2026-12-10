@@ -18,8 +18,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from ui import permission_prompt
-from ui.html_dialog import HtmlSettingsDialog
 from ui.task_recovery import TaskRecoveryDialog
 
 # What each permission lets an agent do, in plain words.
@@ -577,6 +577,7 @@ class TaskApprovalQueue(QObject):
             if key in self.deferred and not self.service.auto_approve_requests:
                 continue
             from browser.automation.routines_dialog import RoutineReviewDialog
+            from browser.look.layout_review import LayoutReviewDialog
             from services.connector_reviews import AppReview
             from services.creation_proposals import CreationProposal
             from services.customization_changes import ChangeRequest
@@ -598,7 +599,6 @@ class TaskApprovalQueue(QObject):
             from ui.customization_change_review import CustomizationChangeDialog
             from ui.customization_review import CustomizationReviewDialog
             from ui.data_panels import DataPanelReviewDialog
-            from ui.layout_review import LayoutReviewDialog
             from ui.live_control_review import LiveControlDialog
             from ui.reading_review import ReadingReviewDialog
             from ui.recipe_review import RecipeReviewDialog

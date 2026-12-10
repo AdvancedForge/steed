@@ -11,7 +11,7 @@ import repo
 from qt_test_support import application
 
 from browser import paths
-from ui.contrast import TEXT, contrast
+from browser.look.contrast import TEXT, contrast
 
 ROOT = repo.ROOT
 WEB = paths.WEB
@@ -238,7 +238,7 @@ class TokenTests(unittest.TestCase):
     def test_text_roles_read_on_colours_from_a_photo(self):
         from test_contrast import tints
 
-        from ui.chrome_style import page_colors
+        from browser.look.chrome_style import page_colors
 
         for dark in (False, True):
             for tint in tints():
@@ -248,7 +248,7 @@ class TokenTests(unittest.TestCase):
     def test_incognito_is_a_theme_of_its_own_that_reads(self):
         # Design reviews: incognito a full theme (a plum canvas, its cards,
         # lines and accent), not a tint on the background.
-        from services.page_style import DEFAULTS, INCOGNITO_COLORS, incognito_style
+        from browser.look.page_style import DEFAULTS, INCOGNITO_COLORS, incognito_style
 
         self.assertEqual(incognito_style(DEFAULTS)["colors"], INCOGNITO_COLORS)
         values = theme(True, INCOGNITO_COLORS)
@@ -260,13 +260,13 @@ class TokenTests(unittest.TestCase):
     def test_the_private_profile_is_a_theme_of_its_own_that_reads(self):
         # Incognito and private profile windows looked alike (the walk after
         # round 20): the private profile is deep teal, not plum, and reads.
-        from browser.profiles.profile_manager import PRIVATE_NAME
-        from services.page_style import (
+        from browser.look.page_style import (
             DEFAULTS,
             INCOGNITO_COLORS,
             PRIVATE_COLORS,
             incognito_style,
         )
+        from browser.profiles.profile_manager import PRIVATE_NAME
 
         self.assertEqual(
             incognito_style(DEFAULTS, PRIVATE_NAME)["colors"], PRIVATE_COLORS
@@ -284,7 +284,7 @@ class TokenTests(unittest.TestCase):
         # profile…"): Bold's glass was 89% solid and the blur isn't drawn
         # with software drawing. Over black or white, whatever the
         # personality, the list's words read and those under it don't.
-        from ui import personality
+        from browser.look import personality
 
         black, white = (0, 0, 0, 1.0), (255, 255, 255, 1.0)
         for dark in (False, True):
@@ -309,7 +309,7 @@ class TokenTests(unittest.TestCase):
                         )
 
     def test_steeds_overlay_is_the_one_root_css_draws(self):
-        from ui.chrome_style import overlay_of
+        from browser.look.chrome_style import overlay_of
 
         for dark in (False, True):
             values = theme(dark)
@@ -346,7 +346,7 @@ class TokenTests(unittest.TestCase):
         from PyQt6.QtCore import QObject
 
         from browser.config import Config
-        from services.page_style import DEFAULTS, PageStyle
+        from browser.look.page_style import DEFAULTS, PageStyle
 
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -425,7 +425,7 @@ class TypeTests(unittest.TestCase):
             self.assertIn(part, rule.group(1))
 
     def test_the_qt_parts_take_the_same_corners(self):
-        from ui.chrome_style import RADII, menu_stylesheet, popup_stylesheet
+        from browser.look.chrome_style import RADII, menu_stylesheet, popup_stylesheet
 
         tokens = theme(False)
         for name, value in RADII.items():

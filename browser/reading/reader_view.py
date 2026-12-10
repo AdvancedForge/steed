@@ -17,7 +17,7 @@ from PyQt6.QtCore import QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 BLOCK_TYPES = ("h1", "h2", "h3", "p", "li", "quote", "pre", "caption", "img")
 MAX_IMAGES = 30
@@ -357,7 +357,7 @@ class ReaderPanel(QWidget):
     def photo_look(self):
         """The Photo theme: reading colours from the New Tab photo's colour,
         and a soft blur of the photo behind the text (cached per photo)."""
-        from ui.chrome_style import mix
+        from browser.look.chrome_style import mix
 
         manager = self.browser.profile_manager
         profile = manager.current_profile_name

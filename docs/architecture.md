@@ -29,7 +29,7 @@ steed/                      (the repository)
 │   └── build_codecs.py, upgrade_engine.py, install_launcher.py,
 │       setup_translation.py, install_worker_bundle.py
 │                           Helper commands: .venv/bin/python -m browser.<name>
-├── ui/                     Windows, dialogs and widgets; ui/web/ holds the HTML,
+├── ui/                     Windows, dialogs and widgets; browser/web/ holds the HTML,
 │                           CSS and scripts of Steed's own pages (steed:…)
 ├── services/               Agent tasks and their permissions, the agent gateway
 │                           and providers (Codex, Claude Code, ACP), app

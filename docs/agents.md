@@ -231,7 +231,7 @@ it changes), **Automations** (a skill or question on a schedule, or when
 something happens), **Agent activity** (what your agents did and used, day by
 day) and New Tab's **Errands** (one-click starts: watch a price, sum up your
 tabs, fill a form). The Agents menu's tooltips use the same words
-(`AGENT_PLACES` in `ui/menu_layout.py`). The lists go once the chat has a
+(`AGENT_PLACES` in `browser/menus/menu_layout.py`). The lists go once the chat has a
 message.
 The question, a line on where your other chat went (when one keeps going),
 and the list sit in one left-aligned column above the message box, so a
@@ -1010,9 +1010,9 @@ shown, rather than a guess from the selector.
 After a chat ends, its name is marked **last reported** for this browser run;
 these transient reports are not restored from old chat history after restart.
 
-The maintained interface lives in `ui/web/agents.html`, `agents.js` and
+The maintained interface lives in `browser/web/agents.html`, `agents.js` and
 `theme.css`. There is no frontend installation/build step or localhost server.
-`ui/html_surface.py` loads those assets into the off-the-record profile all of
+`browser/surfaces/html_surface.py` loads those assets into the off-the-record profile all of
 Steed's own pages share (`webengine.interface_profile`), with
 network/navigation/file access denied and a small QWebChannel command API.
 Python validates commands against the current document and selected conversation;

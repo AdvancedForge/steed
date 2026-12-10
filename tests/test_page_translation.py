@@ -15,7 +15,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser import webengine
 from browser.browser_window import BrowserWindow
 from browser.reading import page_translation
-from ui.prompts import MessageBox
+from browser.surfaces.prompts import MessageBox
 
 PAGE = (
     b"<title>page</title><p id=a>Hello there friend</p><ul><li>Second line</li></ul>"

@@ -22,10 +22,10 @@ from browser.bookmarks.bookmark_format import (
 from browser.config import agent_features
 from browser.i18n import N_, fill, html_attributes, tr, tr_attr, tr_html
 from browser.incognito import PRIVATE_NAME, is_private
+from browser.look.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 from browser.newtab.page_api import PageApi, api_endpoint
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
-from services.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 
 # The choice controls every Steed page shares (docs/design-system.md#choices).
 CONTROLS_CSS = ROOT_CSS.with_name("controls.css")
@@ -79,7 +79,7 @@ MAX_HIDDEN_SITES = 200
 MAX_PINNED_SITES = 8  # As many as New Tab shows top sites.
 # Incognito's New Tab: its own dark purple, not a profile's photo.
 INCOGNITO_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#1d1630"}
-# The private profile's New Tab: its own deep teal (services/page_style.py).
+# The private profile's New Tab: its own deep teal (browser/look/page_style.py).
 PRIVATE_SETTINGS = {**DEFAULT_SETTINGS, "background": "color", "color": "#0f1d21"}
 LAYOUTS = ("simple", "classic")
 BACKGROUNDS = ("photo", "color", "image")
@@ -1230,8 +1230,8 @@ class StartPages(QObject):
                 ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile, own=False),
                 sections=self.sections(profile, state, engine) if classic else None,
             )
+        from browser.look import personality
         from browser.newtab.welcome_questions import answers
-        from ui import personality
 
         dark = styles.dark(profile)
         look = styles.get(profile)
@@ -1260,7 +1260,7 @@ class StartPages(QObject):
         template = Template(
             (paths.ASSETS / "start_page.html").read_text(encoding="utf-8")
         )
-        from ui.lumen import contrast, level
+        from browser.look.lumen import contrast, level
 
         return (
             template.substitute(
@@ -1339,7 +1339,7 @@ class StartPages(QObject):
         private = is_private(profile)
         glass = styles.get(profile)["glass"]
         classic = sections is not None
-        from ui.lumen import contrast, level
+        from browser.look.lumen import contrast, level
 
         css = (
             SIMPLE_CSS
@@ -1435,7 +1435,7 @@ class StartPages(QObject):
             )
         tint = self.theme_tint(profile)
         if tint:  # The page's highlights match the browser's.
-            from ui.chrome_style import tint_colors
+            from browser.look.chrome_style import tint_colors
 
             toolbar, accent = tint_colors(tint, dark)
             # Browser colours the user fixed in Style win here too.
@@ -1444,7 +1444,7 @@ class StartPages(QObject):
             accent = chosen.get("accent", accent)
             # After the theme's own palette, so they win; your own CSS,
             # after them, still has the last word.
-            from ui.contrast import text_on
+            from browser.look.contrast import text_on
 
             css += f":root {{ --accent: {accent}; --on-accent: {text_on(accent)}; }}"
             if dark:  # The search box and panel in the browser's colour too.
@@ -1453,7 +1453,7 @@ class StartPages(QObject):
                     f" --border: {accent}66;"
                     f" --soft: color-mix(in srgb, {accent} 28%, {toolbar}); }}"
                 )
-        from services.page_style import with_own_css
+        from browser.look.page_style import with_own_css
 
         return css + with_own_css(styles.get(profile)["css"]), credit, scrim
 
@@ -1837,7 +1837,7 @@ def welcome_art(name):
 
 
 # Welcome's looks: Steed's own and Style's four personalities
-# (ui/personality.py), each with what it does in a few words.
+# (browser/look/personality.py), each with what it does in a few words.
 WELCOME_LOOKS = (
     ("own", N_("Steed's own"), N_("Balanced, as Steed comes")),
     ("calm", N_("Calm"), N_("Softer colour, slower motion, more room")),
@@ -1855,7 +1855,7 @@ LOOK_DEFAULTS = {
 
 def welcome_look_styles(colors=None, dark=False):
     """Each look's tokens as an inline style, so its card shows it."""
-    from ui import personality
+    from browser.look import personality
 
     styles = {}
     for name, _, _ in WELCOME_LOOKS:

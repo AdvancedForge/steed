@@ -12,8 +12,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMessageBox
 
 from browser.browser_window import BrowserWindow
+from browser.look.page_style import DEFAULTS
 from browser.newtab.start_pages import image_data
-from services.page_style import DEFAULTS
 
 
 class HtmlPageTests(unittest.TestCase):
@@ -123,7 +123,7 @@ class HtmlPageTests(unittest.TestCase):
         hover = "getComputedStyle(document.documentElement).getPropertyValue('--accent-hover').trim()"
         self.wait_for(lambda: self.value(controller, hover) == "#ff7a1a")
         # Your own hover (or text colour) stays yours.
-        from services.page_style import with_own_css
+        from browser.look.page_style import with_own_css
 
         mine = (
             ":root { --accent: #ff7a1a; --accent-hover: #cc5500; --on-accent: #000; }"
@@ -135,7 +135,7 @@ class HtmlPageTests(unittest.TestCase):
         # Navy and blue defaults showed over the brown theme the New Tab
         # photo gave the pages (power, round 9): each swatch shows what the
         # pages wear.
-        from services.page_style import palette
+        from browser.look.page_style import palette
 
         window, _, controller = self.loaded()
         styles = controller.styles
@@ -190,7 +190,7 @@ class HtmlPageTests(unittest.TestCase):
         self.assertNotEqual(window.status_bar.currentMessage(), "Error loading page")
 
     def test_style_page_sets_tab_and_toolbar_style_for_every_window(self):
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         window, _, controller = self.loaded("style")
         other = BrowserWindow()
@@ -390,7 +390,7 @@ class HtmlPageTests(unittest.TestCase):
         # and Apply style / Reload saved / Reset form were unclear when dark
         # mode had applied at once (round 8, everyday). Layout is folded into
         # Style; Settings → View keeps its switches and one link to Style.
-        from ui.management_pages import PAGES
+        from browser.surfaces.management_pages import PAGES
 
         self.assertNotIn("layout", PAGES)
         window, tab, controller = self.loaded("settings")
@@ -757,7 +757,7 @@ class HtmlPageTests(unittest.TestCase):
     def test_tab_styles_are_pictures_to_choose_from(self):
         # Design reviews (2026-12-02): "Rounded (Chrome-like)" named a
         # competitor; each tab style is a small picture of itself.
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         window, _, controller = self.loaded("style")
         tiles = "[...document.querySelectorAll('.tab-styles [role=radio]')]"
@@ -790,7 +790,7 @@ class HtmlPageTests(unittest.TestCase):
         self.assertNotIn("Chrome", self.value(controller, "document.body.innerText"))
 
     def test_style_names_the_shortcuts_commands_have_now(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window, _, controller = self.loaded("style")
         compact = "document.querySelector('[data-keys=\"Compact mode\"]').textContent"

@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.desktop.site_apps import SiteApps
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class SiteAppsDialog(HtmlSettingsDialog):

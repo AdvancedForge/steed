@@ -29,11 +29,11 @@ from browser import config_settings, memory_modes
 from browser import search_keywords as keywords_module
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
+from browser.look import look
 from browser.privacy.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.profiles.site_settings import CHOICES as SITE_CHOICES
 from browser.profiles.site_settings import DEFAULTS as SITE_DEFAULTS
 from browser.profiles.site_settings import _valid as site_value_ok
-from services import look
 from services.task_policy import TaskPermissionError
 
 MAX_CHANGES = 100
@@ -90,7 +90,7 @@ def _merged(base, changes, path=()):
 
 
 def _layout_label(path):
-    from browser.tab_appearance import LABELS as TAB_LABELS
+    from browser.look.tab_appearance import LABELS as TAB_LABELS
 
     if len(path) == 2 and path[0] == "tabs":
         return TAB_LABELS.get(path[1], path[1].replace("_", " "))
@@ -99,7 +99,7 @@ def _layout_label(path):
 
 
 def _layout_value(path, value):
-    from browser.tab_appearance import VALUE_LABELS
+    from browser.look.tab_appearance import VALUE_LABELS
 
     if isinstance(value, bool):
         return "on" if value else "off"
@@ -378,7 +378,7 @@ class SettingsProposals:
         value now, the layout, shortcuts, keywords, blocking and sites."""
         if setting is not None or search is not None:
             return self.settings_found(setting, search)
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window = self._window()
         commands = {}
@@ -536,15 +536,15 @@ class SettingsProposals:
 
     def layout_capabilities(self):
         """The window's layout now, and the values each part takes."""
-        from browser.layout_components import TEXT_SIZES
-        from browser.layout_preferences import (
+        from browser.look.layout_components import TEXT_SIZES
+        from browser.look.layout_preferences import (
             DENSITIES,
             SIDEBAR_SIDES,
             SIDEBAR_WIDTH_RANGE,
             TOOLBAR_ITEMS,
             TOOLBAR_ORDER,
         )
-        from browser.tab_appearance import capabilities as tab_capabilities
+        from browser.look.tab_appearance import capabilities as tab_capabilities
 
         tabs = tab_capabilities()
         tabs.pop("default", None)
@@ -566,14 +566,14 @@ class SettingsProposals:
         }
 
     def _layout_now(self):
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         return preferences_from_config(self.config)
 
     def _layout_after(self, changes, current=None):
         """(before, after): the layout now, and with only these values
         changed; ValueError when one isn't Steed's to take."""
-        from browser.layout_format import parse_layout
+        from browser.look.layout_format import parse_layout
 
         current = current if current is not None else self._layout_now()
         before = current.to_dict()["layout"]
@@ -583,7 +583,7 @@ class SettingsProposals:
 
     def changes(self, document):
         """Every change as (area, what, now, after), for the review."""
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         rows = []
         labels = proposable()
@@ -742,7 +742,7 @@ class SettingsProposals:
 
     def _apply(self, document, profile):
         """Apply a reviewed proposal; returns what could not be applied."""
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         skipped = []
         config, registry = self.config, self.service.profiles
@@ -823,7 +823,7 @@ class SettingsProposals:
     def _apply_layout(self, changes):
         """Put the reviewed layout values in, keeping the rest of the
         window's layout as it is now; what couldn't be, in words."""
-        from browser.layout_preferences import LayoutPreferences
+        from browser.look.layout_preferences import LayoutPreferences
 
         commit = getattr(self.service.profiles, "commit_layout", None)
         if commit is None:

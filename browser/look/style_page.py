@@ -11,7 +11,7 @@ from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
-from browser.layout_components import (
+from browser.look.layout_components import (
     DEFAULT_PANEL_ACTIONS,
     MAX_PANEL_ACTIONS,
     MAX_PANELS,
@@ -19,7 +19,7 @@ from browser.layout_components import (
     TEXT_SIZES,
     panel_id,
 )
-from browser.layout_preferences import (
+from browser.look.layout_preferences import (
     DEFAULT_DENSITY,
     DENSITIES,
     MENU_LABELS,
@@ -31,13 +31,14 @@ from browser.layout_preferences import (
     default_appearance,
     preferences_from_config,
 )
-from browser.newtab.start_pages import (
-    SCOPE_EVERY,
-    SCOPE_THIS,
-    profile_named,
-    profile_title,
+from browser.look.page_style import (
+    ACCENTS,
+    BROWSER_COLOURS,
+    CHROME_FIELDS,
+    DEFAULTS,
+    style_guide,
 )
-from browser.tab_appearance import (
+from browser.look.tab_appearance import (
     CHOICES,
     FLAG_LABELS,
     LABELS,
@@ -45,14 +46,13 @@ from browser.tab_appearance import (
     VALUE_LABELS,
     default_tabs,
 )
-from services.page_style import (
-    ACCENTS,
-    BROWSER_COLOURS,
-    CHROME_FIELDS,
-    DEFAULTS,
-    style_guide,
+from browser.newtab.start_pages import (
+    SCOPE_EVERY,
+    SCOPE_THIS,
+    profile_named,
+    profile_title,
 )
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 # The parts of the page a link can open at (steed:layout opens Layout).
 SECTIONS = ("layout",)
@@ -83,7 +83,7 @@ class StylePage(QWidget):
         self.personality_undo = None
         self.personality_revision = 0
         # Describe a look: your agent's changes, applied as it goes.
-        from ui.style_talk import StyleTalk
+        from browser.look.style_talk import StyleTalk
 
         self.talk = StyleTalk(self)
         self.talk.changed.connect(self.publish)
@@ -186,7 +186,7 @@ class StylePage(QWidget):
     def publish(self):
         if self.disposed:
             return
-        from browser.shortcuts import keys_by_label
+        from browser.menus.shortcuts import keys_by_label
 
         profile = self.manager.current_profile_name
         self.surface.publish(
@@ -240,7 +240,7 @@ class StylePage(QWidget):
         return not is_private(profile) and agent_features(self.browser.config)
 
     def _describe(self, command):
-        """Describe a look: the words go to your agent (ui/style_talk.py)."""
+        """Describe a look: the words go to your agent (browser/look/style_talk.py)."""
         text, every = command.get("text"), command.get("all_profiles")
         if (
             set(command) != {"context", "sequence", "action", "text", "all_profiles"}
@@ -253,7 +253,7 @@ class StylePage(QWidget):
         self.talk.ask(text, all_profiles=every)
 
     def _personality_state(self):
-        from ui import personality
+        from browser.look import personality
 
         chosen = self.base.get("personality") or {}
         boldness, airiness = personality.MIDDLE
@@ -270,7 +270,7 @@ class StylePage(QWidget):
         space and corners (Style's own fields), the density (Settings →
         View's), and the tokens of the accent, lines, glass and motion, at
         once; the first change of a run keeps what was there for one undo."""
-        from ui import personality
+        from browser.look import personality
 
         boldness, airiness = command.get("boldness"), command.get("airiness")
         if (
@@ -310,7 +310,7 @@ class StylePage(QWidget):
 
     def _personality_undone(self):
         """The one undo: every value as it was before the personality."""
-        from browser.layout_preferences import LayoutConflict
+        from browser.look.layout_preferences import LayoutConflict
 
         saved = self.personality_undo
         if saved is None:

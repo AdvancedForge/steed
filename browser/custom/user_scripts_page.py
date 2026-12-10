@@ -4,8 +4,8 @@ from secrets import token_hex
 
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
-from ui.html_surface import HtmlSurface
-from ui.prompts import MessageBox
+from browser.surfaces.html_surface import HtmlSurface
+from browser.surfaces.prompts import MessageBox
 
 STARTER_CSS = """/* Applied as each page starts loading. */
 body { line-height: 1.6 !important; }

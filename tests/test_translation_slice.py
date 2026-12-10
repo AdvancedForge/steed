@@ -65,8 +65,7 @@ class CanadianFrenchTests(unittest.TestCase):
         return results[0]
 
     def test_the_menus_are_in_french_and_keep_their_shortcuts(self):
-        from browser import shortcuts
-        from ui import commands
+        from browser.menus import commands, shortcuts
 
         window = self.window()
         self.assertEqual(

@@ -423,7 +423,7 @@ def settings_collection(registry):
 
 def style_collection(registry, name):
     """A profile's Style, each part (accent, CSS, theme…) an item."""
-    from services.page_style import DEFAULTS, clean_style
+    from browser.look.page_style import DEFAULTS, clean_style
 
     styles = registry.page_style
 

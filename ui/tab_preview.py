@@ -204,7 +204,7 @@ class TabPreview(QFrame):
         """What the window shows behind the card, blurred."""
         from PyQt6.QtCore import QRect
 
-        from ui.chrome_style import blurred
+        from browser.look.chrome_style import blurred
 
         owner = self.parentWidget()
         if owner is None:

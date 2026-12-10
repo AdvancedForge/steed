@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from browser import memory_modes
 from browser.i18n import fill, number, tr, trn
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 REFRESH_MS = 3000
 # After the tabs Free memory now unloads have gone, their processes end.

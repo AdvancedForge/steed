@@ -76,7 +76,7 @@ def _settings():
 
 
 def _layout_parts(config, parts):
-    from browser.layout_preferences import preferences_from_config
+    from browser.look.layout_preferences import preferences_from_config
 
     layout = preferences_from_config(config).to_dict()["layout"]
     return {part: deepcopy(layout[part]) for part in parts}
@@ -139,8 +139,9 @@ def build(registry, profile, groups):
     groups = [g for g in GROUPS if g in set(groups)]
     if not groups:
         raise ValueError("Tick at least one group to export.")
-    from browser import config_settings, shortcuts
+    from browser import config_settings
     from browser.extensions import extensions
+    from browser.menus import shortcuts
 
     config = registry.config
     found = {}
@@ -245,8 +246,8 @@ def _read_settings(raw, left_out):
 
 
 def _read_layout(raw, parts):
-    from browser.layout_format import parse_layout
-    from browser.layout_preferences import default_appearance
+    from browser.look.layout_format import parse_layout
+    from browser.look.layout_preferences import default_appearance
 
     if raw is None:
         return {}
@@ -262,7 +263,7 @@ def _read_layout(raw, parts):
 
 
 def _read_style(raw):
-    from services.page_style import DEFAULTS, LATER_SETTINGS, clean_style
+    from browser.look.page_style import DEFAULTS, LATER_SETTINGS, clean_style
 
     if not isinstance(raw, dict):
         raise ValueError("Its style is not Steed's style format.")
@@ -282,7 +283,7 @@ def _read_style(raw):
 def _read_shortcuts(raw):
     from PyQt6.QtGui import QKeySequence
 
-    from browser import shortcuts
+    from browser.menus import shortcuts
 
     if not isinstance(raw, dict) or not isinstance(raw.get("shortcuts", {}), dict):
         raise ValueError("Its shortcuts are not command names and keys.")
@@ -506,9 +507,10 @@ def _style_detail(before, after):
 def changes(registry, profile, found):
     """Each change the file would make here, in groups' order: {id, group,
     label, careful, detail}. careful ones (how agents work) start unticked."""
-    from browser import config_settings, shortcuts
+    from browser import config_settings
     from browser.extensions import extensions
-    from browser.layout_preferences import preferences_from_config
+    from browser.look.layout_preferences import preferences_from_config
+    from browser.menus import shortcuts
 
     config = registry.config
     groups = found["groups"]
@@ -680,7 +682,10 @@ def apply(registry, profile, found, chosen):
     labels of what changed."""
     from browser import config_settings
     from browser.extensions import extensions
-    from browser.layout_preferences import LayoutPreferences, preferences_from_config
+    from browser.look.layout_preferences import (
+        LayoutPreferences,
+        preferences_from_config,
+    )
 
     if is_private(profile):
         raise ValueError("Switch to a regular profile to import settings into it.")
@@ -771,7 +776,7 @@ def apply(registry, profile, found, chosen):
 def _set_shortcuts(registry, chosen):
     from PyQt6.QtWidgets import QApplication
 
-    from browser import shortcuts
+    from browser.menus import shortcuts
 
     mine = shortcuts.overrides(registry.config)
     mine.update(chosen)

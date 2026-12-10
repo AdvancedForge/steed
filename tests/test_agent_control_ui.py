@@ -8,7 +8,7 @@ import test_live_tabs as live_fixture
 from prompt_pattern import check_prompt
 from PyQt6.QtCore import QUrl
 
-from browser.layout_format import LAYOUT_EXAMPLE
+from browser.look.layout_format import LAYOUT_EXAMPLE
 from browser.start_page_format import EXAMPLE
 from services.live_control import resolve
 from services.task_policy import TaskPermissionError

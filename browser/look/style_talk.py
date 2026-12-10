@@ -3,7 +3,7 @@ denser", "warmer, rounder, less glass") goes to your agent with Style's values
 as they are now; its answer is a settings proposal (the document
 settings.propose takes) that may change only the look: Style's own values,
 View's appearance settings and the tabs' look, density and browser text
-(services/look.py). Steed applies it at once, one change after another, each
+(browser/look/look.py). Steed applies it at once, one change after another, each
 control it moves lit on the page, with one Undo for the whole change. No
 popup: it is the person's own request, made on the Style page, and anything
 outside the look is refused rather than reviewed.
@@ -20,7 +20,7 @@ import re
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import config_settings
-from services import look
+from browser.look import look
 
 MOST_WORDS = 300
 # Between one change and the next, so each can be seen as it moves.
@@ -57,7 +57,7 @@ def _described(kind, spec, about=""):
 
 def look_now(page):
     """{name: value} for everything the look covers, as it is now."""
-    from browser.layout_preferences import preferences_from_config
+    from browser.look.layout_preferences import preferences_from_config
 
     registry = page.manager.registry
     profile = page.manager.current_profile_name
@@ -287,7 +287,7 @@ class StyleTalk(QObject):
         elif area == "preferences":
             config_settings.apply(registry, changes, page.browser)
         else:
-            from browser.layout_preferences import preferences_from_config
+            from browser.look.layout_preferences import preferences_from_config
 
             base = preferences_from_config(page.browser.config)
             edited = base.copy()
@@ -365,7 +365,7 @@ class StyleTalk(QObject):
             self.state = ""
 
 
-# What a personality sets besides itself (ui/personality.py: the page card
+# What a personality sets besides itself (browser/look/personality.py: the page card
 # and the density): named with one, they are kept even when already so, as
 # the personality moves them first.
 PERSONALITY_SETS = {

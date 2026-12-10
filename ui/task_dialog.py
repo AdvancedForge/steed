@@ -24,10 +24,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 from services.task_replay import local_time
 from services.task_store import ACTIVE_STATUSES
-from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import MessageBox as QMessageBox
 from ui.task_approval import ACTION_LABELS, app_description
 from ui.task_recovery import TaskRecoveryDialog
 
@@ -1316,7 +1316,7 @@ class TaskDialog(HtmlSettingsDialog):
         )
 
     def review_layout(self):
-        from ui.layout_review import LayoutReviewDialog
+        from browser.look.layout_review import LayoutReviewDialog
 
         row = self.layout_requests.currentRow()
         if not 0 <= row < len(self._layout_rows):

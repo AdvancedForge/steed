@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.chrome_style import icon
+from browser.look.chrome_style import icon
 
 
 class FindInput(QLineEdit):

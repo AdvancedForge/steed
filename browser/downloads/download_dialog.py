@@ -19,9 +19,9 @@ from PyQt6.QtWidgets import (
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import is_private
 from browser.newtab.start_pages import profile_title
-from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import InputDialog as QInputDialog
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+from browser.surfaces.prompts import InputDialog as QInputDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
 def reveal_file(path):
@@ -316,7 +316,7 @@ class DownloadDialog(HtmlSettingsDialog):
             menu.addAction(tr(labels[action]), lambda a=action: self.perform(a))
         if menu.isEmpty():
             return
-        from ui.html_menu import show_context_menu
+        from browser.surfaces.html_menu import show_context_menu
 
         self.menu = menu
         show_context_menu(

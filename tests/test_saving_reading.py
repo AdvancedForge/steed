@@ -118,7 +118,7 @@ class WindowTests(unittest.TestCase):
         self.window.show()
 
     def tearDown(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         # A failed test may leave a save running: do not ask about it.
         with patch.object(

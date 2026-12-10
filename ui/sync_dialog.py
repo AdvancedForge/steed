@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
 from browser import sync
 from browser.i18n import fill, tr
 from browser.passwords.password_vault import VaultError
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class SyncDialog(HtmlSettingsDialog):

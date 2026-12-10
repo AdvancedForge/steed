@@ -9,7 +9,7 @@ from secrets import token_hex
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from browser import config_settings
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 # Steed's own pages a row or the page's notes lead to (steed:<name>).
 PAGES = frozenset(

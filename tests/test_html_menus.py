@@ -205,7 +205,7 @@ class HtmlMenuTests(unittest.TestCase):
         # shadow there; one that isn't modal (a bubble) dims nothing.
         from PyQt6.QtGui import QColor
 
-        from ui.html_dialog import Scrim
+        from browser.surfaces.html_dialog import Scrim
 
         window = self.window()
         before = window.grab().toImage()
@@ -243,7 +243,7 @@ class HtmlMenuTests(unittest.TestCase):
         # shadow, blending into it, while Tab group and New container dimmed
         # and blurred it (round 18's walk): each holds the window behind it
         # the same way, dimmed once however many are open.
-        from ui.html_dialog import Scrim
+        from browser.surfaces.html_dialog import Scrim
 
         window = self.window()
 
@@ -277,7 +277,7 @@ class HtmlMenuTests(unittest.TestCase):
         # On a busy engine the page draws seconds before it can show what the
         # dialog holds: meanwhile it has the dialog's own name and says it is
         # loading, never an empty "Settings".
-        from ui.html_surface import HtmlSurface
+        from browser.surfaces.html_surface import HtmlSurface
 
         window = self.window()
         source = QDialog(window)
@@ -420,7 +420,7 @@ class HtmlMenuTests(unittest.TestCase):
     def test_a_question_is_as_short_as_what_it_says(self):
         # Forget private profile's question stood 220 px tall over two lines
         # and its buttons, an empty band under them (the walk after round 21).
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         window = self.window()
         window.resize(1280, 800)
@@ -443,7 +443,7 @@ class HtmlMenuTests(unittest.TestCase):
     def test_a_dialog_without_a_trigger_opens_over_the_window(self):
         # Opened by a shortcut or a page's button, a dialog went to the
         # window's top-left corner.
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         window.resize(700, 500)
@@ -461,7 +461,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDockWidget, QWidget
 
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         window.resize(1000, 600)
@@ -494,7 +494,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDockWidget, QWidget
 
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         window.resize(1000, 700)
@@ -528,7 +528,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDockWidget, QWidget
 
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         window.setGeometry(0, 0, 780, 560)
@@ -627,7 +627,7 @@ class HtmlMenuTests(unittest.TestCase):
         # a tab's hover preview (it could be made active).
         from PyQt6.QtWidgets import QApplication
 
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
         from ui.tab_preview import TabPreview
 
         window = self.window()
@@ -693,7 +693,7 @@ class HtmlMenuTests(unittest.TestCase):
         # empty white box with only its × for about two seconds: the title
         # and body rose in (opacity 0 at first) while the × didn't, and the
         # page was slow to draw on a busy machine.
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         source = InputDialog(window)
@@ -722,7 +722,7 @@ class HtmlMenuTests(unittest.TestCase):
     def test_a_name_prompt_has_the_keyboard_and_enter_confirms_it(self):
         from PyQt6.QtWidgets import QApplication
 
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         window = self.window()
         source = InputDialog(window)
@@ -1128,7 +1128,7 @@ class HtmlMenuTests(unittest.TestCase):
         # menu shows itself, and has those four in it or in a sub-menu named
         # for their kind. It had 17 items in one list, Bitwarden and Sync
         # beside Customize New Tab (design review): at most seven a group.
-        from ui.html_menu import ROW, SEPARATOR
+        from browser.surfaces.html_menu import ROW, SEPARATOR
 
         window = self.window()
         QTest.mouseClick(window.address_bar.menu_btn, Qt.MouseButton.LeftButton)
@@ -1250,7 +1250,7 @@ class HtmlMenuTests(unittest.TestCase):
         # as tall as the screen allows scrolls to its last item.
         from PyQt6.QtWidgets import QApplication
 
-        from ui.interface_mode import set_native
+        from browser.surfaces.interface_mode import set_native
 
         window = self.window()
         window.apply_dark_mode()  # The menus' own style sheet.
@@ -1489,8 +1489,8 @@ class HtmlMenuTests(unittest.TestCase):
         # reviews): every one is Steed's menu now.
         from types import SimpleNamespace
 
-        from ui.html_menu import HtmlMenu
-        from ui.management_pages import HistoryDialog
+        from browser.surfaces.html_menu import HtmlMenu
+        from browser.surfaces.management_pages import HistoryDialog
 
         window = self.window()
 
@@ -1541,7 +1541,7 @@ class HtmlMenuTests(unittest.TestCase):
         # and the window fades in with it; less motion is a short fade.
         from PyQt6.QtWidgets import QMenu
 
-        from ui import lumen
+        from browser.look import lumen
 
         window = self.window()
 
@@ -1650,7 +1650,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtCore import QCoreApplication, QEvent
         from PyQt6.QtGui import QAction, QColor, QIcon, QPixmap
 
-        from ui.html_menu import WIDTH
+        from browser.surfaces.html_menu import WIDTH
 
         window = self.window()
         # On the screen (the offscreen one is small), the button at its right.
@@ -1845,14 +1845,14 @@ class HtmlMenuTests(unittest.TestCase):
                 "[...document.querySelectorAll('nav button')].find(b => "
                 "b.textContent.includes('Watches')).title",
             ),
-            # With an example (ui/terms.py; design reviews: no example).
+            # With an example (browser/surfaces/terms.py; design reviews: no example).
             "Steed checks a page and tells you when it changes, like a kettle "
             "dropping under £40",
         )
         # The same words a new chat says of it (one place says what each is
         # for: round 9 read Watches, Automations, Errands and Agent Activity
         # as four names for one idea).
-        from ui.menu_layout import AGENT_PLACES
+        from browser.menus.menu_layout import AGENT_PLACES
 
         for _command, name, words in AGENT_PLACES:
             self.assertEqual(
@@ -2120,7 +2120,7 @@ class HtmlMenuTests(unittest.TestCase):
         # dimming nothing, names it and files it, with Done or Remove.
         from PyQt6.QtCore import QTimer, QUrl
 
-        from ui.html_dialog import Scrim
+        from browser.surfaces.html_dialog import Scrim
 
         window = self.window()
         tab = window._new_tab(url="about:blank", return_tab=True)
@@ -2233,7 +2233,7 @@ class HtmlMenuTests(unittest.TestCase):
         # and has the keyboard, so Enter cancels.
         from PyQt6.QtCore import QTimer
 
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         window = self.window()
         seen = {}

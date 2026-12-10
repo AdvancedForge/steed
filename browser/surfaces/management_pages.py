@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 
 from browser.i18n import N_, fill, tr
 from browser.incognito import is_private
-from ui.html_dialog import (
+from browser.surfaces.html_dialog import (
     HEADING_ROLE,
     HtmlSettingsDialog,
     needs_rows,
@@ -149,7 +149,7 @@ class WatchesDialog(HtmlSettingsDialog):
         how.setWordWrap(True)
         how.setProperty("role", "warning")
         body.addWidget(how)
-        from ui import terms
+        from browser.surfaces import terms
 
         body.addWidget(
             QLabel(
@@ -601,7 +601,7 @@ class HistoryDialog(HtmlSettingsDialog):
         menu.addAction(tr("Copy address"), self.copy_selected)
         menu.addSeparator()
         menu.addAction(tr("Remove from history"), self.remove_selected)
-        from ui.html_menu import show_context_menu
+        from browser.surfaces.html_menu import show_context_menu
 
         self.menu = menu
         show_context_menu(

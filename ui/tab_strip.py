@@ -19,13 +19,13 @@ from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from browser import webengine
-from browser.tab_appearance import (
+from browser.look.tab_appearance import (
     RAIL_SNAP,
     RAIL_WIDTH,
     TAB_WIDTH_RANGE,
     default_tabs,
 )
-from ui.html_surface import HtmlSurface
+from browser.surfaces.html_surface import HtmlSurface
 
 GROUP_COLORS = ("#4f7cff", "#9b5de5", "#1b998b", "#f08a24", "#e0457b", "#5c6f84")
 # Strip thickness for one row of horizontal tabs, by tab size and density.
@@ -75,8 +75,8 @@ def group_palette(records, chosen, accent=None, against=(), ratio=None):
     your own (not one of the nine) is moved just far enough, keeping its
     hue, to stand out from against (what the strip shows behind it): 3:1 for
     the group's dot and edge, or ratio (4.5:1 where it colours the text)."""
+    from browser.look.contrast import LARGE, readable
     from browser.tab_manager import GROUP_COLORS as NAMED
-    from ui.contrast import LARGE, readable
 
     palette = GROUP_COLORS
     if isinstance(accent, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
@@ -173,7 +173,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 def strip_behind(chrome):
     """What the strip shows behind its tabs (#rrggbb each): its colour, the
     toolbar's, the light's base and each glow over it; [] when not known."""
-    from ui.chrome_style import mix
+    from browser.look.chrome_style import mix
 
     palette = chrome.get("palette") or {}
     behind = [
@@ -197,8 +197,8 @@ def inactive_ink(chrome):
     4.5:1 on everything the strip shows behind it (strip_behind). Muted text
     at 74% read faintly on photo colours (design review); "" when nothing is
     known."""
-    from ui.chrome_style import mix
-    from ui.contrast import TEXT, readable
+    from browser.look.chrome_style import mix
+    from browser.look.contrast import TEXT, readable
 
     palette = chrome.get("palette") or {}
     ink = palette.get("ink")

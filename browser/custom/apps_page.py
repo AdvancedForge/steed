@@ -6,8 +6,8 @@ from secrets import token_hex
 from PyQt6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
 
 from browser.incognito import is_private
-from ui.html_surface import HtmlSurface
-from ui.prompts import MessageBox
+from browser.surfaces.html_surface import HtmlSurface
+from browser.surfaces.prompts import MessageBox
 
 STARTER = """<!-- A panel app: HTML, CSS and JavaScript in one page. -->
 <style>

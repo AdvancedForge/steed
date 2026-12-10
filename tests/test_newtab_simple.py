@@ -194,7 +194,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
         from PyQt6.QtGui import QColor
 
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         history = self.window.history
         for number in range(6):
@@ -566,7 +566,7 @@ class SimpleNewTabTests(unittest.TestCase):
         # toolbar's colours the other way round, at the bottom middle.
         import re
 
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         window = self.window
         label = window.status_overlay.label
@@ -1147,7 +1147,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertEqual(self.pages.icons("global"), {})
 
     def test_incognito_windows_are_purple_without_the_profiles_photo(self):
-        from services.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
+        from browser.look.page_style import INCOGNITO_ACCENT, INCOGNITO_TOOLBAR
 
         window = self.window
         window._new_tab(url="steed:newtab")  # Asks for a photo.
@@ -1328,7 +1328,7 @@ class SimpleNewTabTests(unittest.TestCase):
             ],
         )
         # Browser colours in the words Settings → View and Style use.
-        from services.page_style import BROWSER_COLOURS
+        from browser.look.page_style import BROWSER_COLOURS
 
         self.assertEqual(
             self.js(
@@ -1468,7 +1468,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
         from PyQt6.QtCore import QBuffer, QIODevice
 
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         styles = self.window.profile_manager.registry.page_style
         found = {}
@@ -1828,7 +1828,7 @@ class SimpleNewTabTests(unittest.TestCase):
         )
 
     def test_menus_are_compact_and_in_the_browser_colours(self):
-        from ui.html_menu import WIDTH
+        from browser.surfaces.html_menu import WIDTH
 
         self.settle()
 
@@ -1905,7 +1905,7 @@ class SimpleNewTabTests(unittest.TestCase):
                 "colors": {},
             },
         )
-        from ui.contrast import hsl
+        from browser.look.contrast import hsl
 
         # Its hue, made as light or dark as the bar needs to read.
         shown = hsl(window.address_bar.colors["accent"])[0]
@@ -1919,7 +1919,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.wait(lambda: pages.photos.current() is not None)
         self.loaded(tab)
         automatic = dict(window.automatic_colors)
-        from services.page_style import CHROME_FIELDS
+        from browser.look.page_style import CHROME_FIELDS
 
         self.assertLessEqual(set(CHROME_FIELDS), set(automatic))
         # Fix a few: they apply everywhere; the rest still follow the photo.
@@ -1954,7 +1954,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotEqual(window.automatic_colors["toolbar"], kept["toolbar"])
         for key in CHROME_FIELDS:
             self.assertEqual(window.address_bar.colors.get(key), before.get(key), key)
-        from services.page_style import clean_style
+        from browser.look.page_style import clean_style
 
         with self.assertRaises(ValueError):
             clean_style({**styles.get("global"), "chrome": {"toolbar": "red"}})
@@ -2118,7 +2118,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
         from PyQt6.QtGui import QImage as Image
 
-        from browser.layout_preferences import LayoutPreferences
+        from browser.look.layout_preferences import LayoutPreferences
 
         window = self.window
         tab = window._new_tab(url="steed:newtab", return_tab=True)

@@ -56,18 +56,18 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   (a step back in Welcome, the browser's Back). `tr_html()` and `tr_attr()`
   give the same as HTML text or a quoted attribute, for pages Steed writes in
   Python (Welcome).
-- **Steed's HTML pages** (`ui/web/`): an element with `data-i18n` (text only,
+- **Steed's HTML pages** (`browser/web/`): an element with `data-i18n` (text only,
   no markup inside; the space around its words stays) has its text
   translated, and `data-i18n-attrs="title placeholder aria-label"` translates
   those attributes (`data-format` and `data-none` too, the words a shortcut
-  is said in), before the page is shown (`ui/html_surface.py`, so a page
+  is said in), before the page is shown (`browser/surfaces/html_surface.py`, so a page
   never shows English first). Words beside markup (a `<code>` example, a
   `<b>` button name) are each in a `<span data-i18n>`. What is never
   translated (a brand, a language in its own words, an example address, a
   User-Agent) is marked `translate="no"`, as HTML has it; Steed's choice
   controls keep it on their copies of a list's names. A page's
   own script gets `steedT('Text', {values})`, `steedT.n(singular, plural,
-  count)`, `steedT.number()` and `steedT.date()` (`ui/web/i18n.js`); Steed
+  count)`, `steedT.number()` and `steedT.date()` (`browser/web/i18n.js`); Steed
   sends it only the translations its script uses, and the plural rule as a
   table (Steed's pages may not evaluate code). Translations are always text,
   never markup.
@@ -77,7 +77,7 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   `lang`.
 - **Right to left**: a right-to-left language (Arabic, Hebrew, Persian, Urdu…)
   mirrors every window (`QApplication.setLayoutDirection`) and gives Steed's
-  pages `dir="rtl"`. Their stylesheets (`ui/web/*.css`, New Tab's and
+  pages `dir="rtl"`. Their stylesheets (`browser/web/*.css`, New Tab's and
   Welcome's in `browser/newtab/start_pages.py`) say start and end, never left or
   right (`margin-inline-start`, `inset-inline-end`, `text-align: start`), so
   they mirror with it; what logical properties can't say (an inset shadow's
@@ -104,9 +104,9 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
 ### Commands have ids
 
 Menu labels used to be the keys that saved shortcuts, the menu tables
-(`ui/menu_layout.py`), icons and the palette's words looked commands up by.
+(`browser/menus/menu_layout.py`), icons and the palette's words looked commands up by.
 A translated label can't be a key, so every command has a stable id in
-`ui/commands.py` (`"command_palette": N_("Command palette…")`). Menus are still
+`browser/menus/commands.py` (`"command_palette": N_("Command palette…")`). Menus are still
 built with their English labels; `commands.assign()` gives each action its id
 and then its label in the language Steed is shown in. Saved shortcuts are kept
 by id (`{"command_palette": "Ctrl+K"}`); a shortcut saved by label before
@@ -122,7 +122,7 @@ menus show.
 1. Mark it where it is written: `tr()` (or `N_()` in a table, `trn()` for a
    count) in Python, `data-i18n` / `data-i18n-attrs` in a page's HTML,
    `steedT()` in its script. A new menu command gets an id and label in
-   `ui/commands.py`. Keep the words whole: `tr("Ask {name} about this page")`,
+   `browser/menus/commands.py`. Keep the words whole: `tr("Ask {name} about this page")`,
    never pieces glued together, so a language can order them its own way.
 2. Run `.venv/bin/python -m browser.i18n_extract --update`: `steed.pot` gets
    it, and each `.po` gets an empty entry for it (English until translated).
@@ -177,7 +177,7 @@ when this was written.
 
 | Surface | Marked and in French |
 | --- | --- |
-| Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `ui/terms.py` |
+| Menus (menu bar, ☰ menu, their sub-menus and lists: skills, automations, your commands, extensions, workspaces, saved groups, closed windows, profiles, tabs from other devices), with their tips, and Steed's menu panels' own words (title, Back, Open in Settings, the zoom row) | yes, except tips written in `browser/surfaces/terms.py` |
 | A page's right-click menu (the engine's items, Steed's own, Ask agent ▸) | marked; not in French yet |
 | Command palette (page and the plain one), its rows' kinds and paths, and Settings' settings (found by their English names too) | yes |
 | Settings: every card's rows, descriptions, buttons, badges and notes, its dialogs, and what Steed sends it (choices, notes on local models and spending, what a profile can't do, what saving did) | yes; steed:config (every setting by name) is a developer page and stays English |
@@ -205,7 +205,7 @@ node or attribute in a page, a sentence in a page's script):
   agent sidebar and task windows (about 270), error pages (about 20) and
   notifications and toasts (about 10). Many in `services/` are agent prompts
   and tool descriptions, which stay in English.
-- Steed's pages (`ui/web/`): about 830 text nodes and 140 attributes (about
+- Steed's pages (`browser/web/`): about 830 text nodes and 140 attributes (about
   6,100 words), 490 of them in `settings.html` (done since: about 590 texts,
   4,500 words with its script and what Steed sends it); their scripts about
   400 more sentences (`agents.js` the most).

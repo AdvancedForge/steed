@@ -4,7 +4,7 @@ ones people look for, and labels written one way.
 Menus are built where their actions live (browser_window); this only orders
 them. Anything not named here keeps its place at the end, before Exit.
 
-Every table here names commands by their ids (ui/commands.py), never by
+Every table here names commands by their ids (browser/menus/commands.py), never by
 their labels: a label is display text, reworded now and then and shown in
 your language, while a command's id stays.
 """
@@ -13,8 +13,14 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QMenu
 
 from browser.i18n import N_, tr
-from ui import commands, terms
-from ui.commands import id_of, key, label, shown  # noqa: F401 (menu_layout.key)
+from browser.menus import commands
+from browser.menus.commands import (  # noqa: F401 (menu_layout.key)
+    id_of,
+    key,
+    label,
+    shown,
+)
+from browser.surfaces import terms
 
 
 def find(table, text, default=None):
@@ -253,7 +259,7 @@ TIPS = {
         "Instructions you use often, saved to run in one go (type / in the chat)"
     ),
     "automations": _place_tip("automations"),
-    # Steed's own words, each with an example (ui/terms.py; design reviews).
+    # Steed's own words, each with an example (browser/surfaces/terms.py; design reviews).
     "agent_dashboards": terms.tip("panels"),
     # The names alone didn't say what these are (power review).
     "your_pages": terms.tip("pages"),
@@ -423,7 +429,7 @@ def tidy_separators(menu):
 
 def tip(action):
     """Give an item its line saying what it does, unless it has one (in the
-    language Steed is shown in: those of ui/terms.py stay in English)."""
+    language Steed is shown in: those of browser/surfaces/terms.py stay in English)."""
     text = TIPS.get(id_of(action))
     if text and not action.statusTip():
         action.setStatusTip(tr(text))

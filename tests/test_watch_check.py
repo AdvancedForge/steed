@@ -602,7 +602,7 @@ class OpenTests(unittest.TestCase):
 
     def test_what_was_found_while_closed_is_shown_once_when_steed_opens(self):
         from browser.browser_window import BrowserWindow
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         window = BrowserWindow()
         window.show()

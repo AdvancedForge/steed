@@ -26,13 +26,13 @@ from PyQt6.QtWidgets import (
 
 from browser.incognito import is_private
 from browser.newtab.start_pages import profile_title
+from browser.surfaces.html_dialog import HtmlDialog, HtmlSettingsDialog
+from browser.surfaces.prompts import MessageBox as QMessageBox
 from services.app_accounts import AccountError
 from services.task_store import ACTIVE_STATUSES
 from ui.data_panel_form import PanelForm
-from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
 from ui.panel_image import PanelImage
 from ui.panel_instruction import PanelInstruction
-from ui.prompts import MessageBox as QMessageBox
 
 
 def display_text(value):
@@ -245,7 +245,7 @@ class DataPanelController(HtmlSettingsDialog):
         self._rows = []
         content = QWidget()
         body = QVBoxLayout(content)
-        from ui import terms
+        from browser.surfaces import terms
 
         intro = label(terms.line("panels"))
         intro.setProperty("role", "note")
@@ -452,7 +452,7 @@ class DataPanelController(HtmlSettingsDialog):
             self.scroll_area.setWidget(
                 PanelContent(task, widgets, form_context=form_context)
             )
-            from ui.layout_panel import apply_chrome_font
+            from browser.look.layout_panel import apply_chrome_font
 
             apply_chrome_font(self, self.browser.layout_preferences.text_size)
             self._signature = signature

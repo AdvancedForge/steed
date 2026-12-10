@@ -13,8 +13,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import search_keywords, shortcuts
+from browser import search_keywords
 from browser.browser_window import BrowserWindow
+from browser.menus import shortcuts
 from browser.privacy.ad_blocker import own_rules
 from ui.settings_review import SettingsReviewDialog
 
@@ -112,7 +113,7 @@ class SettingsProposalTests(unittest.TestCase):
         )
         self.assertTrue(self.config.get("dark_pages"))
         self.assertEqual(self.config.get("visual_effects"), "minimal")
-        # Kept by the command's id (ui/commands.py).
+        # Kept by the command's id (browser/menus/commands.py).
         self.assertEqual(shortcuts.overrides(self.config)["command_palette"], "Ctrl+K")
         self.assertEqual(
             search_keywords.search_url("mdn grid", self.config),
@@ -186,7 +187,7 @@ class SettingsProposalTests(unittest.TestCase):
         # personality) are a profile's, and couldn't be proposed at all: an
         # agent asked for "rounder corners" could only point at Style. They
         # are proposed like the rest, shown as now → after for a profile.
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         styles = self.registry.page_style
         profile = self.window.profile_manager.current_profile_name
@@ -248,7 +249,7 @@ class SettingsProposalTests(unittest.TestCase):
         # from Steed's defaults (undoing compact spacing) and said it can't
         # change the memory mode. Now both are read and changed here.
         from browser import memory_modes
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         layout = preferences_from_config(self.config)
         layout.set_density("compact")

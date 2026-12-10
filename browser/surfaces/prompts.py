@@ -4,7 +4,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QInputDialog as NativeInputDialog
 from PyQt6.QtWidgets import QMessageBox as NativeMessageBox
 
-from ui.html_dialog import HtmlPresentation
+from browser.surfaces.html_dialog import HtmlPresentation
 
 
 class MessageBox(HtmlPresentation, NativeMessageBox):

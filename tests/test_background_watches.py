@@ -187,7 +187,7 @@ class WatchesPageTests(unittest.TestCase):
         self.assertEqual(self.stand.calls(), [])  # Asking adds nothing.
         self.assertEqual(background.mode(self.config), "off")
 
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         said = []
 
@@ -204,7 +204,7 @@ class WatchesPageTests(unittest.TestCase):
         self.assertTrue(background.installed(self.config.config_dir))
 
     def test_the_watches_page_turns_it_on_and_off_and_shows_your_command(self):
-        from ui.management_pages import controller
+        from browser.surfaces.management_pages import controller
 
         page = controller(self.window, "watches")
         self.addCleanup(page.deleteLater)

@@ -1,4 +1,4 @@
-"""Personality (ui/personality.py): Calm ↔ Bold and Dense ↔ Airy set
+"""Personality (browser/look/personality.py): Calm ↔ Bold and Dense ↔ Airy set
 several of Steed's looks at once, live, with one undo; every value stays
 its own setting, and the middle is Steed's own look."""
 
@@ -6,10 +6,10 @@ import unittest
 
 import test_html_settings as fixtures
 
-from services.page_style import DEFAULTS, LUMEN_DEFAULTS, clean_style
-from ui import personality
-from ui.chrome_style import page_colors
-from ui.contrast import TEXT, contrast, hsl
+from browser.look import personality
+from browser.look.chrome_style import page_colors
+from browser.look.contrast import TEXT, contrast, hsl
+from browser.look.page_style import DEFAULTS, LUMEN_DEFAULTS, clean_style
 
 
 class PersonalityTests(unittest.TestCase):

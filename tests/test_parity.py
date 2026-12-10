@@ -625,8 +625,8 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_agents_menu_puts_everyday_items_first_and_says_what_each_does(self):
-        from ui.command_palette import menu_commands
-        from ui.menu_layout import label
+        from browser.menus.command_palette import menu_commands
+        from browser.menus.menu_layout import label
 
         # Seventeen items were too many for two reviewers: the Agents menu
         # keeps what people use every day, and the rest is in Settings →
@@ -683,9 +683,9 @@ class WindowTests(unittest.TestCase):
         # "Data Panels" said nothing to reviewers: they are the agent's
         # dashboards. A shortcut kept under the old name still works, and the
         # command palette still finds them by it.
-        from browser import shortcuts
-        from ui.command_palette import keywords
-        from ui.management_pages import page_title
+        from browser.menus import shortcuts
+        from browser.menus.command_palette import keywords
+        from browser.surfaces.management_pages import page_title
 
         self.assertNotIn("Data Panels", labels)
         self.window.config.set("shortcuts", {"Data Panels": "Ctrl+Alt+D"})

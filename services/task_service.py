@@ -979,14 +979,14 @@ class TaskService(QObject):
         return {"available": self.customizations.available, **capabilities()}
 
     def _layout_capabilities(self, task_id):
-        from browser.layout_format import layout_capabilities
+        from browser.look.layout_format import layout_capabilities
 
         self._usable()
         self._active(task_id)
         found = {"available": self.layouts.available, **layout_capabilities()}
         config = getattr(self.profiles, "config", None)
         if config is not None:
-            from browser.layout_preferences import preferences_from_config
+            from browser.look.layout_preferences import preferences_from_config
 
             # What the person has now: a proposal starts from it, not from
             # Steed's defaults (round 10 reset compact spacing that way).

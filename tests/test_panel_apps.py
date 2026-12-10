@@ -151,7 +151,7 @@ class PanelAppTests(unittest.TestCase):
         self.assertIsNone(panel.page)
 
     def test_apps_page_saves_opens_and_deletes(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         tab = self.window._new_tab(url="steed:apps", return_tab=True)
         page = tab.workspace_controller

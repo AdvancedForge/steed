@@ -292,7 +292,7 @@ def drafts_of(check):
 def sleep(window, tab) -> None:
     """Unload a background tab's Steed page, keeping what you typed into it
     to put back when it wakes (or staying loaded, see the module's note)."""
-    from ui.html_surface import SLEEP_CHECK
+    from browser.surfaces.html_surface import SLEEP_CHECK
 
     found = surface(tab)
     if found is None or not found.ready or getattr(tab, "unloading", False):

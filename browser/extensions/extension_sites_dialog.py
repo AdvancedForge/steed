@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.extensions.extension_build import clean_site
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class ExtensionSitesDialog(HtmlSettingsDialog):

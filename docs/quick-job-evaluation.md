@@ -93,7 +93,7 @@ downloads a model.
 Each job's prompt, how its answer is read and its score are in
 `services/quick_jobs.py` (`JOBS`); the prompts are the ones Steed sends
 (`browser/history/history_find.py`, `browser/history/history_topics.py`, `ui/tab_organizer.py`,
-`browser/watches/watches.py`, `ui/style_talk.py` for a look,
+`browser/watches/watches.py`, `browser/look/style_talk.py` for a look,
 `services/quick_jobs.py` for page questions and whether a message needs the
 agent). The two newer jobs are below.
 
@@ -159,7 +159,7 @@ The small prompt (a model on this computer) is under 900 characters, about
 
 ## Style by talking (`style_request`)
 
-Style's "Describe a look" (`ui/style_talk.py`): a sentence ("calmer and
+Style's "Describe a look" (`browser/look/style_talk.py`): a sentence ("calmer and
 denser", "like a library at night") and Style's values as they are now; the
 answer is the change Style by talking applies, read by its own reader
 (`style_talk.parse`), so an answer that scores here is one Steed applies as

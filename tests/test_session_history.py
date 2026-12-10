@@ -152,7 +152,7 @@ class WindowTests(unittest.TestCase):
     def test_reopen_closed_window_is_greyed_out_with_nothing_to_reopen(self):
         # It stayed on beside a greyed-out Reopen closed tab, and only said
         # "No closed windows to reopen." (design walk, round 18).
-        from ui import commands
+        from browser.menus import commands
 
         def reopen_window(window):
             return next(

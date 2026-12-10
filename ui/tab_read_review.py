@@ -7,10 +7,10 @@ from urllib.parse import urlsplit
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.tab_reading import TEXT_LIMIT
 from services.task_policy import TaskPermissionError
 from ui import permission_prompt
-from ui.html_dialog import HtmlSettingsDialog
 
 
 class TabReadReviewDialog(HtmlSettingsDialog):

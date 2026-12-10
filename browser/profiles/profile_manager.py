@@ -115,7 +115,7 @@ class ProfileRegistry(QObject):
         self.histories = {}
         self.closed_tabs = ClosedTabHistory()
         self.start_pages = StartPages(self)
-        from services.page_style import PageStyle
+        from browser.look.page_style import PageStyle
 
         self.page_style = PageStyle(self)
         self.snapshot_disagreements = 0
@@ -540,7 +540,7 @@ class ProfileRegistry(QObject):
 
     def commit_layout(self, preferences, *, base=None):
         """Commit presentation choices and notify every window sharing storage."""
-        from browser.layout_preferences import (
+        from browser.look.layout_preferences import (
             merge_preferences,
             preferences_from_config,
         )
@@ -550,7 +550,7 @@ class ProfileRegistry(QObject):
             preferences = merge_preferences(
                 base, preferences, preferences_from_config(self.config)
             )
-        from browser.layout_preferences import CONFIG_KEY
+        from browser.look.layout_preferences import CONFIG_KEY
 
         previous = preferences_from_config(self.config)
         values = {CONFIG_KEY: preferences.to_dict()}

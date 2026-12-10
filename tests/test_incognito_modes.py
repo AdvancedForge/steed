@@ -13,9 +13,10 @@ from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import config_settings, incognito, shortcuts
+from browser import config_settings, incognito
 from browser.browser_window import BrowserWindow
 from browser.config import Config
+from browser.menus import shortcuts
 from browser.profiles.profile_manager import PRIVATE_NAME
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
@@ -335,7 +336,7 @@ class IncognitoModeTests(unittest.TestCase):
         # for "incognito" with the private profile; Keyboard shortcuts listed
         # a bare "Incognito" and named Ctrl+Shift+0 "Leave incognito" when
         # opened from an incognito window (the walk after round 20).
-        from ui.command_palette import keywords
+        from browser.menus.command_palette import keywords
 
         def listed(window):
             window._fill_profile_windows_menu()
@@ -356,7 +357,7 @@ class IncognitoModeTests(unittest.TestCase):
 
     def test_a_private_profile_window_looks_its_own(self):
         # Same mask, same plum as incognito (the walk after round 20).
-        from services.page_style import INCOGNITO_TOOLBAR, PRIVATE_TOOLBAR
+        from browser.look.page_style import INCOGNITO_TOOLBAR, PRIVATE_TOOLBAR
 
         incognito = self.window._pop_out_profile_named("search")
         private = self.window._pop_out_profile_named(PRIVATE_NAME)
@@ -373,7 +374,7 @@ class IncognitoModeTests(unittest.TestCase):
         )
         self.assertEqual(incognito.tab_bar.private, "incognito")
         self.assertEqual(private.tab_bar.private, "private")
-        from ui.menu_layout import icon
+        from browser.menus.menu_layout import icon
 
         self.assertEqual(icon(self.window.new_private_action), "private")
         self.assertEqual(icon(self.window.new_incognito_action), "incognito")
@@ -436,7 +437,7 @@ class IncognitoModeTests(unittest.TestCase):
     def test_keyboard_shortcuts_finds_what_the_palette_finds(self):
         # "private" found New incognito window in the palette and nothing in
         # Keyboard shortcuts (the walk after round 21).
-        from ui.shortcuts_dialog import ShortcutsDialog
+        from browser.menus.shortcuts_dialog import ShortcutsDialog
 
         dialog = ShortcutsDialog(self.window)
         self.addCleanup(dialog.deleteLater)

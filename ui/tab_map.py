@@ -18,8 +18,8 @@ from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
+from browser.surfaces.html_surface import HtmlSurface
 from browser.tab_clusters import cluster, repeated_parts, site_of, split_title
-from ui.html_surface import HtmlSurface
 from ui.tab_strip import GROUP_COLORS, group_palette, strip_behind
 
 # A hidden map keeps its page this long for a quick reopen, then frees it.
@@ -108,7 +108,7 @@ class TabMap(QWidget):
         window = self.browser
         self.idle.stop()
         if not self.isVisible():
-            from ui.chrome_style import blurred
+            from browser.look.chrome_style import blurred
 
             self.context = token_hex(16)
             self.suggested, self.status = None, ""

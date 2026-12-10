@@ -72,7 +72,7 @@ def first(config) -> str:
     return offered(config)[0]
 
 
-# The menus' commands for each kind (ui/commands.py ids).
+# The menus' commands for each kind (browser/menus/commands.py ids).
 COMMANDS = {
     SEARCH_NAME: ("new_incognito_window", "switch_to_incognito"),
     PRIVATE_NAME: ("new_private_window", "switch_to_private", "forget_private_profile"),

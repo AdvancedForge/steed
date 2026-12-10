@@ -325,7 +325,7 @@ class PasswordAssistantTests(unittest.TestCase):
         self.assertEqual(labels, ["Passwords are not saved in incognito"])
 
     def test_passwords_page_manages_logins(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         login = self.vault.save(
             self.origin, "ada", "page-password", totp="GEZDGNBVGY3TQOJQ"

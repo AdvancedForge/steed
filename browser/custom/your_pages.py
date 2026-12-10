@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.access_levels import PAGE_CAPABILITIES
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 API = """fetch("/api/<name>") from your page, each allowed in Access → Local pages:
   fetch?url=…   load a web address (no cookies)     tabs, history, bookmarks
@@ -331,7 +331,7 @@ class YourPagesDialog(HtmlSettingsDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle("Your pages")
         layout = QVBoxLayout(self)
-        from ui import terms
+        from browser.surfaces import terms
 
         intro = QLabel(
             terms.line("pages")

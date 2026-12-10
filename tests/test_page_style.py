@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QObject
 
 from browser.config import Config
-from services.page_style import DEFAULTS, PageStyle, clean_style
+from browser.look.page_style import DEFAULTS, PageStyle, clean_style
 
 
 class PageStyleTests(unittest.TestCase):

@@ -92,7 +92,7 @@ is one.
 | Folder | What is in it |
 | --- | --- |
 | `browser/` | The browser: windows, tabs, profiles, storage, passwords, extensions |
-| `ui/` | Dialogs, widgets and Steed's own pages (`ui/web/`) |
+| `ui/` | Dialogs, widgets and Steed's own pages (`browser/web/`) |
 | `services/` | Agent tasks, permissions, providers, app connections, workers |
 | `connectors/`, `examples/` | App connection recipes and examples |
 | `tests/` | `unittest` suites and smoke scripts |

@@ -16,9 +16,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
-from ui.html_dialog import HtmlSettingsDialog
 
 _ERRORS = (ValueError, RuntimeError, OSError, sqlite3.Error)
 

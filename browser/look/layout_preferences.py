@@ -14,8 +14,8 @@ defaults rather than guessing at a partial layout.
 from copy import deepcopy
 from typing import Any
 
-from browser.layout_components import TEXT_SIZES, clean_panels
-from browser.tab_appearance import clean_tabs, default_tabs
+from browser.look.layout_components import TEXT_SIZES, clean_panels
+from browser.look.tab_appearance import clean_tabs, default_tabs
 
 LAYOUT_VERSION = 2
 

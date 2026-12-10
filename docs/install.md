@@ -69,7 +69,7 @@ registers Steed's menu entry for web links and HTML files (writing it first if
 needed) and makes it the default with `xdg-settings` (or `xdg-mime` where the
 desktop has no `xdg-settings`). Links from other apps, and HTML files opened
 from a file manager, then open in Steed. The menu entry uses Steed's own icon
-(`ui/assets/steed.svg`). If the running browser
+(`browser/assets/steed.svg`). If the running browser
 does not answer within two seconds, a warning is shown instead.
 
 ### Graphics troubleshooting

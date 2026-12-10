@@ -129,7 +129,7 @@ def main() -> int:
     )
 
     app = QApplication(sys.argv)
-    from ui.lumen import apply_ui_font
+    from browser.look.lumen import apply_ui_font
 
     apply_ui_font(app)
     app.setApplicationName("Custom Browser")

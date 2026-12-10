@@ -12,9 +12,9 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import application, keep_directory
 
-from browser import shortcuts
 from browser.browser_window import BrowserWindow
-from ui.shortcuts_dialog import ShortcutsDialog
+from browser.menus import shortcuts
+from browser.menus.shortcuts_dialog import ShortcutsDialog
 
 
 def keys(window, name):
@@ -55,7 +55,7 @@ class ShortcutTests(unittest.TestCase):
         self.assertIsNone(shortcuts.change(window, "Reload", "Ctrl+Alt+K"))
         self.assertEqual(keys(window, "Reload"), ["Ctrl+Alt+K"])
         self.assertEqual(keys(other, "Reload"), ["Ctrl+Alt+K"])  # Every window.
-        # Kept by the command's id, not its label (ui/commands.py).
+        # Kept by the command's id, not its label (browser/menus/commands.py).
         self.assertEqual(window.config.get("shortcuts"), {"reload": "Ctrl+Alt+K"})
         # Taking New Tab's shortcut leaves New Tab without one.
         self.assertEqual(shortcuts.change(window, "Reload", "Ctrl+T"), "New tab")
@@ -114,7 +114,7 @@ class ShortcutTests(unittest.TestCase):
             shortcuts.keys_by_label(window, [asked]), {asked: "Ctrl+Alt+P"}
         )
         # The palette's words find a command by its label in any case too.
-        from ui.command_palette import keywords
+        from browser.menus.command_palette import keywords
 
         self.assertIn("unpin", keywords("pin tab"))
 
@@ -122,8 +122,8 @@ class ShortcutTests(unittest.TestCase):
         # Labels are display text: shown in another language (or reworded),
         # a command keeps its shortcut, its place, its icon, its tip and the
         # words the palette finds it by, all kept by its id.
-        from ui.command_palette import keywords
-        from ui.menu_layout import icon
+        from browser.menus.command_palette import keywords
+        from browser.menus.menu_layout import icon
 
         window = self.window
         self.assertIsNone(shortcuts.change(window, "Reload", "Ctrl+Alt+K"))
@@ -150,7 +150,7 @@ class ShortcutTests(unittest.TestCase):
         # tab" (design walk, round 18): one name everywhere, Chrome's.
         from PyQt6.QtCore import QPoint
 
-        from ui.command_palette import keywords
+        from browser.menus.command_palette import keywords
 
         window = self.window
         action = window.restore_tab_action
@@ -176,8 +176,8 @@ class ShortcutTests(unittest.TestCase):
         # its own label, not taken for Steed's command.
         from PyQt6.QtGui import QAction
 
-        from ui import commands
-        from ui.menu_layout import icon
+        from browser.menus import commands
+        from browser.menus.menu_layout import icon
 
         window = self.window
         mine = QAction("Reload", window)
@@ -194,8 +194,8 @@ class ShortcutTests(unittest.TestCase):
         from PyQt6.QtGui import QAction
         from PyQt6.QtWidgets import QMenu
 
-        from ui import commands
-        from ui.menu_layout import arrange
+        from browser.menus import commands
+        from browser.menus.menu_layout import arrange
 
         menu = QMenu("Onglets", self.window)
         made = {}
@@ -222,7 +222,7 @@ class ShortcutTests(unittest.TestCase):
         names = [name for name, _ in shortcuts.commands(window)]
         for name in ("Duplicate tab", "Pin tab", "Mute tab", "Move tab to new window"):
             self.assertIn(name, names)
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
 
         self.assertIn(
             "Pin tab", [text for _, text, _ in menu_commands(window._layout_menus)]
@@ -281,8 +281,8 @@ class ShortcutTests(unittest.TestCase):
         # tooltips name keys as Qt does in the language (Qt's own menus too).
         from PyQt6.QtCore import QLibraryInfo, QPoint, QTranslator
 
-        from ui.command_palette import CommandPalette
-        from ui.html_surface import HtmlSurface
+        from browser.menus.command_palette import CommandPalette
+        from browser.surfaces.html_surface import HtmlSurface
 
         translator = QTranslator()
         folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
@@ -338,7 +338,7 @@ class ShortcutTests(unittest.TestCase):
         # on its bottom edge (power, round 9).
         from PyQt6.QtCore import QPoint
 
-        from ui.shortcuts_dialog import CaptureDialog
+        from browser.menus.shortcuts_dialog import CaptureDialog
 
         capture = CaptureDialog(
             "Passwords…",
@@ -373,7 +373,7 @@ class ShortcutTests(unittest.TestCase):
         # (power, round 11), though the dialog says to use a modifier. Enter
         # confirms what was pressed; a key without Ctrl, Alt or Meta is not
         # recorded (F-keys are); Escape cancels.
-        from ui.shortcuts_dialog import CaptureDialog
+        from browser.menus.shortcuts_dialog import CaptureDialog
 
         capture = CaptureDialog("Pin tab", "", self.window)
         try:
@@ -427,7 +427,7 @@ class ShortcutTests(unittest.TestCase):
     def test_a_used_shortcut_is_named_in_the_same_dialog(self):
         # The clash warning stacked a second dialog over the key box. The key
         # box says whose shortcut it is, and Save moves it: one dialog.
-        from ui.shortcuts_dialog import CaptureDialog
+        from browser.menus.shortcuts_dialog import CaptureDialog
 
         dialog = ShortcutsDialog(self.window)
         try:
@@ -455,8 +455,10 @@ class ShortcutTests(unittest.TestCase):
             self.assertTrue(capture.clash.isHidden())
             capture.deleteLater()
             with (
-                patch("ui.shortcuts_dialog.CaptureDialog") as fake,
-                patch("ui.shortcuts_dialog.MessageBox", create=True) as boxes,
+                patch("browser.menus.shortcuts_dialog.CaptureDialog") as fake,
+                patch(
+                    "browser.menus.shortcuts_dialog.MessageBox", create=True
+                ) as boxes,
             ):
                 # Cancel keeps both as they were.
                 fake.return_value.exec.return_value = QDialog.DialogCode.Rejected

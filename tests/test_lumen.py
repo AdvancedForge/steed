@@ -15,8 +15,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
 from browser.browser_window import BrowserWindow
+from browser.look import lumen
 from browser.webengine import UI_FONT
-from ui import lumen
 
 
 def solid_icon(color):
@@ -111,7 +111,7 @@ class EditableTests(unittest.TestCase):
     or by their agent through a reviewed style proposal."""
 
     def test_lumen_settings_are_checked_and_only_changes_are_kept(self):
-        from services.page_style import DEFAULTS, LUMEN_DEFAULTS, clean_style
+        from browser.look.page_style import DEFAULTS, LUMEN_DEFAULTS, clean_style
 
         style = clean_style({**DEFAULTS, "lumen": {"light": 150, "card_radius": 12}})
         self.assertEqual(style["lumen"], {"light": 150})  # 12 is the default.
@@ -131,7 +131,7 @@ class EditableTests(unittest.TestCase):
         self.assertEqual(set(LUMEN_DEFAULTS), set(clean_style_fields()))
 
     def test_the_typeface_is_a_token_every_page_uses(self):
-        from services.page_style import DEFAULTS, lumen_css
+        from browser.look.page_style import DEFAULTS, lumen_css
 
         css = lumen_css(DEFAULTS)
         self.assertIn('--steed-font: "Mona Sans"', css)
@@ -142,9 +142,13 @@ class EditableTests(unittest.TestCase):
         root = repo.ROOT
         # --font-ui (root.css) is the typeface token every page uses.
         self.assertIn(
-            "--font-ui: var(--steed-font", (root / "ui/web/root.css").read_text()
+            "--font-ui: var(--steed-font", (root / "browser/web/root.css").read_text()
         )
-        for name in ("ui/web/lumen.css", "ui/web/tabs.css", "ui/web/menu.css"):
+        for name in (
+            "browser/web/lumen.css",
+            "browser/web/tabs.css",
+            "browser/web/menu.css",
+        ):
             text = (root / name).read_text()
             self.assertTrue(
                 "var(--steed-font" in text or "var(--font-ui)" in text, name
@@ -153,8 +157,8 @@ class EditableTests(unittest.TestCase):
     def test_an_agent_patches_only_the_lumen_keys_it_names(self):
         import json
 
+        from browser.look.page_style import DEFAULTS, clean_style
         from browser.start_page_format import parse_page
-        from services.page_style import DEFAULTS, clean_style
 
         current = clean_style(
             {**DEFAULTS, "lumen": {"card_radius": 20, "font": "system"}}
@@ -191,7 +195,7 @@ class EditableTests(unittest.TestCase):
             )
 
     def test_the_style_guide_tells_agents_about_lumen(self):
-        from services.page_style import LUMEN_FIELDS, style_guide
+        from browser.look.page_style import LUMEN_FIELDS, style_guide
 
         guide = style_guide()
         self.assertEqual(set(guide["lumen"]), set(LUMEN_FIELDS))
@@ -201,7 +205,7 @@ class EditableTests(unittest.TestCase):
 
 
 def clean_style_fields():
-    from services.page_style import LUMEN_FIELDS
+    from browser.look.page_style import LUMEN_FIELDS
 
     return LUMEN_FIELDS
 

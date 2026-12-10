@@ -155,7 +155,7 @@ def accent_from(tint, dark):
     """A highlight of the picture's hue: vivid enough to notice, at a
     lightness that suits a light or a dark page (checked for contrast by
     whoever places it)."""
-    from ui.contrast import from_hsl, hsl
+    from browser.look.contrast import from_hsl, hsl
 
     hue, saturation, lightness = hsl(tint)
     if saturation > 0.08 and 0.04 < lightness < 0.97:
@@ -170,7 +170,7 @@ def tint_colors(tint, dark):
     """A toolbar and accent from a picture's colour: a pale (or deep) wash of
     its hue at a fixed lightness, so a bright or dark picture never makes a
     murky bar, and a highlight of it that stands out on the bar."""
-    from ui.contrast import LARGE, from_hsl, hsl, readable
+    from browser.look.contrast import LARGE, from_hsl, hsl, readable
 
     hue, saturation, _ = hsl(tint)
     wash = min(saturation, 0.6)
@@ -196,7 +196,15 @@ def page_colors(tint, dark, accent=None):
     pages keep a pale wash of it; dark pages its hue at safe depths. Accent,
     help text and the text on accent buttons are checked to read (4.5:1).
     accent: one the person chose (kept as it is)."""
-    from ui.contrast import LARGE, TEXT, from_hsl, hsl, readable, text_on, under_text
+    from browser.look.contrast import (
+        LARGE,
+        TEXT,
+        from_hsl,
+        hsl,
+        readable,
+        text_on,
+        under_text,
+    )
 
     if dark:
         hue, saturation, _ = hsl(tint)
@@ -268,7 +276,7 @@ QToolTip {{
 def chrome_colors(toolbar, dark, accent=None, glass=False):
     """Derive every toolbar colour from the toolbar background; secondary
     text and the accent are kept readable on it."""
-    from ui.contrast import LARGE, TEXT, readable, text_on, under_text
+    from browser.look.contrast import LARGE, TEXT, readable, text_on, under_text
 
     ink = "#e8edf6" if dark else "#202b40"
     field = mix(toolbar, "#000000" if dark else "#ffffff", 0.35 if dark else 0.7)
@@ -303,7 +311,7 @@ def browser_colors(toolbar, dark, accent=None, glass=False, chosen=None):
     colors["card"] = colors["field"]
     colors.update(chosen)
     if "accent" in chosen:
-        from ui.contrast import text_on
+        from browser.look.contrast import text_on
 
         colors["on_accent"] = text_on(colors["accent"])
     return colors
@@ -315,7 +323,7 @@ def more_contrast(colors):
     near full strength (7:1), lines and the address field's edge at 3:1
     against the bar and the field, stronger hovers. Disabled text keeps its
     quiet colour, so it still looks unavailable."""
-    from ui.contrast import LARGE, readable
+    from browser.look.contrast import LARGE, readable
 
     toolbar, ink, field = colors["toolbar"], colors["ink"], colors["field"]
     under = [toolbar, field]
@@ -340,7 +348,7 @@ def toolbar_stylesheet(colors, density="comfortable"):
     # Its hint ("Enter URL or search…") in the quiet text's colour, 4.5:1 on
     # the field (7:1 with More contrast), not Qt's half-faded ink (3.3:1),
     # still lighter than what you type.
-    from ui.contrast import TEXT, readable
+    from browser.look.contrast import TEXT, readable
 
     hint = (
         "\n  placeholder-text-color: "

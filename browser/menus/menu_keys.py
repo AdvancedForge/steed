@@ -1,7 +1,7 @@
 """A window's shortcuts while one of its Qt menus is open: the menu closes and
 the shortcut runs, as in Chrome (with the profile menu open, Ctrl+Shift+1 did
 nothing until Escape: power review, round 13). Steed's own HTML menus do the
-same (ui/html_menu.py). A shortcut with Shift whose key arrives as its shifted
+same (browser/surfaces/html_menu.py). A shortcut with Shift whose key arrives as its shifted
 character (Ctrl+Shift+\\ as Ctrl+Shift+|) runs too, in menus and in the window.
 """
 

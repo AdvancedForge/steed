@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import (
 
 from browser import search_keywords
 from browser.i18n import fill, tr
-from ui.html_dialog import HtmlSettingsDialog
-from ui.prompts import MessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+from browser.surfaces.prompts import MessageBox
 
 
 class SearchKeywordsDialog(HtmlSettingsDialog):

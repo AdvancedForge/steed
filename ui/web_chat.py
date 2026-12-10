@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 
 from browser import webengine
 from browser.incognito import is_private
-from ui.html_dialog import HtmlDialog, HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlDialog, HtmlSettingsDialog
 
 # Focus only an unambiguous visible editor. No provider-specific DOM writes,
 # arbitrary scripts, Enter key, form submission, or response scraping.

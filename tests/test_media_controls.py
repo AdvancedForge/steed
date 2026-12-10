@@ -124,7 +124,7 @@ class MediaTests(unittest.TestCase):
         # Everyday review, round 8: "▶ Sony WH-1000X…" was squeezed between
         # the key and extensions icons and didn't read as a button; the key
         # itself was taken for agent permissions.
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         bar = self.window.address_bar
         bar.show_media("▶ Sony WH-1000XM6 review", "Paused: Sony WH-1000XM6 review")

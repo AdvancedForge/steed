@@ -17,8 +17,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.profiles.containers import COLORS, color_value
-from ui.html_dialog import HtmlSettingsDialog, needs_selection
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_selection
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 # The colour box's last choice: your own colour, typed as #rrggbb.
 OWN = "own"

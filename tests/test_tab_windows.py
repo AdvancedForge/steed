@@ -93,7 +93,7 @@ class TabWindowTests(unittest.TestCase):
         from PyQt6.QtCore import QTimer
         from PyQt6.QtWidgets import QApplication
 
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         root = self.root()
         root.activateWindow()

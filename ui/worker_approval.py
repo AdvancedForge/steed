@@ -12,8 +12,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.worker_bundle import environment
-from ui.html_dialog import HtmlSettingsDialog
 from ui.task_approval import app_description
 
 

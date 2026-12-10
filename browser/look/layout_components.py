@@ -33,7 +33,7 @@ def panel_id(value):
 
 def clean_panels(raw):
     """Recover known native components from untrusted stored preferences."""
-    from browser.layout_preferences import clean_name
+    from browser.look.layout_preferences import clean_name
 
     if not isinstance(raw, list):
         return []

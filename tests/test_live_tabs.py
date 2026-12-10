@@ -527,7 +527,7 @@ class LiveTabsTests(unittest.TestCase):
     def test_give_tab_control_asks_in_a_titled_steed_dialog(self):
         from PyQt6.QtWidgets import QDialog
 
-        from ui.html_dialog import HtmlSettingsDialog
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
         from ui.tab_control import TabControlDialog
 
         window, view = self.window()
@@ -905,8 +905,8 @@ class LiveTabsTests(unittest.TestCase):
 
     def test_the_palette_gives_and_takes_back_the_tab_in_front(self):
         # Walk r10a: ">give tab" in the command palette found nothing.
+        from browser.menus.command_palette import menu_commands
         from ui.agent_sidebar import AgentSidebar
-        from ui.command_palette import menu_commands
 
         window, view = self.window()
 

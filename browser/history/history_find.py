@@ -28,7 +28,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.history.history_topics import SENSITIVE
-from ui.html_dialog import HtmlSettingsDialog, needs_selection
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_selection
 
 # Words that describe a page without being in it ("that article last week").
 FILLER = frozenset(

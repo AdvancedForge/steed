@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.extensions.extensions import STORE, icon_from
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class ExtensionsDialog(HtmlSettingsDialog):
@@ -401,7 +401,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.browser._new_tab(url=entry["options"])
 
     def show_errors(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         entry = self.selected()
         if entry is None:
@@ -430,7 +430,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
             self.stop_using(entry)
         elif entry is not None:
             from browser.i18n import fill, tr, trn
-            from ui.prompts import MessageBox
+            from browser.surfaces.prompts import MessageBox
 
             # Asked first, as Chrome does (Cancel is the default): it went at
             # once (round 21's second walk). And where else it goes with it.

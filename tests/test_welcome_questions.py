@@ -7,12 +7,12 @@ import test_writing_help as fixture
 from PyQt6.QtCore import QUrl
 
 from browser import memory_modes
-from browser.layout_preferences import preferences_from_config
+from browser.look.layout_preferences import preferences_from_config
 from browser.newtab import welcome_questions
 from browser.newtab.start_pages import welcome_questions as rendered
 from browser.newtab.start_pages import welcome_steps
 from browser.newtab.welcome_questions import EFFECTS, QUESTIONS, answers, menu_order
-from ui.interface_mode import native
+from browser.surfaces.interface_mode import native
 
 
 class Config(dict):
@@ -216,7 +216,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.window.config.get("notifications_where"), "steed")
 
     def test_a_look_from_welcome_sets_the_personality_at_once(self):
-        from ui import personality
+        from browser.look import personality
 
         registry = self.window.profile_manager.registry
         profile = self.window.profile_manager.current_profile_name

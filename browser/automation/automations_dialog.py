@@ -26,7 +26,7 @@ from browser.automation.automations import (
     parse_written,
 )
 from browser.automation.routines import EVERY_HOURS
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 STEP_CHOICES = (
     ("read", "Read a page (with your sign-ins)", "https://…"),

@@ -8,7 +8,7 @@ path is in their saved settings, so it stays at the root). The browser core
 lives in `browser/`: `browser_window.py` coordinates windows and
 `profile_manager.py` owns shared engine profiles; history, cookies, downloads,
 filtering, passwords and extensions have separate modules. Widgets, dialogs and
-Steed's own pages (`ui/web/`) live in `ui/`; agent tasks, permissions and
+Steed's own pages (`browser/web/`) live in `ui/`; agent tasks, permissions and
 providers in `services/`. Regression tests, smoke scripts and fixtures (such as
 `tests/fixtures/codec_test.html`) live in `tests/`. `steed` and
 `browser/install_launcher.py` provide executable and desktop launchers. Helper

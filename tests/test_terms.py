@@ -6,7 +6,7 @@ import re
 import unittest
 
 from browser import paths
-from ui import terms
+from browser.surfaces import terms
 
 WEB = paths.WEB
 
@@ -33,8 +33,8 @@ class TermTests(unittest.TestCase):
                 self.assertTrue(picture, key)
 
     def test_settings_cards_and_menu_tips_carry_the_example(self):
+        from browser.menus.menu_layout import AGENT_PLACES, TIPS
         from browser.newtab.start_pages import TOUR
-        from ui.menu_layout import AGENT_PLACES, TIPS
 
         settings = (WEB / "settings.html").read_text(encoding="utf-8")
         for key in ("packs", "pages", "apps", "watches", "panels"):

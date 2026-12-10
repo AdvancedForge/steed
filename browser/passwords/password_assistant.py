@@ -105,7 +105,7 @@ class PasswordAssistant(QObject):
         if not vault.unlocked and ask:
             from PyQt6.QtWidgets import QLineEdit
 
-            from ui.prompts import InputDialog
+            from browser.surfaces.prompts import InputDialog
 
             creating = vault.is_new()
             for _ in range(3):

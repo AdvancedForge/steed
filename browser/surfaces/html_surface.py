@@ -431,7 +431,7 @@ class HtmlSurface(QWidget):
             manager = owner.profile_manager
             style = manager.registry.page_style
             profile = manager.current_profile_name
-            from ui.lumen import contrast, level
+            from browser.look.lumen import contrast, level
 
             config = getattr(owner, "config", None) or Config()
             state["effects"] = level(config)
@@ -497,7 +497,7 @@ class HtmlSurface(QWidget):
             html = html.replace("{{SCRIPT}}", script)
             # Lumen: how much motion and light (Settings → View) for CSS,
             # and the shared pointer light.
-            from ui.lumen import contrast, level
+            from browser.look.lumen import contrast, level
 
             # The page draws in its light or dark and colours from its
             # first frame (it is shown, under "Loading…", from the start).
@@ -730,7 +730,7 @@ class HtmlSurface(QWidget):
                 else:
                     menu.addAction(webengine.menu_action(self.page, name))
             self.context_menu = menu
-            from ui.html_menu import show_context_menu
+            from browser.surfaces.html_menu import show_context_menu
 
             if show_context_menu(menu, self, where) is menu:
                 # A Qt menu (no browser window here), freed once it closes.

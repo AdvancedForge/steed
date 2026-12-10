@@ -4,7 +4,7 @@ computer; a short choice when both are, and another agent one link away."""
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 class CodingAgentDialog(HtmlSettingsDialog):

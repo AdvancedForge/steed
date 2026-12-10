@@ -10,7 +10,7 @@ from PyQt6.QtCore import QEvent, QPoint, QRect, QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QTabBar, QToolButton, QWidget
 
-from ui.contrast import TEXT
+from browser.look.contrast import TEXT
 from ui.tab_strip import TabStrip, group_palette, icon_tone, strip_behind
 
 
@@ -93,7 +93,7 @@ class NativeTabStrip(TabStrip):
         return holder
 
     def show_keys(self, keys: dict) -> None:
-        from browser.shortcuts import with_keys
+        from browser.menus.shortcuts import with_keys
 
         super().show_keys(keys)
         self.new_button.setToolTip(with_keys("New tab", self.keys["new_tab"]))

@@ -12,8 +12,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from browser.layout_preferences import LayoutPreferences
-from browser.tab_appearance import CHOICES
+from browser.look.layout_preferences import LayoutPreferences
+from browser.look.tab_appearance import CHOICES
 
 
 class TabStripTests(unittest.TestCase):
@@ -521,7 +521,7 @@ class TabStripTests(unittest.TestCase):
         # wholly in sight after.
         from PyQt6.QtWidgets import QDialog
 
-        from ui.html_dialog import HtmlDialog
+        from browser.surfaces.html_dialog import HtmlDialog
 
         window = self.window
         window.resize(1280, 800)
@@ -1524,7 +1524,7 @@ class TabStripTests(unittest.TestCase):
         from PyQt6.QtCore import QEvent, QPointF, Qt
         from PyQt6.QtGui import QMouseEvent
 
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         preferences = LayoutPreferences()
         preferences.set_tabs({"position": "right", "vertical_width": 240})
@@ -1568,8 +1568,8 @@ class TabStripTests(unittest.TestCase):
         from PyQt6.QtCore import QEvent, QPointF, Qt
         from PyQt6.QtGui import QMouseEvent
 
-        from browser.layout_preferences import preferences_from_config
-        from browser.tab_appearance import RAIL_WIDTH, TAB_WIDTH_RANGE
+        from browser.look.layout_preferences import preferences_from_config
+        from browser.look.tab_appearance import RAIL_WIDTH, TAB_WIDTH_RANGE
 
         window = self.window
         window._new_tab(url="about:blank")
@@ -1632,7 +1632,7 @@ class TabStripTests(unittest.TestCase):
         # and the palette was found only by accident (design reviews): a
         # magnifier named "Search tabs", its tip naming the palette's key;
         # side tabs show the words and the key.
-        from browser.layout_preferences import LayoutPreferences
+        from browser.look.layout_preferences import LayoutPreferences
 
         button = "document.getElementById('all-tabs')"
         self.wait(lambda: "Ctrl+Shift+P" in self.js(f"{button}.title"))
@@ -1772,7 +1772,7 @@ class TabStripTests(unittest.TestCase):
     def test_the_new_tab_button_is_a_real_button_with_a_plus(self):
         # In side tabs "New tab" read as plain text (design review): a +
         # icon in a small box, its words, and a hover.
-        from browser.layout_preferences import LayoutPreferences
+        from browser.look.layout_preferences import LayoutPreferences
 
         preferences = LayoutPreferences()
         preferences.set_tabs({"position": "left"})

@@ -198,7 +198,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # alone (design reviews): Compact, Comfortable or Airy, in Settings →
         # View (and Style), sets the rows of the toolbar, tabs, menus and
         # Steed's pages.
-        from browser.layout_preferences import DENSITIES
+        from browser.look.layout_preferences import DENSITIES
         from ui.address_bar import DENSITY_METRICS
 
         self.assertEqual(DENSITIES, ("compact", "comfortable", "airy"))
@@ -728,7 +728,7 @@ class HtmlSettingsTests(unittest.TestCase):
     def test_view_has_where_the_tabs_go(self):
         # Vertical tabs, the setting a power user wanted most, was three
         # steps away (View → Page style → Tabs & toolbar → Tab position).
-        from browser.layout_preferences import preferences_from_config
+        from browser.look.layout_preferences import preferences_from_config
 
         window, dialog = self.loaded(section="view")
         second = BrowserWindow()
@@ -854,7 +854,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # menu) and no single switch to hide them.
         from PyQt6.QtWidgets import QMenu
 
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
 
         window, dialog = self.loaded(section="agents")
         pages = window.profile_manager.registry.start_pages
@@ -1053,9 +1053,9 @@ class HtmlSettingsTests(unittest.TestCase):
         # Round 8: "Agent permissions" in Settings opened "Access &
         # permissions", beside "Task permissions" and "Agent tasks &
         # permissions": one clear name for each page, the same everywhere.
-        from browser import shortcuts
-        from ui.management_pages import page_title
-        from ui.menu_layout import label
+        from browser.menus import shortcuts
+        from browser.menus.menu_layout import label
+        from browser.surfaces.management_pages import page_title
 
         window, dialog = self.loaded(section="agents")
         self.assertEqual(page_title("access"), "Agent permissions")
@@ -1539,7 +1539,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: self.value(dialog, said).startswith("Off:"))
 
     def test_shortcuts_it_mentions_are_the_ones_commands_have_now(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window, dialog = self.loaded()
         read = '[data-keys="Search what you\'ve read…"]'
@@ -1697,7 +1697,7 @@ class HtmlSettingsTests(unittest.TestCase):
             self.choose(dialog, "new_chat_claude_tools", "all")
             self.wait_for(lambda: window.config.get("claude_code_tools") == "all")
             with patch(
-                "ui.prompts.InputDialog.getText",
+                "browser.surfaces.prompts.InputDialog.getText",
                 return_value=("Bash, Read, Skill", True),
             ):
                 self.choose(dialog, "new_chat_claude_tools", "__own")
@@ -1779,14 +1779,18 @@ class HtmlSettingsTests(unittest.TestCase):
         self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 2.0)
         self.choose(dialog, "day_cost_alert", "10")
         self.wait_for(lambda: window.config.get("agent_cost_alert") == 10.0)
-        with patch("ui.prompts.InputDialog.getText", return_value=("$3.50", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("$3.50", True)
+        ):
             self.choose(dialog, "chat_cost_ask", "__other")
             self.wait_for(lambda: window.config.get("agent_chat_cost_ask") == 3.5)
         self.wait_for(lambda: self.value(dialog, "$('chat_cost_ask').value") == "3.5")
         self.assertIn(
             "$3.50 (yours)", self.value(dialog, "$('chat_cost_ask').textContent")
         )
-        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("lots", True)
+        ):
             self.native_command(dialog, "spending", kind="chat", value="__other")
         self.assertIn("above $0", dialog.state["error"])
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
@@ -1823,7 +1827,9 @@ class HtmlSettingsTests(unittest.TestCase):
         )
         self.choose(dialog, "long_chat_note", "0")
         self.wait_for(lambda: window.config.get("agent_long_chat_note") == 0)
-        with patch("ui.prompts.InputDialog.getText", return_value=("300k", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("300k", True)
+        ):
             self.choose(dialog, "long_chat_note", "__other")
             self.wait_for(lambda: window.config.get("agent_long_chat_note") == 300000)
         self.wait_for(
@@ -1832,7 +1838,9 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn(
             "300k tokens (yours)", self.value(dialog, "$('long_chat_note').textContent")
         )
-        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("lots", True)
+        ):
             self.native_command(dialog, "spending", kind="note", value="__other")
         self.assertIn("number of tokens", dialog.state["error"])
         self.assertEqual(window.config.get("agent_long_chat_note"), 300000)
@@ -2044,7 +2052,7 @@ class HtmlSettingsTests(unittest.TestCase):
             dialog, f"{box}.value = ''; {box}.dispatchEvent(new Event('input')); true"
         )
         self.assertIn("apps of your own", said("apps"))
-        from ui.menu_layout import label
+        from browser.menus.menu_layout import label
 
         actions = {
             label(a): a

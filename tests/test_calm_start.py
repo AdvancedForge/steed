@@ -200,7 +200,7 @@ class PieceTests(unittest.TestCase):
         import re
 
         from browser.newtab.start_pages import FOLDED, internal_url, workspace_name
-        from ui.management_pages import page_title
+        from browser.surfaces.management_pages import page_title
 
         def address(text):
             words = text.lower().replace("&", " and ")

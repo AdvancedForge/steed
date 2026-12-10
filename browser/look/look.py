@@ -3,8 +3,8 @@
 Style's own values (the page card's light, corners, space and shadow, the
 typeface, liquid glass, the browser bars, the loading bar, the accent,
 where the browser's colours come from, the personality) belong to each
-profile (services.page_style). settings.propose takes them as "style",
-reviewed like any other change. Style's "Describe a look" (ui/style_talk.py)
+profile (browser.look.page_style). settings.propose takes them as "style",
+reviewed like any other change. Style's "Describe a look" (browser/look/style_talk.py)
 takes only the look: these, View's appearance settings (APPEARANCE) and the
 tabs' look, density and browser text from the layout (LAYOUT), never
 anything else, so it applies them as the person asked, without a review.
@@ -153,9 +153,9 @@ LAYOUT = {
 
 def layout_choices():
     """What each of LAYOUT's values can be."""
-    from browser.layout_components import TEXT_SIZES
-    from browser.layout_preferences import DENSITIES
-    from browser.tab_appearance import TAB_ACCENTS, TAB_SIZES, TAB_STYLES
+    from browser.look.layout_components import TEXT_SIZES
+    from browser.look.layout_preferences import DENSITIES
+    from browser.look.tab_appearance import TAB_ACCENTS, TAB_SIZES, TAB_STYLES
 
     return {
         ("density",): DENSITIES,
@@ -256,8 +256,8 @@ def colours(registry, profile):
 
 def now(registry, profile):
     """Every one of Style's values for this profile, as {path: value}."""
-    from services.page_style import LUMEN_DEFAULTS
-    from ui import personality
+    from browser.look import personality
+    from browser.look.page_style import LUMEN_DEFAULTS
 
     value = registry.page_style.get(profile)
     chosen = value.get("personality") or {}
@@ -305,8 +305,8 @@ def apply(registry, profile, changes, *, all_profiles=False, expected=None):
     """Put Style's changed values in for this profile (or every profile):
     a personality first (it sets the page card and the density, as Style's
     own sliders do), then each value named. What could not be, in words."""
-    from browser.layout_preferences import LayoutConflict, preferences_from_config
-    from ui import personality
+    from browser.look import personality
+    from browser.look.layout_preferences import LayoutConflict, preferences_from_config
 
     if not changes:
         return []

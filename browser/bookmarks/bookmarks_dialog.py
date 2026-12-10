@@ -24,8 +24,8 @@ from PyQt6.QtWidgets import (
 from browser.bookmarks.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import is_private
-from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
-from ui.prompts import MessageBox as QMessageBox
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
+from browser.surfaces.prompts import MessageBox as QMessageBox
 
 # Nested folders are kept as one name, each level joined by this (as imports
 # from other browsers write them: "Work / Research").
@@ -441,7 +441,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         """The icon the site showed in a tab (kept for New Tab's top sites),
         else a quiet globe, as in Chrome's manager."""
         from browser.newtab.start_pages import site_host
-        from ui.management_pages import globe_icon, png_icon
+        from browser.surfaces.management_pages import globe_icon, png_icon
 
         site = site_host(url)
         if site not in self.site_icons:
@@ -522,7 +522,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         menu.addSeparator()
         menu.addAction(tr("Remove"), self.remove)
-        from ui.html_menu import show_context_menu
+        from browser.surfaces.html_menu import show_context_menu
 
         self.menu = menu
         show_context_menu(

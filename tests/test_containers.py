@@ -432,7 +432,7 @@ class ContainerManagementTests(WindowHarness):
         self.assertEqual(box.values(), ("Clients", "red"))
 
     def test_the_tabs_menu_and_palette_offer_them_but_not_in_incognito(self):
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
 
         names = [a.text() for a in self.window.containers_menu.actions()]
         self.assertIn("New container…", names)
@@ -546,8 +546,8 @@ class OpenInContainerTests(WindowHarness):
         return self.window.tabs[self.window.current_tab_index]
 
     def test_tabs_menu_palette_and_shortcut(self):
+        from browser.menus.command_palette import menu_commands
         from browser.profiles import container_tabs
-        from ui.command_palette import menu_commands
 
         window = self.window
         listed = [(path, text) for path, text, _ in menu_commands(window._layout_menus)]

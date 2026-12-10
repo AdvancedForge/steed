@@ -170,14 +170,16 @@ class AgentSidebarTests(unittest.TestCase):
             sidebar.set_agent("claude")
             self.assertIsNone(sidebar._new_model)
             with patch(
-                "ui.prompts.InputDialog.getText", return_value=("claude-opus-5-5", True)
+                "browser.surfaces.prompts.InputDialog.getText",
+                return_value=("claude-opus-5-5", True),
             ):
                 sidebar.set_model(OTHER_MODEL)
             self.assertEqual(sidebar._new_model, "claude-opus-5-5")
             claude = next(a for a in sidebar.state["agents"] if a["id"] == "claude")
             self.assertIn(["claude-opus-5-5", "claude-opus-5-5"], claude["models"])
             with patch(
-                "ui.prompts.InputDialog.getText", return_value=("bad name!", True)
+                "browser.surfaces.prompts.InputDialog.getText",
+                return_value=("bad name!", True),
             ):
                 sidebar.set_model(OTHER_MODEL)
             self.assertIn("letters, digits", sidebar.state["error"])
@@ -775,7 +777,7 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertIn("Agent fetched", sidebar.state["status"])
 
     def test_the_close_button_names_the_sidebars_shortcut_now(self):
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window, sidebar = self.sidebar()
         self.assertEqual(sidebar.state["close_key"], "Ctrl+Shift+A")
@@ -1021,7 +1023,7 @@ class AgentSidebarTests(unittest.TestCase):
         self.assertNotIn(empty.task_id, titles)
         self.assertEqual(titles[waiting.task_id], "New chat")
         # "Close a chat?" names them as the list does, cut at a word.
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         shown = []
 

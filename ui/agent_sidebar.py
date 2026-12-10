@@ -8,6 +8,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
+from browser.menus.menu_layout import AGENT_PLACES
+from browser.surfaces.html_surface import HtmlSurface
 from services.agent_activity import (
     CHAT_COST_ASK,
     LONG_CHAT_TOKENS,
@@ -30,8 +32,6 @@ from services.page_inspector import PageInspectionError
 from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
 from ui.agent_request import AgentRequestDialog
-from ui.html_surface import HtmlSurface
-from ui.menu_layout import AGENT_PLACES
 
 # Settings → Agents → New chats chooses what new chats start with: the agent
 # (NEW_CHAT_AGENT), its model (OTHER_MODEL asks for any), the page you're on
@@ -692,7 +692,7 @@ class AgentSidebar(QDockWidget):
             return
         try:
             if model == OTHER_MODEL:
-                from ui.prompts import InputDialog
+                from browser.surfaces.prompts import InputDialog
 
                 name = dict(self._agent_choices()).get(self._new_agent, "the agent")
                 typed, ok = InputDialog.getText(
@@ -888,7 +888,7 @@ class AgentSidebar(QDockWidget):
     def _ask_switch(self, previous, agent):
         """Ask before another agent takes over the open chat: "carry" (the
         default: Enter), "fresh", or None (Cancel, Escape)."""
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         new = dict(self._agent_choices()).get(agent, agent)
         old = self.state.get("agent_name") or "the agent"
@@ -2412,7 +2412,7 @@ class AgentSidebar(QDockWidget):
 
     def _own_cost_ask(self):
         """An amount you type (in US dollars, as agents report it), or None."""
-        from ui.prompts import InputDialog
+        from browser.surfaces.prompts import InputDialog
 
         typed, ok = InputDialog.getText(
             self.browser_window,
@@ -2641,7 +2641,7 @@ class AgentSidebar(QDockWidget):
         """Ask which waiting chat to close for the new one, by name: Enter
         (or a click) on the one used longest ago, or another; Cancel (Escape)
         to keep them all. None for none."""
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         titles = {choice["id"]: choice["title"] for choice in self._choices}
         box = MessageBox(self.browser_window or self)

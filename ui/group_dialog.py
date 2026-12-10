@@ -14,9 +14,9 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.i18n import tr
+from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_selection
+from browser.surfaces.prompts import InputDialog as QInputDialog
 from browser.tab_manager import group_color_value
-from ui.html_dialog import HtmlSettingsDialog, needs_selection
-from ui.prompts import InputDialog as QInputDialog
 
 # The colour box's last choice: your own colour, typed as #rrggbb.
 OWN = "own"

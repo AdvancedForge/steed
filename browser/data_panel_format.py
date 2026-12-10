@@ -6,7 +6,7 @@ import re
 from copy import deepcopy
 from dataclasses import dataclass
 
-from browser.layout_preferences import clean_name
+from browser.look.layout_preferences import clean_name
 
 MAX_PANEL_SOURCE_BYTES = 16384
 MAX_WIDGETS = 8

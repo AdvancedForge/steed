@@ -23,8 +23,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from browser.shortcuts import commands
-from ui.management_pages import PAGES
+from browser.menus.shortcuts import commands
+from browser.surfaces.management_pages import PAGES
 from ui.settings_dialog import SECTIONS
 
 AUDIT = (repo.FIXTURES / "accessibility_audit.js").read_text(encoding="utf-8")
@@ -378,7 +378,7 @@ class AccessibilityTests(unittest.TestCase):
         # on Steed's pages, panels and menus, New Tab too.
         from PyQt6.QtGui import QFont, QGuiApplication
 
-        from ui import lumen
+        from browser.look import lumen
 
         window = self.window
         app = QApplication.instance()
@@ -572,7 +572,7 @@ class AccessibilityTests(unittest.TestCase):
         # the desktop keeps them as they are.
         from unittest.mock import patch
 
-        from ui import lumen
+        from browser.look import lumen
         from ui.address_bar import BUTTON_ICONS
 
         window = self.window
@@ -838,7 +838,7 @@ class AccessibilityTests(unittest.TestCase):
         # (prefers-contrast and forced-colors stay off, even with Chromium's
         # --force-high-contrast): Settings → View → Contrast does it, and
         # by default follows the desktop's setting through Qt.
-        from ui import lumen
+        from browser.look import lumen
 
         window = self.window
         tab, host = self.in_tab("memory")
@@ -913,7 +913,7 @@ class AccessibilityTests(unittest.TestCase):
         # Contrast: More changed Steed's pages, not the window's own bars:
         # the toolbar's quiet text, the address field's edge (none) and the
         # tab strip, whose colours come from the toolbar's, stayed standard.
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         window = self.window
         window._new_tab(url="about:blank")
@@ -942,7 +942,7 @@ class AccessibilityTests(unittest.TestCase):
     def drawn_words(self, field):
         """How the words drawn in a field (its hint when empty) read against
         its fill: the strongest ink inside its edge, past its magnifier."""
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
 
         image = field.grab(field.contentsRect().adjusted(4, 4, -4, -4)).toImage()
         colours = {}
@@ -979,7 +979,7 @@ class AccessibilityTests(unittest.TestCase):
         # as they did with Standard. Both reach the More level (7:1).
         from PyQt6.QtGui import QColor
 
-        from ui.contrast import contrast
+        from browser.look.contrast import contrast
         from ui.tab_strip import inactive_ink
 
         window = self.window
@@ -1028,7 +1028,7 @@ class AccessibilityTests(unittest.TestCase):
         # → View) wasn't so: the engine never reports it to Steed's pages.
         # Steed reads it from the desktop's settings portal: animations off
         # there are Minimal here, whatever Animations and effects says.
-        from ui import lumen
+        from browser.look import lumen
 
         self.assertEqual(lumen.level(self.window.config), "full")
         with patch.object(lumen, "_desktop_motion", True):

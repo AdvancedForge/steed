@@ -13,7 +13,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QObject, pyqtSignal
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from ui.command_palette import menu_commands
+from browser.menus.command_palette import menu_commands
 
 PAGES = [
     ("Lisbon travel guide - Lonely Planet", "https://www.lonelyplanet.com/lisbon"),
@@ -127,7 +127,7 @@ class TabMapTests(unittest.TestCase):
         self.assertIn(
             "Tab map", [text for _, text, _ in menu_commands(window._layout_menus)]
         )
-        from ui.command_palette import keywords
+        from browser.menus.command_palette import keywords
 
         self.assertIn("constellation", keywords("Tab map"))
         self.assertEqual(window.tab_map_action.shortcut().toString(), "Ctrl+Shift+\\")
@@ -200,7 +200,7 @@ class TabMapTests(unittest.TestCase):
         # own parts, so the command opens the palette's tab search.
         window = self.window
         with (
-            patch("ui.interface_mode.native", return_value=True),
+            patch("browser.surfaces.interface_mode.native", return_value=True),
             patch.object(window, "_open_palette") as palette,
         ):
             window.show_tab_map()
@@ -367,7 +367,7 @@ class TabMapTests(unittest.TestCase):
         self.wait(lambda: bool(opened))
         self.wait(lambda: window._tab_map is not None and window._tab_map.isVisible())
         self.assertEqual(opened, [True])  # Once.
-        from ui.menu_keys import shifted_shortcut, window_shortcut
+        from browser.menus.menu_keys import shifted_shortcut, window_shortcut
 
         # From a keyboard in a menu: "|" with the backslash key's code.
         event = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Bar, held, 51, 0x7C, 0, "|")

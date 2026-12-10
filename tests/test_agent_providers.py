@@ -1280,7 +1280,7 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(set(self.manager.chats), {used, third})
 
     def test_two_chats_waiting_one_ends_in_one_click_for_the_new_one(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         first = self.chat()
         self.send("Plan a trip")
@@ -1330,7 +1330,7 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.sidebar.state["activity"]["title"], "Chat closed")
 
     def test_another_profiles_chat_offered_to_close_says_whose_it_is(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         work = self.manager.new_chat(profile="work")  # In a Work window.
         self.wait_for(lambda: self.manager.status(work) == "Codex ready")
@@ -1662,7 +1662,7 @@ class AgentProviderTests(unittest.TestCase):
         # chat only as background: the question had to be typed again.
         from PyQt6.QtCore import QUrl
 
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         self.manager.factories["claude"] = self.manager.factories["codex"]
         waiting = self.chat()
@@ -1721,7 +1721,7 @@ class AgentProviderTests(unittest.TestCase):
         self.assertIsNone(self.sidebar.state["carried"])  # Nothing else said.
 
     def test_the_switch_question_is_short_and_answered_from_the_keyboard(self):
-        from ui.prompts import MessageBox
+        from browser.surfaces.prompts import MessageBox
 
         self.manager.factories["claude"] = self.manager.factories["codex"]
         first = self.chat()

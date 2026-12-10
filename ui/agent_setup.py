@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import paths
-from ui.html_dialog import HtmlSettingsDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 AGENT_PROMPT = (
     'Start a Steed task called "Browser collaboration" and keep its MCP connection '

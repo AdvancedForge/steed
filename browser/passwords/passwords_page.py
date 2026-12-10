@@ -19,8 +19,8 @@ from browser.passwords.password_vault import (
     generate_password,
     totp_code,
 )
-from ui.html_surface import HtmlSurface
-from ui.prompts import MessageBox
+from browser.surfaces.html_surface import HtmlSurface
+from browser.surfaces.prompts import MessageBox
 
 # A shown password is hidden again after this long.
 REVEAL_SECONDS = 30

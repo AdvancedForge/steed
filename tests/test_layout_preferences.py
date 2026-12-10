@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 
 from browser.browser_window import BrowserWindow, reorder_menus
 from browser.config import Config
-from browser.layout_preferences import (
+from browser.look.layout_preferences import (
     LAYOUT_VERSION,
     MAX_LAYOUT_NAME,
     MAX_NAMED_LAYOUTS,

@@ -67,7 +67,7 @@ def fill_menu(window):
     menu.menuAction().setVisible(not private)
     if private:
         return
-    from ui import commands
+    from browser.menus import commands
 
     # Steed's menu panel shows each container's colour dot (actions' own
     # icons show only in a menu that asks for them).
@@ -352,7 +352,7 @@ def delete(window, key, done=None):
 
 def confirm_delete(window, key, parent=None):
     """Ask, then delete container key (Firefox asks too: its tabs close)."""
-    from ui.prompts import MessageBox
+    from browser.surfaces.prompts import MessageBox
 
     store = window.profile_manager.registry.containers
     found = store.get(window.profile_manager.current_profile_name, key)

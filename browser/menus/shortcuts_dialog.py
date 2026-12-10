@@ -15,9 +15,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser import shortcuts
 from browser.i18n import N_, fill, tr
-from ui.html_dialog import HtmlSettingsDialog
+from browser.menus import shortcuts
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 def capture_stylesheet(colors):
@@ -251,7 +251,7 @@ class ShortcutsDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh(self, *_):
-        from ui.command_palette import keywords
+        from browser.menus.command_palette import keywords
 
         words = self.search.text().lower().split()
         found = [

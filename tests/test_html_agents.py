@@ -1525,7 +1525,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertEqual(opened.call_args.kwargs, {"intent": "spending"})
         # An amount of your own, too.
         with patch(
-            "ui.prompts.InputDialog.getText", return_value=("$3.50", True)
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("$3.50", True)
         ) as asked:
             self.value(
                 sidebar,
@@ -1536,7 +1536,9 @@ class HtmlAgentTests(unittest.TestCase):
         asked.assert_called_once()
         self.wait_for(lambda: self.value(sidebar, "$('usage-cost-ask').value") == "3.5")
         self.assertIn("$3.50", self.value(sidebar, "$('usage-cost-ask').textContent"))
-        with patch("ui.prompts.InputDialog.getText", return_value=("lots", True)):
+        with patch(
+            "browser.surfaces.prompts.InputDialog.getText", return_value=("lots", True)
+        ):
             sidebar.set_cost_ask("__other")
         self.assertEqual(window.config.get("agent_chat_cost_ask"), 3.5)
         self.assertIn("above $0", sidebar.state["error"])
@@ -2238,13 +2240,13 @@ class HtmlAgentTests(unittest.TestCase):
         )
         # The menu says what the tab is: the sidebar, in a tab (under Agent
         # Settings now, which the command palette walks).
-        from ui.command_palette import menu_commands
+        from browser.menus.command_palette import menu_commands
 
         labels = [text for _path, text, _action in menu_commands(window._layout_menus)]
         self.assertIn("Agents in a tab", labels)
         self.assertNotIn("Agent Chat Tab", labels)
         # A shortcut you gave it under its old name keeps working.
-        from browser import shortcuts
+        from browser.menus import shortcuts
 
         window.config.set("shortcuts", {"Agent Chat Tab": "Ctrl+Alt+J"})
         self.assertEqual(
@@ -2493,7 +2495,7 @@ class HtmlAgentTests(unittest.TestCase):
         # Activity read as four overlapping ideas. A new chat says once what
         # each is for, in the Agents menu's own words, folded to one line
         # (the empty sidebar has the same).
-        from ui.menu_layout import TIPS
+        from browser.menus.menu_layout import TIPS
 
         also = self.value(
             sidebar,

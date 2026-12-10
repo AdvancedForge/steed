@@ -42,7 +42,7 @@ class ChoiceControlTests(unittest.TestCase):
         self.assertEqual(counts[1], counts[0])
         self.assertEqual(counts[2], 0)  # Out of sight, of Tab and of screen readers.
         # No page keeps the desktop's own, the agent panel included (round 14).
-        from ui.html_surface import NATIVE_SELECT_PAGES
+        from browser.surfaces.html_surface import NATIVE_SELECT_PAGES
 
         self.assertEqual(NATIVE_SELECT_PAGES, frozenset())
 

@@ -11,8 +11,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.chat_grants import TABS, grant_words, time_left
-from ui.html_dialog import HtmlSettingsDialog
 
 
 def grant_pages(service, task_id, grant):

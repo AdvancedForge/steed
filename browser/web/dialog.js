@@ -33,7 +33,7 @@ function children(container, definitions) {
   wanted.forEach((element, index) => { if (container.children[index] !== element) container.insertBefore(element, container.children[index] || null); });
 }
 // Small pictures of Steed's own things in use, for their pages while empty
-// (ui/terms.py, by name): fixed markup, never page text, drawn in the page's
+// (browser/surfaces/terms.py, by name): fixed markup, never page text, drawn in the page's
 // own colours (dialog.css).
 const PICTURES = {
   watches: '<rect class="p-card" x="16" y="10" width="208" height="100" rx="14"/><circle class="p-soft" cx="44" cy="38" r="15"/><path class="p-stroke" d="M34 38s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle class="p-accent" cx="44" cy="38" r="2.5"/><text class="strong" x="68" y="35">Kettle, under £40</text><text x="68" y="51">Checked 2 h ago</text><rect class="p-soft" x="174" y="39" width="40" height="18" rx="9"/><text class="accent" x="194" y="52" text-anchor="middle">£38</text><polyline class="p-spark" points="34,94 62,86 90,90 118,80 146,84 174,74 200,78"/><circle class="p-accent" cx="200" cy="78" r="4"/>',

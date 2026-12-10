@@ -4,9 +4,9 @@ import json
 import unittest
 from copy import deepcopy
 
-from browser.layout_format import export_layout, layout_changes, parse_layout
-from browser.layout_preferences import LayoutPreferences
-from browser.tab_appearance import clean_tabs, default_tabs, validate_tabs
+from browser.look.layout_format import export_layout, layout_changes, parse_layout
+from browser.look.layout_preferences import LayoutPreferences
+from browser.look.tab_appearance import clean_tabs, default_tabs, validate_tabs
 
 
 class TabAppearanceTests(unittest.TestCase):

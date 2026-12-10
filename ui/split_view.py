@@ -5,7 +5,7 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QToolButton, QWidget
 
-from ui.chrome_style import icon
+from browser.look.chrome_style import icon
 
 # The narrowest a side may be dragged to, in pixels.
 MIN_SIDE = 240
