@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
 
 from browser import webengine
 from browser.incognito import is_private
-from services.start_pages import app_id
+from browser.newtab.start_pages import app_id
 
 
 class AppPage(webengine.Page):

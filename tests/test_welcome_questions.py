@@ -8,10 +8,10 @@ from PyQt6.QtCore import QUrl
 
 from browser import memory_modes
 from browser.layout_preferences import preferences_from_config
-from services import welcome_questions
-from services.start_pages import welcome_questions as rendered
-from services.start_pages import welcome_steps
-from services.welcome_questions import EFFECTS, QUESTIONS, answers, menu_order
+from browser.newtab import welcome_questions
+from browser.newtab.start_pages import welcome_questions as rendered
+from browser.newtab.start_pages import welcome_steps
+from browser.newtab.welcome_questions import EFFECTS, QUESTIONS, answers, menu_order
 from ui.interface_mode import native
 
 
@@ -22,7 +22,7 @@ class Config(dict):
 
 class PieceTests(unittest.TestCase):
     def test_every_answer_says_what_it_sets(self):
-        from services.welcome_questions import CAPTIONS
+        from browser.newtab.welcome_questions import CAPTIONS
 
         for key, _, choices in QUESTIONS:
             self.assertEqual({value for value, _ in choices}, set(EFFECTS[key]))

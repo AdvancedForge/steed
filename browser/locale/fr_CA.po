@@ -70,7 +70,7 @@ msgstr ""
 msgid "Address"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py services/start_pages.py
+#: browser/bookmarks/bookmarks_dialog.py browser/newtab/start_pages.py
 msgid "Folder"
 msgstr ""
 
@@ -90,7 +90,7 @@ msgstr ""
 msgid "Could not save bookmark"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py ui/management_pages.py services/start_pages.py ui/web/settings.html ui/web/palette.js
+#: browser/bookmarks/bookmarks_dialog.py browser/newtab/start_pages.py ui/management_pages.py ui/web/settings.html ui/web/palette.js
 msgid "Bookmarks"
 msgstr "Signets"
 
@@ -266,7 +266,7 @@ msgstr ""
 msgid "No Chrome, Chromium, Brave, Edge, Vivaldi or Firefox profiles were found on this computer. You can still import a bookmarks file you exported from any browser."
 msgstr ""
 
-#: browser/bookmarks/import_dialog.py services/start_pages.py
+#: browser/bookmarks/import_dialog.py browser/newtab/start_pages.py
 msgid "Import a bookmarks file…"
 msgstr "Importer un fichier de signets…"
 
@@ -448,11 +448,11 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr "{profile} (profil de cette fenêtre)"
 
-#: browser/browser_window.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py browser/newtab/start_pages.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py
 msgid "Incognito"
 msgstr "Navigation privée"
 
-#: browser/browser_window.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py services/start_pages.py
+#: browser/browser_window.py browser/newtab/start_pages.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py
 msgid "Private profile"
 msgstr ""
 
@@ -604,7 +604,7 @@ msgstr ""
 msgid "Choose a colour like #336699."
 msgstr ""
 
-#: browser/browser_window.py ui/commands.py services/start_pages.py
+#: browser/browser_window.py browser/newtab/start_pages.py ui/commands.py
 msgid "New tab"
 msgstr "Nouvel onglet"
 
@@ -872,6 +872,859 @@ msgstr ""
 msgid "{names} and {last}"
 msgstr ""
 
+#: browser/newtab/news_feed.py
+msgid "Add an RSS or Atom feed in Customize to turn on news."
+msgstr ""
+
+#: browser/newtab/news_feed.py
+msgid "Loading your feed…"
+msgstr ""
+
+#: browser/newtab/news_feed.py
+msgid "No articles in this feed."
+msgstr ""
+
+#: browser/newtab/news_feed.py
+msgid "Feed unavailable. Check the address or try Refresh."
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/web/settings.html ui/web/settings.js
+msgid "Global is the profile Steed comes with."
+msgstr "Global est le profil fourni avec Steed."
+
+#: browser/newtab/start_pages.py
+msgid "Each profile keeps its own sign-ins, history and tabs."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "This profile only"
+msgstr "Ce profil seulement"
+
+#: browser/newtab/start_pages.py
+msgid "Every profile"
+msgstr "Tous les profils"
+
+#: browser/newtab/start_pages.py ui/address_bar.py ui/html_dialog.py
+msgid "Profile: {name}"
+msgstr "Profil : {name}"
+
+#: browser/newtab/start_pages.py
+msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New Tab. Switch with the profile button in the toolbar."
+msgstr "Cette fenêtre utilise {profile} : ses propres signets, historique, connexions et Nouvel onglet. Changez-en avec le bouton de profil de la barre d'outils."
+
+#: browser/newtab/start_pages.py
+msgid "Until Steed quits; nothing is saved"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Temporary; nothing is saved"
+msgstr "Temporaire; rien n'est enregistré"
+
+#: browser/newtab/start_pages.py ui/commands.py
+msgid "Welcome to Steed"
+msgstr "Bienvenue dans Steed"
+
+#: browser/newtab/start_pages.py
+msgid "Save a page with Ctrl+D."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Add a bookmark"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Manage all bookmarks"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Recently closed"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Tabs you close will appear here during this session."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Recent visits"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Your recent visits will appear here."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Search or enter a web address"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "News"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Refresh the news"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "On this computer"
+msgstr "Sur cet ordinateur"
+
+#: browser/newtab/start_pages.py
+msgid "A local model: private, free, offline."
+msgstr "Un modèle local : privé, gratuit, hors ligne."
+
+#: browser/newtab/start_pages.py
+msgid "With your API key"
+msgstr "Avec votre clé d'API"
+
+#: browser/newtab/start_pages.py
+msgid "OpenAI, Anthropic, Gemini, OpenRouter…"
+msgstr "OpenAI, Anthropic, Gemini, OpenRouter…"
+
+#: browser/newtab/start_pages.py
+msgid "A coding agent"
+msgstr "Un agent de programmation"
+
+#: browser/newtab/start_pages.py
+msgid "Codex, Claude Code or another on this computer."
+msgstr "Codex, Claude Code ou un autre sur cet ordinateur."
+
+#: browser/newtab/start_pages.py
+msgid "A chatbot website"
+msgstr "Un site d'agent conversationnel"
+
+#: browser/newtab/start_pages.py
+msgid "ChatGPT, Claude or Gemini in the sidebar."
+msgstr "ChatGPT, Claude ou Gemini dans le panneau latéral."
+
+#: browser/newtab/start_pages.py
+msgid "A cloud agent"
+msgstr "Un agent infonuagique"
+
+#: browser/newtab/start_pages.py
+msgid "claude.ai or ChatGPT through a private link."
+msgstr "claude.ai ou ChatGPT par un lien privé."
+
+#: browser/newtab/start_pages.py
+msgid "Connect {name}"
+msgstr "Connecter {name}"
+
+#: browser/newtab/start_pages.py
+msgid "On this computer, ready now"
+msgstr "Sur cet ordinateur, prêt maintenant"
+
+#: browser/newtab/start_pages.py
+msgid "Or another way:"
+msgstr "Ou autrement :"
+
+#: browser/newtab/start_pages.py ui/web/settings.html
+msgid "Look"
+msgstr "Apparence"
+
+#: browser/newtab/start_pages.py
+msgid "You"
+msgstr "Vous"
+
+#: browser/newtab/start_pages.py
+msgid "Your things"
+msgstr "Vos choses"
+
+#: browser/newtab/start_pages.py ui/web/agents.html ui/web/settings.html
+msgid "Agent"
+msgstr "Agent"
+
+#: browser/newtab/start_pages.py ui/shortcuts_dialog.py
+msgid "Steed's own"
+msgstr "Celle de Steed"
+
+#: browser/newtab/start_pages.py
+msgid "Balanced, as Steed comes"
+msgstr "Équilibrée, comme Steed est livré"
+
+#: browser/newtab/start_pages.py
+msgid "Calm"
+msgstr "Calme"
+
+#: browser/newtab/start_pages.py
+msgid "Softer colour, slower motion, more room"
+msgstr "Couleurs plus douces, mouvements plus lents, plus d'espace"
+
+#: browser/newtab/start_pages.py
+msgid "Bold"
+msgstr "Audacieuse"
+
+#: browser/newtab/start_pages.py
+msgid "Vivid accent, crisp lines, quick"
+msgstr "Accent vif, lignes nettes, rapide"
+
+#: browser/newtab/start_pages.py
+msgid "Minimal"
+msgstr "Minimale"
+
+#: browser/newtab/start_pages.py
+msgid "Quiet and compact"
+msgstr "Sobre et compacte"
+
+#: browser/newtab/start_pages.py
+msgid "Rich"
+msgstr "Riche"
+
+#: browser/newtab/start_pages.py
+msgid "Vivid and airy, deep glass"
+msgstr "Vive et aérée, verre profond"
+
+#: browser/newtab/start_pages.py
+msgid "Next"
+msgstr "Suivant"
+
+#: browser/newtab/start_pages.py
+msgid "Question {number} of {total} · answer any, or none"
+msgstr "Question {number} sur {total} · répondez à celles que vous voulez, ou à aucune"
+
+#: browser/newtab/start_pages.py
+msgctxt "welcome"
+msgid "Back"
+msgstr "Retour"
+
+#: browser/newtab/start_pages.py
+msgid "Chosen"
+msgstr "Choisi"
+
+#: browser/newtab/start_pages.py
+msgid "{name}, step {number} of {total}"
+msgstr "{name}, étape {number} sur {total}"
+
+#: browser/newtab/start_pages.py
+msgid "Agent (optional)"
+msgstr "Agent (facultatif)"
+
+#: browser/newtab/start_pages.py ui/management_pages.py ui/web/settings.html
+msgid "Style"
+msgstr "Style"
+
+#: browser/newtab/start_pages.py
+msgid "Getting started"
+msgstr "Premiers pas"
+
+#: browser/newtab/start_pages.py
+msgid "Start browsing now with Steed's defaults. Welcome stays in Settings → All pages."
+msgstr "Commencer à naviguer maintenant avec les réglages de Steed. Bienvenue reste dans Paramètres → Toutes les pages."
+
+#: browser/newtab/start_pages.py
+msgid "I'll explore myself"
+msgstr "J'explorerai moi-même"
+
+#: browser/newtab/start_pages.py
+msgid "Welcome to Steed."
+msgstr "Bienvenue dans Steed."
+
+#: browser/newtab/start_pages.py
+msgid "Choose a personality; Steed takes it on as you choose."
+msgstr "Choisissez une personnalité; Steed l'adopte à mesure que vous choisissez."
+
+#: browser/newtab/start_pages.py
+msgid "Personality"
+msgstr "Personnalité"
+
+#: browser/newtab/start_pages.py
+msgid "Yours: a mix of your own."
+msgstr "La vôtre : un mélange de votre cru."
+
+#: browser/newtab/start_pages.py
+msgid "Every part of it is yours to change in {style}."
+msgstr "Chaque détail se modifie à votre goût dans {style}."
+
+#: browser/newtab/start_pages.py
+msgid "Your New Tab."
+msgstr "Votre Nouvel onglet."
+
+#: browser/newtab/start_pages.py
+msgid "A photo that changes now and then, or a calm colour."
+msgstr "Une photo qui change de temps en temps, ou une couleur calme."
+
+#: browser/newtab/start_pages.py
+msgid "Photo"
+msgstr "Photo"
+
+#: browser/newtab/start_pages.py
+msgid "Colour"
+msgstr "Couleur"
+
+#: browser/newtab/start_pages.py ui/commands.py
+msgid "Liquid glass"
+msgstr "Verre liquide"
+
+#: browser/newtab/start_pages.py
+msgid "See-through bars and panels over the page"
+msgstr "Barres et panneaux transparents par-dessus la page"
+
+#: browser/newtab/start_pages.py ui/management_pages.py
+msgid "On"
+msgstr "Activé"
+
+#: browser/newtab/start_pages.py ui/web/settings.html
+msgid "Off"
+msgstr "Désactivé"
+
+#: browser/newtab/start_pages.py
+msgid "Bring your things."
+msgstr "Apportez vos choses."
+
+#: browser/newtab/start_pages.py
+msgid "Bookmarks and history from another browser, or a file you exported."
+msgstr "Les signets et l'historique d'un autre navigateur, ou un fichier que vous avez exporté."
+
+#: browser/newtab/start_pages.py
+msgid "Import from a browser…"
+msgstr "Importer d'un navigateur…"
+
+#: browser/newtab/start_pages.py
+msgid "Chrome, Firefox and others on this computer"
+msgstr "Chrome, Firefox et d'autres sur cet ordinateur"
+
+#: browser/newtab/start_pages.py
+msgid "Exported from any browser; passwords come from a file too"
+msgstr "Exporté de n'importe quel navigateur; les mots de passe viennent aussi d'un fichier"
+
+#: browser/newtab/start_pages.py
+msgid "Start browsing"
+msgstr "Commencer à naviguer"
+
+#: browser/newtab/start_pages.py
+msgid "Next: an assistant (optional)"
+msgstr "Suivant : un assistant (facultatif)"
+
+#: browser/newtab/start_pages.py
+msgid "Bring an assistant, or don't."
+msgstr "Ajoutez un assistant, ou non."
+
+#: browser/newtab/start_pages.py
+msgid "Steed works fully without one, and it asks you before it acts."
+msgstr "Steed fonctionne pleinement sans assistant, et il vous demande avant d'agir."
+
+#: browser/newtab/start_pages.py
+msgid "What asks first?"
+msgstr "Qu'est-ce qui demande d'abord?"
+
+#: browser/newtab/start_pages.py
+msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in its own window, signed in nowhere, doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
+msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans sa propre fenêtre, connectée nulle part, ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
+
+#: browser/newtab/start_pages.py
+msgid "What can it do?"
+msgstr "Que peut-il faire?"
+
+#: browser/newtab/start_pages.py
+msgid "Start browsing; the Agents menu connects one whenever you like."
+msgstr "Commencer à naviguer; le menu Agents en connecte un quand vous voulez."
+
+#: browser/newtab/start_pages.py
+msgid "Set up later"
+msgstr "Configurer plus tard"
+
+#: browser/newtab/start_pages.py
+msgid "A plain browser."
+msgstr "Un navigateur tout simple."
+
+#: browser/newtab/start_pages.py
+msgid "Settings → Agents → Agent features brings agents back whenever you like."
+msgstr "Paramètres → Agents → Fonctions des agents les ramène quand vous voulez."
+
+#: browser/newtab/start_pages.py
+msgid "Ask about any page"
+msgstr "Questions sur n'importe quelle page"
+
+#: browser/newtab/start_pages.py
+msgid "Right-click → Ask agent ▸ About this page, or type @ in the address bar: the page in front of you goes with your question."
+msgstr "Clic droit → Demander à l'agent ▸ À propos de cette page, ou tapez @ dans la barre d'adresse : la page affichée accompagne votre question."
+
+#: browser/newtab/start_pages.py
+msgid "Hand it errands"
+msgstr "Confiez-lui des courses"
+
+#: browser/newtab/start_pages.py
+msgid "Errands are jobs you hand it in one click, like Watch a price. Right-click → Ask agent ▸ fills in forms and pulls out facts. New Tab suggests a few too: if you don't see them, turn them on in its Customize → More options → Suggestions."
+msgstr "Les courses sont des tâches que vous lui confiez en un clic, comme Surveiller un prix. Clic droit → Demander à l'agent ▸ remplit des formulaires et extrait des faits. Le Nouvel onglet en suggère aussi quelques-unes : si vous ne les voyez pas, activez-les dans son Personnaliser → Plus d'options → Suggestions."
+
+#: browser/newtab/start_pages.py
+msgid "It asks you first"
+msgstr "Il vous demande d'abord"
+
+#: browser/newtab/start_pages.py
+msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in its own window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
+msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans sa propre fenêtre ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
+
+#: browser/newtab/start_pages.py
+msgid "Keep an eye on things"
+msgstr "Garder un œil sur les choses"
+
+#: browser/newtab/start_pages.py
+msgid "Right-click → Ask agent ▸ Watch this page: it tells you when the page changes the way you care about."
+msgstr "Clic droit → Demander à l'agent ▸ Surveiller cette page : il vous avertit quand la page change comme vous le souhaitez."
+
+#: browser/newtab/start_pages.py ui/web/agents.html
+msgid "See what it did"
+msgstr "Voir ce qu'il a fait"
+
+#: browser/newtab/start_pages.py
+msgid "Agents → Agent activity: each day's sites, steps and permissions, and the cost its app reported."
+msgstr "Agents → Activité des agents : les sites, étapes et autorisations de chaque jour, et le coût déclaré par son application."
+
+#: browser/newtab/start_pages.py
+msgid "What your assistant can do."
+msgstr "Ce que votre assistant peut faire."
+
+#: browser/newtab/start_pages.py
+msgid "Five things worth knowing; the rest waits in the Agents menu."
+msgstr "Cinq choses à savoir; le reste attend dans le menu Agents."
+
+#: browser/newtab/start_pages.py
+msgid "Shown"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Hidden"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Your image"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "New photo"
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/web/settings.js
+msgid "Saved"
+msgstr "Enregistré"
+
+#: browser/newtab/start_pages.py ui/shortcuts_dialog.py ui/web/passwords.html
+msgid "Save"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Skip this one"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Follow the theme"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Top sites"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Above the search box"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Clock"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Greeting"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Words"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Your words, or none"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Your words above the search box"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Set"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Photos from"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Online"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Yours"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Folder…"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Add photos…"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Change folder…"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Black & white"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "New photo every"
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/command_palette.py ui/web/palette.js
+msgid "Tab"
+msgstr "Onglet"
+
+#: browser/newtab/start_pages.py
+msgid "Hour"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "6 hours"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Day"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Suggestions"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Hint in the search box"
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/web/settings.html
+msgid "Layout"
+msgstr "Disposition"
+
+#: browser/newtab/start_pages.py
+msgid "Simple"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Classic"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Show settings button"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "All New Tab settings…"
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/web/settings.html
+msgid "More options"
+msgstr "Plus d'options"
+
+#: browser/newtab/start_pages.py
+msgid "Customize New Tab"
+msgstr ""
+
+#: browser/newtab/start_pages.py ui/commands.py
+msgid "Customize"
+msgstr "Personnaliser"
+
+#: browser/newtab/start_pages.py
+msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Bookmarks: {profile}'s, the profile this window was opened from; Ctrl+D saves there."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "This private profile lasts until Steed quits."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Its windows share its sign-ins and site data until you quit Steed or choose Forget private profile; closing them forgets nothing. Steed keeps no history of it on disk. Files you download stay where you save them."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Nothing from this window is saved."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Steed keeps no history of what you open here, and forgets its cookies and site data when you close this window and those opened from it. Other incognito windows don't share them. Files you download stay where you save them."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "What’s kept?"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "{time} AM"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "{time} PM"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Good morning"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Good afternoon"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Good evening"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Watch a price"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Summarise my tabs"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Fill a form for me"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Show the sites you visit most here?"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Show them"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "No thanks"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "The sites you visit most will appear here."
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Unpin {site} from New Tab"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Pin {site} to New Tab"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Remove {site} from top sites"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Your top sites"
+msgstr ""
+
+#: browser/newtab/start_pages.py
+msgid "Ask your assistant"
+msgstr ""
+
+#: browser/newtab/welcome_questions.py
+msgid "How often do you use AI?"
+msgstr "À quelle fréquence utilisez-vous l'IA?"
+
+#: browser/newtab/welcome_questions.py
+msgid "Every day"
+msgstr "Tous les jours"
+
+#: browser/newtab/welcome_questions.py
+msgid "Now and then"
+msgstr "De temps en temps"
+
+#: browser/newtab/welcome_questions.py
+msgid "Rarely"
+msgstr "Rarement"
+
+#: browser/newtab/welcome_questions.py
+msgid "Never: a plain browser"
+msgstr "Jamais : un navigateur tout simple"
+
+#: browser/newtab/welcome_questions.py
+msgid "More features, or lighter on memory?"
+msgstr "Plus de fonctions, ou plus léger en mémoire?"
+
+#: browser/newtab/welcome_questions.py
+msgid "Everything on"
+msgstr "Tout activé"
+
+#: browser/newtab/welcome_questions.py
+msgid "Balanced"
+msgstr "Équilibré"
+
+#: browser/newtab/welcome_questions.py
+msgid "Light on memory"
+msgstr "Léger en mémoire"
+
+#: browser/newtab/welcome_questions.py
+msgid "How should Steed tell you things?"
+msgstr "Comment Steed doit-il vous avertir?"
+
+#: browser/newtab/welcome_questions.py ui/web/settings.html
+msgid "On my desktop"
+msgstr "Sur mon bureau"
+
+#: browser/newtab/welcome_questions.py ui/web/settings.html
+msgid "Only inside Steed"
+msgstr "Seulement dans Steed"
+
+#: browser/newtab/welcome_questions.py
+msgid "Only when it needs me"
+msgstr "Seulement quand il a besoin de moi"
+
+#: browser/newtab/welcome_questions.py
+msgid "Not at all"
+msgstr "Pas du tout"
+
+#: browser/newtab/welcome_questions.py
+msgid "Block ads and trackers?"
+msgstr "Bloquer les publicités et les traqueurs?"
+
+#: browser/newtab/welcome_questions.py
+msgid "Block most"
+msgstr "Bloquer la plupart"
+
+#: browser/newtab/welcome_questions.py
+msgid "Only the main networks"
+msgstr "Seulement les grands réseaux"
+
+#: browser/newtab/welcome_questions.py
+msgid "Don't block"
+msgstr "Ne pas bloquer"
+
+#: browser/newtab/welcome_questions.py
+msgid "Agents first, errands on New Tab"
+msgstr "Les agents d'abord, des courses dans le Nouvel onglet"
+
+#: browser/newtab/welcome_questions.py
+msgid "Agents there when you want them"
+msgstr "Les agents sont là quand vous les voulez"
+
+#: browser/newtab/welcome_questions.py
+msgid "No errands, no agent notifications"
+msgstr "Pas de courses, pas de notifications des agents"
+
+#: browser/newtab/welcome_questions.py
+msgid "No agent features at all"
+msgstr "Aucune fonction d'agent"
+
+#: browser/newtab/welcome_questions.py
+msgid "Tabs stay loaded, every effect on"
+msgstr "Les onglets restent chargés, tous les effets activés"
+
+#: browser/newtab/welcome_questions.py
+msgid "Tabs unused for 4 hours unload"
+msgstr "Les onglets inutilisés depuis 4 heures sont déchargés"
+
+#: browser/newtab/welcome_questions.py
+msgid "Tabs sleep sooner, fewer effects"
+msgstr "Les onglets dorment plus tôt, moins d'effets"
+
+#: browser/newtab/welcome_questions.py
+msgid "Desktop notifications"
+msgstr "Notifications sur le bureau"
+
+#: browser/newtab/welcome_questions.py
+msgid "A note in Steed's corner"
+msgstr "Une note dans le coin de Steed"
+
+#: browser/newtab/welcome_questions.py
+msgid "Only what needs you"
+msgstr "Seulement ce qui a besoin de vous"
+
+#: browser/newtab/welcome_questions.py
+msgid "No notifications"
+msgstr "Aucune notification"
+
+#: browser/newtab/welcome_questions.py
+msgid "EasyList, EasyPrivacy and uBlock Origin's"
+msgstr "EasyList, EasyPrivacy et celles d'uBlock Origin"
+
+#: browser/newtab/welcome_questions.py
+msgid "Steed's short list, on now"
+msgstr "La courte liste de Steed, active dès maintenant"
+
+#: browser/newtab/welcome_questions.py
+msgid "Ads and trackers load"
+msgstr "Les publicités et traqueurs se chargent"
+
+#: browser/newtab/welcome_questions.py
+msgid "The Agents menu comes first, New Tab offers errands for your assistant, and agents tell you when they reply."
+msgstr "Le menu Agents passe en premier, le Nouvel onglet propose des courses pour votre assistant, et les agents vous avertissent quand ils répondent."
+
+#: browser/newtab/welcome_questions.py
+msgid "Agents stay in their menu, New Tab offers a few errands, and agents tell you when they reply."
+msgstr "Les agents restent dans leur menu, le Nouvel onglet propose quelques courses, et les agents vous avertissent quand ils répondent."
+
+#: browser/newtab/welcome_questions.py
+msgid "New Tab shows your most visited sites without errands, and no agent notifications. Steed works fully without an assistant."
+msgstr "Le Nouvel onglet affiche vos sites les plus visités sans courses, et sans notifications des agents. Steed fonctionne pleinement sans assistant."
+
+#: browser/newtab/welcome_questions.py
+msgid "Agent features are hidden: no Agents menu, agent sidebar or errands. Settings → Agents → Agent features brings them back."
+msgstr "Les fonctions des agents sont masquées : pas de menu Agents, de panneau de l'agent ni de courses. Paramètres → Agents → Fonctions des agents les ramène."
+
+#: browser/newtab/welcome_questions.py
+msgid "Tabs stay loaded and every effect is on (Memory: Performance)."
+msgstr "Les onglets restent chargés et tous les effets sont activés (Mémoire : Performance)."
+
+#: browser/newtab/welcome_questions.py
+msgid "Tabs you haven't used for 4 hours are unloaded; effects stay on (Memory: Balanced)."
+msgstr "Les onglets inutilisés depuis 4 heures sont déchargés; les effets restent activés (Mémoire : Équilibré)."
+
+#: browser/newtab/welcome_questions.py
+msgid "Background tabs pause after 2 minutes and unload after 15, with fewer effects and no tab previews (Memory: Memory saver)."
+msgstr "Les onglets en arrière-plan se mettent en pause après 2 minutes et se déchargent après 15, avec moins d'effets et sans aperçus d'onglets (Mémoire : Économie de mémoire)."
+
+#: browser/newtab/welcome_questions.py
+msgid "Notifications on your desktop, every time."
+msgstr "Des notifications sur votre bureau, à chaque fois."
+
+#: browser/newtab/welcome_questions.py
+msgid "A note in the corner of the window instead of the desktop."
+msgstr "Une note dans le coin de la fenêtre au lieu du bureau."
+
+#: browser/newtab/welcome_questions.py
+msgid "Only approvals and pages that need you, on your desktop."
+msgstr "Seulement les approbations et les pages qui ont besoin de vous, sur votre bureau."
+
+#: browser/newtab/welcome_questions.py
+msgid "No notifications. Steed's own bars still show what needs you."
+msgstr "Aucune notification. Les barres de Steed montrent quand même ce qui a besoin de vous."
+
+#: browser/newtab/welcome_questions.py
+msgid "Steed downloads EasyList, EasyPrivacy and uBlock Origin's lists now, and they update by themselves every few days. They block YouTube's video ads too, while they keep up with YouTube."
+msgstr "Steed télécharge maintenant EasyList, EasyPrivacy et les listes d'uBlock Origin, et elles se mettent à jour d'elles-mêmes tous les quelques jours. Elles bloquent aussi les publicités vidéo de YouTube, tant qu'elles suivent les changements de YouTube."
+
+#: browser/newtab/welcome_questions.py
+msgid "Steed's short starter list blocks the big ad and tracker networks (on from the start). Tools → Ad blocking downloads fuller lists or takes rules of your own."
+msgstr "La courte liste de départ de Steed bloque les grands réseaux de publicités et de traqueurs (active dès le départ). Outils → Blocage des publicités télécharge des listes plus complètes ou accepte vos propres règles."
+
+#: browser/newtab/welcome_questions.py
+msgid "No ad blocking. Tools → Ad blocking turns it on again."
+msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
+
 #: browser/page_tools/devtools.py
 msgid "This Steed page can't be inspected; developer tools work on websites, New Tab and Welcome."
 msgstr ""
@@ -912,35 +1765,35 @@ msgstr "Côté gauche"
 msgid "Right side"
 msgstr "Côté droit"
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "Sign in again to keep watching {title}"
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "The page now asks you to sign in. Click to open it in Steed and sign in; watching picks up where it left off."
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "The page now asks you to sign in. Open it in Steed and sign in; watching picks up where it left off."
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "{found} Click to open it in Steed, where your agent starts on: {then}"
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "{found} Your agent starts on it when you open Steed: {then}"
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "{found} Click to open it in Steed, which then offers to have your agent start on: {then}"
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "{found} Open Steed to have your agent start on: {then}"
 msgstr ""
 
-#: browser/watch_notice.py
+#: browser/watches/watch_notice.py
 msgid "{found} Click to open the page in Steed."
 msgstr ""
 
@@ -1168,10 +2021,6 @@ msgstr ""
 msgid "Profile: {name} · switch or manage profiles"
 msgstr ""
 
-#: ui/address_bar.py ui/html_dialog.py services/start_pages.py
-msgid "Profile: {name}"
-msgstr "Profil : {name}"
-
 #: ui/address_bar.py
 msgid "Edit this bookmark"
 msgstr ""
@@ -1318,10 +2167,6 @@ msgstr "Les agents sont désactivés ici (Paramètres → Agents, ou une fenêtr
 msgid "Ask"
 msgstr "Demander"
 
-#: ui/command_palette.py services/start_pages.py ui/web/palette.js
-msgid "Tab"
-msgstr "Onglet"
-
 #: ui/command_palette.py ui/management_pages.py ui/web/settings.html ui/web/palette.js
 msgid "History"
 msgstr "Historique"
@@ -1406,10 +2251,6 @@ msgstr "Dicter"
 msgid "Dictation settings…"
 msgstr "Paramètres de dictée…"
 
-#: ui/commands.py services/start_pages.py
-msgid "Customize"
-msgstr "Personnaliser"
-
 #: ui/commands.py
 msgid "Customize New Tab…"
 msgstr "Personnaliser le Nouvel onglet…"
@@ -1453,10 +2294,6 @@ msgstr "Importer des paramètres…"
 #: ui/commands.py
 msgid "Help"
 msgstr "Aide"
-
-#: ui/commands.py services/start_pages.py
-msgid "Welcome to Steed"
-msgstr "Bienvenue dans Steed"
 
 #: ui/commands.py
 msgid "Crash log…"
@@ -1833,10 +2670,6 @@ msgstr "Ouvrir un lien dans un nouvel onglet au clavier"
 #: ui/commands.py
 msgid "Appearance"
 msgstr "Apparence"
-
-#: ui/commands.py services/start_pages.py
-msgid "Liquid glass"
-msgstr "Verre liquide"
 
 #: ui/commands.py
 msgid "Compact mode"
@@ -2372,10 +3205,6 @@ msgstr "Ensembles"
 msgid "Settings"
 msgstr "Paramètres"
 
-#: ui/management_pages.py services/start_pages.py ui/web/settings.html
-msgid "Style"
-msgstr "Style"
-
 #: ui/management_pages.py ui/web/memory.html
 msgid "Memory & performance"
 msgstr ""
@@ -2463,10 +3292,6 @@ msgstr ""
 #: ui/management_pages.py
 msgid "On: sign in again"
 msgstr ""
-
-#: ui/management_pages.py services/start_pages.py
-msgid "On"
-msgstr "Activé"
 
 #: ui/management_pages.py
 msgid "Nothing yet"
@@ -3372,10 +4197,6 @@ msgstr ""
 msgid "Move it here"
 msgstr ""
 
-#: ui/shortcuts_dialog.py services/start_pages.py ui/web/passwords.html
-msgid "Save"
-msgstr ""
-
 #: ui/shortcuts_dialog.py ui/web/settings.html
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
@@ -3399,10 +4220,6 @@ msgstr ""
 #: ui/shortcuts_dialog.py
 msgid "No shortcut"
 msgstr ""
-
-#: ui/shortcuts_dialog.py services/start_pages.py
-msgid "Steed's own"
-msgstr "Celle de Steed"
 
 #: ui/shortcuts_dialog.py
 msgid "Reset all"
@@ -3570,22 +4387,6 @@ msgstr "Tout ce qu'a Claude Code (compétences, sous-agents, vos serveurs MCP)"
 msgid "All of Codex's (skills, goals, image making, plugin tips)"
 msgstr "Tout ce qu'a Codex (compétences, objectifs, création d'images, suggestions de modules)"
 
-#: services/news_feed.py
-msgid "Add an RSS or Atom feed in Customize to turn on news."
-msgstr ""
-
-#: services/news_feed.py
-msgid "Loading your feed…"
-msgstr ""
-
-#: services/news_feed.py
-msgid "No articles in this feed."
-msgstr ""
-
-#: services/news_feed.py
-msgid "Feed unavailable. Check the address or try Refresh."
-msgstr ""
-
 #: services/page_style.py ui/web/settings.html
 msgid "Browser colours"
 msgstr "Couleurs du navigateur"
@@ -3625,807 +4426,6 @@ msgstr "Rose"
 #: services/page_style.py
 msgid "Red"
 msgstr "Rouge"
-
-#: services/start_pages.py ui/web/settings.html ui/web/settings.js
-msgid "Global is the profile Steed comes with."
-msgstr "Global est le profil fourni avec Steed."
-
-#: services/start_pages.py
-msgid "Each profile keeps its own sign-ins, history and tabs."
-msgstr ""
-
-#: services/start_pages.py
-msgid "This profile only"
-msgstr "Ce profil seulement"
-
-#: services/start_pages.py
-msgid "Every profile"
-msgstr "Tous les profils"
-
-#: services/start_pages.py
-msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New Tab. Switch with the profile button in the toolbar."
-msgstr "Cette fenêtre utilise {profile} : ses propres signets, historique, connexions et Nouvel onglet. Changez-en avec le bouton de profil de la barre d'outils."
-
-#: services/start_pages.py
-msgid "Until Steed quits; nothing is saved"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Temporary; nothing is saved"
-msgstr "Temporaire; rien n'est enregistré"
-
-#: services/start_pages.py
-msgid "Save a page with Ctrl+D."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Add a bookmark"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Manage all bookmarks"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Recently closed"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Tabs you close will appear here during this session."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Recent visits"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Your recent visits will appear here."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Search or enter a web address"
-msgstr ""
-
-#: services/start_pages.py
-msgid "News"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Refresh the news"
-msgstr ""
-
-#: services/start_pages.py
-msgid "On this computer"
-msgstr "Sur cet ordinateur"
-
-#: services/start_pages.py
-msgid "A local model: private, free, offline."
-msgstr "Un modèle local : privé, gratuit, hors ligne."
-
-#: services/start_pages.py
-msgid "With your API key"
-msgstr "Avec votre clé d'API"
-
-#: services/start_pages.py
-msgid "OpenAI, Anthropic, Gemini, OpenRouter…"
-msgstr "OpenAI, Anthropic, Gemini, OpenRouter…"
-
-#: services/start_pages.py
-msgid "A coding agent"
-msgstr "Un agent de programmation"
-
-#: services/start_pages.py
-msgid "Codex, Claude Code or another on this computer."
-msgstr "Codex, Claude Code ou un autre sur cet ordinateur."
-
-#: services/start_pages.py
-msgid "A chatbot website"
-msgstr "Un site d'agent conversationnel"
-
-#: services/start_pages.py
-msgid "ChatGPT, Claude or Gemini in the sidebar."
-msgstr "ChatGPT, Claude ou Gemini dans le panneau latéral."
-
-#: services/start_pages.py
-msgid "A cloud agent"
-msgstr "Un agent infonuagique"
-
-#: services/start_pages.py
-msgid "claude.ai or ChatGPT through a private link."
-msgstr "claude.ai ou ChatGPT par un lien privé."
-
-#: services/start_pages.py
-msgid "Connect {name}"
-msgstr "Connecter {name}"
-
-#: services/start_pages.py
-msgid "On this computer, ready now"
-msgstr "Sur cet ordinateur, prêt maintenant"
-
-#: services/start_pages.py
-msgid "Or another way:"
-msgstr "Ou autrement :"
-
-#: services/start_pages.py ui/web/settings.html
-msgid "Look"
-msgstr "Apparence"
-
-#: services/start_pages.py
-msgid "You"
-msgstr "Vous"
-
-#: services/start_pages.py
-msgid "Your things"
-msgstr "Vos choses"
-
-#: services/start_pages.py ui/web/agents.html ui/web/settings.html
-msgid "Agent"
-msgstr "Agent"
-
-#: services/start_pages.py
-msgid "Balanced, as Steed comes"
-msgstr "Équilibrée, comme Steed est livré"
-
-#: services/start_pages.py
-msgid "Calm"
-msgstr "Calme"
-
-#: services/start_pages.py
-msgid "Softer colour, slower motion, more room"
-msgstr "Couleurs plus douces, mouvements plus lents, plus d'espace"
-
-#: services/start_pages.py
-msgid "Bold"
-msgstr "Audacieuse"
-
-#: services/start_pages.py
-msgid "Vivid accent, crisp lines, quick"
-msgstr "Accent vif, lignes nettes, rapide"
-
-#: services/start_pages.py
-msgid "Minimal"
-msgstr "Minimale"
-
-#: services/start_pages.py
-msgid "Quiet and compact"
-msgstr "Sobre et compacte"
-
-#: services/start_pages.py
-msgid "Rich"
-msgstr "Riche"
-
-#: services/start_pages.py
-msgid "Vivid and airy, deep glass"
-msgstr "Vive et aérée, verre profond"
-
-#: services/start_pages.py
-msgid "Next"
-msgstr "Suivant"
-
-#: services/start_pages.py
-msgid "Question {number} of {total} · answer any, or none"
-msgstr "Question {number} sur {total} · répondez à celles que vous voulez, ou à aucune"
-
-#: services/start_pages.py
-msgctxt "welcome"
-msgid "Back"
-msgstr "Retour"
-
-#: services/start_pages.py
-msgid "Chosen"
-msgstr "Choisi"
-
-#: services/start_pages.py
-msgid "{name}, step {number} of {total}"
-msgstr "{name}, étape {number} sur {total}"
-
-#: services/start_pages.py
-msgid "Agent (optional)"
-msgstr "Agent (facultatif)"
-
-#: services/start_pages.py
-msgid "Getting started"
-msgstr "Premiers pas"
-
-#: services/start_pages.py
-msgid "Start browsing now with Steed's defaults. Welcome stays in Settings → All pages."
-msgstr "Commencer à naviguer maintenant avec les réglages de Steed. Bienvenue reste dans Paramètres → Toutes les pages."
-
-#: services/start_pages.py
-msgid "I'll explore myself"
-msgstr "J'explorerai moi-même"
-
-#: services/start_pages.py
-msgid "Welcome to Steed."
-msgstr "Bienvenue dans Steed."
-
-#: services/start_pages.py
-msgid "Choose a personality; Steed takes it on as you choose."
-msgstr "Choisissez une personnalité; Steed l'adopte à mesure que vous choisissez."
-
-#: services/start_pages.py
-msgid "Personality"
-msgstr "Personnalité"
-
-#: services/start_pages.py
-msgid "Yours: a mix of your own."
-msgstr "La vôtre : un mélange de votre cru."
-
-#: services/start_pages.py
-msgid "Every part of it is yours to change in {style}."
-msgstr "Chaque détail se modifie à votre goût dans {style}."
-
-#: services/start_pages.py
-msgid "Your New Tab."
-msgstr "Votre Nouvel onglet."
-
-#: services/start_pages.py
-msgid "A photo that changes now and then, or a calm colour."
-msgstr "Une photo qui change de temps en temps, ou une couleur calme."
-
-#: services/start_pages.py
-msgid "Photo"
-msgstr "Photo"
-
-#: services/start_pages.py
-msgid "Colour"
-msgstr "Couleur"
-
-#: services/start_pages.py
-msgid "See-through bars and panels over the page"
-msgstr "Barres et panneaux transparents par-dessus la page"
-
-#: services/start_pages.py ui/web/settings.html
-msgid "Off"
-msgstr "Désactivé"
-
-#: services/start_pages.py
-msgid "Bring your things."
-msgstr "Apportez vos choses."
-
-#: services/start_pages.py
-msgid "Bookmarks and history from another browser, or a file you exported."
-msgstr "Les signets et l'historique d'un autre navigateur, ou un fichier que vous avez exporté."
-
-#: services/start_pages.py
-msgid "Import from a browser…"
-msgstr "Importer d'un navigateur…"
-
-#: services/start_pages.py
-msgid "Chrome, Firefox and others on this computer"
-msgstr "Chrome, Firefox et d'autres sur cet ordinateur"
-
-#: services/start_pages.py
-msgid "Exported from any browser; passwords come from a file too"
-msgstr "Exporté de n'importe quel navigateur; les mots de passe viennent aussi d'un fichier"
-
-#: services/start_pages.py
-msgid "Start browsing"
-msgstr "Commencer à naviguer"
-
-#: services/start_pages.py
-msgid "Next: an assistant (optional)"
-msgstr "Suivant : un assistant (facultatif)"
-
-#: services/start_pages.py
-msgid "Bring an assistant, or don't."
-msgstr "Ajoutez un assistant, ou non."
-
-#: services/start_pages.py
-msgid "Steed works fully without one, and it asks you before it acts."
-msgstr "Steed fonctionne pleinement sans assistant, et il vous demande avant d'agir."
-
-#: services/start_pages.py
-msgid "What asks first?"
-msgstr "Qu'est-ce qui demande d'abord?"
-
-#: services/start_pages.py
-msgid "At first it asks before it uses your own tabs or sign-ins, presses a button or sends a form; reading public websites in its own window, signed in nowhere, doesn't ask. How much it asks first is yours to choose in Settings → Agents. Codex and Claude Code can also search the web with their own tools, outside Steed (Agent permissions turns that off)."
-msgstr "Au départ, il demande avant d'utiliser vos propres onglets ou connexions, d'appuyer sur un bouton ou d'envoyer un formulaire; lire des sites publics dans sa propre fenêtre, connectée nulle part, ne demande rien. Ce qu'il demande d'abord se choisit dans Paramètres → Agents. Codex et Claude Code peuvent aussi chercher sur le Web avec leurs propres outils, hors de Steed (Autorisations des agents désactive cela)."
-
-#: services/start_pages.py
-msgid "What can it do?"
-msgstr "Que peut-il faire?"
-
-#: services/start_pages.py
-msgid "Start browsing; the Agents menu connects one whenever you like."
-msgstr "Commencer à naviguer; le menu Agents en connecte un quand vous voulez."
-
-#: services/start_pages.py
-msgid "Set up later"
-msgstr "Configurer plus tard"
-
-#: services/start_pages.py
-msgid "A plain browser."
-msgstr "Un navigateur tout simple."
-
-#: services/start_pages.py
-msgid "Settings → Agents → Agent features brings agents back whenever you like."
-msgstr "Paramètres → Agents → Fonctions des agents les ramène quand vous voulez."
-
-#: services/start_pages.py
-msgid "Ask about any page"
-msgstr "Questions sur n'importe quelle page"
-
-#: services/start_pages.py
-msgid "Right-click → Ask agent ▸ About this page, or type @ in the address bar: the page in front of you goes with your question."
-msgstr "Clic droit → Demander à l'agent ▸ À propos de cette page, ou tapez @ dans la barre d'adresse : la page affichée accompagne votre question."
-
-#: services/start_pages.py
-msgid "Hand it errands"
-msgstr "Confiez-lui des courses"
-
-#: services/start_pages.py
-msgid "Errands are jobs you hand it in one click, like Watch a price. Right-click → Ask agent ▸ fills in forms and pulls out facts. New Tab suggests a few too: if you don't see them, turn them on in its Customize → More options → Suggestions."
-msgstr "Les courses sont des tâches que vous lui confiez en un clic, comme Surveiller un prix. Clic droit → Demander à l'agent ▸ remplit des formulaires et extrait des faits. Le Nouvel onglet en suggère aussi quelques-unes : si vous ne les voyez pas, activez-les dans son Personnaliser → Plus d'options → Suggestions."
-
-#: services/start_pages.py
-msgid "It asks you first"
-msgstr "Il vous demande d'abord"
-
-#: services/start_pages.py
-msgid "A popup asks before it uses your own tabs or sign-ins, presses a button or sends a form. Reading public websites in its own window doesn't ask. How much agents ask first (Settings → Agents) changes that, from Always ask to YOLO (nothing asks). Codex and Claude Code also search the web with their own tools, outside Steed."
-msgstr "Une fenêtre surgissante demande avant qu'il utilise vos propres onglets ou connexions, appuie sur un bouton ou envoie un formulaire. Lire des sites publics dans sa propre fenêtre ne demande rien. Ce que les agents demandent d'abord (Paramètres → Agents) change cela, de Toujours demander à YOLO (rien ne demande). Codex et Claude Code cherchent aussi sur le Web avec leurs propres outils, hors de Steed."
-
-#: services/start_pages.py
-msgid "Keep an eye on things"
-msgstr "Garder un œil sur les choses"
-
-#: services/start_pages.py
-msgid "Right-click → Ask agent ▸ Watch this page: it tells you when the page changes the way you care about."
-msgstr "Clic droit → Demander à l'agent ▸ Surveiller cette page : il vous avertit quand la page change comme vous le souhaitez."
-
-#: services/start_pages.py ui/web/agents.html
-msgid "See what it did"
-msgstr "Voir ce qu'il a fait"
-
-#: services/start_pages.py
-msgid "Agents → Agent activity: each day's sites, steps and permissions, and the cost its app reported."
-msgstr "Agents → Activité des agents : les sites, étapes et autorisations de chaque jour, et le coût déclaré par son application."
-
-#: services/start_pages.py
-msgid "What your assistant can do."
-msgstr "Ce que votre assistant peut faire."
-
-#: services/start_pages.py
-msgid "Five things worth knowing; the rest waits in the Agents menu."
-msgstr "Cinq choses à savoir; le reste attend dans le menu Agents."
-
-#: services/start_pages.py
-msgid "Shown"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Hidden"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Your image"
-msgstr ""
-
-#: services/start_pages.py
-msgid "New photo"
-msgstr ""
-
-#: services/start_pages.py ui/web/settings.js
-msgid "Saved"
-msgstr "Enregistré"
-
-#: services/start_pages.py
-msgid "Skip this one"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Follow the theme"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Top sites"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Above the search box"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Clock"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Greeting"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Words"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Your words, or none"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Your words above the search box"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Set"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Photos from"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Online"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Yours"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Folder…"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Add photos…"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Change folder…"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Black & white"
-msgstr ""
-
-#: services/start_pages.py
-msgid "New photo every"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Hour"
-msgstr ""
-
-#: services/start_pages.py
-msgid "6 hours"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Day"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Suggestions"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Hint in the search box"
-msgstr ""
-
-#: services/start_pages.py ui/web/settings.html
-msgid "Layout"
-msgstr "Disposition"
-
-#: services/start_pages.py
-msgid "Simple"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Classic"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Show settings button"
-msgstr ""
-
-#: services/start_pages.py
-msgid "All New Tab settings…"
-msgstr ""
-
-#: services/start_pages.py ui/web/settings.html
-msgid "More options"
-msgstr "Plus d'options"
-
-#: services/start_pages.py
-msgid "Customize New Tab"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Extensions don't run here, and it uses none of your profiles' history or sign-ins, so their buttons aren't shown."
-msgstr ""
-
-#: services/start_pages.py
-msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Bookmarks: {profile}'s, the profile this window was opened from; Ctrl+D saves there."
-msgstr ""
-
-#: services/start_pages.py
-msgid "It uses none of your profiles' history or sign-ins, and runs only the extensions you choose to bring into it. Its bookmarks bar shows the bookmarks of the profile you opened it from, and bookmarks you save here go there."
-msgstr ""
-
-#: services/start_pages.py
-msgid "This private profile lasts until Steed quits."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Its windows share its sign-ins and site data until you quit Steed or choose Forget private profile; closing them forgets nothing. Steed keeps no history of it on disk. Files you download stay where you save them."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Nothing from this window is saved."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Steed keeps no history of what you open here, and forgets its cookies and site data when you close this window and those opened from it. Other incognito windows don't share them. Files you download stay where you save them."
-msgstr ""
-
-#: services/start_pages.py
-msgid "What’s kept?"
-msgstr ""
-
-#: services/start_pages.py
-msgid "{time} AM"
-msgstr ""
-
-#: services/start_pages.py
-msgid "{time} PM"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Good morning"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Good afternoon"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Good evening"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Watch a price"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Summarise my tabs"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Fill a form for me"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Show the sites you visit most here?"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Show them"
-msgstr ""
-
-#: services/start_pages.py
-msgid "No thanks"
-msgstr ""
-
-#: services/start_pages.py
-msgid "The sites you visit most will appear here."
-msgstr ""
-
-#: services/start_pages.py
-msgid "Unpin {site} from New Tab"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Pin {site} to New Tab"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Remove {site} from top sites"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Your top sites"
-msgstr ""
-
-#: services/start_pages.py
-msgid "Ask your assistant"
-msgstr ""
-
-#: services/welcome_questions.py
-msgid "How often do you use AI?"
-msgstr "À quelle fréquence utilisez-vous l'IA?"
-
-#: services/welcome_questions.py
-msgid "Every day"
-msgstr "Tous les jours"
-
-#: services/welcome_questions.py
-msgid "Now and then"
-msgstr "De temps en temps"
-
-#: services/welcome_questions.py
-msgid "Rarely"
-msgstr "Rarement"
-
-#: services/welcome_questions.py
-msgid "Never: a plain browser"
-msgstr "Jamais : un navigateur tout simple"
-
-#: services/welcome_questions.py
-msgid "More features, or lighter on memory?"
-msgstr "Plus de fonctions, ou plus léger en mémoire?"
-
-#: services/welcome_questions.py
-msgid "Everything on"
-msgstr "Tout activé"
-
-#: services/welcome_questions.py
-msgid "Balanced"
-msgstr "Équilibré"
-
-#: services/welcome_questions.py
-msgid "Light on memory"
-msgstr "Léger en mémoire"
-
-#: services/welcome_questions.py
-msgid "How should Steed tell you things?"
-msgstr "Comment Steed doit-il vous avertir?"
-
-#: services/welcome_questions.py ui/web/settings.html
-msgid "On my desktop"
-msgstr "Sur mon bureau"
-
-#: services/welcome_questions.py ui/web/settings.html
-msgid "Only inside Steed"
-msgstr "Seulement dans Steed"
-
-#: services/welcome_questions.py
-msgid "Only when it needs me"
-msgstr "Seulement quand il a besoin de moi"
-
-#: services/welcome_questions.py
-msgid "Not at all"
-msgstr "Pas du tout"
-
-#: services/welcome_questions.py
-msgid "Block ads and trackers?"
-msgstr "Bloquer les publicités et les traqueurs?"
-
-#: services/welcome_questions.py
-msgid "Block most"
-msgstr "Bloquer la plupart"
-
-#: services/welcome_questions.py
-msgid "Only the main networks"
-msgstr "Seulement les grands réseaux"
-
-#: services/welcome_questions.py
-msgid "Don't block"
-msgstr "Ne pas bloquer"
-
-#: services/welcome_questions.py
-msgid "Agents first, errands on New Tab"
-msgstr "Les agents d'abord, des courses dans le Nouvel onglet"
-
-#: services/welcome_questions.py
-msgid "Agents there when you want them"
-msgstr "Les agents sont là quand vous les voulez"
-
-#: services/welcome_questions.py
-msgid "No errands, no agent notifications"
-msgstr "Pas de courses, pas de notifications des agents"
-
-#: services/welcome_questions.py
-msgid "No agent features at all"
-msgstr "Aucune fonction d'agent"
-
-#: services/welcome_questions.py
-msgid "Tabs stay loaded, every effect on"
-msgstr "Les onglets restent chargés, tous les effets activés"
-
-#: services/welcome_questions.py
-msgid "Tabs unused for 4 hours unload"
-msgstr "Les onglets inutilisés depuis 4 heures sont déchargés"
-
-#: services/welcome_questions.py
-msgid "Tabs sleep sooner, fewer effects"
-msgstr "Les onglets dorment plus tôt, moins d'effets"
-
-#: services/welcome_questions.py
-msgid "Desktop notifications"
-msgstr "Notifications sur le bureau"
-
-#: services/welcome_questions.py
-msgid "A note in Steed's corner"
-msgstr "Une note dans le coin de Steed"
-
-#: services/welcome_questions.py
-msgid "Only what needs you"
-msgstr "Seulement ce qui a besoin de vous"
-
-#: services/welcome_questions.py
-msgid "No notifications"
-msgstr "Aucune notification"
-
-#: services/welcome_questions.py
-msgid "EasyList, EasyPrivacy and uBlock Origin's"
-msgstr "EasyList, EasyPrivacy et celles d'uBlock Origin"
-
-#: services/welcome_questions.py
-msgid "Steed's short list, on now"
-msgstr "La courte liste de Steed, active dès maintenant"
-
-#: services/welcome_questions.py
-msgid "Ads and trackers load"
-msgstr "Les publicités et traqueurs se chargent"
-
-#: services/welcome_questions.py
-msgid "The Agents menu comes first, New Tab offers errands for your assistant, and agents tell you when they reply."
-msgstr "Le menu Agents passe en premier, le Nouvel onglet propose des courses pour votre assistant, et les agents vous avertissent quand ils répondent."
-
-#: services/welcome_questions.py
-msgid "Agents stay in their menu, New Tab offers a few errands, and agents tell you when they reply."
-msgstr "Les agents restent dans leur menu, le Nouvel onglet propose quelques courses, et les agents vous avertissent quand ils répondent."
-
-#: services/welcome_questions.py
-msgid "New Tab shows your most visited sites without errands, and no agent notifications. Steed works fully without an assistant."
-msgstr "Le Nouvel onglet affiche vos sites les plus visités sans courses, et sans notifications des agents. Steed fonctionne pleinement sans assistant."
-
-#: services/welcome_questions.py
-msgid "Agent features are hidden: no Agents menu, agent sidebar or errands. Settings → Agents → Agent features brings them back."
-msgstr "Les fonctions des agents sont masquées : pas de menu Agents, de panneau de l'agent ni de courses. Paramètres → Agents → Fonctions des agents les ramène."
-
-#: services/welcome_questions.py
-msgid "Tabs stay loaded and every effect is on (Memory: Performance)."
-msgstr "Les onglets restent chargés et tous les effets sont activés (Mémoire : Performance)."
-
-#: services/welcome_questions.py
-msgid "Tabs you haven't used for 4 hours are unloaded; effects stay on (Memory: Balanced)."
-msgstr "Les onglets inutilisés depuis 4 heures sont déchargés; les effets restent activés (Mémoire : Équilibré)."
-
-#: services/welcome_questions.py
-msgid "Background tabs pause after 2 minutes and unload after 15, with fewer effects and no tab previews (Memory: Memory saver)."
-msgstr "Les onglets en arrière-plan se mettent en pause après 2 minutes et se déchargent après 15, avec moins d'effets et sans aperçus d'onglets (Mémoire : Économie de mémoire)."
-
-#: services/welcome_questions.py
-msgid "Notifications on your desktop, every time."
-msgstr "Des notifications sur votre bureau, à chaque fois."
-
-#: services/welcome_questions.py
-msgid "A note in the corner of the window instead of the desktop."
-msgstr "Une note dans le coin de la fenêtre au lieu du bureau."
-
-#: services/welcome_questions.py
-msgid "Only approvals and pages that need you, on your desktop."
-msgstr "Seulement les approbations et les pages qui ont besoin de vous, sur votre bureau."
-
-#: services/welcome_questions.py
-msgid "No notifications. Steed's own bars still show what needs you."
-msgstr "Aucune notification. Les barres de Steed montrent quand même ce qui a besoin de vous."
-
-#: services/welcome_questions.py
-msgid "Steed downloads EasyList, EasyPrivacy and uBlock Origin's lists now, and they update by themselves every few days. They block YouTube's video ads too, while they keep up with YouTube."
-msgstr "Steed télécharge maintenant EasyList, EasyPrivacy et les listes d'uBlock Origin, et elles se mettent à jour d'elles-mêmes tous les quelques jours. Elles bloquent aussi les publicités vidéo de YouTube, tant qu'elles suivent les changements de YouTube."
-
-#: services/welcome_questions.py
-msgid "Steed's short starter list blocks the big ad and tracker networks (on from the start). Tools → Ad blocking downloads fuller lists or takes rules of your own."
-msgstr "La courte liste de départ de Steed bloque les grands réseaux de publicités et de traqueurs (active dès le départ). Outils → Blocage des publicités télécharge des listes plus complètes ou accepte vos propres règles."
-
-#: services/welcome_questions.py
-msgid "No ad blocking. Tools → Ad blocking turns it on again."
-msgstr "Aucun blocage des publicités. Outils → Blocage des publicités le réactive."
 
 #: ui/web/agents.html
 msgid "Steed · Agents"

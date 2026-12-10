@@ -16,7 +16,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser import webengine
 from browser.bookmarks import epub
 from browser.browser_window import BrowserWindow
-from browser.reader_notes import ReaderNotes
+from browser.reading.reader_notes import ReaderNotes
 
 ARTICLE = {
     "title": "A Story",

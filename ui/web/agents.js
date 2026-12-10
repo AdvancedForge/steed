@@ -469,10 +469,10 @@ function userBody(body, text) {
     const chip = document.createElement("details");
     chip.className = "attachment";
     // A page Steed couldn't read says so, open, with why and what to do
-    // (ui/page_text.py UNREAD and NO_TEXT), not only to the agent.
+    // (browser/reading/page_text.py UNREAD and NO_TEXT), not only to the agent.
     const unread = sent.startsWith("(Steed couldn't read this page");
     if (unread) { chip.open = true; chip.classList.add("unread"); }
-    // Only part of a long page fitted (ui/page_text.py trimmed): how much.
+    // Only part of a long page fitted (browser/reading/page_text.py trimmed): how much.
     const part = sent.match(/\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+) characters/);
     if (part) chip.classList.add("part");
     const summary = document.createElement("summary");

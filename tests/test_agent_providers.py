@@ -94,7 +94,7 @@ class AgentProviderTests(unittest.TestCase):
         return self.service.messages.read(task)["messages"]
 
     def test_a_page_the_chat_already_had_goes_as_a_note(self):
-        from ui.page_text import attached_pages
+        from browser.reading.page_text import attached_pages
 
         task = self.chat()
         driver = self.drivers[-1]

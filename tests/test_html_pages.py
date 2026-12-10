@@ -12,8 +12,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMessageBox
 
 from browser.browser_window import BrowserWindow
+from browser.newtab.start_pages import image_data
 from services.page_style import DEFAULTS
-from services.start_pages import image_data
 
 
 class HtmlPageTests(unittest.TestCase):
@@ -532,7 +532,7 @@ class HtmlPageTests(unittest.TestCase):
         # Scope was unclear ("every profile" vs "this profile's windows"):
         # each setting has the same quiet badge as Settings' (design reviews,
         # 2026-12-02), and follows Use this style in all my profiles.
-        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+        from browser.newtab.start_pages import SCOPE_EVERY, SCOPE_THIS
 
         window, _, controller = self.loaded("style")
         badge = (

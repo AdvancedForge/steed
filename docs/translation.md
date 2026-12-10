@@ -78,7 +78,7 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
 - **Right to left**: a right-to-left language (Arabic, Hebrew, Persian, Urdu…)
   mirrors every window (`QApplication.setLayoutDirection`) and gives Steed's
   pages `dir="rtl"`. Their stylesheets (`ui/web/*.css`, New Tab's and
-  Welcome's in `services/start_pages.py`) say start and end, never left or
+  Welcome's in `browser/newtab/start_pages.py`) say start and end, never left or
   right (`margin-inline-start`, `inset-inline-end`, `text-align: start`), so
   they mirror with it; what logical properties can't say (an inset shadow's
   side, a switch's slide) turns with `--inline-sign` (`root.css`), and
@@ -201,7 +201,7 @@ node or attribute in a page, a sentence in a page's script):
   menus) and about 680 in `ui/*_dialog.py`.
 - Python text shown on pages and in messages: about 5,300 sentences, among
   them steed:config's descriptions in `browser/config_settings.py` (about 200),
-  New Tab and Steed's pages in `services/start_pages.py` (about 120), the
+  New Tab and Steed's pages in `browser/newtab/start_pages.py` (about 120), the
   agent sidebar and task windows (about 270), error pages (about 20) and
   notifications and toasts (about 10). Many in `services/` are agent prompts
   and tool descriptions, which stay in English.
@@ -226,7 +226,7 @@ built from pieces), `memory.js` (24, the same), `style.js` (18),
 texts), Reader (40), the config page (24, English by design), Apps, User
 scripts and Access (about 55). The agent sidebar's Python
 (`ui/agent_sidebar.py`, about 200) and the Watches page's parts in other
-modules (`ui/keep_checking.py`, `background_watches.how_it_looks`, which
+modules (`browser/watches/keep_checking.py`, `background_watches.how_it_looks`, which
 agents read too) are the next most seen. Translating is
 then about 50,000 words per language, plus review. Right to left: Steed's
 pages and menus mirror (above); Qt widgets mirror on their own, except what

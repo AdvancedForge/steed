@@ -12,8 +12,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import page_translation, webengine
+from browser import webengine
 from browser.browser_window import BrowserWindow
+from browser.reading import page_translation
 from ui.prompts import MessageBox
 
 PAGE = (

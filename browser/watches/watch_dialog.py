@@ -13,9 +13,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.watches.background_watches import how_it_looks
+from browser.watches.watches import AMOUNT, INTERVAL_LABELS, at_word
 from services.agent_once import agent_name
-from services.background_watches import how_it_looks
-from services.watches import AMOUNT, INTERVAL_LABELS, at_word
 
 
 def price_example(text):

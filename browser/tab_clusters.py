@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from urllib.parse import urlsplit
 
-from ui.page_text import COMMON_WORDS
+from browser.reading.page_text import COMMON_WORDS
 
 # Words that say nothing about a topic: little English words, and the words
 # pages put in every title.

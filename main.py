@@ -150,7 +150,7 @@ def main() -> int:
     locked = app._profile_lock.tryLock(0)
     if not locked:
         # A check of your watches while Steed was closed: it stops for you.
-        from browser import watch_check
+        from browser.watches import watch_check
 
         if watch_check.stop_running(app._profile_lock):
             locked = app._profile_lock.tryLock(watch_check.STOP_WAIT_MS)

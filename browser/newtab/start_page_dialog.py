@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from services.start_pages import (
+from browser.newtab.start_pages import (
     CUSTOM_EXAMPLE,
     MAX_HTML_BYTES,
     MODULES,
@@ -349,7 +349,7 @@ class StartPageDialog(HtmlSettingsDialog):
         self.use_custom.setChecked(self.html_enabled[self.edited_page])
 
     def share_html(self):
-        from ui.start_page_share import PageSourceShareDialog
+        from browser.newtab.start_page_share import PageSourceShareDialog
 
         registry = self.pages.registry
         if registry._tasks is None or not registry._tasks.external_tasks:

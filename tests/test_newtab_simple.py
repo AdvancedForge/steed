@@ -22,7 +22,7 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import QColor, QImage
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-import services.newtab_photo as photos
+import browser.newtab.newtab_photo as photos
 from browser import webengine
 from browser.browser_window import BrowserWindow
 
@@ -382,7 +382,7 @@ class SimpleNewTabTests(unittest.TestCase):
         asked = len(Picsum.asked)
         self.pages.photos.refresh("6h")
         self.assertEqual(len(Picsum.asked), asked)
-        from services.start_pages import customize_panel
+        from browser.newtab.start_pages import customize_panel
 
         settings = self.pages.state("global")["settings"]
         more = customize_panel(settings).split('class="more-options"', 1)[1]
@@ -400,7 +400,7 @@ class SimpleNewTabTests(unittest.TestCase):
             self.pages.render("search", "newtab").decode(),
         )
         # All New Tab settings has the same switch.
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         dialog = StartPageDialog(self.pages, "global", self.window)
         self.addCleanup(dialog.deleteLater)
@@ -752,7 +752,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertEqual(self.js(tab, "window.steedMark"), 1)
 
     def test_errands_under_the_search_box_start_with_your_assistant(self):
-        from services.start_pages import StartPages
+        from browser.newtab.start_pages import StartPages
 
         # None until an assistant is set up: they would only lead to an error.
         with patch.object(StartPages, "assistant_ready", return_value=False):
@@ -794,7 +794,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
     def test_top_sites_from_history_are_offered_and_removable(self):
         from browser.history.browsing_history import HistoryEntry
-        from services.start_pages import customize_panel, top_sites
+        from browser.newtab.start_pages import customize_panel, top_sites
 
         history = self.window.profile_manager.registry.get_history("global")
         # On from the start: with no history yet it says what will show there
@@ -860,7 +860,7 @@ class SimpleNewTabTests(unittest.TestCase):
             'class="top-sites"', self.pages.render("search", "newtab").decode()
         )
         # All New Tab settings keeps it, and what it doesn't show.
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         self.pages.set_from_page("global", [("errands", "0")])
         dialog = StartPageDialog(self.pages, "global", self.window)
@@ -919,7 +919,7 @@ class SimpleNewTabTests(unittest.TestCase):
             (settings["top_sites"], settings["top_sites_offered"]), (False, True)
         )
         self.assertNotIn(offer, self.pages.render("global", "newtab").decode())
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         dialog = StartPageDialog(self.pages, "global", self.window)
         self.addCleanup(dialog.deleteLater)
@@ -1046,7 +1046,7 @@ class SimpleNewTabTests(unittest.TestCase):
         # Everyday review: wikipedia.org and en.wikipedia.org were two tiles,
         # and tiles read as cut-off bare domains ("duckduck…").
         from browser.history.browsing_history import HistoryEntry
-        from services.start_pages import site_group, top_sites, top_sites_row
+        from browser.newtab.start_pages import site_group, top_sites, top_sites_row
 
         entries = [
             HistoryEntry(
@@ -1087,7 +1087,7 @@ class SimpleNewTabTests(unittest.TestCase):
 
         from PyQt6.QtGui import QIcon, QPixmap
 
-        from services.start_pages import site_hue
+        from browser.newtab.start_pages import site_hue
         from ui.tab_strip import icon_data
 
         history = self.window.profile_manager.registry.get_history("global")
@@ -1544,7 +1544,7 @@ class SimpleNewTabTests(unittest.TestCase):
         # On a dark photo the errands were flat grey pills at about 3:1
         # (design review, 2026-12-02): glass chips, an icon each, 13 px
         # semibold and 32 px tall, that read on a light or a dark photo.
-        from services.start_pages import StartPages
+        from browser.newtab.start_pages import StartPages
 
         ready = patch.object(StartPages, "assistant_ready", return_value=True)
         ready.start()
@@ -1638,7 +1638,7 @@ class SimpleNewTabTests(unittest.TestCase):
         # The gear's panel opened over the search box and the errands you
         # were tuning (design review, 2026-12-02): it opens beside the page,
         # which makes room for it (from below in a narrow window).
-        from services.start_pages import StartPages
+        from browser.newtab.start_pages import StartPages
 
         ready = patch.object(StartPages, "assistant_ready", return_value=True)
         ready.start()
@@ -1677,7 +1677,7 @@ class SimpleNewTabTests(unittest.TestCase):
         # the time, a greeting or your own words instead (none: nothing).
         import re
 
-        from services.start_pages import hero_html
+        from browser.newtab.start_pages import hero_html
 
         pages, window = self.pages, self.window
         html = pages.render("global", "newtab").decode()
@@ -1700,7 +1700,7 @@ class SimpleNewTabTests(unittest.TestCase):
             (False, "07:05", "15:30"),
             (True, "7:05 AM", "3:30 PM"),
         ):
-            with patch("services.start_pages.twelve_hour", return_value=twelve):
+            with patch("browser.newtab.start_pages.twelve_hour", return_value=twelve):
                 for hour, minute, said in ((7, 5, morning), (15, 30, afternoon)):
                     at = time.struct_time((2026, 12, 2, hour, minute, 0, 2, 336, 0))
                     self.assertIn(f">{said}<", hero_html({"hero": "clock"}, at))
@@ -2272,7 +2272,7 @@ class TileNameTests(unittest.TestCase):
     def test_a_part_of_a_larger_site_goes_by_its_own_name(self):
         # The Chrome Web Store showed as a "Google" tile (power review, r11).
         from browser.history.browsing_history import HistoryEntry
-        from services.start_pages import top_sites_row
+        from browser.newtab.start_pages import top_sites_row
 
         entries = [
             HistoryEntry(

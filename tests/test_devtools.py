@@ -121,7 +121,7 @@ class DevToolsTests(unittest.TestCase):
             self.assertEqual(self.window.status_bar.currentMessage(), NOT_INSPECTED)
         # New Tab and Welcome are pages in the tab, yours with their custom
         # HTML: they are inspected, as websites are, and the note says so.
-        from services.start_pages import page_name
+        from browser.newtab.start_pages import page_name
 
         blank = self.window._new_tab(return_tab=True)
         self.wait(lambda: page_name(blank.url()) == "newtab")
@@ -136,7 +136,7 @@ class DevToolsTests(unittest.TestCase):
         # DevTools open on New Tab, then History opened from it in its place:
         # they showed the empty page under History. They close, saying why,
         # and going back to New Tab opens none again.
-        from services.start_pages import page_name
+        from browser.newtab.start_pages import page_name
 
         blank = self.window._new_tab(return_tab=True)
         self.wait(

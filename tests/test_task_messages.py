@@ -214,8 +214,8 @@ class TaskMessageTests(unittest.TestCase):
 
 class RepeatedPageTests(unittest.TestCase):
     def test_a_page_already_sent_goes_as_a_note_not_its_text_again(self):
+        from browser.reading.page_text import attached_pages
         from services.task_messages import without_repeated_pages
-        from ui.page_text import attached_pages
 
         words = "Horses sleep standing up and lying down. " * 400
         first = attached_pages(

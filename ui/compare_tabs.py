@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from ui.page_text import attached_pages, read_tab_text
+from browser.reading.page_text import attached_pages, read_tab_text
 
 MAX_TABS = 6
 

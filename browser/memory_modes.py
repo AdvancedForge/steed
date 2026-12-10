@@ -498,7 +498,7 @@ def usage(windows):
     heavy = {}
     # Which profile each tab is in, said when tabs of more than one are
     # listed (Global's and Work's tabs read as one list: power, round 9).
-    from services.start_pages import profile_title
+    from browser.newtab.start_pages import profile_title
 
     profiles = set()
     for window in windows:

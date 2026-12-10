@@ -22,9 +22,9 @@ from browser.bookmarks.bookmark_format import (
 from browser.config import agent_features
 from browser.i18n import N_, fill, html_attributes, tr, tr_attr, tr_html
 from browser.incognito import PRIVATE_NAME, is_private
+from browser.newtab.page_api import PageApi, api_endpoint
 from browser.utils import load_json, save_json
 from services.command_broker import require_owner_thread
-from services.page_api import PageApi, api_endpoint
 from services.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 
 # The choice controls every Steed page shares (docs/design-system.md#choices).
@@ -508,7 +508,7 @@ def clean_settings(value):
     minimal = value.get("minimal", False)
     if type(minimal) is not bool:
         raise ValueError("Choose an explicit minimal-page preference")
-    from services.newtab_photo import PERIODS
+    from browser.newtab.newtab_photo import PERIODS
 
     layout = value.get("layout", DEFAULT_SETTINGS["layout"])
     background = value.get("background", DEFAULT_SETTINGS["background"])
@@ -517,7 +517,7 @@ def clean_settings(value):
     match_theme = value.get("match_theme", True)
     if type(match_theme) is not bool:
         raise ValueError("Choose whether the browser matches the background")
-    from services.newtab_photo import SOURCES, STYLES
+    from browser.newtab.newtab_photo import SOURCES, STYLES
 
     source = value.get("photo_source", "online")
     folder = value.get("photo_folder", "")
@@ -653,11 +653,11 @@ class StartPages(QObject):
         super().__init__(registry)
         self.registry = registry
         self._states = {}
-        from services.news_feed import NewsFeeds
+        from browser.newtab.news_feed import NewsFeeds
 
         self.news = NewsFeeds(self)
         self.news.changed.connect(self.news_changed.emit)
-        from services.newtab_photo import NewTabPhotos
+        from browser.newtab.newtab_photo import NewTabPhotos
 
         self.photos = NewTabPhotos(registry.config.config_dir / "newtab", self)
         # Profiles whose customize panel stays open on the next render.
@@ -1230,7 +1230,7 @@ class StartPages(QObject):
                 ROOT_CSS.read_text(encoding="utf-8") + styles.css(profile, own=False),
                 sections=self.sections(profile, state, engine) if classic else None,
             )
-        from services.welcome_questions import answers
+        from browser.newtab.welcome_questions import answers
         from ui import personality
 
         dark = styles.dark(profile)
@@ -1480,7 +1480,7 @@ class StartPages(QObject):
             return None
         from PyQt6.QtGui import QImage
 
-        from services.newtab_photo import theme_color
+        from browser.newtab.newtab_photo import theme_color
 
         if settings["background"] == "photo":
             photo = self.photos.current()
@@ -1520,7 +1520,7 @@ class StartPages(QObject):
 
     def set_from_page(self, profile, params):
         """A choice made in the new tab's customize panel (checked here)."""
-        from services.newtab_photo import PERIODS, SOURCES, STYLES
+        from browser.newtab.newtab_photo import PERIODS, SOURCES, STYLES
 
         allowed = {
             "background": BACKGROUNDS,
@@ -1669,7 +1669,7 @@ class StartPages(QObject):
         Tab); "" when unknown."""
         from PyQt6.QtGui import QImage
 
-        from services.newtab_photo import theme_color
+        from browser.newtab.newtab_photo import theme_color
 
         tone = None
         if photo is not None:
@@ -1687,7 +1687,7 @@ class StartPages(QObject):
 
             from PyQt6.QtGui import QImage
 
-            from services.newtab_photo import theme_color
+            from browser.newtab.newtab_photo import theme_color
 
             data = base64.b64decode(image.split(",", 1)[1])
             self._image_tints = {image: theme_color(QImage.fromData(data))}
@@ -1900,7 +1900,7 @@ def welcome_looks(chosen, styles=None):
 
 def welcome_screens():
     """Welcome's question screens' ids, in order: #you, then one each."""
-    from services.welcome_questions import QUESTIONS
+    from browser.newtab.welcome_questions import QUESTIONS
 
     return ["you"] + [f"you-{key}" for key, _, _ in QUESTIONS[1:]]
 
@@ -1911,7 +1911,7 @@ def welcome_questions(given):
     sets in a few words; the whole of what it sets under them once chosen."""
     from html import escape
 
-    from services.welcome_questions import CAPTIONS, EFFECTS, QUESTIONS
+    from browser.newtab.welcome_questions import CAPTIONS, EFFECTS, QUESTIONS
 
     screens = welcome_screens()
     parts = []

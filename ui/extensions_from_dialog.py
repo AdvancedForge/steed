@@ -16,7 +16,7 @@ from browser import extensions_from
 from browser.extensions import icon_from
 from browser.i18n import fill, tr
 from browser.incognito import PRIVATE_NAME
-from services.start_pages import profile_title
+from browser.newtab.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 
 

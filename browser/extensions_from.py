@@ -467,7 +467,7 @@ def named(names) -> str:
     """Profiles as a sentence names them: "Work and the private profile"."""
     from browser.i18n import fill, tr
     from browser.incognito import PRIVATE_NAME
-    from services.start_pages import profile_title
+    from browser.newtab.start_pages import profile_title
 
     words = [
         tr("the private profile") if name == PRIVATE_NAME else profile_title(name)

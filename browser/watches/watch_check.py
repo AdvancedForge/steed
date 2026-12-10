@@ -1,6 +1,6 @@
 """Checking watches while Steed is closed: `steed --check-watches`.
 
-A systemd user timer (services.background_watches), or a scheduler of your
+A systemd user timer (browser.watches.background_watches), or a scheduler of your
 own, runs this every so often. While Steed is open it does nothing: Steed
 holds its data folder's lock (browser.lock) and checks watches itself. Nor
 does it when no watch is due, which it reads from watches.json before any
@@ -8,7 +8,7 @@ web engine starts, so most runs take a moment and little memory. Otherwise
 it takes the lock (so Steed and it, or two of it, never check at once),
 reads the due watches with Steed's own WatchService, each in its own
 profile with that profile's sign-ins, ad blocking and scripts (incognito is
-never watched), and quits, handing what it found to browser.watch_notice,
+never watched), and quits, handing what it found to browser.watches.watch_notice,
 which says so on the desktop and opens Steed at a watch's page when you
 click its notification. A watch's Then… waits for Steed, which shows what
 was found when it opens.
@@ -28,7 +28,7 @@ from types import SimpleNamespace
 from browser.incognito import is_private
 
 # Its command line holds this, as Steed tells it from other programs.
-MODULE = "browser.watch_check"
+MODULE = "browser.watches.watch_check"
 # One run's longest; anything still due waits for the next.
 MOST_SECONDS = 20 * 60
 # How long the ad blocker's lists may take to be ready before reading pages.
@@ -43,7 +43,7 @@ STATE = "watch_check.json"
 def due_watches(config_dir, now=None):
     """The watches due now, from watches.json alone (no web engine)."""
     from browser.utils import load_json
-    from services.watches import is_due
+    from browser.watches.watches import is_due
 
     raw = load_json(Path(config_dir) / "watches.json", [])
     if not isinstance(raw, list):
@@ -91,7 +91,7 @@ def agents_held(config):
     """Whether a check may ask no agent: Pause all agents was on when Steed
     closed, or agent features are off. A change is then told as it is."""
     from browser.config import agent_features
-    from services.watches import AGENTS_HELD
+    from browser.watches.watches import AGENTS_HELD
 
     return config.get(AGENTS_HELD, False) is True or not agent_features(config)
 
@@ -102,8 +102,8 @@ def profile_for(registry, name):
     scripts, your scripts and the ad blocker. ValueError when it is gone (or
     incognito): WatchService then pauses the watch, as Steed does."""
     from browser import cookie_banners, privacy, webengine
+    from browser.custom.user_scripts import UserScripts
     from browser.site_settings import SiteSettings, storage_access
-    from browser.user_scripts import UserScripts
     from browser.utils import get_profile_path, sanitize_profile_name
     from services.profile_storage import ProfileStorage
     from services.site_permissions import configure_permission_policy
@@ -169,7 +169,7 @@ def _checker_class():
 
         def __init__(self, config):
             super().__init__()
-            from services.watches import WatchService
+            from browser.watches.watches import WatchService
 
             self.config = config
             self.profiles = {}
@@ -242,7 +242,7 @@ def _checker_class():
 
         def _fired(self, watch, summary):
             from browser.desktop.notifications import plain_text
-            from browser.watch_notice import notice
+            from browser.watches.watch_notice import notice
 
             self.notify(
                 notice(
@@ -256,17 +256,17 @@ def _checker_class():
             )
 
         def _signed_out(self, watch):
-            from browser.watch_notice import notice
+            from browser.watches.watch_notice import notice
 
             self.notify(notice("needs_me", watch["title"], watch.get("url", "")))
 
         def notify(self, told):
             """On the desktop, as Settings → General → Notifications says;
             "only inside Steed" waits for Steed (the Watches page). Shown as
-            the check quits, by browser.watch_notice, which opens the page
+            the check quits, by browser.watches.watch_notice, which opens the page
             in Steed when you click it."""
             from browser.desktop.notifications import GAPS, settings
-            from browser.watch_notice import MOST
+            from browser.watches.watch_notice import MOST
 
             where, often = settings(self.config)
             kind = told["kind"]
@@ -297,8 +297,8 @@ def _session_bus():
 # Asked to stop (Steed is starting, or systemd stops it): from the moment
 # the lock is taken, before the engine runs too.
 _asked = {"stop": False, "then": None}
-# What this check tells you on the desktop (browser.watch_notice.notice),
-# handed to browser.watch_notice once it has let go of the lock.
+# What this check tells you on the desktop (browser.watches.watch_notice.notice),
+# handed to browser.watches.watch_notice once it has let go of the lock.
 _told = []
 
 
@@ -372,7 +372,7 @@ def main(argv=None):
     if args.data_dir:
         os.environ[DATA_ENV] = args.data_dir
     config = Config()
-    from services import background_watches
+    from browser.watches import background_watches
 
     if background_watches.mode(config) == "off":
         print(
@@ -406,7 +406,7 @@ def main(argv=None):
             bus = os.environ.get("DBUS_SESSION_BUS_ADDRESS")
             if bus:
                 environment.setdefault("DBUS_SESSION_BUS_ADDRESS", bus)
-            from browser.watch_notice import hand_off
+            from browser.watches.watch_notice import hand_off
 
             hand_off(config.config_dir, list(_told), environment)
             _told.clear()

@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from services import background_watches as background
+from browser.watches import background_watches as background
 
 QUESTION = (
     "It adds a small timer to this computer (systemd's {unit}.timer): every 15 "

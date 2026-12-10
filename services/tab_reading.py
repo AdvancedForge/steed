@@ -417,7 +417,7 @@ class TabReading:
         def got(text):
             if entry["state"] != "reading":
                 return
-            from ui.page_text import sendable
+            from browser.reading.page_text import sendable
 
             if not isinstance(text, str):
                 entry["state"] = "unavailable"
@@ -444,7 +444,7 @@ class TabReading:
             entry["state"] = "unavailable"  # The page went away or moved on.
             entry["note"] = "The page was closed or moved on before it was read."
             return
-        from ui.page_text import read_tab_text
+        from browser.reading.page_text import read_tab_text
 
         # A tab gone to sleep while you decided is woken to be read, and the
         # answer comes within a bounded wait either way.

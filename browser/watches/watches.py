@@ -187,7 +187,7 @@ def now_shown(watch):
 def is_due(watch, now=None):
     """Whether a watch is on and its time to look has come (its schedule
     since the last look). Read by Steed and by the check that runs while
-    Steed is closed (browser.watch_check), from watches.json alone."""
+    Steed is closed (browser.watches.watch_check), from watches.json alone."""
     if not isinstance(watch, dict) or watch.get("paused"):
         return False
     if is_private(watch.get("profile")):
@@ -220,7 +220,7 @@ def change_summary(before, after):
 class WatchService(QObject):
     """Watches for every window of this registry; one check at a time.
     background: the check that runs while Steed is closed
-    (browser.watch_check), which looks when it is told to and marks what it
+    (browser.watches.watch_check), which looks when it is told to and marks what it
     found, so Steed can show it when it opens."""
 
     changed = pyqtSignal()
@@ -594,7 +594,7 @@ class WatchService(QObject):
         """Steed is closing: before its profiles go."""
         if not self.background:
             # Pause all agents holds while Steed is closed too: a check then
-            # tells a change as it is, asking no agent (browser.watch_check).
+            # tells a change as it is, asking no agent (browser.watches.watch_check).
             tasks = getattr(self.registry, "_tasks", None)
             held = bool(getattr(tasks, "agents_paused", False))
             config = self.registry.config

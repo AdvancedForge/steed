@@ -376,7 +376,7 @@ def _topics_answer(reply, task):
 
 
 def _watch_prompt(task, small):
-    from services.watches import judge_prompt
+    from browser.watches.watches import judge_prompt
 
     return judge_prompt(
         task["instruction"],
@@ -389,7 +389,7 @@ def _watch_prompt(task, small):
 
 
 def _watch_answer(reply, task):
-    from services.watches import quiet_note, verdict_of
+    from browser.watches.watches import quiet_note, verdict_of
 
     verdict = verdict_of(reply)
     if verdict is None:

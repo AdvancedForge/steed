@@ -7,8 +7,8 @@ import test_writing_help as fixture
 from PyQt6.QtCore import QUrl
 
 from browser import access_levels, webengine
-from services.page_api import api_endpoint
-from services.start_pages import clean_page_name, display_url, internal_url
+from browser.newtab.page_api import api_endpoint
+from browser.newtab.start_pages import clean_page_name, display_url, internal_url
 
 PAGE = """<h1 id=title>Board</h1><script>
 window.results = {};
@@ -91,7 +91,7 @@ class YourPageTests(unittest.TestCase):
         self.wait(lambda: len(self.window.tabs) == before + 1)
 
     def test_the_editor_starts_from_a_template_and_opens_the_page(self):
-        from ui.your_pages import YourPageEditor, YourPagesDialog
+        from browser.custom.your_pages import YourPageEditor, YourPagesDialog
 
         editor = YourPageEditor(self.window)
         self.assertEqual(editor.name.text(), "dashboard")
@@ -105,7 +105,7 @@ class YourPageTests(unittest.TestCase):
         self.assertIn("steed:dashboard", dialog.list.item(0).text())
 
     def test_the_dashboard_template_explains_a_page_not_allowed(self):
-        from ui.your_pages import DASHBOARD
+        from browser.custom.your_pages import DASHBOARD
 
         registry = self.window.profile_manager.registry
         profile = self.window.profile_manager.current_profile_name
@@ -131,8 +131,8 @@ class YourPageTests(unittest.TestCase):
         )
 
     def test_a_page_asks_on_the_page_and_keeps_what_you_allow_it(self):
-        from services.packs import build
-        from ui.your_pages import DASHBOARD, YourPagesDialog
+        from browser.custom.packs import build
+        from browser.custom.your_pages import DASHBOARD, YourPagesDialog
 
         registry = self.window.profile_manager.registry
         pages = registry.start_pages
@@ -167,7 +167,7 @@ class YourPageTests(unittest.TestCase):
         self.assertEqual(pages.page_allowed(profile, "dash"), set())
 
     def test_no_bar_when_you_chose_never_or_said_not_now(self):
-        from ui.your_pages import DASHBOARD
+        from browser.custom.your_pages import DASHBOARD
 
         pages = self.window.profile_manager.registry.start_pages
         profile = self.window.profile_manager.current_profile_name
@@ -186,7 +186,7 @@ class YourPageTests(unittest.TestCase):
         self.assertFalse(bar.isVisible())  # You chose Never yourself.
 
     def test_every_template_shows_its_data_once_allowed(self):
-        from ui.your_pages import TEMPLATES
+        from browser.custom.your_pages import TEMPLATES
 
         registry = self.window.profile_manager.registry
         profile = self.window.profile_manager.current_profile_name

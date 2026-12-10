@@ -454,7 +454,7 @@ SETTINGS = (
       fixed=True),
     S("watch_background", "choice", "off",
       "Keep checking watches while Steed is closed: a timer Steed adds to your system, or your own scheduler.",
-      choices=_module_choices("services.background_watches", "CHOICES"),
+      choices=_module_choices("browser.watches.background_watches", "CHOICES"),
       page="watches", agents=True, fixed=True),
     S("quick_job_local", "object", {},
       "The model of yours quick jobs last used, still offered when it isn't running.",
@@ -467,7 +467,7 @@ SETTINGS = (
       choices=_module_choices("services.agent_once", "EFFORTS"), agents=True),
     S("selection_answers", "choice", "margin",
       "Where Explain, Define and Translate answer: beside the words on the page, or in the sidebar.",
-      choices=_module_choices("ui.margin_notes", "WHERE")),
+      choices=_module_choices("browser.reading.margin_notes", "WHERE")),
     # Agent permissions (steed:access)
     S("agent_own_web_search", "choice", "on",
       "Whether Codex and Claude Code search the web with their own tools, outside Steed.",
@@ -594,14 +594,14 @@ SETTINGS = (
     # Reader View
     S("reader_theme", "choice", "photo", "Reader view's colours.",
       choices=_module_choices(
-          "ui.reader_view", "THEMES",
+          "browser.reading.reader_view", "THEMES",
           {"photo": "New Tab's photo", "light": "Light", "sepia": "Sepia", "dark": "Dark"},
       )),
     S("reader_font_size", "int", 19, "Reader view's text size, in pixels.",
       low=14, high=30),
     S("reader_font", "choice", "serif", "Reader view's typeface.",
       choices=_module_choices(
-          "ui.reader_view", "FONTS", {"serif": "Serif", "sans": "Sans"},
+          "browser.reading.reader_view", "FONTS", {"serif": "Serif", "sans": "Sans"},
       )),
     S("reader_width", "int", 68,
       "Reader view's line length, in characters (the bar offers 60, 68 and 80).",
@@ -611,7 +611,7 @@ SETTINGS = (
     # Read Aloud
     S("read_aloud_voice_from", "choice", "system",
       "Who reads pages to you: the desktop's voices or your speech service.",
-      choices=_module_choices("ui.read_aloud_dialog", "FROM_LABELS"), page="read-aloud"),
+      choices=_module_choices("browser.reading.read_aloud_dialog", "FROM_LABELS"), page="read-aloud"),
     S("read_aloud_system_voice", "text", "",
       "The desktop voice that reads; empty: the default voice.", page="read-aloud"),
     S("read_aloud_rate", "float", 0.0,

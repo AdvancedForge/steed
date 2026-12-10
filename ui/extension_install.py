@@ -33,7 +33,7 @@ def profile_note(window) -> str:
     missing from Global, with no word why: power, round 9), and that your
     other profiles can bring it in (it said "only": round 21's walk)."""
     from browser.i18n import fill, tr
-    from services.start_pages import profile_title
+    from browser.newtab.start_pages import profile_title
 
     manager = getattr(window, "profile_manager", None)
     if manager is None:

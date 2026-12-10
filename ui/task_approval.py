@@ -576,6 +576,7 @@ class TaskApprovalQueue(QObject):
             key = self.request_key(task, grant)
             if key in self.deferred and not self.service.auto_approve_requests:
                 continue
+            from browser.automation.routines_dialog import RoutineReviewDialog
             from services.connector_reviews import AppReview
             from services.creation_proposals import CreationProposal
             from services.customization_changes import ChangeRequest
@@ -601,7 +602,6 @@ class TaskApprovalQueue(QObject):
             from ui.live_control_review import LiveControlDialog
             from ui.reading_review import ReadingReviewDialog
             from ui.recipe_review import RecipeReviewDialog
-            from ui.routines_dialog import RoutineReviewDialog
             from ui.settings_review import SettingsReviewDialog
             from ui.signin_review import SigninReviewDialog
             from ui.start_page_review import StartPageReviewDialog

@@ -149,7 +149,7 @@ class TabReadingTests(unittest.TestCase):
         # One that does not answer in time: the agent is told, not left waiting.
         with (
             patch.object(webengine, "wake"),
-            patch("ui.page_text.READ_WAIT_MS", 300),
+            patch("browser.reading.page_text.READ_WAIT_MS", 300),
         ):
             ask_then_freeze("r2")
             self.wait(lambda: status("r2")["state"] == "unavailable")
@@ -158,7 +158,7 @@ class TabReadingTests(unittest.TestCase):
         # A page that gives no text: said so, with what the person can do,
         # not an empty answer the agent takes for the page.
         with patch(
-            "ui.page_text.read_page_text",
+            "browser.reading.page_text.read_page_text",
             side_effect=lambda page, config, callback: callback("  \n "),
         ):
             ask_then_freeze("r3")

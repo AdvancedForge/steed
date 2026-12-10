@@ -14,7 +14,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from ui.reader_view import MIN_ARTICLE, article
+from browser.reading.reader_view import MIN_ARTICLE, article
 
 PARAGRAPH = (
     "Steed keeps the reading calm. This sentence is long enough to count as "
@@ -174,7 +174,7 @@ class Pages(BaseHTTPRequestHandler):
 
 class ArticleTests(unittest.TestCase):
     def test_image_types_come_from_the_bytes(self):
-        from ui.reader_view import image_type
+        from browser.reading.reader_view import image_type
 
         self.assertEqual(image_type(b"\x89PNG\r\n\x1a\nrest"), "image/png")
         self.assertEqual(image_type(b"\xff\xd8\xff\xe0"), "image/jpeg")
@@ -687,8 +687,8 @@ class ReaderTests(unittest.TestCase):
         self.assertIn("web pages", self.window.status_bar.currentMessage())
 
     def read_with(self, engine, path):
-        from ui.reader_engines import extract_script
-        from ui.reader_view import article
+        from browser.reading.reader_engines import extract_script
+        from browser.reading.reader_view import article
 
         self.window.config.set("reader_engine", engine)
         tab = self.open(path)
@@ -792,7 +792,7 @@ class ReaderTests(unittest.TestCase):
                 self.assertNotIn("Essays", text.split("Essay sentence 0")[0][-20:])
 
     def test_agents_get_the_article_or_the_whole_page(self):
-        from ui.reader_engines import page_text_script
+        from browser.reading.reader_engines import page_text_script
 
         tab = self.open("/story")
 
@@ -829,7 +829,7 @@ class ReaderTests(unittest.TestCase):
         # Defuddle read the whole page twice for an agent, once for HTML and
         # again for Markdown, leaving twice the garbage in the page's memory
         # (a Wikipedia tab Steed read held 334 MB: power, round 12).
-        from ui.reader_engines import page_text_script
+        from browser.reading.reader_engines import page_text_script
 
         tab = self.open("/story")
 

@@ -48,7 +48,7 @@ KIND_ICONS = {
     "bookmark": "star",
     "history": "history",
 }
-# Shown as an empty box (the address New Tab has; services.start_pages.NEW_TAB).
+# Shown as an empty box (the address New Tab has; browser.newtab.start_pages.NEW_TAB).
 NEW_TAB_ADDRESS = "steed:newtab"
 LIMITS = {"suggest": 4, "tab": 3, "bookmark": 4, "history": 8}
 MAX_SUGGESTIONS = 10
@@ -834,7 +834,7 @@ class AddressBar(QWidget):
         badge = tr("Private profile") if until_quit else tr("Incognito")
         button.setText(badge if private else title)
         if private:
-            from services.start_pages import (
+            from browser.newtab.start_pages import (
                 BOOKMARKS_FROM,
                 INCOGNITO_KEEPS,
                 PRIVATE_KEEPS,
@@ -869,7 +869,7 @@ class AddressBar(QWidget):
                 + (incognito_bookmarks(bookmarks) if bookmarks else tr(BOOKMARKS_FROM))
             )
         else:
-            from services.start_pages import profiles_explained
+            from browser.newtab.start_pages import profiles_explained
 
             button.setIcon(avatar(title))
             button.setToolTip(

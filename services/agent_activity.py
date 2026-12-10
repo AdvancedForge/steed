@@ -663,7 +663,7 @@ def said(lead, last):
     """A background job's line: what it did and, cut at a word, what it
     last said ("line"), with the whole of it ("full") for hovering when cut
     (round 9: lines stopped mid-word)."""
-    from services.watches import FOUND_SHOWN, at_word
+    from browser.watches.watches import FOUND_SHOWN, at_word
 
     whole = " ".join(str(last or "").split())
     line = lead + at_word(whole, FOUND_SHOWN)

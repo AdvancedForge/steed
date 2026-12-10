@@ -1,5 +1,5 @@
 """Telling you what a check while Steed is closed found
-(browser.watch_check): a desktop notification for each watch, which opens
+(browser.watches.watch_check): a desktop notification for each watch, which opens
 Steed at that watch's page when you click it.
 
 A notification service tells the program that showed a notification about a
@@ -25,7 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MODULE = "browser.watch_notice"
+MODULE = "browser.watches.watch_notice"
 # How long it waits for a click. Most desktops keep a notification in their
 # list once it leaves the screen; after this, clicking it opens nothing.
 CLICK_WAIT_SECONDS = 30 * 60
@@ -115,7 +115,7 @@ def open_command(config_dir, url):
     chosen = os.environ.get(OPEN_ENV, "").strip()
     if chosen:
         return [*shlex.split(chosen), url]
-    from services.background_watches import _usual, project
+    from browser.watches.background_watches import _usual, project
 
     found = [str(project() / "steed")]
     if not _usual(config_dir):
@@ -143,7 +143,7 @@ def hand_off(config_dir, notices, environment):
     Where that can't start, they show without waiting for a click."""
     if not notices or environment.get("STEED_NO_DESKTOP_NOTIFICATIONS"):
         return
-    from services.background_watches import project
+    from browser.watches.background_watches import project
 
     payload = json.dumps(
         {"data_dir": str(config_dir), "notices": notices[:MOST]}

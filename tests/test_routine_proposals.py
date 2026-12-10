@@ -6,8 +6,8 @@ import unittest
 import test_task_profiles as profiles
 from PyQt6.QtWidgets import QPushButton
 
+from browser.automation.routines_dialog import RoutineReviewDialog
 from services.task_policy import TaskPermissionError
-from ui.routines_dialog import RoutineReviewDialog
 
 BRIEF = {
     "name": "Morning brief",

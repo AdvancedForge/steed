@@ -86,7 +86,7 @@ def check(routine):
         elif str(page).strip():
             raise ValueError(f"Not a web address: {page}")
     found["pages"] = pages
-    from services.routine_steps import check_steps
+    from browser.automation.routine_steps import check_steps
 
     steps = check_steps(routine.get("steps"))
     if steps:
@@ -172,7 +172,7 @@ SIGNED_OUT = (
 
 def asks_to_sign_in(url, found):
     """Sent to a sign-in address, or showing a password field."""
-    from services.watches import SIGN_IN
+    from browser.watches.watches import SIGN_IN
 
     landed = QUrl(found.get("url") or "")
     asked = QUrl(url)
@@ -186,7 +186,7 @@ def asks_to_sign_in(url, found):
 
 def REASONS_NOTE(stopped):  # noqa: N802
     """Where saved steps stopped, in words for an agent."""
-    from services.routine_steps import REASONS, describe_step
+    from browser.automation.routine_steps import REASONS, describe_step
 
     number, step, reason = stopped
     return (
@@ -200,7 +200,7 @@ def message(routine, pages, stopped=None):
     saved steps stopped, where and why, so the agent can carry on."""
     parts = [f"Routine “{routine['name']}”: {routine['ask']}"]
     if stopped is not None:
-        from services.routine_steps import REASONS, describe_step
+        from browser.automation.routine_steps import REASONS, describe_step
 
         number, step, reason = stopped
         parts.append(
@@ -250,7 +250,7 @@ class Gatherer(QObject):
         return self.registry.get(self.profile)
 
     def _run_steps(self):
-        from services.routine_steps import StepRunner
+        from browser.automation.routine_steps import StepRunner
 
         try:
             profile = self._profile()
@@ -342,9 +342,9 @@ class Gatherer(QObject):
 
     def _sign_in(self, page, then):
         """Sign in on page with the profile's saved login, if there is one."""
+        from browser.automation.page_signin import PageSignin
         from browser.password_service import login_origin
         from services.bitwarden import Logins
-        from services.page_signin import PageSignin
 
         origin = login_origin(page.url())
         passwords = getattr(self.registry, "passwords", None)
@@ -413,7 +413,7 @@ class Routines(QObject):
 
     def add(self, routine, profile="global"):
         """A routine, kept as the automation it is."""
-        from services.automations import from_routine
+        from browser.automation.automations import from_routine
 
         if is_private(profile):
             raise ValueError("Routines do not run in incognito or the private profile.")
@@ -521,7 +521,7 @@ class Routines(QObject):
     def _deliver(self, routine, read):
         stopped, self.stopped = self.stopped, None
         if routine.get("tell") == "changes" and stopped is None:
-            from services.watches import change_summary
+            from browser.watches.watches import change_summary
 
             text = "\n\n".join(t for _, _, t in read if t)[:20000]
             stored = next((r for r in self.routines if r["id"] == routine["id"]), None)

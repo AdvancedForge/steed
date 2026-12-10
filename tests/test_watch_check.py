@@ -21,9 +21,8 @@ import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QObject
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import watch_check, watch_notice
 from browser.config import DATA_ENV
-from services import watches
+from browser.watches import watch_check, watch_notice, watches
 
 ROOT = repo.ROOT
 FIXTURES = repo.FIXTURES
@@ -143,7 +142,13 @@ class CheckTests(unittest.TestCase):
             else:
                 environment[key] = value
         self.process = subprocess.Popen(
-            [sys.executable, "-m", "browser.watch_check", "--data-dir", str(self.data)],
+            [
+                sys.executable,
+                "-m",
+                "browser.watches.watch_check",
+                "--data-dir",
+                str(self.data),
+            ],
             cwd=ROOT,
             env=environment,
             stdout=subprocess.PIPE,
@@ -242,7 +247,7 @@ class CheckTests(unittest.TestCase):
 
 class ClickTests(unittest.TestCase):
     """What a check while Steed is closed found: its notification opens
-    Steed at the watch's page when clicked (browser.watch_notice waits for
+    Steed at the watch's page when clicked (browser.watches.watch_notice waits for
     the click once the check has quit), and where the desktop's
     notifications can't be clicked, it says what to do in Steed instead."""
 

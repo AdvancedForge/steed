@@ -170,7 +170,7 @@ class PanelAppTests(unittest.TestCase):
         html_file = Path(self.directory.name) / "tracker.html"
         html_file.write_text("<title>Tracker</title>")
         with patch(
-            "ui.apps_page.QFileDialog.getOpenFileName",
+            "browser.custom.apps_page.QFileDialog.getOpenFileName",
             return_value=(str(html_file), ""),
         ):
             send(action="import")

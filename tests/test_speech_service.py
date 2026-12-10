@@ -15,9 +15,9 @@ import test_read_aloud as reading
 from PyQt6.QtCore import QTimer
 from qt_test_support import WAIT_SECONDS, application
 
-from services import speech_service
-from services.speech_service import ServiceVoice
-from ui.read_aloud import SystemVoice, voice_from
+from browser.reading import speech_service
+from browser.reading.read_aloud import SystemVoice, voice_from
+from browser.reading.speech_service import ServiceVoice
 
 
 def silence(seconds=0.2):
@@ -240,8 +240,8 @@ class ReadingWithTheServiceTests(reading.ReadAloudTests):
 
     def test_reads_the_selection_then_stops(self):
         with (
-            patch("services.speech_service.ServiceVoice", QuietVoice),
-            patch("services.speech_service.api_key", return_value=""),
+            patch("browser.reading.speech_service.ServiceVoice", QuietVoice),
+            patch("browser.reading.speech_service.api_key", return_value=""),
         ):
             self.reader.speak("Read just this. And this.")
             wait(self.app, lambda: not self.reader.active, self.fail)
@@ -260,7 +260,7 @@ class DialogTests(unittest.TestCase):
     tearDown = reading.ReadAloudTests.tearDown
 
     def test_saving_the_service_and_back_to_the_desktop(self):
-        from ui.read_aloud_dialog import ReadAloudVoiceDialog
+        from browser.reading.read_aloud_dialog import ReadAloudVoiceDialog
 
         dialog = ReadAloudVoiceDialog(self.window, "mock")
         self.assertEqual(

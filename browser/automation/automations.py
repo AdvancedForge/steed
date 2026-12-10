@@ -35,9 +35,9 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 from browser import webengine
+from browser.automation.routines import DAYS, EVERY_HOURS, describe, last_due
 from browser.incognito import is_private
 from browser.utils import load_json, save_json
-from services.routines import DAYS, EVERY_HOURS, describe, last_due
 
 MAX_AUTOMATIONS = 50
 MAX_STEPS = 20
@@ -120,7 +120,7 @@ def check(automation):
     kind = trigger["kind"]
     clean_trigger = {"kind": kind}
     if kind == "schedule":
-        from services.routines import check as check_routine
+        from browser.automation.routines import check as check_routine
 
         timing = check_routine(
             {
@@ -164,7 +164,7 @@ def check(automation):
         do, field = step["do"], STEPS[step["do"]]
         clean = {"do": do}
         if field == "gather":
-            from services.routine_steps import check_steps
+            from browser.automation.routine_steps import check_steps
 
             pages = step.get("value") or []
             if not isinstance(pages, list) or len(pages) > 10:
@@ -671,7 +671,7 @@ class Automations(QObject):
         if do == "gather":
             self._gather(step)
         elif do == "noticed":
-            from services.routines import brief_notes
+            from browser.automation.routines import brief_notes
 
             watches = getattr(self.registry, "watches", None)
             since = item.get("previous_run") or (time.time() - 24 * 3600)
@@ -739,7 +739,7 @@ class Automations(QObject):
 
     def _gather(self, step):
         """Saved steps and pages, as routines read them."""
-        from services.routines import REASONS_NOTE, Gatherer
+        from browser.automation.routines import REASONS_NOTE, Gatherer
 
         item = self.running["item"]
         gatherer = Gatherer(
@@ -912,7 +912,7 @@ def starters():
     """Ready-made automations to start from: (title, what it does, the
     automation, what to change before saving). Each opens in the editor; none
     is saved until you press Save."""
-    from services.routines import BRIEF_ASK
+    from browser.automation.routines import BRIEF_ASK
 
     weekdays = [0, 1, 2, 3, 4]
     return [

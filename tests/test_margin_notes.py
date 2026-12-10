@@ -1,4 +1,4 @@
-"""Margin notes (ui/margin_notes.py): Ask Agent ▸ Explain, Define or
+"""Margin notes (browser/reading/margin_notes.py): Ask Agent ▸ Explain, Define or
 Translate answers beside the selected words, in a note the page's scripts
 can't see, with the page's layout untouched; Keep in chat takes it to the
 sidebar; × or another page closes it; pages that can't show one, and the
@@ -21,7 +21,7 @@ from test_ask_agent import FakeSidebar, Request
 
 from browser import webengine
 from browser.browser_window import EXPLAIN_SELECTION, BrowserWindow
-from ui import margin_notes
+from browser.reading import margin_notes
 
 # A narrow column with room beside it, under a policy that allows no style
 # or script of the page's own: the note brings its own.

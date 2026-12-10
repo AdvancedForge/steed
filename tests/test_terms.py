@@ -33,7 +33,7 @@ class TermTests(unittest.TestCase):
                 self.assertTrue(picture, key)
 
     def test_settings_cards_and_menu_tips_carry_the_example(self):
-        from services.start_pages import TOUR
+        from browser.newtab.start_pages import TOUR
         from ui.menu_layout import AGENT_PLACES, TIPS
 
         settings = (WEB / "settings.html").read_text(encoding="utf-8")

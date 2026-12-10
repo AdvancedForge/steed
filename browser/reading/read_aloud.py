@@ -4,7 +4,7 @@ of the window: pause, slower, faster, voice, stop.
 
 View → Media → Read Aloud Voice… chooses who speaks: the desktop's voices
 (speech-dispatcher, any of its voices; nothing leaves the computer) or your
-own speech service (services.speech_service). Private windows always use the
+own speech service (browser.reading.speech_service). Private windows always use the
 desktop's voices.
 """
 
@@ -236,7 +236,7 @@ class ReadAloud(QObject):
             config = self.window.config
             rate = float(config.get("read_aloud_rate", 0.0))
             if voice_from(self.window) == "service":
-                from services.speech_service import ServiceVoice
+                from browser.reading.speech_service import ServiceVoice
 
                 try:
                     self.voice = ServiceVoice(config, rate, self)
@@ -273,8 +273,8 @@ class ReadAloud(QObject):
             if isinstance(text, str) and text.strip():
                 self.speak(text)
                 return
-            from ui.reader_engines import extract_script
-            from ui.reader_view import article
+            from browser.reading.reader_engines import extract_script
+            from browser.reading.reader_view import article
 
             def extracted(raw):
                 found = article(raw)

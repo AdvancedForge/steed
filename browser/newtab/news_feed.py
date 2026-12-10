@@ -12,7 +12,7 @@ MAX_FEED_BYTES = 2 * 1024 * 1024
 
 
 def feed_items(body):
-    from services.start_pages import web_url
+    from browser.newtab.start_pages import web_url
 
     if (
         len(body) > MAX_FEED_BYTES

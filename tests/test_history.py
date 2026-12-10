@@ -216,7 +216,7 @@ class SinglePageSiteTests(unittest.TestCase):
         # Summarise Tabs reloaded unloaded tabs to read them, and History
         # listed them again as visits. A load to read a tab for an agent
         # isn't one; you selecting the page later still is.
-        from ui.page_text import read_tab_text
+        from browser.reading.page_text import read_tab_text
 
         first = self.window._new_tab(url=self.origin + "/first", return_tab=True)
         self.wait(lambda: ("/first", "Video site") in self.visits())

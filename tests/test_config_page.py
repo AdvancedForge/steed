@@ -207,7 +207,8 @@ def config_reads():
 # from: each of those keys needs a row too.
 def _dynamic():
     from browser import access_levels, memory_modes
-    from services import agent_activity, welcome_questions
+    from browser.newtab import welcome_questions
+    from services import agent_activity
     from ui import passwords_page
     from ui.settings_dialog import DEFAULTS
 
@@ -232,7 +233,7 @@ def _dynamic():
             "agent_model_extra",
             "agent_model_lists",
         ],
-        "services.welcome_questions:apply": [
+        "browser.newtab.welcome_questions:apply": [
             key
             for answers in welcome_questions.EFFECTS.values()
             for settings, *_ in answers.values()

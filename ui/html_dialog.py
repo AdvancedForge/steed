@@ -1187,7 +1187,7 @@ class HtmlDialog(QDialog):
         people read it, or Incognito / Private profile and what it keeps."""
         from browser.i18n import fill, tr
         from browser.incognito import PRIVATE_NAME, SEARCH_NAME
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         name = self.owner.profile_manager.current_profile_name
         if name == SEARCH_NAME:
@@ -1255,7 +1255,7 @@ class HtmlDialog(QDialog):
             ):
                 self.surface.conceal()
             if action == "workspace" and self.workspace:
-                from services.start_pages import WORKSPACES
+                from browser.newtab.start_pages import WORKSPACES
 
                 if command.get("value") not in WORKSPACES:
                     raise ValueError("Unknown browser page.")

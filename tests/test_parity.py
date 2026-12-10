@@ -546,7 +546,7 @@ class WindowTests(unittest.TestCase):
         # Its New Tab said it "belongs to none of your profiles" beside Work's
         # bookmarks, which read as a leak (power, round 10): as in Chrome it
         # shows the bookmarks of the profile it came from, and says so.
-        from services.start_pages import incognito_note, profile_title
+        from browser.newtab.start_pages import incognito_note, profile_title
 
         self.assertNotIn("belongs to none of your profiles", incognito_note())
         self.assertIn("profile you opened it from", incognito_note())
@@ -564,7 +564,7 @@ class WindowTests(unittest.TestCase):
 
     def test_a_bookmark_made_in_incognito_is_kept_in_the_profile_it_came_from(self):
         from browser.bookmarks.bookmarks_dialog import BookmarkDialog
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         pages = self.window.profile_manager.registry.start_pages
         name = self.window.profile_manager.current_profile_name

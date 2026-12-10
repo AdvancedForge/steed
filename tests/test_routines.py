@@ -13,11 +13,11 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.automation import routines
+from browser.automation.routines import check, describe, last_due
+from browser.automation.routines_dialog import RoutineEditor
 from browser.browser_window import BrowserWindow
 from browser.desktop.desktop_notify import DesktopNotifier
-from services import routines
-from services.routines import check, describe, last_due
-from ui.routines_dialog import RoutineEditor
 
 
 class Inbox(BaseHTTPRequestHandler):
@@ -253,7 +253,7 @@ class RoutineTests(unittest.TestCase):
             self.service.add({"name": "Nothing", "tell": "changes"})
 
     def test_a_morning_brief_adds_what_steed_noticed(self):
-        from ui.routines_dialog import RoutinesDialog
+        from browser.automation.routines_dialog import RoutinesDialog
 
         self.window._watch_alerts()
         dialog = RoutinesDialog(self.window)

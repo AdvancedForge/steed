@@ -18,7 +18,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
 from browser.config import DATA_ENV, Config
-from services import background_watches as background
+from browser.watches import background_watches as background
 
 FAKE = repo.FIXTURES / "fake_systemctl.py"
 
@@ -172,7 +172,7 @@ class WatchesPageTests(unittest.TestCase):
             time.sleep(0.01)
 
     def test_steed_asks_once_after_the_first_watch_and_keep_checking_adds_it(self):
-        from ui import keep_checking
+        from browser.watches import keep_checking
 
         asked = []
         with patch.object(

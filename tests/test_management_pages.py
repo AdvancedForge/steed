@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from services.start_pages import WORKSPACES, workspace_name
+from browser.newtab.start_pages import WORKSPACES, workspace_name
 from ui.management_pages import PAGES, SHARED_PAGES
 from ui.prompts import InputDialog, MessageBox
 
@@ -74,7 +74,7 @@ class ManagementPageTests(unittest.TestCase):
     def test_the_watches_timer_is_greyed_out_where_none_can_be_added(self):
         # Offered while the line under it said no systemd session was
         # running, and choosing it only failed (design walk, round 18).
-        from services import background_watches
+        from browser.watches import background_watches
 
         why = "No systemd session is running for you, so use your own scheduler."
         timer = (
@@ -501,7 +501,7 @@ class ManagementPageTests(unittest.TestCase):
         from PyQt6.QtCore import QBuffer, QIODevice
         from PyQt6.QtGui import QColor, QImage
 
-        from services.start_pages import site_host
+        from browser.newtab.start_pages import site_host
 
         image = QImage(16, 16, QImage.Format.Format_ARGB32)
         image.fill(QColor("#2f9e44"))

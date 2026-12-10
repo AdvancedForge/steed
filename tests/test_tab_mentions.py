@@ -101,7 +101,7 @@ class TabMentionTests(unittest.TestCase):
 
     def test_a_sleeping_tab_never_holds_the_message_up(self):
         from browser import webengine
-        from ui.page_text import UNREAD
+        from browser.reading.page_text import UNREAD
 
         tab = self.window._new_tab(url="about:blank", return_tab=True)
         loaded = []
@@ -137,7 +137,7 @@ class TabMentionTests(unittest.TestCase):
             sidebar._drafts["task"] = "And this one?"
             with (
                 patch.object(webengine, "wake"),
-                patch("ui.page_text.READ_WAIT_MS", 300),
+                patch("browser.reading.page_text.READ_WAIT_MS", 300),
             ):
                 sidebar.send_with_tabs([token])
                 self.wait(lambda: len(sent) == 2)

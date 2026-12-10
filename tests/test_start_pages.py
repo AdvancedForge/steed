@@ -11,9 +11,9 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
 from browser.config import Config
+from browser.newtab.news_feed import feed_items
+from browser.newtab.start_pages import NEW_TAB, WELCOME, clean_settings, image_data
 from browser.utils import save_json
-from services.news_feed import feed_items
-from services.start_pages import NEW_TAB, WELCOME, clean_settings, image_data
 
 
 class StartPageTests(unittest.TestCase):
@@ -265,7 +265,7 @@ class StartPageTests(unittest.TestCase):
             self.assertEqual(navigate.call_args.args, (tab, "red fox + & %"))
 
     def test_manual_dialog_saves_both_pages_atomically_and_cancel_does_not_apply(self):
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         dialog = StartPageDialog(self.pages, "global")
         try:
@@ -281,7 +281,7 @@ class StartPageTests(unittest.TestCase):
             self.assertEqual(state["welcome_html"], "<h1>Custom welcome</h1>")
             previous = self.pages.path("global").read_bytes()
             with patch(
-                "services.start_pages.save_json",
+                "browser.newtab.start_pages.save_json",
                 side_effect=OSError("synthetic write failure"),
             ):
                 with self.assertRaises(OSError):
@@ -386,7 +386,7 @@ class AgentTourTests(unittest.TestCase):
     def test_the_tour_says_exactly_what_asks_first(self):
         # Round 7: "a popup asks before it uses a site", yet reading public
         # sites and the address bar's "@" went without one.
-        from services.start_pages import TOUR, agent_step
+        from browser.newtab.start_pages import TOUR, agent_step
 
         tour = dict(TOUR)
         step = agent_step()
@@ -421,7 +421,7 @@ class AgentTourTests(unittest.TestCase):
         # paragraphs (the one on asking first ran to 85 words).
         import re
 
-        from services.start_pages import TOUR
+        from browser.newtab.start_pages import TOUR
 
         self.assertLess(sum(len(text.split()) for _, text in TOUR), 170)
         for title, text in TOUR:
@@ -430,7 +430,7 @@ class AgentTourTests(unittest.TestCase):
                 self.assertLessEqual(len(sentence.split()), 25, sentence)
 
     def test_the_tour_says_where_errands_are_whether_or_not_they_show(self):
-        from services.start_pages import TOUR
+        from browser.newtab.start_pages import TOUR
 
         errands = dict(TOUR)["Hand it errands"]
         # Welcome may have turned them off: it says where to turn them on.
@@ -439,7 +439,7 @@ class AgentTourTests(unittest.TestCase):
         self.assertNotIn("the errands under New Tab's search box", errands)
 
     def test_welcome_has_the_agent_tour_and_steed_pages_keep_a_place(self):
-        from services.start_pages import TOUR, internal_url, welcome_steps
+        from browser.newtab.start_pages import TOUR, internal_url, welcome_steps
 
         html = welcome_steps("photo", False)
         self.assertIn('href="#tour"', html)

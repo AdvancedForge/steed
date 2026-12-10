@@ -772,7 +772,7 @@ class TranslationGuardTests(unittest.TestCase):
         sheets = {
             path.name: path.read_text(encoding="utf-8") for path in WEB.glob("*.css")
         }
-        from services import start_pages
+        from browser.newtab import start_pages
 
         for name in dir(start_pages):
             if name.endswith("_CSS") and isinstance(getattr(start_pages, name), str):
@@ -887,7 +887,7 @@ class TranslationGuardTests(unittest.TestCase):
         return results[0]
 
     def test_every_word_of_welcome_is_marked(self):
-        from services.start_pages import welcome_steps
+        from browser.newtab.start_pages import welcome_steps
 
         for agents in (True, False):
             page = welcome_steps(

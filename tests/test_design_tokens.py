@@ -480,7 +480,7 @@ class TypeTests(unittest.TestCase):
             for path in sheets
         }
         self.assertEqual({name: hits for name, hits in found.items() if hits}, {})
-        pages = (ROOT / "services/start_pages.py").read_text(encoding="utf-8")
+        pages = (ROOT / "browser/newtab/start_pages.py").read_text(encoding="utf-8")
         # Your own pages' starting style and New Tab's example are yours.
         pages = pages.replace(
             '"font:16px/1.5 system-ui,sans-serif}a{color:var(--accent)}"', ""

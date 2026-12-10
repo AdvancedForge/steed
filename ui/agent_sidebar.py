@@ -2971,7 +2971,7 @@ class AgentSidebar(QDockWidget):
 
     def send_with_tabs(self, tokens):
         """Send the draft with the @-mentioned tabs' title, address and text,
-        sharing the room an 8 KiB message has (ui.page_text.attached_pages)."""
+        sharing the room an 8 KiB message has (browser.reading.page_text.attached_pages)."""
 
         tabs = [
             self._tab_tokens.get(token)
@@ -2994,7 +2994,7 @@ class AgentSidebar(QDockWidget):
         # Kept now: a tab may close while it is read.
         about = [(tab.title(), tab.url().toString()) for tab in tabs]
 
-        from ui.page_text import attached_pages, read_tab_text
+        from browser.reading.page_text import attached_pages, read_tab_text
 
         def read(index, value):
             # None: the tab did not answer in time; the message says so.
@@ -3024,7 +3024,7 @@ class AgentSidebar(QDockWidget):
                 )
 
         # A sleeping tab is woken to be read, and none holds the message up
-        # for long (ui.page_text.READ_WAIT_MS).
+        # for long (browser.reading.page_text.READ_WAIT_MS).
         for index, tab in enumerate(tabs):
             read_tab_text(
                 tab,
@@ -3081,7 +3081,7 @@ class AgentSidebar(QDockWidget):
         )
 
     def keep_exchange(self, task_id, asked, answer, agent):
-        """A margin note kept in this chat (ui/margin_notes.py, Keep in
+        """A margin note kept in this chat (browser/reading/margin_notes.py, Keep in
         chat): your question and its answer shown in the conversation, and
         carried with your next message so the agent knows them (it never
         saw them). True once kept."""

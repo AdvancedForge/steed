@@ -170,7 +170,7 @@ class StylesheetTests(unittest.TestCase):
         sources = [
             *paths.WEB.glob("*.css"),
             paths.ASSETS / "start_page.css",
-            ROOT / "services/start_pages.py",
+            ROOT / "browser/newtab/start_pages.py",
         ]
         wrong = re.compile(
             r"background(?:-color)?: ?var\(--accent\)[^};]*;[^}]*?"

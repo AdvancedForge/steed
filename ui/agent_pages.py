@@ -331,7 +331,7 @@ def update_tab(panel):
         window.tab_bar.set_tab_icon(index, icon)
     window.tab_bar.set_tab_state(index, url=panel.page_url(), loading=panel.loading())
     if index == window.current_tab_index:
-        from services.start_pages import display_url
+        from browser.newtab.start_pages import display_url
 
         window.address_bar.set_url(display_url(QUrl(panel.page_url())))
 

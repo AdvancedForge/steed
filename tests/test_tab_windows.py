@@ -14,7 +14,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import tab_manager
 from browser.browser_window import _TAB_DRAGS, BrowserWindow
-from services.start_pages import profile_title
+from browser.newtab.start_pages import profile_title
 
 
 class TabWindowTests(unittest.TestCase):

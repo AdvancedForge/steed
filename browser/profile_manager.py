@@ -18,6 +18,7 @@ from browser.downloads.download_dialog import choose_download_destination
 from browser.downloads.download_manager import DownloadManager
 from browser.history.browsing_history import BrowsingHistory
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
+from browser.newtab.start_pages import StartPageHandler, StartPages
 from browser.password_service import PasswordService
 from browser.tab_manager import ClosedTabHistory
 from browser.utils import get_profile_path, sanitize_profile_name
@@ -26,7 +27,6 @@ from services.command_broker import require_owner_thread
 from services.navigation_service import NavigationService
 from services.profile_storage import ProfileStorage
 from services.site_permissions import SitePermissions, configure_permission_policy
-from services.start_pages import StartPageHandler, StartPages
 from services.task_policy import task_profile_name
 
 logger = logging.getLogger(__name__)
@@ -272,7 +272,7 @@ class ProfileRegistry(QObject):
     def user_scripts(self, name):
         """Your CSS and JavaScript for chosen sites; None for incognito and
         the private profile."""
-        from browser.user_scripts import UserScripts
+        from browser.custom.user_scripts import UserScripts
 
         if is_private(name):
             return None
@@ -622,18 +622,18 @@ class ProfileRegistry(QObject):
 
     @property
     def routines(self):
-        """Agent tasks on a schedule (services.routines)."""
+        """Agent tasks on a schedule (browser.automation.routines)."""
         if getattr(self, "_routines", None) is None:
-            from services.routines import Routines
+            from browser.automation.routines import Routines
 
             self._routines = Routines(self)
         return self._routines
 
     @property
     def automations(self):
-        """Your workflows: a trigger and steps (services.automations)."""
+        """Your workflows: a trigger and steps (browser.automation.automations)."""
         if getattr(self, "_automations", None) is None:
-            from services.automations import Automations
+            from browser.automation.automations import Automations
 
             self._automations = Automations(self)
             self.watches.fired.connect(self._automations.watch_changed)
@@ -648,18 +648,18 @@ class ProfileRegistry(QObject):
 
     @property
     def skills(self):
-        """Things you ask your assistant often (services.skills)."""
+        """Things you ask your assistant often (browser.automation.skills)."""
         if getattr(self, "_skills", None) is None:
-            from services.skills import Skills
+            from browser.automation.skills import Skills
 
             self._skills = Skills(self.config.config_dir, self)
         return self._skills
 
     @property
     def watches(self):
-        """Pages Steed keeps an eye on for you (services.watches)."""
+        """Pages Steed keeps an eye on for you (browser.watches.watches)."""
         if self._watches is None:
-            from services.watches import WatchService
+            from browser.watches.watches import WatchService
 
             self._watches = WatchService(self)
         return self._watches

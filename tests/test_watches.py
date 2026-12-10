@@ -17,7 +17,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from services import agent_once, watches
+from browser.watches import watches
+from services import agent_once
 
 AGENT = [
     sys.executable,
@@ -289,8 +290,8 @@ class WatchTests(unittest.TestCase):
     def test_the_page_menu_offers_watching_and_the_page_lists_them(self):
         from PyQt6.QtWidgets import QMenu
 
+        from browser.watches.watch_dialog import WatchDialog
         from ui.management_pages import controller
-        from ui.watch_dialog import WatchDialog
 
         tab = self.window._new_tab(url=self.url, return_tab=True)
         self.wait(lambda: tab.title() == "Kettle")
@@ -322,7 +323,7 @@ class WatchTests(unittest.TestCase):
     def test_the_example_price_is_in_the_pages_currency(self):
         # Round 9 (ai): the Watch form said "e.g. when it's under $50" on a
         # page priced in pounds (£51.77).
-        from ui.watch_dialog import WatchDialog
+        from browser.watches.watch_dialog import WatchDialog
 
         with patch.object(agent_once, "agent_commands", return_value={}):
             dialog = WatchDialog(
@@ -338,7 +339,7 @@ class WatchTests(unittest.TestCase):
             "e.g. when it's under £51 (empty: any change)",
         )
         dialog.deleteLater()
-        from ui.watch_dialog import price_example
+        from browser.watches.watch_dialog import price_example
 
         for text, example in (
             ("Now €1,299.99", "€1,200"),
@@ -351,7 +352,7 @@ class WatchTests(unittest.TestCase):
     def test_the_examples_fit_what_was_selected(self):
         # Round 9 (everyday): Watch This with Agent on a Wikipedia sentence
         # about horses offered "when it's under $50".
-        from ui.watch_dialog import WatchDialog
+        from browser.watches.watch_dialog import WatchDialog
 
         sentence = (
             "The horse (Equus ferus caballus) is a domesticated, one-toed, "
@@ -396,7 +397,7 @@ class WatchTests(unittest.TestCase):
     def test_making_a_watch_says_where_and_when_steed_looks(self):
         from PyQt6.QtWidgets import QLabel
 
-        from ui.watch_dialog import WatchDialog
+        from browser.watches.watch_dialog import WatchDialog
 
         with patch.object(agent_once, "agent_commands", return_value={}):
             dialog = WatchDialog(
@@ -602,7 +603,7 @@ class WatchTests(unittest.TestCase):
         page.deleteLater()
 
     def test_making_a_watch_says_so_where_you_look(self):
-        from ui.watch_dialog import WatchDialog
+        from browser.watches.watch_dialog import WatchDialog
 
         self.window.show()
         tab = self.window._new_tab(url=self.url, return_tab=True)

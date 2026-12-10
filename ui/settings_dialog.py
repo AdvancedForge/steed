@@ -11,6 +11,7 @@ from browser import search_keywords
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private, offered
+from browser.newtab.start_pages import SCOPE_EVERY, SCOPE_THIS
 from browser.tab_appearance import TAB_POSITIONS, VALUE_LABELS
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
@@ -23,7 +24,6 @@ from services.agent_activity import (
     spending,
 )
 from services.page_style import ACCENTS, BROWSER_COLOURS
-from services.start_pages import SCOPE_EVERY, SCOPE_THIS
 from services.website_chats import WEB_CHATS
 from ui.html_surface import HtmlSurface
 
@@ -998,7 +998,7 @@ class SettingsDialog(QDialog):
             values["language"]
         ):
             raise ValueError(tr("Choose a language from the list."))
-        from ui.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
+        from browser.reading.reader_engines import AGENT_PAGE_TEXT, READER_ENGINES
 
         if values["reader_engine"] not in READER_ENGINES:
             raise ValueError(tr("Choose how Steed finds a page's article."))
@@ -1010,7 +1010,7 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose which rules remove tracking from addresses."))
         if values["link_rules"] == "file" and not values["link_rules_file"].strip():
             raise ValueError(tr("Choose your rules file, or another set of rules."))
-        from ui.margin_notes import WHERE as ANSWERS
+        from browser.reading.margin_notes import WHERE as ANSWERS
 
         if values["selection_answers"] not in dict(ANSWERS):
             raise ValueError(tr("Choose where answers about words you select appear."))
@@ -1033,7 +1033,7 @@ class SettingsDialog(QDialog):
         from browser.secure_dns import check
 
         check(values["secure_dns"], values["secure_dns_server"].strip())
-        from browser.page_translation import check_settings
+        from browser.reading.page_translation import check_settings
 
         check_settings(
             values["translate_service"].strip(), values["translate_language"].strip()
@@ -1335,7 +1335,7 @@ class SettingsDialog(QDialog):
                     )
                 # It starts as this window looks, unless you chose Steed's.
                 here = self.manager.current_profile_name
-                from services.start_pages import profile_title
+                from browser.newtab.start_pages import profile_title
 
                 source = profile_title(here)
                 looks = self.manager.start_like(name, here, look=command["look"])
@@ -1362,7 +1362,7 @@ class SettingsDialog(QDialog):
                 self._notice = _created(name, here, looks, len(added), source)
                 if kept:
                     # Not incognito's, nor a window of New Tabs alone.
-                    from services.start_pages import profile_title
+                    from browser.newtab.start_pages import profile_title
 
                     self._notice += " " + fill(
                         tr("{name}'s tabs are kept for when you switch back."),

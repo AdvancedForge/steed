@@ -85,7 +85,7 @@ class HtmlAgentTests(unittest.TestCase):
             ],
         )
         # Only part of a long page fitted: the chip says how much went.
-        from ui.page_text import trimmed
+        from browser.reading.page_text import trimmed
 
         message = (
             "How fast?\n\n[Attached tab: Horse — https://en.example/Horse]\nHorses."
@@ -102,7 +102,7 @@ class HtmlAgentTests(unittest.TestCase):
         )
         # A page Steed couldn't read says so to you too, open, with why and
         # what to do: not only to the agent.
-        from ui.page_text import NO_TEXT
+        from browser.reading.page_text import NO_TEXT
 
         message = "Sum up\n\n[Attached tab: Drawn — https://draw.example/]\n" + NO_TEXT
         self.assertEqual(
@@ -393,7 +393,7 @@ class HtmlAgentTests(unittest.TestCase):
         # characters on hover, and Send all has the agent read the rest
         # (Steed's page reader, which reads on without asking for a page sent
         # in the chat) and answer again.
-        from ui.page_text import trimmed
+        from browser.reading.page_text import trimmed
 
         _, sidebar = self.loaded()
         task = self.connect_task(sidebar)
@@ -1341,7 +1341,7 @@ class HtmlAgentTests(unittest.TestCase):
         # box at once, and what you type meanwhile is your next message.
         reads = []
         with patch(
-            "ui.page_text.read_tab_text",
+            "browser.reading.page_text.read_tab_text",
             side_effect=lambda tab, config, callback, wait_ms=None: reads.append(
                 callback
             ),

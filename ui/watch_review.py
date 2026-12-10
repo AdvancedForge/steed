@@ -14,9 +14,9 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.incognito import is_private
-from services.background_watches import how_it_looks
+from browser.watches.background_watches import how_it_looks
+from browser.watches.watches import INTERVAL_LABELS
 from services.task_policy import TaskPermissionError
-from services.watches import INTERVAL_LABELS
 from ui.html_dialog import HtmlSettingsDialog
 
 

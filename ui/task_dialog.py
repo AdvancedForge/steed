@@ -1216,11 +1216,11 @@ class TaskDialog(HtmlSettingsDialog):
         )
 
     def review_page(self):
+        from browser.automation.routines_dialog import RoutineReviewDialog
         from services.customization_proposals import CustomizationProposal
         from services.routine_proposals import RoutineProposal
         from services.watch_proposals import WatchProposal
         from ui.customization_review import CustomizationReviewDialog
-        from ui.routines_dialog import RoutineReviewDialog
         from ui.start_page_review import StartPageReviewDialog
         from ui.watch_review import WatchReviewDialog
 

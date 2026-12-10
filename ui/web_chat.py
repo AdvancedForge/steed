@@ -131,7 +131,7 @@ class WebChatDock(QDockWidget):
         self.presentation.publish()
 
     def _loaded(self, ok):
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         profile = self.browser.profile_manager.current_profile_name
         profile = (

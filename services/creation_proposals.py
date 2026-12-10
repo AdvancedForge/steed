@@ -32,7 +32,7 @@ class CreationProposal:
 
 
 def capabilities():
-    from services.automations import STEP_WORDS, TRIGGERS
+    from browser.automation.automations import STEP_WORDS, TRIGGERS
 
     return {
         "page": {
@@ -98,10 +98,10 @@ class CreationProposals:
 
     def _check(self, kind, document):
         if kind == "page":
-            from services.start_pages import clean_your_page
+            from browser.newtab.start_pages import clean_your_page
 
             return clean_your_page(document)
-        from services.automations import check
+        from browser.automation.automations import check
 
         return check(document)
 

@@ -3,7 +3,7 @@ is closed): how watches are checked when Steed isn't open.
 
 - "off" (the default until you choose): only while Steed is open;
 - "timer": a systemd user timer runs `steed --check-watches` every 15
-  minutes (browser.watch_check), which checks the watches that are due and
+  minutes (browser.watches.watch_check), which checks the watches that are due and
   quits;
 - "own": you run that command yourself, from a scheduler of your own.
 

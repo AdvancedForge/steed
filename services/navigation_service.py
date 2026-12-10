@@ -107,7 +107,7 @@ class NavigationService(QObject):
     @staticmethod
     def address_url(text: str, search_engine: str) -> QUrl:
         text = (text or "").strip()
-        from services.start_pages import internal_url
+        from browser.newtab.start_pages import internal_url
 
         internal = internal_url(text)
         if internal is not None:

@@ -1408,7 +1408,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # "Settings say both 'every profile' and 'this profile's windows'. I
         # couldn't tell what applies where" (design reviews, 2026-12-02): a
         # quiet badge after each setting's name, in the words Style uses.
-        from services.start_pages import SCOPE_EVERY, SCOPE_THIS
+        from browser.newtab.start_pages import SCOPE_EVERY, SCOPE_THIS
 
         window, dialog = self.loaded(section="view")
         badge = (

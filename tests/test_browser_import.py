@@ -272,7 +272,7 @@ class WindowImportTests(unittest.TestCase):
         from PyQt6.QtCore import QUrl
 
         from browser.bookmarks.import_dialog import ImportDialog
-        from services.start_pages import welcome_steps
+        from browser.newtab.start_pages import welcome_steps
 
         files = self.root / "exports"
         files.mkdir()

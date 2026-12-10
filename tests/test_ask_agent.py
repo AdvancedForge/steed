@@ -444,7 +444,7 @@ class AskAgentTests(unittest.TestCase):
         self.service.external_tasks.difference_update({"pizza-form", "tides"})
 
     def test_new_tab_errands_ask_which_page_then_carry_on(self):
-        from ui.errands import ANOTHER, ErrandDialog
+        from browser.newtab.errands import ANOTHER, ErrandDialog
 
         self.window._new_tab(url="steed:newtab")
         newtab = self.window.tabs[self.window.current_tab_index]
@@ -523,7 +523,7 @@ class AskAgentTests(unittest.TestCase):
         self.assertTrue(options["send"])
 
     def test_a_shop_or_article_page_is_no_form_to_fill(self):
-        from ui.errands import ANOTHER
+        from browser.newtab.errands import ANOTHER
 
         # A product page: its search box (named by its words, in no search
         # form), a quantity, buy once or subscribe, a menu's hidden checkbox
@@ -555,7 +555,7 @@ class AskAgentTests(unittest.TestCase):
                 form.reject()
 
     def test_an_errand_address_that_does_not_open_says_so(self):
-        from ui.errands import ANOTHER
+        from browser.newtab.errands import ANOTHER
 
         server = HTTPServer(("127.0.0.1", 0), Shop)
         threading.Thread(target=server.serve_forever, daemon=True).start()

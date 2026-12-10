@@ -31,6 +31,12 @@ from browser.layout_preferences import (
     default_appearance,
     preferences_from_config,
 )
+from browser.newtab.start_pages import (
+    SCOPE_EVERY,
+    SCOPE_THIS,
+    profile_named,
+    profile_title,
+)
 from browser.tab_appearance import (
     CHOICES,
     FLAG_LABELS,
@@ -46,7 +52,6 @@ from services.page_style import (
     DEFAULTS,
     style_guide,
 )
-from services.start_pages import SCOPE_EVERY, SCOPE_THIS, profile_named, profile_title
 from ui.html_surface import HtmlSurface
 
 # The parts of the page a link can open at (steed:layout opens Layout).

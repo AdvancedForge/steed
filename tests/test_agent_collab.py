@@ -15,8 +15,8 @@ from test_ask_agent import FakeSidebar
 
 from browser.browser_window import BrowserWindow
 from browser.desktop.desktop_notify import DesktopNotifier
+from browser.watches.watches import then_prompt
 from services import agent_once
-from services.watches import then_prompt
 from ui.agent_sidebar import AgentSidebar
 from ui.compare_tabs import COMPARE, CompareDialog
 from ui.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
@@ -106,7 +106,7 @@ class CollabTests(unittest.TestCase):
     def test_a_connecting_chats_message_box_shows_your_words_not_the_pages(self):
         # Round 11 (power): an "@" question in a chat still connecting put
         # the page's raw text in the message box; Summarise did the same.
-        from ui.page_text import attached_pages
+        from browser.reading.page_text import attached_pages
 
         message = attached_pages(
             "How long does it boil?",
@@ -408,13 +408,13 @@ class CollabTests(unittest.TestCase):
         self.assertEqual(text.count("[Attached tab: "), 3)
         self.assertIn("Glass, $55", text)  # A short page goes whole,
         # and the long ones share the rest, each saying how much of it went.
-        from ui.page_text import TRIMMED
+        from browser.reading.page_text import TRIMMED
 
         self.assertEqual(text.count(TRIMMED), 2)
         self.assertGreater(len(text), 3000)
         # A tab that does not answer in time goes with a note, not silence.
         from browser import webengine
-        from ui.page_text import UNREAD
+        from browser.reading.page_text import UNREAD
 
         frozen = self.window.tabs[1]
         self.window._switch_tab(0)
@@ -426,7 +426,7 @@ class CollabTests(unittest.TestCase):
             patch.object(webengine, "wake"),
             # Short, but long enough for the tabs that do answer on a busy
             # machine (at 300 ms they sometimes didn't).
-            patch("ui.page_text.READ_WAIT_MS", 2500),
+            patch("browser.reading.page_text.READ_WAIT_MS", 2500),
         ):
             dialog.compare()
             self.wait(lambda: message.called)

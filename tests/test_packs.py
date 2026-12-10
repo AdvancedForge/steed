@@ -11,7 +11,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from qt_test_support import application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from services import packs
+from browser.custom import packs
 
 AUTOMATION = {
     "name": "Kettle check",

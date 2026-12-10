@@ -48,7 +48,7 @@ class CreationReviewDialog(HtmlSettingsDialog):
                 "View → Your pages."
             )
         else:
-            from services.automations import describe_step, describe_trigger
+            from browser.automation.automations import describe_step, describe_trigger
 
             self.setWindowTitle("Your agent suggests an automation")
             self.resize(600, 460)

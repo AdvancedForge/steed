@@ -33,8 +33,9 @@ class PathsTests(unittest.TestCase):
 
     def test_pages_assets_and_data_are_read_through_paths(self):
         from browser import cookie_banners, i18n, link_cleaning, scriptlets, webengine
+        from browser.reading import reader_engines
         from services import page_style
-        from ui import command_palette, error_page, reader_engines
+        from ui import command_palette, error_page
 
         self.assertEqual(webengine.FONTS, paths.FONTS)
         self.assertTrue((webengine.FONTS / "fonts.conf").is_file())
@@ -59,12 +60,8 @@ class PathsTests(unittest.TestCase):
 
     def test_the_checkout_is_found_through_paths(self):
         from browser.dictation import dictation
-        from services import (
-            background_watches,
-            bundled_recipes,
-            mcp_launcher,
-            worker_bundle,
-        )
+        from browser.watches import background_watches
+        from services import bundled_recipes, mcp_launcher, worker_bundle
 
         self.assertEqual(background_watches.project(), paths.ROOT)
         self.assertEqual(bundled_recipes.BundledRecipes().directory, paths.RECIPES)

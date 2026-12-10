@@ -621,7 +621,7 @@ The menu bar has six categories, in this order:
   and the row says so before you send ("with your rtings.com tab"); the page
   in front goes too when the question names it as well or says "this" or
   "here" ("is this cheaper than on Amazon?").
-  The address bar's "@" does the same (`named_tabs` in `ui/page_text.py`). A name
+  The address bar's "@" does the same (`named_tabs` in `browser/reading/page_text.py`). A name
   that is or starts with what you typed comes first, then names with a word
   starting with it, then names containing it; initials work too ("nt" finds
   New Tab), but letters scattered through a word don't (">pin" doesn't list
@@ -2564,7 +2564,7 @@ so. With Pause all agents on when Steed closed, or agent features off, a
 check tells a change as it is and asks no agent; a paused watch is never
 checked. Clicking a check's notification opens Steed at the watch's page (a
 Steed already open opens it in a tab): the check quits as soon as it has
-looked, and a small program (`browser.watch_notice`, Qt's D-Bus without a
+looked, and a small program (`browser.watches.watch_notice`, Qt's D-Bus without a
 web engine) shows what it found and waits for a click, until each
 notification is clicked or closed, for at most 30 minutes; under the timer it
 runs in a scope of its own (`systemd-run --user --scope`), as the timer's

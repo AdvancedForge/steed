@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QFileDialog, QVBoxLayout, QWidget
 
 from browser.i18n import fill, tr
 from browser.incognito import PRIVATE_NAME
+from browser.newtab.start_pages import profile_title
 from browser.password_service import copy_secret
 from browser.password_vault import (
     AUTOFILL_FIELDS,
@@ -18,7 +19,6 @@ from browser.password_vault import (
     generate_password,
     totp_code,
 )
-from services.start_pages import profile_title
 from ui.html_surface import HtmlSurface
 from ui.prompts import MessageBox
 

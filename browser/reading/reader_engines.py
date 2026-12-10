@@ -19,7 +19,7 @@ references, an epigraph); Defuddle found the article on all of them.
 from functools import lru_cache
 
 from browser import paths
-from ui.reader_view import EXTRACT, FOOTNOTES, PAGE_SPACING
+from browser.reading.reader_view import EXTRACT, FOOTNOTES, PAGE_SPACING
 
 READER_ENGINES = ("defuddle", "readability", "steed")
 AGENT_PAGE_TEXT = ("article", "page")

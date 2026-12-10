@@ -15,8 +15,8 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from browser.automation.routine_steps import check_steps
 from browser.utils import save_json
-from services.routine_steps import check_steps
 
 MAX_SKILLS = 60
 CONTEXTS = ("page", "none")
@@ -80,7 +80,7 @@ def message(skill, page=None, read=(), stopped=None):
             f"[Read by the skill's steps: {title[:160]} — {url[:400]}]\n{text}"
         )
     if stopped is not None:
-        from services.routine_steps import REASONS, describe_step
+        from browser.automation.routine_steps import REASONS, describe_step
 
         number, step, reason = stopped
         parts.append(

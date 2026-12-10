@@ -17,7 +17,7 @@ from browser.bookmarks.bookmark_format import (
     parse_bookmarks,
 )
 from browser.bookmarks.bookmarks_dialog import BookmarkDialog, BookmarksDialog
-from services.start_pages import web_url
+from browser.newtab.start_pages import web_url
 
 SAMPLE = b"""<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p>
 <DT><H3>Work</H3><DL><p><DT><A HREF="https://one.example/">One &amp; two</A>
@@ -125,12 +125,14 @@ class BookmarkWorkflowTests(unittest.TestCase):
         self.pages.add_bookmark("global", "https://existing.example/", "Existing")
         before = self.pages.state("global")
         disk = self.pages.path("global").read_bytes()
-        with patch("services.start_pages.save_json", side_effect=OSError("synthetic")):
+        with patch(
+            "browser.newtab.start_pages.save_json", side_effect=OSError("synthetic")
+        ):
             with self.assertRaises(OSError):
                 self.pages.import_bookmarks("global", SAMPLE)
         self.assertEqual(self.pages.state("global"), before)
         self.assertEqual(self.pages.path("global").read_bytes(), disk)
-        with patch("services.start_pages.MAX_BOOKMARKS", 1):
+        with patch("browser.newtab.start_pages.MAX_BOOKMARKS", 1):
             with self.assertRaises(ValueError):
                 self.pages.import_bookmarks("global", SAMPLE)
         self.assertEqual(self.pages.state("global"), before)

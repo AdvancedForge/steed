@@ -4,7 +4,7 @@ import unittest
 
 import test_live_tabs as fixtures
 
-from services.routine_steps import check_steps, describe_step
+from browser.automation.routine_steps import check_steps, describe_step
 
 
 class CheckTests(unittest.TestCase):

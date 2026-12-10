@@ -72,8 +72,8 @@ class Definition:
 
 def parse(source) -> Definition:
     """Validate one declaration exactly; ValueError explains what is wrong."""
-    from browser.user_scripts import clean
-    from services.start_pages import clean_html
+    from browser.custom.user_scripts import clean
+    from browser.newtab.start_pages import clean_html
 
     try:
         if not isinstance(source, str) or len(source.encode()) > MAX_SOURCE_BYTES:
@@ -116,7 +116,7 @@ def parse(source) -> Definition:
 
 
 def capabilities():
-    from browser.user_scripts import MAX_CSS, MAX_JS, WHEN
+    from browser.custom.user_scripts import MAX_CSS, MAX_JS, WHEN
 
     return {
         "kinds": list(KINDS),

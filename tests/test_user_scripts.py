@@ -13,7 +13,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from browser.user_scripts import PREFIX, clean, matches, parse_sites
+from browser.custom.user_scripts import PREFIX, clean, matches, parse_sites
 
 PAGE = b"<title>site</title><p>text</p><script>window.pageReady = true</script>"
 

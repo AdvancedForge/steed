@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services.automations import (
+from browser.automation.automations import (
     STEPS,
     WRITER,
     check,
@@ -25,7 +25,7 @@ from services.automations import (
     describe_trigger,
     parse_written,
 )
-from services.routines import EVERY_HOURS
+from browser.automation.routines import EVERY_HOURS
 from ui.html_dialog import HtmlSettingsDialog
 
 STEP_CHOICES = (
@@ -198,7 +198,7 @@ class AutomationEditor(HtmlSettingsDialog):
     def set_timing(self, trigger):
         """When a schedule runs, in one list: on which days at a time (the
         usual sets, or the days it had), or every few hours."""
-        from services.routines import DAYS
+        from browser.automation.routines import DAYS
 
         days = sorted(set(trigger.get("days", range(7))))
         choices = [
@@ -618,7 +618,7 @@ class ExamplesDialog(HtmlSettingsDialog):
     """Starters: each opens in the editor to check and change before saving."""
 
     def __init__(self, window, parent=None):
-        from services.automations import starters
+        from browser.automation.automations import starters
 
         super().__init__(parent or window)
         self.browser = window
@@ -651,7 +651,7 @@ class ExamplesDialog(HtmlSettingsDialog):
 
     @staticmethod
     def open_example(window, index):
-        from services.automations import check, starters
+        from browser.automation.automations import check, starters
 
         _title, _what, automation, hint = starters()[index]
         editor = AutomationEditor(window)

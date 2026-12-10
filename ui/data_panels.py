@@ -25,8 +25,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.incognito import is_private
+from browser.newtab.start_pages import profile_title
 from services.app_accounts import AccountError
-from services.start_pages import profile_title
 from services.task_store import ACTIVE_STATUSES
 from ui.data_panel_form import PanelForm
 from ui.html_dialog import HtmlDialog, HtmlSettingsDialog

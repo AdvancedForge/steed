@@ -128,7 +128,7 @@ class ImportSettingsDialog(HtmlSettingsDialog):
         self.setWindowTitle("Import settings")
         self.resize(680, 560)
         layout = QVBoxLayout(self)
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         source = profile_title(found["profile"]) if found["profile"] else "a profile"
         when = f", exported {found['exported'][:10]}" if found["exported"] else ""

@@ -59,7 +59,7 @@ def api_endpoint(url):
 
     Pages are the custom New Tab and Welcome pages and side-panel apps.
     """
-    from services.start_pages import RESERVED_NAMES, YOUR_PAGE_NAME
+    from browser.newtab.start_pages import RESERVED_NAMES, YOUR_PAGE_NAME
 
     host = url.host() or ""
     yours = (
@@ -257,7 +257,7 @@ class PageApi(QObject):
                 for w in registry.watches.list()
             ]
         if name == "routines":  # Routines are automations now.
-            from services.automations import describe_trigger
+            from browser.automation.automations import describe_trigger
 
             return [
                 {
@@ -271,7 +271,7 @@ class PageApi(QObject):
                 if a["trigger"]["kind"] == "schedule"
             ]
         if name == "automations":
-            from services.automations import describe_trigger
+            from browser.automation.automations import describe_trigger
 
             return [
                 {

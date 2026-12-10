@@ -130,14 +130,14 @@ class WatchesDialog(HtmlSettingsDialog):
         super().__init__(parent)
         import time
 
-        from services.background_watches import how_it_looks
-        from services.watches import (
+        from browser.watches.background_watches import how_it_looks
+        from browser.watches.keep_checking import KeepChecking
+        from browser.watches.watches import (
             FOUND_SHOWN,
             INTERVAL_LABELS,
             at_word,
             now_shown,
         )
-        from ui.keep_checking import KeepChecking
 
         self.time, self.labels, self.now_shown = time, INTERVAL_LABELS, now_shown
         self.shown = lambda text: at_word(text, FOUND_SHOWN)
@@ -380,7 +380,7 @@ class WatchesDialog(HtmlSettingsDialog):
         )
 
     def edit_selected(self):
-        from ui.watch_dialog import WatchDialog
+        from browser.watches.watch_dialog import WatchDialog
 
         if watch := self._watch():
             dialog = WatchDialog(
@@ -547,7 +547,7 @@ class HistoryDialog(HtmlSettingsDialog):
     def site_icon(self, url):
         """The icon the site showed in a tab (kept for New Tab's top sites),
         else a plain globe, as Chrome shows for a site without one."""
-        from services.start_pages import site_host
+        from browser.newtab.start_pages import site_host
 
         site = site_host(url)
         if site not in self.site_icons:
@@ -861,7 +861,7 @@ def controller(window, name, source_tab=None):
             registry.tasks, window, config=window.config, registry=registry
         )
     if name == "newtab-settings":
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         return StartPageDialog(registry.start_pages, profile, window)
     if name == "tab-groups":
@@ -894,19 +894,19 @@ def controller(window, name, source_tab=None):
 
         return AdBlockDialog(window.adblock, window)
     if name == "pages":
-        from ui.your_pages import YourPagesDialog
+        from browser.custom.your_pages import YourPagesDialog
 
         return YourPagesDialog(window)
     if name == "automations":
-        from ui.automations_dialog import AutomationsDialog
+        from browser.automation.automations_dialog import AutomationsDialog
 
         return AutomationsDialog(window)
     if name == "skills":
-        from ui.skills_dialog import SkillsDialog
+        from browser.automation.skills_dialog import SkillsDialog
 
         return SkillsDialog(window)
     if name == "packs":
-        from ui.packs_dialog import PacksDialog
+        from browser.custom.packs_dialog import PacksDialog
 
         return PacksDialog(window)
     if name == "services":

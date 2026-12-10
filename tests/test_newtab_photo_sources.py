@@ -206,7 +206,7 @@ class PhotoServiceDownTests(unittest.TestCase):
         cls.app = application()
 
     def setUp(self):
-        from services.newtab_photo import NewTabPhotos
+        from browser.newtab.newtab_photo import NewTabPhotos
 
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -270,7 +270,7 @@ class PhotoServiceDownTests(unittest.TestCase):
         self.assertEqual(self.messages, [])
 
     def test_only_the_newest_photos_are_kept(self):
-        from services import newtab_photo
+        from browser.newtab import newtab_photo
 
         with patch.object(newtab_photo, "RECENT_KEPT", 2):
             for index, name in enumerate(("1", "2", "3")):
@@ -356,7 +356,7 @@ class CommonsFallbackTests(unittest.TestCase):
         cls.addClassCleanup(cls.server.shutdown)
 
     def setUp(self):
-        from services import newtab_photo
+        from browser.newtab import newtab_photo
 
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -381,7 +381,7 @@ class CommonsFallbackTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_a_commons_photo_is_shown_with_its_credit(self):
-        from services import newtab_photo
+        from browser.newtab import newtab_photo
 
         with patch.object(newtab_photo, "_trusted_image", lambda url: True):
             self.photos.refresh(now=True)
@@ -402,7 +402,7 @@ class CommonsFallbackTests(unittest.TestCase):
         self.wait(lambda: not self.photos.fetching)
 
     def test_images_only_come_from_wikimedia_over_https(self):
-        from services.newtab_photo import _trusted_image
+        from browser.newtab.newtab_photo import _trusted_image
 
         self.assertTrue(_trusted_image("https://upload.wikimedia.org/a.jpg"))
         self.assertFalse(_trusted_image("http://upload.wikimedia.org/a.jpg"))

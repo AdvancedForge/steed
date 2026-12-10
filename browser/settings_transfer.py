@@ -123,7 +123,7 @@ def _watch(watch):
 
 
 def _automation(item):
-    from services import automations
+    from browser.automation import automations
 
     clean = automations.check(item)
     if clean["trigger"]["kind"] == "watch":
@@ -306,7 +306,7 @@ def _read_shortcuts(raw):
 
 def _read_bookmarks(raw):
     from browser.bookmarks.bookmark_format import bookmark_name
-    from services.start_pages import web_url
+    from browser.newtab.start_pages import web_url
 
     if not isinstance(raw, list) or len(raw) > MAX_ITEMS:
         raise ValueError("Its bookmarks are not a list of bookmarks.")
@@ -387,7 +387,7 @@ def _read_extensions(raw):
 def _read_watches(raw):
     from PyQt6.QtCore import QUrl
 
-    from services.watches import INTERVALS, MAX_WATCHES, THEN_MODES
+    from browser.watches.watches import INTERVALS, MAX_WATCHES, THEN_MODES
 
     if not isinstance(raw, dict):
         raise ValueError("Its watches are not Steed's format.")
@@ -634,7 +634,7 @@ def changes(registry, profile, found):
                 continue
             result.append(_change("extensions", key, label))
     if "watches" in groups:
-        from services.watches import INTERVAL_LABELS
+        from browser.watches.watches import INTERVAL_LABELS
 
         mine = {
             (w["url"], w.get("instruction", ""))

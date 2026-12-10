@@ -427,7 +427,7 @@ def read_tab_text(tab, config, callback, wait_ms=None):
 
 def read_page_text(page, config, callback):
     """Call callback(text) with what an agent should get from this page."""
-    from ui.reader_engines import page_text_script
+    from browser.reading.reader_engines import page_text_script
 
     def kind(content_type):
         if sip.isdeleted(page):

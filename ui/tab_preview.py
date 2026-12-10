@@ -173,7 +173,7 @@ class TabPreview(QFrame):
         if url.scheme() in ("http", "https") and url.host():
             site = url.host().removeprefix("www.")
         else:
-            from services.start_pages import display_url
+            from browser.newtab.start_pages import display_url
 
             # Steed's own pages and the rest: the address bar's way, so New
             # Tab is steed:newtab, not "newtab".

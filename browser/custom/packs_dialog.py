@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services import packs
+from browser.custom import packs
 from ui.html_dialog import HtmlSettingsDialog
 
 FILTER = "Steed packs (*.steedpack *.json)"
@@ -37,7 +37,7 @@ def _detail(section, item):
         for step in item.get("steps", ()):
             lines.append("Step: " + ", ".join(f"{k} {v}" for k, v in step.items()))
         return "\n\n".join(lines)
-    from services.automations import describe_step, describe_trigger
+    from browser.automation.automations import describe_step, describe_trigger
 
     trigger = describe_trigger(item["trigger"])
     if item.get("was_watch"):

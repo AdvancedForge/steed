@@ -504,7 +504,7 @@ class ExtensionData(QObject):
 
     @staticmethod
     def _web(url):
-        from services.start_pages import web_url
+        from browser.newtab.start_pages import web_url
 
         try:
             return web_url(url)

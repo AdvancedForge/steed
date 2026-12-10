@@ -440,7 +440,7 @@ class BookmarksDialog(HtmlSettingsDialog):
     def site_icon(self, url):
         """The icon the site showed in a tab (kept for New Tab's top sites),
         else a quiet globe, as in Chrome's manager."""
-        from services.start_pages import site_host
+        from browser.newtab.start_pages import site_host
         from ui.management_pages import globe_icon, png_icon
 
         site = site_host(url)

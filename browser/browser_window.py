@@ -44,6 +44,17 @@ from browser.layout_preferences import (
     LayoutPreferences,
     preferences_from_config,
 )
+from browser.newtab.start_pages import (
+    NEW_TAB,
+    WELCOME,
+    action_page,
+    display_url,
+    page_name,
+    profile_title,
+    workspace_name,
+    workspace_section,
+    your_page_name,
+)
 from browser.page_tools import media_controls
 from browser.page_tools.devtools import DevToolsHost, DevToolsUnavailable
 from browser.profile_manager import ProfileManager, registry_open
@@ -64,17 +75,6 @@ from browser.webengine import (
 )
 from services.permission_service import PermissionService
 from services.site_permissions import FEATURES
-from services.start_pages import (
-    NEW_TAB,
-    WELCOME,
-    action_page,
-    display_url,
-    page_name,
-    profile_title,
-    workspace_name,
-    workspace_section,
-    your_page_name,
-)
 from ui.address_bar import AddressBar
 from ui.chrome_style import (
     bar_stylesheet,
@@ -244,10 +244,10 @@ class BrowserPage(webengine.Page):
         if window is not None and message.startswith(SPEECH_PREFIX):
             window.web_speech.request(tab, message)
             return
-        from ui.margin_notes import PREFIX as NOTE_PREFIX
+        from browser.reading.margin_notes import PREFIX as NOTE_PREFIX
 
         if window is not None and message.startswith(NOTE_PREFIX):
-            # A margin note's button (ui/margin_notes.py).
+            # A margin note's button (browser/reading/margin_notes.py).
             QTimer.singleShot(0, lambda: window.margin_notes.received(tab, message))
             return
         from ui.link_hints import PREFIX as HINTS_PREFIX
@@ -3451,7 +3451,7 @@ class BrowserWindow(QMainWindow):
     def run_skill(self, skill_id, tabs=(), extra=""):
         """Run a skill: its saved steps first (by Steed, no model), then the
         ask, with this page if the skill looks at it, in the agent chat."""
-        from services.skills import message
+        from browser.automation.skills import message
 
         if self.profile_manager.is_private():
             self.status_bar.showMessage(
@@ -3490,11 +3490,11 @@ class BrowserWindow(QMainWindow):
                 state["waiting"] -= 1
                 deliver()
 
-            from ui.page_text import NO_TEXT, UNREAD, read_tab_text
+            from browser.reading.page_text import NO_TEXT, UNREAD, read_tab_text
 
             read_tab_text(tab, self.config, read)
         if skill.get("steps"):
-            from services.routine_steps import StepRunner
+            from browser.automation.routine_steps import StepRunner
 
             state["waiting"] += 1
             runner = StepRunner(
@@ -3562,7 +3562,7 @@ class BrowserWindow(QMainWindow):
                 window._fill_commands_menu()
 
     def run_command(self, identity):
-        from browser.user_scripts import run_command
+        from browser.custom.user_scripts import run_command
 
         if self._closing or self.profile_manager.is_private():
             return
@@ -3605,7 +3605,7 @@ class BrowserWindow(QMainWindow):
 
     def _ensure_app_panel(self):
         if self.app_panel is None:
-            from ui.app_panel import AppPanelDock
+            from browser.custom.app_panel import AppPanelDock
 
             self.app_panel = AppPanelDock(self)
             self.addDockWidget(self._sidebar_dock_area(), self.app_panel)
@@ -3894,7 +3894,7 @@ class BrowserWindow(QMainWindow):
         selection = (request.selectedText() or "").strip() if request else ""
         # A drag that stopped inside a word quotes the whole word: the page
         # says what the selection's ends cut off, by the time the menu is used.
-        from ui.page_text import WHOLE_WORDS, whole_words
+        from browser.reading.page_text import WHOLE_WORDS, whole_words
 
         around = []
         if selection:
@@ -3954,7 +3954,7 @@ class BrowserWindow(QMainWindow):
                 agent.addAction(tr("Define"), ask(DEFINE_SELECTION, tr("Define")))
             from PyQt6.QtCore import QLocale
 
-            from browser.page_translation import target_language
+            from browser.reading.page_translation import target_language
 
             code = target_language(self.config)
             language = QLocale.languageToString(
@@ -4025,10 +4025,10 @@ class BrowserWindow(QMainWindow):
 
     @property
     def margin_notes(self):
-        """This window's margin notes (ui/margin_notes.py)."""
+        """This window's margin notes (browser/reading/margin_notes.py)."""
         notes = self.__dict__.get("_margin_notes")
         if notes is None:
-            from ui.margin_notes import MarginNotes
+            from browser.reading.margin_notes import MarginNotes
 
             notes = self._margin_notes = MarginNotes(self)
         return notes
@@ -4046,7 +4046,7 @@ class BrowserWindow(QMainWindow):
         """A margin note kept (Keep in chat): its question and answer in a
         chat about the page, in the sidebar, to carry on there. True once
         kept."""
-        from ui.page_text import quoted_selection
+        from browser.reading.page_text import quoted_selection
 
         about = tab.url().adjusted(QUrl.UrlFormattingOption.RemoveFragment).toString()
         task = self.agent_message("", about=about)
@@ -4089,7 +4089,7 @@ class BrowserWindow(QMainWindow):
 
     def watch_page(self, tab):
         """Keep an eye on this page (or the selected part) for you."""
-        from services.watches import SELECTION_PATH
+        from browser.watches.watches import SELECTION_PATH
 
         if self._closing or self.profile_manager.is_private():
             return
@@ -4099,7 +4099,7 @@ class BrowserWindow(QMainWindow):
         def located(found):
             if sip.isdeleted(tab) or self._closing:
                 return
-            from ui.watch_dialog import WatchDialog
+            from browser.watches.watch_dialog import WatchDialog
 
             part = found if isinstance(found, dict) else None
             text = part["text"] if part else None
@@ -4120,8 +4120,8 @@ class BrowserWindow(QMainWindow):
 
                 def watched(watch):
                     from browser.desktop.notifications import show_toast
-                    from services.background_watches import mode
-                    from services.watches import INTERVAL_LABELS
+                    from browser.watches.background_watches import mode
+                    from browser.watches.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
 
                     every = INTERVAL_LABELS.get(watch["every"], "").lower()
@@ -4172,7 +4172,7 @@ class BrowserWindow(QMainWindow):
             return last_used_window(registry)
 
         def act(watch, summary):
-            from services.watches import then_prompt
+            from browser.watches.watches import then_prompt
 
             window = window_for(watch)
             if window is not None:
@@ -4268,7 +4268,7 @@ class BrowserWindow(QMainWindow):
         def added(_watch):
             # The first watch: keep checking while Steed is closed? Asked
             # once, after the watch is saved (its form or an agent's).
-            from ui import keep_checking
+            from browser.watches import keep_checking
 
             if keep_checking.should_ask(registry.config):
                 window = window_for(None)
@@ -4280,7 +4280,7 @@ class BrowserWindow(QMainWindow):
 
         registry.watches.added.connect(added)
         # As Steed starts: the timer (when on) still runs this checkout.
-        from services import background_watches
+        from browser.watches import background_watches
 
         try:
             background_watches.refresh(registry.config)
@@ -4335,12 +4335,12 @@ class BrowserWindow(QMainWindow):
 
         def automation_notified(automation, title, text):
             # A long result shows its start; clicking shows all of it.
-            from services.automations import notification_body
+            from browser.automation.automations import notification_body
 
             def show_all():
                 window = window_for(automation)
                 if window is not None:
-                    from ui.automations_dialog import show_history
+                    from browser.automation.automations_dialog import show_history
 
                     window.showNormal()
                     window.raise_()
@@ -4466,7 +4466,7 @@ class BrowserWindow(QMainWindow):
             # A short quote under the page's title, not its whole address:
             # the page goes along (attached), so the agent has it all.
             short = title if len(title) <= 60 else title[:59].rstrip() + "…"
-            from ui.page_text import quoted_selection
+            from browser.reading.page_text import quoted_selection
 
             words, shortened = quoted_selection(selection)
             quoted = "\n".join("> " + line for line in words.splitlines())
@@ -4514,7 +4514,7 @@ class BrowserWindow(QMainWindow):
                 )
                 self.agent_message(message, send=True, agent=agent, about=about)
 
-            from ui.page_text import attached_pages, read_tab_text
+            from browser.reading.page_text import attached_pages, read_tab_text
 
             for index, page in enumerate(sources):
                 read_tab_text(
@@ -4567,7 +4567,7 @@ class BrowserWindow(QMainWindow):
         Guardian in front went instead). The one in front goes too, first,
         when it is named as well or the question says "this" or "here". []
         when the question names no other tab."""
-        from ui.page_text import named_tabs
+        from browser.reading.page_text import named_tabs
 
         pages = [t for t in self.tabs if self.asks_with_page(t)]
         keys = named_tabs(
@@ -4691,7 +4691,7 @@ class BrowserWindow(QMainWindow):
             # Sent once the chat connects; meanwhile the message box shows
             # your words, never the pages attached (their raw text: power
             # review, round 11).
-            from ui.page_text import request_part
+            from browser.reading.page_text import request_part
 
             shown = request_part(text) if send else text
             # A draft for you to finish: Enter adds to it until you type.
@@ -5761,7 +5761,7 @@ class BrowserWindow(QMainWindow):
     @staticmethod
     def _only_new_tabs(states):
         """Whether a window's tabs are New Tabs, Welcome and blank pages alone."""
-        from services.start_pages import NEW_TAB, page_name
+        from browser.newtab.start_pages import NEW_TAB, page_name
 
         return all(
             state.url in ("", "about:blank", NEW_TAB, "steed:welcome")
@@ -6030,7 +6030,7 @@ class BrowserWindow(QMainWindow):
             reader.start(self.tabs[self.current_tab_index])
 
     def read_aloud_reader(self):
-        from ui.read_aloud import ReadAloud
+        from browser.reading.read_aloud import ReadAloud
 
         if getattr(self, "_read_aloud", None) is None:
             self._read_aloud = ReadAloud(self)
@@ -6038,7 +6038,7 @@ class BrowserWindow(QMainWindow):
 
     def open_read_aloud_settings(self):
         """View → Media → Read Aloud Voice…: the desktop's voices or your own service."""
-        from ui.read_aloud_dialog import ReadAloudVoiceDialog
+        from browser.reading.read_aloud_dialog import ReadAloudVoiceDialog
 
         reader = getattr(self, "_read_aloud", None)
         dialog = ReadAloudVoiceDialog(self, getattr(reader, "engine_name", None))
@@ -8629,7 +8629,7 @@ class BrowserWindow(QMainWindow):
     def _check_readable(self, tab):
         """Whether the page reads as an article (Reader View's button shows
         in the address bar), as Firefox decides it."""
-        from ui.reader_view import READERABLE
+        from browser.reading.reader_view import READERABLE
 
         if (
             self._closing
@@ -8666,8 +8666,8 @@ class BrowserWindow(QMainWindow):
 
     def _toggle_reader(self):
         """Show the current page's article in reader view, or leave it (F9)."""
-        from ui.reader_engines import extract_script
-        from ui.reader_view import ReaderPanel, article
+        from browser.reading.reader_engines import extract_script
+        from browser.reading.reader_view import ReaderPanel, article
 
         if self._closing or not self.tabs:
             return
@@ -8820,8 +8820,8 @@ class BrowserWindow(QMainWindow):
 
     def save_to_reading_list(self, tab=None):
         """Keep a page to read later, with its article text when there is one."""
-        from ui.reader_engines import extract_script
-        from ui.reader_view import article
+        from browser.reading.reader_engines import extract_script
+        from browser.reading.reader_view import article
 
         tab = tab or (self.tabs[self.current_tab_index] if self.tabs else None)
         if (
@@ -8870,7 +8870,7 @@ class BrowserWindow(QMainWindow):
 
     def read_offline(self, entry):
         """Show a saved article in reader view, without loading the page."""
-        from ui.reader_view import ReaderPanel
+        from browser.reading.reader_view import ReaderPanel
 
         tab = self._new_tab(url="about:blank", title=entry["title"], return_tab=True)
         if tab is None:
@@ -8889,7 +8889,7 @@ class BrowserWindow(QMainWindow):
 
     def translate_page(self):
         """Translate the current page, or show it in its own language again."""
-        from browser import page_translation
+        from browser.reading import page_translation
 
         if self._closing or not self.tabs:
             return None
@@ -9233,7 +9233,7 @@ class BrowserWindow(QMainWindow):
                     tr("Bring in extensions from your profiles…")
                 ).triggered.connect(self.open_private_extensions)
             return
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         for entry in extensions.listed(name):
             if not entry["enabled"]:
@@ -9278,7 +9278,7 @@ class BrowserWindow(QMainWindow):
             )
             if name == "global":
                 # Which profile Global is (it puzzled people: round 11).
-                from services.start_pages import GLOBAL_EXPLAINED
+                from browser.newtab.start_pages import GLOBAL_EXPLAINED
 
                 empty.setStatusTip(tr(GLOBAL_EXPLAINED))
                 empty.setToolTip(empty.statusTip())
@@ -10454,7 +10454,7 @@ class BrowserWindow(QMainWindow):
         reviews, round 13). Such a tab shows the icon Steed knows for the
         site, or the one the page names, fetched (browser/site_icons.py)."""
         from browser import site_icons
-        from services.start_pages import site_host
+        from browser.newtab.start_pages import site_host
         from ui.management_pages import png_icon
 
         if (
@@ -11549,13 +11549,13 @@ class BrowserWindow(QMainWindow):
                 ),
             )
             if page_name(tab.url()) == "newtab":
-                from services.start_pages import LIGHT_DISMISS
+                from browser.newtab.start_pages import LIGHT_DISMISS
 
                 webengine.run_script(
                     tab.page(), LIGHT_DISMISS, world=webengine.STEED_WORLD
                 )
             elif action_page(tab.url()) == "welcome":  # On any of its #screens.
-                from services.start_pages import WELCOME_SLIDES
+                from browser.newtab.start_pages import WELCOME_SLIDES
 
                 webengine.run_script(
                     tab.page(), WELCOME_SLIDES, world=webengine.STEED_WORLD
@@ -14011,7 +14011,7 @@ class BrowserWindow(QMainWindow):
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return None
-        from ui.errands import ErrandDialog
+        from browser.newtab.errands import ErrandDialog
 
         dialog = ErrandDialog(self, name, FILL_FORM)
         self._present_dialog(dialog, modal=False)
@@ -14626,7 +14626,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = MemoryPage(self)
         elif name == "userscripts":
-            from ui.user_scripts_page import UserScriptsPage
+            from browser.custom.user_scripts_page import UserScriptsPage
 
             controller = panel = UserScriptsPage(self)
         elif name == "features":
@@ -14642,7 +14642,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = PasswordsPage(self)
         elif name == "apps":
-            from ui.apps_page import AppsPage
+            from browser.custom.apps_page import AppsPage
 
             controller = panel = AppsPage(self)
         elif name == "config":
@@ -15431,7 +15431,7 @@ class BrowserWindow(QMainWindow):
                 self.status_bar.showMessage(str(error), 6000)
 
     def _choose_newtab_image(self, profile):
-        from services.start_pages import image_data
+        from browser.newtab.start_pages import image_data
 
         path, _ = QFileDialog.getOpenFileName(
             self, "Background image", "", "Images (*.png *.jpg *.jpeg *.webp *.gif)"
@@ -15618,7 +15618,7 @@ class BrowserWindow(QMainWindow):
     def _welcome_answer(self, question, answer):
         """Welcome's quick questions: the answer's settings, at once."""
         from browser.layout_preferences import LayoutConflict, preferences_from_config
-        from services import welcome_questions
+        from browser.newtab import welcome_questions
 
         try:
             errands, agents_first, _ = welcome_questions.apply(

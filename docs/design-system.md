@@ -285,7 +285,7 @@ corners. A page's main action alone is filled (`button.primary`).
 Every setting in Settings and Style says which profiles it applies to, in
 a small quiet pill after its name: **Every profile**, or **This profile
 only** in the accent's soft tint (the words are `SCOPE_EVERY` and
-`SCOPE_THIS` in `services/start_pages.py`). `steedControls.scope(name,
+`SCOPE_THIS` in `browser/newtab/start_pages.py`). `steedControls.scope(name,
 kind, words)` (`controls.js`, `.steed-scope` in `controls.css`) puts
 one after a name: `kind` is `every`, `this` or `profile` (Style's
 settings that follow its scope control). The words are drawn from
@@ -389,7 +389,7 @@ the bottom), like the rest of Style. Agents can propose one too:
 (`style_guide()`). Not yet: the browser's own toolbar accent keeps its colour
 (only Steed's pages take the personality's accent). Welcome's first screen
 offers the four presets and Steed's own as cards, each drawn in its own
-tokens (`welcome_look_styles` in `services/start_pages.py`), beside a small
+tokens (`welcome_look_styles` in `browser/newtab/start_pages.py`), beside a small
 browser in the page's; a choice applies through `ui.personality.apply`
 (Style's own Personality keeps its one undo).
 

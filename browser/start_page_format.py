@@ -6,8 +6,13 @@ from copy import deepcopy
 from dataclasses import dataclass
 
 from browser.layout_preferences import clean_name
+from browser.newtab.start_pages import (
+    CUSTOM_EXAMPLE,
+    MODULES,
+    clean_html,
+    clean_settings,
+)
 from services.page_style import DEFAULTS, RETIRED_SETTINGS, clean_style, style_guide
-from services.start_pages import CUSTOM_EXAMPLE, MODULES, clean_html, clean_settings
 
 MAX_SOURCE_BYTES = 32768
 EXAMPLE = {

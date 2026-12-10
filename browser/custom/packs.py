@@ -35,9 +35,9 @@ def private_text(section, item):
 
 def build(registry, profile, *, pages=(), skills=(), automations=(), name=""):
     """A pack of the chosen pages (by name), skills and automations (by id)."""
-    from services import automations as automation_rules
-    from services.skills import check as check_skill
-    from services.start_pages import clean_your_page
+    from browser.automation import automations as automation_rules
+    from browser.automation.skills import check as check_skill
+    from browser.newtab.start_pages import clean_your_page
 
     pack: dict = {"kind": KIND, "version": VERSION, "name": str(name).strip()[:80]}
     pack["pages"] = [
@@ -67,9 +67,9 @@ def dumps(pack):
 def read(text):
     """A pack's contents, each item checked: {name, pages, skills, automations,
     problems}. ValueError when it is not a pack at all."""
-    from services import automations as automation_rules
-    from services.skills import check as check_skill
-    from services.start_pages import clean_your_page
+    from browser.automation import automations as automation_rules
+    from browser.automation.skills import check as check_skill
+    from browser.newtab.start_pages import clean_your_page
 
     if isinstance(text, bytes):
         if len(text) > MAX_BYTES:

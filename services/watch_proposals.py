@@ -17,9 +17,9 @@ from PyQt6.QtCore import QUrl
 
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
+from browser.watches.watches import INTERVAL_LABELS, INTERVALS
 from services.command_broker import require_owner_thread
 from services.task_policy import TaskPermissionError
-from services.watches import INTERVAL_LABELS, INTERVALS
 
 WATCH_SCHEMA = """
 CREATE TABLE IF NOT EXISTS watch_proposals (

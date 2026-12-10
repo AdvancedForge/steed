@@ -149,7 +149,7 @@ engine means another version of that one module. It provides:
   my tabs froze the browser on "Close a chat?"). `answering()` says when a
   callback is running; a modal Steed dialog asked then shows natively
   (`HtmlPresentation.exec`, `_present_dialog`), and work that may ask (a page
-  read for a message, `ui.page_text.read_tab_text`) goes on in the next turn
+  read for a message, `browser.reading.page_text.read_tab_text`) goes on in the next turn
   of the event loop. Engine signals arrive inside its tasks too: answer them
   later (a QTimer), never with `exec()` in the handler.
 - **Frames, cookies, developer tools:** `frames(page)`, `main_frame`,

@@ -106,7 +106,7 @@ function score(query, row) {
 }
 
 // The tabs a question names instead of the page in front ("Using my RTINGS
-// tab…"), as Steed sends them (ui/page_text.py named_tabs): by a site's name,
+// tab…"), as Steed sends them (browser/reading/page_text.py named_tabs): by a site's name,
 // or as "my headphones tab" by words of the title; the page in front first
 // when it is named too, or the question says "this" or "here". In words for the row: "your
 // rtings.com tab", or "" for the page in front, as always.

@@ -128,7 +128,7 @@ def details(profile, views, send_forms):
     """The permission in a few short lines, for anyone who wants more than
     the sentence (round 9: eleven dense lines, with an exact "102 actions",
     read as a contract)."""
-    from services.start_pages import profile_title
+    from browser.newtab.start_pages import profile_title
 
     origins = sorted({_origin(view) for view in views})
     lines = [

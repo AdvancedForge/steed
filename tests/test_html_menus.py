@@ -861,12 +861,12 @@ class HtmlMenuTests(unittest.TestCase):
     def test_maintained_settings_controllers_render_in_html_hosts(self):
         from browser.bookmarks.bookmarks_dialog import BookmarksDialog
         from browser.downloads.download_dialog import DownloadDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
         from ui.agent_setup import AgentSetupDialog
         from ui.app_connections import AppConnectionsDialog
         from ui.cookie_dialog import CookieDialog
         from ui.file_library import FileLibraryDialog
         from ui.group_dialog import GroupDialog
-        from ui.start_page_dialog import StartPageDialog
         from ui.task_dialog import TaskDialog
 
         window = self.window()
@@ -898,7 +898,7 @@ class HtmlMenuTests(unittest.TestCase):
     def test_custom_html_tab_renders_and_edits_multiline_source_as_text(self):
         from PyQt6.QtWidgets import QTabWidget
 
-        from ui.start_page_dialog import StartPageDialog
+        from browser.newtab.start_page_dialog import StartPageDialog
 
         window = self.window()
         source = StartPageDialog(
@@ -2308,8 +2308,8 @@ class HtmlMenuTests(unittest.TestCase):
         # Round 9 (ai): typing in Then made "Start without asking me first"
         # appear, moving the Watch button under the pointer. It is there,
         # greyed, from the start.
+        from browser.watches.watch_dialog import WatchDialog
         from services import agent_once
-        from ui.watch_dialog import WatchDialog
 
         window = self.window()
         with patch.object(agent_once, "agent_commands", return_value={}):

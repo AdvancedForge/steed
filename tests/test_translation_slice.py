@@ -205,7 +205,7 @@ class CanadianFrenchTests(unittest.TestCase):
         )
 
     def test_welcome_is_in_french(self):
-        from services.start_pages import welcome_steps
+        from browser.newtab.start_pages import welcome_steps
 
         html = welcome_steps("photo", False, ready=("Codex",), given={"ai": "daily"})
         for french in (

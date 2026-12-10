@@ -161,7 +161,7 @@ class WebChatTests(unittest.TestCase):
     def test_the_chat_sidebar_says_what_it_is_in_plain_words(self):
         # Round 9 (ai): its header said "Website sign-in · MCP access is
         # separate. Preview instructions here; send in the website."
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         window = self.window()
         self.chat(window)

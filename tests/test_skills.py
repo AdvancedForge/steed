@@ -9,7 +9,7 @@ from unittest.mock import patch
 import test_writing_help as fixture
 from PyQt6.QtCore import QUrl
 
-from services.skills import STARTERS, Skills, check
+from browser.automation.skills import STARTERS, Skills, check
 
 
 class Shop(BaseHTTPRequestHandler):
@@ -102,12 +102,12 @@ class RunSkillTests(unittest.TestCase):
         skill = self.window.profile_manager.registry.skills.add(
             {"name": "Sum up", "ask": "Sum this up.", "context": "page"}
         )
-        from ui.page_text import UNREAD
+        from browser.reading.page_text import UNREAD
 
         with (
             patch.object(fixture.BrowserWindow, "agent_message") as message,
-            patch("ui.page_text.read_page_text"),  # It never answers.
-            patch("ui.page_text.READ_WAIT_MS", 300),
+            patch("browser.reading.page_text.read_page_text"),  # It never answers.
+            patch("browser.reading.page_text.READ_WAIT_MS", 300),
         ):
             self.window.run_skill(skill["id"])
             self.wait(lambda: message.called)
@@ -115,7 +115,7 @@ class RunSkillTests(unittest.TestCase):
         self.assertIn(f"[This page: Mail — https://mail.example/inbox]\n{UNREAD}", text)
 
     def test_the_editor_saves_and_writes_from_a_description(self):
-        from ui.skills_dialog import SkillEditor
+        from browser.automation.skills_dialog import SkillEditor
 
         class Once(fixture.FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):

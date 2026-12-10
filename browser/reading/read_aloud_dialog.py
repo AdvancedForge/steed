@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services import speech_service
+from browser.reading import speech_service
 
 FROM_LABELS = {
     "system": "The desktop's voices (on this computer)",
@@ -23,7 +23,7 @@ SAMPLE = "This is how Read aloud sounds. It reads one sentence at a time."
 def system_voices(engine_name=None):
     """Names of the desktop's voices for the current language."""
     try:
-        from ui.read_aloud import system_engine
+        from browser.reading.read_aloud import system_engine
 
         engine = system_engine(engine_name)
         names = [voice.name() for voice in engine.availableVoices()]

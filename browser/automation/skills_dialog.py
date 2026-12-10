@@ -82,7 +82,7 @@ class SkillEditor(HtmlSettingsDialog):
         self.context.addItem("Nothing but what you ask", "none")
         self.context.setCurrentIndex(0 if skill.get("context", "page") == "page" else 1)
         layout.addWidget(self.context)
-        from services.routine_steps import describe_step
+        from browser.automation.routine_steps import describe_step
 
         self.steps = list(skill.get("steps") or [])
         self.keep_steps = QCheckBox(

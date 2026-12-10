@@ -11,7 +11,7 @@ from unittest.mock import patch
 import test_writing_help as fixture
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
-from services.automations import (
+from browser.automation.automations import (
     check,
     describe_step,
     describe_trigger,
@@ -211,7 +211,7 @@ class RunTests(unittest.TestCase):
             ["Automation “Price”: Buy it if Hello world, see you tomorrow."],
         )
         # Paused agents (a kill switch): Run now doesn't run, and says why.
-        from services.automations import PAUSED_OUTCOME
+        from browser.automation.automations import PAUSED_OUTCOME
 
         tasks = self.window.profile_manager.registry.tasks
         tasks.set_agents_paused(True)
@@ -262,8 +262,8 @@ class RunTests(unittest.TestCase):
         self.assertEqual(len(self.notes), 1)
 
     def test_routines_become_automations_once(self):
+        from browser.automation.routines import Routines
         from browser.utils import save_json
-        from services.routines import Routines
 
         registry = self.window.profile_manager.registry
         path = registry.config.config_dir / "routines.json"
@@ -311,7 +311,10 @@ class RunTests(unittest.TestCase):
         )
 
     def test_the_editor_builds_steps_and_saves(self):
-        from ui.automations_dialog import AutomationEditor, AutomationsDialog
+        from browser.automation.automations_dialog import (
+            AutomationEditor,
+            AutomationsDialog,
+        )
 
         editor = AutomationEditor(self.window)
         editor.name.setText("Look")
@@ -520,7 +523,7 @@ class RunTests(unittest.TestCase):
         self.assertTrue(entry["path"].startswith("deal 20"))
 
     def test_the_editor_sets_the_new_triggers(self):
-        from ui.automations_dialog import AutomationEditor
+        from browser.automation.automations_dialog import AutomationEditor
 
         editor = AutomationEditor(self.window)
         self.addCleanup(editor.deleteLater)
@@ -549,8 +552,11 @@ class RunTests(unittest.TestCase):
         self.assertTrue(editor.trigger_value.isHidden())
 
     def test_each_run_keeps_what_every_step_had_and_gave(self):
-        from services.automations import RUNS_KEPT
-        from ui.automations_dialog import AutomationsDialog, describe_run
+        from browser.automation.automations import RUNS_KEPT
+        from browser.automation.automations_dialog import (
+            AutomationsDialog,
+            describe_run,
+        )
 
         site = self.serve()
         service = self.automations()
@@ -607,8 +613,8 @@ class RunTests(unittest.TestCase):
         self.assertNotIn(item["id"], service.runs)
 
     def test_examples_open_in_the_editor_and_keep_their_days(self):
-        from services.automations import starters
-        from ui.automations_dialog import AutomationsDialog
+        from browser.automation.automations import starters
+        from browser.automation.automations_dialog import AutomationsDialog
 
         self.assertGreaterEqual(len(starters()), 5)
         for title, what, automation, hint in starters():
@@ -628,7 +634,7 @@ class RunTests(unittest.TestCase):
         (saved,) = service.list()
         self.assertEqual(saved["trigger"]["days"], [0, 1, 2, 3, 4])  # Not every day.
         # An unusual set of days is kept, and can be changed.
-        from ui.automations_dialog import AutomationEditor
+        from browser.automation.automations_dialog import AutomationEditor
 
         editor = AutomationEditor(
             self.window, dict(saved, trigger=dict(saved["trigger"], days=[1, 3]))
@@ -639,9 +645,9 @@ class RunTests(unittest.TestCase):
         self.assertEqual(editor.values()["trigger"]["days"], [5, 6])
 
     def test_a_long_result_notifies_its_start_and_a_click_shows_it_all(self):
+        from browser.automation.automations import notification_body
+        from browser.automation.automations_dialog import RunHistoryDialog
         from browser.desktop.notifications import notifications_for
-        from services.automations import notification_body
-        from ui.automations_dialog import RunHistoryDialog
 
         self.assertEqual(notification_body("Kettle is $44."), "Kettle is $44.")
         headlines = (
@@ -688,7 +694,7 @@ class RunTests(unittest.TestCase):
         shown.reject()
 
     def test_history_shows_what_a_run_gave_to_read(self):
-        from ui.automations_dialog import AutomationsDialog
+        from browser.automation.automations_dialog import AutomationsDialog
 
         service = self.automations()
         headlines = "1. First headline\n2. Second headline\n3. Third headline"
@@ -719,7 +725,7 @@ class RunTests(unittest.TestCase):
     def test_the_editors_save_comes_after_the_steps_not_over_them(self):
         from PyQt6 import sip
 
-        from ui.automations_dialog import AutomationEditor
+        from browser.automation.automations_dialog import AutomationEditor
 
         self.automations()
         editor = AutomationEditor(self.window)
@@ -762,7 +768,7 @@ class RunTests(unittest.TestCase):
         # page (with your sign-ins)" list and https:// box under it looked
         # like a second step, or a template. Adding is a titled box, open for
         # the first step, folded behind "+ Add a step" once there are steps.
-        from ui.automations_dialog import AutomationEditor
+        from browser.automation.automations_dialog import AutomationEditor
 
         self.automations()
         editor = AutomationEditor(self.window)
@@ -803,7 +809,7 @@ class RunTests(unittest.TestCase):
         )
 
     def test_a_schedule_says_when_once(self):
-        from ui.automations_dialog import AutomationEditor
+        from browser.automation.automations_dialog import AutomationEditor
 
         self.automations()
         editor = AutomationEditor(self.window)

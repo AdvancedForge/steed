@@ -247,7 +247,7 @@ class WindowTests(unittest.TestCase):
         # "What 'Global' means as a profile name, and how it differs from the
         # picker's 'Global (this window)'" (round 8, power and everyday).
 
-        from services.start_pages import PROFILES_EXPLAINED
+        from browser.newtab.start_pages import PROFILES_EXPLAINED
 
         window = self.window
         window.profile_manager.create_profile("work")
@@ -268,7 +268,7 @@ class WindowTests(unittest.TestCase):
         # without a word (round 8, power). Its badge says why, and whose
         # bookmarks it shows, once, naming that profile (the walk after
         # round 20: the general sentence and the named one said it twice).
-        from services.start_pages import INCOGNITO_KEEPS, incognito_note
+        from browser.newtab.start_pages import INCOGNITO_KEEPS, incognito_note
 
         window = self.window
         window._switch_to_profile("search")
@@ -293,7 +293,7 @@ class WindowTests(unittest.TestCase):
 
     def test_a_steed_page_opened_from_new_tab_takes_its_place(self):
         # As in Chrome, rather than one more tab beside an empty New Tab.
-        from services.start_pages import page_name
+        from browser.newtab.start_pages import page_name
 
         window = self.window
         blank = window._new_tab(return_tab=True)
@@ -321,7 +321,7 @@ class WindowTests(unittest.TestCase):
 
     def test_a_tip_goes_when_a_steed_page_takes_new_tabs_place(self):
         # The address bar's tip stayed over History opened from New Tab.
-        from services.start_pages import page_name
+        from browser.newtab.start_pages import page_name
         from ui import tips
 
         window = self.window
@@ -340,7 +340,7 @@ class WindowTests(unittest.TestCase):
         # bar, hiding the start of its hint.
         from PyQt6.QtCore import QPoint, QRect
 
-        from services.start_pages import page_name
+        from browser.newtab.start_pages import page_name
         from ui import tips
 
         window = self.window

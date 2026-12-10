@@ -30,7 +30,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
         self.setWindowTitle("Extensions")
         self.resize(700, 500)
         layout = QVBoxLayout(self)
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         self.title = profile_title(self.profile)
         # Each profile has its own: an extension added in Work was missing
@@ -170,7 +170,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
     def _refresh_list(self):
         from browser.i18n import fill, tr
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         selected = self.selected()
         self.entries = self.extensions.listed(self.profile)
@@ -222,7 +222,7 @@ class ExtensionsDialog(HtmlSettingsDialog):
 
     def update_selection(self, *_):
         from browser.i18n import fill, tr, trn
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
 
         entry = self.selected()
         brought = bool(entry and entry.get("from"))

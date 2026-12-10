@@ -1239,7 +1239,7 @@ class ProfileHintTests(WindowBase):
         # that extensions are per profile (power, round 9).
         from PyQt6.QtWidgets import QLabel, QMenu, QMessageBox
 
-        from services.start_pages import profile_title
+        from browser.newtab.start_pages import profile_title
         from ui.extensions_dialog import ExtensionsDialog
 
         title = profile_title(self.name)

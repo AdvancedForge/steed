@@ -112,7 +112,7 @@ Each page also opens by the name its tab and Settings → All pages show,
 lowercase with dashes for spaces: `steed:approvals` opens `steed:tasks`,
 `steed:files` the file library, `steed:start-pages` the start pages,
 `steed:agent-permissions` `steed:access` (`ALIASES` in
-`services/start_pages.py`). The address bar then shows the page's own
+`browser/newtab/start_pages.py`). The address bar then shows the page's own
 address. A page of your own can't take one of these names (one made before
 keeps its name, but the Steed page opens at it).
 

@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import is_private
-from services.start_pages import profile_title
+from browser.newtab.start_pages import profile_title
 from ui.html_dialog import HtmlSettingsDialog
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox

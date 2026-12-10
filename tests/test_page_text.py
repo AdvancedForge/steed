@@ -116,7 +116,7 @@ class PageTextTests(unittest.TestCase):
         self.fail("Timed out")
 
     def read(self, path):
-        from ui.page_text import read_page_text
+        from browser.reading.page_text import read_page_text
 
         tab = self.window._new_tab(return_tab=True)
         loaded = []
@@ -148,7 +148,7 @@ class PageTextTests(unittest.TestCase):
                     self.assertIn(f"The Board {n} is nicely priced", text)
 
     def test_a_page_with_no_text_says_so_and_what_to_do(self):
-        from ui.page_text import NO_TEXT, attached_pages
+        from browser.reading.page_text import NO_TEXT, attached_pages
 
         text = self.read("/blank")
         self.assertEqual(text.strip(), "")
@@ -168,7 +168,7 @@ class PageTextTests(unittest.TestCase):
         return tab
 
     def read_tab(self, tab, wait_ms=None):
-        from ui.page_text import read_tab_text
+        from browser.reading.page_text import read_tab_text
 
         got = []
         read_tab_text(tab, self.window.config, got.append, wait_ms)
@@ -214,7 +214,7 @@ class PageTextTests(unittest.TestCase):
         self.assertLess(time.monotonic() - started, 5)
 
     def test_unreadable_pdf_bytes_give_nothing(self):
-        from ui.page_text import pdf_text
+        from browser.reading.page_text import pdf_text
 
         self.assertEqual(pdf_text(b"not a pdf"), "")
         self.assertIn("eleven percent", pdf_text(Site.PDF))
@@ -249,7 +249,7 @@ class NamedTabsTests(unittest.TestCase):
     ]
 
     def test_a_tab_is_known_by_its_sites_name(self):
-        from ui.page_text import site_names
+        from browser.reading.page_text import site_names
 
         self.assertEqual(site_names(*self.TABS[1][1:]), ["rtings", "rtings.com"])
         self.assertEqual(site_names(*self.TABS[2][1:]), ["bbc", "bbc.co.uk"])
@@ -267,7 +267,7 @@ class NamedTabsTests(unittest.TestCase):
         )
 
     def test_the_tab_a_question_names_goes_instead_of_the_page_in_front(self):
-        from ui.page_text import named_tabs
+        from browser.reading.page_text import named_tabs
 
         def named(question):
             return named_tabs(question, self.TABS, current=3)
@@ -304,8 +304,8 @@ class AttachedPagesTests(unittest.TestCase):
     """Pages sent with a message: always one message that can be sent."""
 
     def test_a_long_request_with_long_page_lines_still_fits_one_message(self):
+        from browser.reading.page_text import TRIMMED, attached_pages
         from services.task_messages import MESSAGE_BYTES
-        from ui.page_text import TRIMMED, attached_pages
 
         pages = [
             (
@@ -335,7 +335,7 @@ class AttachedPagesTests(unittest.TestCase):
         self.assertEqual(attached_pages(request, pages), request.strip())
 
     def test_the_request_part_leaves_out_the_pages(self):
-        from ui.page_text import attached_pages, request_part
+        from browser.reading.page_text import attached_pages, request_part
 
         pages = [("Horse", "https://en.example/Horse", "Horses graze.")]
         for request in ("How fast?", "Line one\n\nLine two [with brackets]"):
@@ -347,7 +347,7 @@ class AttachedPagesTests(unittest.TestCase):
         self.assertEqual(request_part("No pages here."), "No pages here.")
 
     def test_a_page_cut_short_says_how_much_went_and_where_to_read_on(self):
-        from ui.page_text import attached_pages, sendable
+        from browser.reading.page_text import attached_pages, sendable
 
         text = "\n".join(f"Line {n}:  horses   graze." for n in range(3000))
         message = attached_pages(
@@ -375,8 +375,8 @@ class AttachedPagesTests(unittest.TestCase):
     def test_a_page_cut_short_maps_the_rest_by_section(self):
         # Round 15: a page sent with a message says what is further down,
         # each section with where it starts, so the agent reads just that.
+        from browser.reading.page_text import REST_ROOM, attached_pages, sendable
         from services.task_messages import MESSAGE_BYTES
-        from ui.page_text import REST_ROOM, attached_pages, sendable
 
         text = "\n".join(f"## Part {n}\n" + "Horses graze. " * 40 for n in range(60))
         message = attached_pages(

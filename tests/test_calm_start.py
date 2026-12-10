@@ -15,7 +15,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
 from browser.browser_window import BrowserWindow
-from services.start_pages import WORKSPACES, customize_panel, welcome_steps
+from browser.newtab.start_pages import WORKSPACES, customize_panel, welcome_steps
 
 
 class PieceTests(unittest.TestCase):
@@ -62,8 +62,8 @@ class PieceTests(unittest.TestCase):
         import re
         from html import escape
 
-        from services.start_pages import welcome_screens
-        from services.welcome_questions import CAPTIONS, QUESTIONS
+        from browser.newtab.start_pages import welcome_screens
+        from browser.newtab.welcome_questions import CAPTIONS, QUESTIONS
 
         page = welcome_steps("photo", glass=False)
         dots = re.findall(r'<a class="pip" href="#(\w+)"', page)
@@ -98,7 +98,7 @@ class PieceTests(unittest.TestCase):
         # small browser in the page's own.
         import re
 
-        from services.start_pages import welcome_look_styles
+        from browser.newtab.start_pages import welcome_look_styles
 
         page = welcome_steps("photo", glass=False)
         look = page.split('<section id="look"')[1].split("</section>")[0]
@@ -147,7 +147,7 @@ class PieceTests(unittest.TestCase):
     def test_actions_come_from_welcome_on_any_step(self):
         from PyQt6.QtCore import QUrl
 
-        from services.start_pages import action_page
+        from browser.newtab.start_pages import action_page
 
         self.assertEqual(action_page(QUrl("steed://welcome/#bring")), "welcome")
         self.assertEqual(action_page(QUrl("steed://newtab/")), "newtab")
@@ -199,7 +199,7 @@ class PieceTests(unittest.TestCase):
         import html
         import re
 
-        from services.start_pages import FOLDED, internal_url, workspace_name
+        from browser.newtab.start_pages import FOLDED, internal_url, workspace_name
         from ui.management_pages import page_title
 
         def address(text):
@@ -510,7 +510,7 @@ class TipTests(unittest.TestCase):
             return out[0]
 
         self.wait(lambda: js("innerHeight") > 400)
-        from services.start_pages import welcome_screens
+        from browser.newtab.start_pages import welcome_screens
 
         for step in (
             "look",
@@ -615,7 +615,7 @@ class TipTests(unittest.TestCase):
         self.assertEqual(slide("you"), "none")
 
     def test_welcome_reads_as_one_page_on_every_step(self):
-        from services.start_pages import assistant_cards, display_url
+        from browser.newtab.start_pages import assistant_cards, display_url
 
         self.assertEqual(display_url(QUrl("steed://welcome/#agent")), "steed:welcome")
         self.assertEqual(display_url(QUrl("steed://dashboard/#x")), "steed:dashboard#x")

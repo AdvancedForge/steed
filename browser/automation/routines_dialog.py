@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services.routines import DAYS, EVERY_HOURS, describe
+from browser.automation.routines import DAYS, EVERY_HOURS, describe
 from ui.html_dialog import HtmlSettingsDialog
 
 EXAMPLE = (
@@ -85,7 +85,7 @@ class RoutineEditor(HtmlSettingsDialog):
         )
         self.brief.setChecked(bool(routine.get("brief")))
         layout.addWidget(self.brief)
-        from services.routine_steps import describe_step
+        from browser.automation.routine_steps import describe_step
 
         self.saved_steps = list(routine.get("steps") or [])
         self.steps_label = QLabel(
@@ -262,7 +262,7 @@ class RoutinesDialog(HtmlSettingsDialog):
 
     def add_brief(self):
         """A morning brief, ready to go: add the pages you want read."""
-        from services.routines import BRIEF_ASK
+        from browser.automation.routines import BRIEF_ASK
 
         editor = self._editor(
             {
@@ -328,7 +328,7 @@ class RoutineReviewDialog(RoutineEditor):
         self.apply()
 
     def apply(self):
-        from services.routines import check
+        from browser.automation.routines import check
 
         try:
             routine = check(self.values())

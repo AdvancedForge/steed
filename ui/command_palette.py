@@ -78,7 +78,7 @@ def written(address):
         return address
     from PyQt6.QtCore import QUrl
 
-    from services.start_pages import display_url
+    from browser.newtab.start_pages import display_url
 
     return display_url(QUrl(address))
 
@@ -581,8 +581,8 @@ class CommandPalette(QDialog):
             return None
         if window.profile_manager.is_private():
             return None
+        from browser.reading.page_text import COMMON_WORDS, plain_words, site_names
         from ui.address_bar import site_of
-        from ui.page_text import COMMON_WORDS, plain_words, site_names
 
         current = window.tabs[window.current_tab_index]
         pages = [t for t in window.tabs if window.asks_with_page(t)]

@@ -191,7 +191,7 @@ class CustomizationChanges:
     def _checked(kind, item, before):
         """The new version, checked as Steed checks anything you make."""
         if kind == "page":
-            from services.start_pages import clean_html
+            from browser.newtab.start_pages import clean_html
 
             title = " ".join(str(item.get("title", before["title"])).split())[:120]
             if not title:
@@ -202,18 +202,18 @@ class CustomizationChanges:
                 "html": clean_html(item.get("html", "")),
             }
         if kind == "automation":
-            from services.automations import check
+            from browser.automation.automations import check
 
             return check(item)
         if kind == "skill":
-            from services.skills import check
+            from browser.automation.skills import check
 
             return check(item)
         if kind == "script":
-            from browser.user_scripts import clean
+            from browser.custom.user_scripts import clean
 
             return clean({**item, "id": before["id"]})
-        from services.start_pages import clean_app
+        from browser.newtab.start_pages import clean_app
 
         return clean_app({**item, "id": before["id"]})
 
