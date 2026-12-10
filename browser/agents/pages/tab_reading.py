@@ -30,9 +30,9 @@ from PyQt6 import sip
 
 from browser.agents.access import access_levels
 from browser.agents.pages.page_sections import outline, passages, passages_text
+from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.agent_errors import AgentRequestError
 from browser.agents.tasks.task_policy import TaskPermissionError, everyday_origin
-from browser.data_panel_format import stable_id
 
 # Told to every agent Steed runs (their instructions) and to outside ones
 # (the MCP server's): a page cut short is not a page to guess the rest of.

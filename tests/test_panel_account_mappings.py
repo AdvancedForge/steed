@@ -8,9 +8,9 @@ from copy import deepcopy
 import test_panel_accounts as accounts_fixture
 from PyQt6.QtWidgets import QListWidget, QTableWidget
 
-from browser.data_panel_format import parse_panel
-from services.panel_mapping import project_result
-from ui.data_panels import DataPanelReviewDialog, source_caption
+from browser.agents.panels.data_panel_format import parse_panel
+from browser.agents.panels.data_panels_ui import DataPanelReviewDialog, source_caption
+from browser.agents.panels.panel_mapping import project_result
 
 MAPPING = {
     "items": "/body",

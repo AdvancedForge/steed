@@ -7,9 +7,9 @@ from email import policy
 from email.parser import BytesParser
 from urllib.parse import parse_qs
 
-from services.app_accounts import AccountError
-from services.app_oauth import ApiError
-from services.google_connector import (
+from browser.agents.connectors.app_accounts import AccountError
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.google_connector import (
     DRIVE,
     FOLDER_MIME,
     SCOPES,
@@ -18,7 +18,7 @@ from services.google_connector import (
     UPLOAD,
     USERINFO,
 )
-from services.google_documents import DOCS, DOCUMENT_MIME
+from browser.agents.connectors.google_documents import DOCS, DOCUMENT_MIME
 
 
 class MemorySecrets:

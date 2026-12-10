@@ -26,6 +26,21 @@ from browser.agents.access.chat_grants import (
     site_key,
     widened,
 )
+from browser.agents.connectors.app_plans import AppPlans
+from browser.agents.connectors.connector_access import ConnectorAccess
+from browser.agents.connectors.connector_policy import destination_name
+from browser.agents.connectors.connector_reviews import ConnectorReviews
+from browser.agents.connectors.connector_store import (
+    ConnectorStore,
+    request_fingerprint,
+)
+from browser.agents.connectors.connectors import (
+    ConnectorJob,
+    ConnectorProbe,
+    ConnectorRegistry,
+    ConnectorRequest,
+    ConnectorReview,
+)
 from browser.agents.gateway.command_broker import CommandBroker, require_owner_thread
 from browser.agents.pages.browser_backend import (
     BrowserBackend,
@@ -39,6 +54,7 @@ from browser.agents.pages.page_actions import (
     wait_arguments,
 )
 from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.panels.data_panels import DataPanels
 from browser.agents.proposals.customization_proposals import CustomizationProposals
 from browser.agents.proposals.layout_proposals import LayoutProposals
 from browser.agents.proposals.recipe_proposals import RecipeProposals
@@ -69,20 +85,7 @@ from browser.agents.tasks.task_store import (
     TaskStore,
 )
 from browser.agents.tasks.task_workspace import MAX_FILE_BYTES, TaskWorkspace
-from services.app_plans import AppPlans
-from services.connector_access import ConnectorAccess
-from services.connector_policy import destination_name
-from services.connector_reviews import ConnectorReviews
-from services.connector_store import ConnectorStore, request_fingerprint
-from services.connectors import (
-    ConnectorJob,
-    ConnectorProbe,
-    ConnectorRegistry,
-    ConnectorRequest,
-    ConnectorReview,
-)
-from services.data_panels import DataPanels
-from services.worker_manager import WorkerManager
+from browser.agents.workers.worker_manager import WorkerManager
 
 
 def request_hosts(item):
@@ -956,7 +959,7 @@ class TaskService(QObject):
             raise
 
     def _panel_capabilities(self, task_id):
-        from browser.data_panel_format import panel_capabilities
+        from browser.agents.panels.data_panel_format import panel_capabilities
 
         self._usable()
         self._active(task_id)
@@ -1012,7 +1015,7 @@ class TaskService(QObject):
     def _recipe_capabilities(self, task_id):
         import copy
 
-        from services.connector_recipes import (
+        from browser.agents.connectors.connector_recipes import (
             RECIPE_CONTINUATION_EXAMPLE,
             RECIPE_EXAMPLE,
             RECIPE_HEADERS_EXAMPLE,

@@ -12,13 +12,13 @@ from urllib.parse import urlsplit
 import repo
 from app_connector_support import MemorySecrets
 
+from browser.agents.connectors.app_accounts import AccountStore
+from browser.agents.connectors.connector_recipes import RecipeStore, parse_recipe
+from browser.agents.connectors.connectors import ConnectorRequest
+from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
 from browser.agents.tasks.task_artifacts import TaskArtifact
-from services.app_accounts import AccountStore
-from services.connector_recipes import RecipeStore, parse_recipe
-from services.connectors import ConnectorRequest
-from services.recipe_connector import RecipeConnector, connect_recipe
 
-ROOT = repo.ROOT / "connectors/compatibility"
+ROOT = repo.ROOT / "tests/fixtures/connectors/compatibility"
 TOKEN = "SYNTHETIC_COMPATIBILITY_TOKEN"
 
 

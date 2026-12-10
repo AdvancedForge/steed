@@ -10,8 +10,8 @@ import test_data_panels as panels
 from PyQt6 import sip
 from PyQt6.QtWidgets import QDialogButtonBox, QPlainTextEdit
 
-from browser.data_panel_format import panel_capabilities, parse_panel
-from ui.data_panels import DataPanelReviewDialog
+from browser.agents.panels.data_panel_format import panel_capabilities, parse_panel
+from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 
 EXAMPLE = {
     "version": 6,

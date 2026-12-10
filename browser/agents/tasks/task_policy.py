@@ -11,9 +11,12 @@ from urllib.parse import urlsplit
 
 from PyQt6.QtCore import QUrl
 
+from browser.agents.connectors.connector_policy import (
+    ConnectorPermission,
+    connector_permissions,
+)
 from browser.incognito import is_private
 from browser.utils import sanitize_profile_name
-from services.connector_policy import ConnectorPermission, connector_permissions
 
 SUPPORTED_ACTIONS = frozenset(
     {

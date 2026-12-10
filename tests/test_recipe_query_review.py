@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 from test_recipe_queries import parse, query_data
 
-from services.connector_recipes import RecipeError
-from services.connector_store import request_fingerprint
-from services.recipe_connector import RecipeConnector
+from browser.agents.connectors.connector_recipes import RecipeError
+from browser.agents.connectors.connector_store import request_fingerprint
+from browser.agents.connectors.recipe_connector import RecipeConnector
 
 
 class QueryReviewTests(unittest.TestCase):

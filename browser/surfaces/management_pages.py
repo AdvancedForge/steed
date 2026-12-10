@@ -797,7 +797,7 @@ def controller(window, name, source_tab=None):
         )
         return result
     if name == "panels":
-        from ui.data_panels import DataPanelController
+        from browser.agents.panels.data_panels_ui import DataPanelController
 
         return DataPanelController(registry.tasks, window)
     if name == "history":
@@ -847,7 +847,7 @@ def controller(window, name, source_tab=None):
         result.finished.connect(lambda _: setattr(window, "file_library_dialog", None))
         return result
     if name == "connections":
-        from ui.app_connections import AppConnectionsDialog
+        from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
 
         return AppConnectionsDialog(registry.app_connections, window)
     if name == "tasks":
@@ -910,7 +910,7 @@ def controller(window, name, source_tab=None):
 
         return PacksDialog(window)
     if name == "services":
-        from ui.bundled_recipes import BundledRecipesDialog
+        from browser.agents.connectors.bundled_recipes_ui import BundledRecipesDialog
 
         return BundledRecipesDialog(registry.app_connections, window)
     raise ValueError("Unknown management page")

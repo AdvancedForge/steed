@@ -14,9 +14,13 @@ from qt_test_support import application
 from browser.agents.access.approval_rules import ApprovalRule
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.connectors import (
+    ConnectorOutcome,
+    ConnectorRegistry,
+    ConnectorTool,
+)
 from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
 from browser.agents.tasks.task_service import TaskService
-from services.connectors import ConnectorOutcome, ConnectorRegistry, ConnectorTool
 
 
 class Profiles:

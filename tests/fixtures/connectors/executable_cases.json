@@ -1,0 +1,960 @@
+{
+  "version": 1,
+  "note": "Executable contract cases for the gated families. Each case is comparable and states exact method, origin and path, API version, headers split into static and credential-derived values, identity and read projections, a byte bound where the response matters, and the expected outcome. Every case also states which current Steed behaviour already passes and the smallest missing behaviour, so a case can fail because a shared capability is absent rather than because a recipe is wrong. A passing dispatch case proves Steed's behaviour against a documented shape; it never proves that a provider accepts a credential. No credential appears in this file.",
+  "kinds": {
+    "parse": "Build a recipe from the case and assert the interpreter accepts or refuses it.",
+    "dispatch": "Install the generated recipe, connect one synthetic account and execute the case read through RecipeConnector with a synthetic transport serving the documented response.",
+    "transport": "Drive the real RecipeHttp request gate directly, which refuses an unreviewed header or query before any socket work.",
+    "documented_bound": "Record a documented engine or provider bound that cannot be executed locally, with the arithmetic that makes it a bound and the reason it is not executable.",
+    "typed_post_read": "A read-only POST that the shared typed contract now expresses. The case keeps the official request and response shapes so the shipped recipe can be checked against the provider's own documentation rather than against Steed's synthetic documents."
+  },
+  "cases": [
+    {
+      "id": "notion_static_version_header",
+      "provider": "Notion",
+      "kind": "dispatch",
+      "purpose": "Notion documents Notion-Version as required on every request, so a read must be able to send it.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/users/me",
+        "headers": {
+          "Authorization": "Bearer <integration token>",
+          "Notion-Version": "2026-03-11"
+        }
+      },
+      "expected": {
+        "outcome": "succeeded",
+        "header_check": {
+          "Notion-Version": "2026-03-11"
+        },
+        "projected": {
+          "id": "e79a0b74-3aba-4149-9f74-0bb5791a6ee6",
+          "type": "bot"
+        }
+      },
+      "currently_passes": "Main now carries reviewed non-secret static headers, and the required Notion-Version header is one of the four supported names with a canonical date value, so a Notion identity request is now expressible.",
+      "smallest_missing_behavior": "None for this request. Writes and listing still need POST reads and identity-derived values.",
+      "recipe_version": 5,
+      "request_headers": {
+        "Notion-Version": "2026-03-11"
+      },
+      "headers": {
+        "Authorization": "Bearer <integration token>",
+        "Notion-Version": "2026-03-11"
+      },
+      "read": {
+        "destination": "account",
+        "response": [
+          {
+            "label": "id",
+            "pointer": "/id"
+          },
+          {
+            "label": "type",
+            "pointer": "/type"
+          }
+        ]
+      },
+      "documented_response": {
+        "object": "database",
+        "id": "fixture-database-id",
+        "title": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Fixture database",
+              "link": null
+            },
+            "plain_text": "Fixture database",
+            "href": null
+          }
+        ],
+        "description": [],
+        "parent": {
+          "type": "page_id",
+          "page_id": "fixture-page-id"
+        },
+        "is_inline": false,
+        "database_type": null,
+        "in_trash": false,
+        "is_locked": false,
+        "created_time": "2025-01-15T10:30:00.000Z",
+        "last_edited_time": "2025-01-16T10:30:00.000Z",
+        "data_sources": [
+          {
+            "id": "fixture-data-source-id",
+            "name": "Fixture rows"
+          }
+        ],
+        "icon": null,
+        "cover": null,
+        "url": "https://www.notion.so/fixture-database-id",
+        "public_url": null
+      },
+      "identity": {
+        "request_path": "/v1/users/me",
+        "subject": "/id",
+        "label": "/name",
+        "response": {
+          "object": "user",
+          "id": "e79a0b74-3aba-4149-9f74-0bb5791a6ee6",
+          "name": "Fixture Integration",
+          "avatar_url": null,
+          "type": "bot"
+        }
+      }
+    },
+    {
+      "id": "notion_database_read_with_label",
+      "provider": "Notion",
+      "kind": "dispatch",
+      "purpose": "A database read projecting only fields present in the documented current-version response.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/databases/{destination}",
+        "headers": {
+          "Authorization": "Bearer <integration token>"
+        }
+      },
+      "api_version": "2026-03-11",
+      "identity": {
+        "request_path": "/v1/users/me",
+        "subject": "/id",
+        "label": "/name",
+        "response": {
+          "object": "user",
+          "id": "e79a0b74-3aba-4149-9f74-0bb5791a6ee6",
+          "name": "Fixture Integration",
+          "avatar_url": null,
+          "type": "bot",
+          "bot": {
+            "owner": {
+              "type": "workspace",
+              "workspace": true
+            },
+            "workspace_id": "2a1b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+            "workspace_name": "Fixture Workspace"
+          }
+        }
+      },
+      "read": {
+        "destination": "fixture-database-id",
+        "response": [
+          {
+            "label": "id",
+            "pointer": "/id"
+          },
+          {
+            "label": "title",
+            "pointer": "/title"
+          },
+          {
+            "label": "url",
+            "pointer": "/url"
+          },
+          {
+            "label": "parent",
+            "pointer": "/parent"
+          }
+        ]
+      },
+      "documented_response": {
+        "object": "database",
+        "id": "fixture-database-id",
+        "title": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Fixture database",
+              "link": null
+            },
+            "plain_text": "Fixture database",
+            "href": null
+          }
+        ],
+        "description": [],
+        "parent": {
+          "type": "page_id",
+          "page_id": "fixture-page-id"
+        },
+        "is_inline": false,
+        "database_type": null,
+        "in_trash": false,
+        "is_locked": false,
+        "created_time": "2025-01-15T10:30:00.000Z",
+        "last_edited_time": "2025-01-16T10:30:00.000Z",
+        "data_sources": [
+          {
+            "id": "fixture-data-source-id",
+            "name": "Fixture rows"
+          }
+        ],
+        "icon": null,
+        "cover": null,
+        "url": "https://www.notion.so/fixture-database-id",
+        "public_url": null
+      },
+      "expected": {
+        "outcome": "succeeded",
+        "projected": {
+          "id": "fixture-database-id",
+          "title": [
+            {
+              "type": "text",
+              "text": {
+                "content": "Fixture database",
+                "link": null
+              },
+              "plain_text": "Fixture database",
+              "href": null
+            }
+          ],
+          "url": "https://www.notion.so/fixture-database-id",
+          "parent": {
+            "type": "page_id",
+            "page_id": "fixture-page-id"
+          }
+        }
+      },
+      "currently_passes": "Identity selection, path validation, pointer selection and result shaping all already pass for this documented shape; only the required header is missing.",
+      "smallest_missing_behavior": "The reviewed static header from notion_static_version_header.",
+      "provider_acceptance": "pending: an internal integration token is only documented by inference, and the projected fields are not yet confirmed against a real shared database."
+    },
+    {
+      "id": "notion_null_name_identity",
+      "provider": "Notion",
+      "kind": "dispatch",
+      "purpose": "The documented user object marks name as oneOf string or null, so a bot with no name has no label.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/users/me",
+        "headers": {
+          "Authorization": "Bearer <integration token>"
+        }
+      },
+      "identity": {
+        "request_path": "/v1/users/me",
+        "subject": "/id",
+        "label": "/name",
+        "response": {
+          "object": "user",
+          "id": "f0e1d2c3-b4a5-4968-8776-65544332211a",
+          "name": null,
+          "avatar_url": null,
+          "type": "bot"
+        }
+      },
+      "expected": {
+        "outcome": "succeeded_with_reviewed_alternative",
+        "label": "f0e1d2c3-b4a5-4968-8776-65544332211a",
+        "subject": "f0e1d2c3-b4a5-4968-8776-65544332211a"
+      },
+      "currently_passes": "Main now carries reviewed identity label alternatives, so a documented null name falls back to a reviewed pointer instead of refusing the account or inventing a display string.",
+      "smallest_missing_behavior": "None. The fallback is reviewed in source and shown in the source review.",
+      "read": {
+        "destination": "account",
+        "response": [
+          {
+            "label": "id",
+            "pointer": "/id"
+          },
+          {
+            "label": "type",
+            "pointer": "/type"
+          }
+        ]
+      },
+      "documented_response": {
+        "object": "database",
+        "id": "fixture-database-id",
+        "title": [
+          {
+            "type": "text",
+            "text": {
+              "content": "Fixture database",
+              "link": null
+            },
+            "plain_text": "Fixture database",
+            "href": null
+          }
+        ],
+        "description": [],
+        "parent": {
+          "type": "page_id",
+          "page_id": "fixture-page-id"
+        },
+        "is_inline": false,
+        "database_type": null,
+        "in_trash": false,
+        "is_locked": false,
+        "created_time": "2025-01-15T10:30:00.000Z",
+        "last_edited_time": "2025-01-16T10:30:00.000Z",
+        "data_sources": [
+          {
+            "id": "fixture-data-source-id",
+            "name": "Fixture rows"
+          }
+        ],
+        "icon": null,
+        "cover": null,
+        "url": "https://www.notion.so/fixture-database-id",
+        "public_url": null
+      },
+      "recipe_version": 6,
+      "label_alternatives": [
+        "/id"
+      ]
+    },
+    {
+      "id": "zotero_pinned_library_item_read",
+      "provider": "Zotero",
+      "kind": "dispatch",
+      "purpose": "A user-pinned numeric library id in reviewed source, with the item key as the caller destination.",
+      "request": {
+        "method": "GET",
+        "path": "/users/12345/items/{destination}",
+        "headers": {
+          "Authorization": "Bearer <API key>"
+        }
+      },
+      "api_version": "3 (documented default; the version header is recommended, not required)",
+      "identity": {
+        "request_path": "/keys/current",
+        "subject": "/userID",
+        "label": "/username",
+        "response": {
+          "userID": 12345,
+          "username": "Fixture User",
+          "access": {
+            "user": {
+              "library": true,
+              "files": true,
+              "notes": true,
+              "write": true
+            },
+            "groups": {
+              "all": {
+                "library": true,
+                "write": true
+              }
+            }
+          }
+        }
+      },
+      "read": {
+        "destination": "ABCD2345",
+        "response": [
+          {
+            "label": "key",
+            "pointer": "/key"
+          },
+          {
+            "label": "version",
+            "pointer": "/version"
+          },
+          {
+            "label": "item_type",
+            "pointer": "/data/itemType"
+          },
+          {
+            "label": "date_added",
+            "pointer": "/data/dateAdded"
+          },
+          {
+            "label": "date_modified",
+            "pointer": "/data/dateModified"
+          }
+        ]
+      },
+      "documented_response": {
+        "key": "ABCD2345",
+        "version": 301,
+        "library": {
+          "type": "users",
+          "id": 12345,
+          "name": "Fixture User",
+          "links": {
+            "alternate": {
+              "href": "https://www.zotero.org/fixture",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "https://api.zotero.org/users/12345",
+              "type": "application/json"
+            }
+          }
+        },
+        "links": {
+          "alternate": {
+            "href": "https://www.zotero.org/fixture/items/ABCD2345",
+            "type": "text/html"
+          },
+          "self": {
+            "href": "https://api.zotero.org/users/12345/items/ABCD2345",
+            "type": "application/json"
+          }
+        },
+        "meta": {
+          "creatorSummary": "Fixture User",
+          "parsedDate": "2025-01-15T10:30:00Z",
+          "lastUpdatedByUser": "fixture",
+          "created": {
+            "user": "fixture",
+            "date": "2025-01-15T10:30:00Z",
+            "version": "0"
+          },
+          "updated": {
+            "date": "2025-01-16T10:30:00Z",
+            "version": "301"
+          }
+        },
+        "data": {
+          "key": "ABCD2345",
+          "version": 301,
+          "itemType": "journalArticle",
+          "libraryCatalog": "",
+          "dateAdded": "2025-01-15T10:30:00Z",
+          "dateModified": "2025-01-16T10:30:00Z",
+          "creators": [
+            {
+              "creatorType": "author",
+              "firstName": "Fixture",
+              "lastName": "Author"
+            }
+          ],
+          "tags": [],
+          "collections": [],
+          "relations": {},
+          "title": "A documented article",
+          "publicationTitle": "Fixture Journal",
+          "volume": "1",
+          "pages": "1-10",
+          "date": "2025-01-15",
+          "series": "",
+          "journalAbbreviation": "",
+          "language": "en",
+          "DOI": "",
+          "ISSN": "",
+          "shortTitle": "",
+          "url": "",
+          "accessDate": "",
+          "archive": "",
+          "archiveLocation": "",
+          "callNumber": "",
+          "rights": "",
+          "extra": ""
+        }
+      },
+      "expected": {
+        "outcome": "succeeded",
+        "projected": {
+          "key": "ABCD2345",
+          "version": 301,
+          "item_type": "journalArticle",
+          "date_added": "2025-01-15T10:30:00Z",
+          "date_modified": "2025-01-16T10:30:00Z"
+        }
+      },
+      "currently_passes": "Bearer auth, the pinned path segment, the documented item-key character set and every projected pointer already pass against this documented shape.",
+      "smallest_missing_behavior": "Nothing structural. One sign-in without a pinned library id still needs binding an identity-derived value into a later path.",
+      "provider_acceptance": "pending: no item schema is published, the documented identity route is written against the Zotero-API-Key header, and which data fields exist for every item type is unverified."
+    },
+    {
+      "id": "zotero_wrong_id_kind",
+      "provider": "Zotero",
+      "kind": "dispatch",
+      "purpose": "A global id is not valid on the library item route, and Steed must not silently reinterpret it.",
+      "request": {
+        "method": "GET",
+        "path": "/users/12345/items/{destination}",
+        "headers": {
+          "Authorization": "Bearer <API key>"
+        }
+      },
+      "identity": {
+        "request_path": "/keys/current",
+        "subject": "/userID",
+        "label": "/username",
+        "response": {
+          "userID": 12345,
+          "username": "Fixture User",
+          "access": {
+            "user": {
+              "library": true,
+              "files": true,
+              "notes": true,
+              "write": true
+            },
+            "groups": {
+              "all": {
+                "library": true,
+                "write": true
+              }
+            }
+          }
+        }
+      },
+      "read": {
+        "destination": "7003",
+        "response": [
+          {
+            "label": "key",
+            "pointer": "/key"
+          }
+        ]
+      },
+      "failure": {
+        "status": 404,
+        "documented": "An invalid request such as an unknown item returns 404 Not Found. What a wrong id kind returns specifically is not documented."
+      },
+      "expected": {
+        "outcome": "service_failure_not_guessed",
+        "raises": "ApiError"
+      },
+      "currently_passes": "The request is dispatched with the caller's exact id, and Steed surfaces the service's answer instead of retrying with another id kind.",
+      "smallest_missing_behavior": "None. This is service behaviour, recorded so a failure is not mistaken for a Steed defect."
+    },
+    {
+      "id": "figma_credential_token_header",
+      "provider": "Figma",
+      "kind": "transport",
+      "purpose": "A personal access token is documented as travelling in X-Figma-Token, not in Authorization.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/me",
+        "headers": {
+          "X-Figma-Token": "<personal access token>"
+        }
+      },
+      "expected": {
+        "outcome": "refused_before_dispatch",
+        "raises": "ValueError",
+        "message_fragment": "Unsupported recipe headers"
+      },
+      "currently_passes": "Nothing blocks a Figma identity read except the credential placement; the origin, path and pointers are already satisfied.",
+      "smallest_missing_behavior": "One reviewed credential-derived header value, carried without inventing a Bearer prefix and never in a path or query."
+    },
+    {
+      "id": "figma_metadata_read_without_tree",
+      "provider": "Figma",
+      "kind": "dispatch",
+      "purpose": "The documented file metadata endpoint returns no document tree, so the read stays small.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/files/{destination}/meta",
+        "headers": {
+          "Authorization": "Bearer <OAuth token>"
+        }
+      },
+      "identity": {
+        "request_path": "/v1/me",
+        "subject": "/id",
+        "label": "/handle",
+        "response": {
+          "id": "fixture-user-id",
+          "handle": "fixture-user",
+          "img_url": "https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/fixture.png",
+          "email": "fixture@example.test"
+        }
+      },
+      "read": {
+        "destination": "fixture-file-key",
+        "response": [
+          {
+            "label": "name",
+            "pointer": "/file/name"
+          },
+          {
+            "label": "folder_name",
+            "pointer": "/file/folder_name"
+          },
+          {
+            "label": "last_touched_at",
+            "pointer": "/file/last_touched_at"
+          },
+          {
+            "label": "editor_type",
+            "pointer": "/file/editorType"
+          },
+          {
+            "label": "version",
+            "pointer": "/file/version"
+          },
+          {
+            "label": "role",
+            "pointer": "/file/role"
+          },
+          {
+            "label": "url",
+            "pointer": "/file/url"
+          }
+        ]
+      },
+      "documented_response": {
+        "file": {
+          "name": "Fixture file",
+          "folder_name": "Fixture folder",
+          "last_touched_at": "2025-01-16T10:30:00Z",
+          "creator": {
+            "id": "fixture-user-id",
+            "handle": "fixture-user",
+            "img_url": null
+          },
+          "last_touched_by": {
+            "id": "fixture-user-id",
+            "handle": "fixture-user",
+            "img_url": null
+          },
+          "thumbnail_url": "https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/fixture.png",
+          "editorType": "figma",
+          "version": "1234567890",
+          "role": "owner",
+          "link_access": "view",
+          "url": "https://www.figma.com/design/fixture-file-key/fixture-file"
+        }
+      },
+      "expected": {
+        "outcome": "succeeded",
+        "projected": {
+          "name": "Fixture file",
+          "folder_name": "Fixture folder",
+          "last_touched_at": "2025-01-16T10:30:00Z",
+          "editor_type": "figma",
+          "version": "1234567890",
+          "role": "owner",
+          "url": "https://www.figma.com/design/fixture-file-key/fixture-file"
+        }
+      },
+      "currently_passes": "Identity, the two-segment pinned path shape with one caller destination, pointer selection and result shaping already pass against this documented shape.",
+      "smallest_missing_behavior": "The credential-derived header from figma_credential_token_header, or an OAuth token the user already holds.",
+      "provider_acceptance": "pending: whether a personal access token may call /v1/me is not documented, and the projected fields are not confirmed against a real file."
+    },
+    {
+      "id": "figma_document_read_body_bound",
+      "provider": "Figma",
+      "kind": "documented_bound",
+      "purpose": "Projecting metadata does not shrink the response: the document route always carries the tree, and the transport bounds the body.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/files/{destination}",
+        "headers": {
+          "Authorization": "Bearer <OAuth token>"
+        },
+        "query": {
+          "depth": "1"
+        }
+      },
+      "documented": "The document attribute contains a Node of type DOCUMENT and is a non-optional field of the return value. depth is documented as a positive integer limiting traversal, and not setting it returns all nodes. No response-size limit is documented for any file endpoint.",
+      "engine_bound": {
+        "body_bytes": 131072,
+        "behaviour": "a response body over 128 KiB fails the request with an API error before any projection",
+        "source": "browser/agents/connectors/recipe_http.py"
+      },
+      "synthetic_body_bytes": 262144,
+      "expected": {
+        "outcome": "not_executable_locally",
+        "reason": "A profile origin is one exact public HTTPS domain, so the real transport can never be pointed at a loopback fixture and its body bound cannot be exercised locally."
+      },
+      "currently_passes": "Nothing: the requirement is a bounded document read, and the only documented levers are depth or ids, neither of which the transport can send.",
+      "smallest_missing_behavior": "A reviewed fixed query input for depth or ids, plus a live measurement of whether an ordinary file fits the transport bound."
+    },
+    {
+      "id": "figma_oversized_success_is_a_failure",
+      "provider": "Figma",
+      "kind": "documented_bound",
+      "purpose": "A successful HTTP 200 that exceeds the transport bound must still be a failure, never a partial read.",
+      "request": {
+        "method": "GET",
+        "path": "/v1/files/{destination}",
+        "headers": {
+          "Authorization": "Bearer <OAuth token>"
+        }
+      },
+      "engine_bound": {
+        "body_bytes": 131072,
+        "source": "browser/agents/connectors/recipe_http.py"
+      },
+      "synthetic_body_bytes": 4194304,
+      "expected": {
+        "outcome": "must_remain_a_failure",
+        "status": 200
+      },
+      "currently_passes": "The transport already refuses an oversized body, and this case exists so nobody relaxes that while adding a design subset.",
+      "smallest_missing_behavior": "None. This is a behaviour to preserve."
+    },
+    {
+      "id": "notion_data_source_query",
+      "provider": "Notion",
+      "kind": "typed_post_read",
+      "purpose": "Querying a data source is a POST read with an optional body, which no current read contract expresses.",
+      "request": {
+        "method": "POST",
+        "path": "/v1/data_sources/{destination}/query",
+        "headers": {
+          "Authorization": "Bearer <integration token>",
+          "Notion-Version": "2025-09-03"
+        }
+      },
+      "reviewed_inputs": {
+        "start_cursor": "reviewed pagination cursor",
+        "page_size": 25,
+        "is_archived": false
+      },
+      "documented_body_fields": {
+        "sorts": "optional array of property or timestamp sorts",
+        "filter": "optional compound and/or group or property filter, maxItems 100",
+        "start_cursor": "optional string",
+        "page_size": "optional number",
+        "is_archived": "optional boolean; archived pages are returned only when true",
+        "result_type": "optional enum page|data_source"
+      },
+      "documented_response": {
+        "type": "page_or_data_source",
+        "page_or_data_source": {},
+        "object": "list",
+        "next_cursor": null,
+        "has_more": false,
+        "results": []
+      },
+      "documented_failures": {
+        "400": "validation_error, invalid_request, missing_version or invalid_json",
+        "401": "unauthorized",
+        "403": "restricted_resource when the connection lacks the read capability",
+        "404": "object_not_found or directory_not_found, including a database not shared with the connection",
+        "429": "rate_limited",
+        "529": "service_overload is documented as a code; its operational meaning is not documented."
+      },
+      "documented_limits": [
+        "Supports paginating through up to 10,000 results per query.",
+        "A response may contain fewer results than page_size.",
+        "has_more becomes false and every page served from the capped result carries request_status."
+      ],
+      "documented_do_not": [
+        "Do not parse, validate or store cursors beyond passing them back as start_cursor.",
+        "Do not send in_trash; it is not a supported query body parameter.",
+        "Do not assume any sort order when no sort parameters are given.",
+        "Do not poll this endpoint on a recurring schedule."
+      ],
+      "expected": {
+        "outcome": "not_executable_until_shared_contract",
+        "reason": "Reads are GET-only today, and a write is a single POST that requires an artifact, so a POST read can be expressed neither way."
+      },
+      "currently_passes": "The origin, path, required static header and the cursor shape all fit existing capabilities; only the read method does not.",
+      "smallest_missing_behavior": "A typed read-only POST with bounded reviewed inputs, selected response fields and a bounded cursor, reviewed before dispatch like a write.",
+      "origin": "https://api.notion.com",
+      "references": [
+        "https://developers.notion.com/reference/query-a-data-source",
+        "https://developers.notion.com/reference/retrieve-a-data-source",
+        "https://developers.notion.com/reference/versioning",
+        "https://developers.notion.com/guides/get-started/upgrade-guide-2025-09-03"
+      ],
+      "identity": {
+        "path": "/v1/users/me",
+        "method": "GET",
+        "subject_pointer": "/id",
+        "label_pointer": "/name",
+        "label_limitation": "The current user reference marks only object and id as always present, and name as optional rather than nullable, so a label pointer needs a reviewed alternative."
+      },
+      "documented_response_provenance": "The required list fields type, page_or_data_source, object, next_cursor, has_more and results come from the documented response schema; the empty results array is synthesized.",
+      "pagination": {
+        "protocol": "documented cursor via start_cursor in, next_cursor out",
+        "stop_signal": "has_more false, or the 10,000 result cap with request_status set",
+        "note": "Notion states cursors are opaque and must not be parsed, validated or stored."
+      },
+      "cancellation": "A cancelled query must stop before dispatch, because a query consumes part of the documented request limit and Steed must not resend it automatically.",
+      "shipped_recipe": "browser/agents/connectors/recipes/notion.json",
+      "promoted": "Expressed by the shared typed read-only POST and fixed GraphQL contracts; the recipe named here is reviewed against this case."
+    },
+    {
+      "id": "linear_graphql_viewer",
+      "provider": "Linear",
+      "kind": "typed_post_read",
+      "purpose": "Linear reads are GraphQL POSTs whose errors array can accompany HTTP 200.",
+      "request": {
+        "method": "POST",
+        "path": "/graphql",
+        "headers": {
+          "Authorization": "Bearer <API key or OAuth token>",
+          "Content-Type": "application/json"
+        }
+      },
+      "reviewed_inputs": {
+        "query": "query Me { viewer { id name email } }",
+        "variables": {},
+        "body_schema_documented": false,
+        "body_note": "Linear documents only the example payload. Field-level requiredness for query, variables and operationName is not published, so only a fixed reviewed query string and empty variables are recorded here."
+      },
+      "documented_body_fields": {
+        "query": "documented by example only; no body schema is published",
+        "variables": "unverified in the documentation",
+        "operationName": "unverified in the documentation"
+      },
+      "documented_response": {
+        "data": {
+          "viewer": {
+            "id": "fixture-user-id",
+            "name": "Fixture User",
+            "email": "fixture@example.test"
+          }
+        },
+        "errors": null
+      },
+      "documented_failures": {
+        "400": "Rate limiting is reported as HTTP 400 with the RATELIMITED code inside the errors array, so the status alone is not sufficient.",
+        "partial": "GraphQL queries can partially succeed with HTTP 200, returning data while including errors for failed fields."
+      },
+      "documented_limits": [
+        "Request rate per hour: 2,500 for an API key, 5,000 for an OAuth app, and 600 per IP unauthenticated.",
+        "Hourly complexity budget: 3,000,000 points for an API key, 2,000,000 for an OAuth app, and 100,000 unauthenticated.",
+        "A single query is limited to 10,000 complexity points at any time.",
+        "Default pagination returns up to 50 records."
+      ],
+      "documented_do_not": [
+        "Always check for the errors array before assuming success.",
+        "Avoid polling for each issue.",
+        "Avoid fetching unneeded data."
+      ],
+      "expected": {
+        "outcome": "not_executable_until_shared_contract",
+        "reason": "A POST read is inexpressible, and an application-level errors array would also need an error contract that reports partial success honestly."
+      },
+      "currently_passes": "Bearer auth and the origin fit existing capabilities; the read method, the body and the application-level error array do not.",
+      "smallest_missing_behavior": "A typed read-only POST with a reviewed query string, bounded inputs and a response projection that surfaces an errors array as a failure rather than as data.",
+      "origin": "https://api.linear.app",
+      "references": [
+        "https://linear.app/developers/graphql",
+        "https://linear.app/developers/rate-limiting"
+      ],
+      "official_example_query": "query Me {\n  viewer {\n    id\n    name\n    email\n  }\n}",
+      "synthesized_response": {
+        "data": {
+          "viewer": {
+            "id": "fixture-user-id",
+            "name": "Fixture User",
+            "email": "fixture@example.test"
+          }
+        },
+        "errors": null
+      },
+      "response_provenance": "data.viewer is synthesized from the documented query's selection set; Linear publishes no example response for the viewer query, so the shape comes from the query text and the documented standard GraphQL envelope.",
+      "cancellation": "A cancelled read must stop before dispatch and must never be retried, because Linear may have counted the request against the rate or complexity budget.",
+      "identity": {
+        "note": "Linear has no separate identity endpoint. The viewer query is the documented way to get information about the authenticated user, and it is a POST like every other Linear read.",
+        "documented_example": "query Me { viewer { id name email } }",
+        "subject_pointer": "/data/viewer/id",
+        "label_pointer": "/data/viewer/name",
+        "label_limitation": "No field nullability is documented for the viewer object."
+      },
+      "shipped_recipe": "browser/agents/connectors/recipes/linear.json",
+      "promoted": "Expressed by the shared typed read-only POST and fixed GraphQL contracts; the recipe named here is reviewed against this case."
+    },
+    {
+      "id": "dropbox_account_and_folder_reads",
+      "provider": "Dropbox",
+      "kind": "typed_post_read",
+      "purpose": "Dropbox reads are RPC POSTs whose argument and result live in the HTTP body.",
+      "request": {
+        "method": "POST",
+        "path": "/2/files/list_folder",
+        "headers": {
+          "Authorization": "Bearer <access token>",
+          "Content-Type": "application/json"
+        }
+      },
+      "reviewed_inputs": {
+        "path": "required folder path or id",
+        "recursive": false,
+        "include_deleted": false,
+        "limit": 2000
+      },
+      "documented_response": {
+        "entries": [],
+        "cursor": "fixture-cursor",
+        "has_more": false
+      },
+      "documented_identity": {
+        "path": "/2/users/get_current_account",
+        "response_fields": [
+          "account_id",
+          "name.display_name",
+          "email",
+          "email_verified",
+          "country"
+        ],
+        "label_pointer": "/name/display_name",
+        "subject_pointer": "/account_id"
+      },
+      "documented_failures": {
+        "400": "BadInputError",
+        "401": "AuthError with the error field in the body",
+        "429": "RateLimitError with a retry-after header or retry_after field",
+        "5xx": "InternalServerError"
+      },
+      "documented_limits": [
+        "limit is capped at 2000 entries and is approximate.",
+        "A list_folder or list_folder/continue call may return a RateLimitError when duplicate calls run simultaneously for the same user and app."
+      ],
+      "documented_do_not": [
+        "Do not use email as an account key; use account_id.",
+        "Do not rely on email without checking email_verified.",
+        "Do not send app credentials to a route declared auth = user.",
+        "Do not use recursive listing on a huge tree."
+      ],
+      "expected": {
+        "outcome": "not_executable_until_shared_contract",
+        "reason": "Identity is a POST as well, so neither identity nor the folder read is expressible with GET-only reads."
+      },
+      "currently_passes": "Bearer auth and the origin fit existing capabilities; the read method and the request-object body do not.",
+      "smallest_missing_behavior": "A typed read-only POST able to carry a bounded reviewed request object and a projected response, with typed error unions surfaced as failures.",
+      "origin": "https://api.dropboxapi.com",
+      "references": [
+        "https://github.com/dropbox/dropbox-api-spec/blob/main/users.stone",
+        "https://github.com/dropbox/dropbox-api-spec/blob/main/files.stone",
+        "https://www.dropbox.com/developers/documentation/http/documentation"
+      ],
+      "identity": {
+        "path": "/2/users/get_current_account",
+        "method": "POST",
+        "body": {},
+        "body_note": "The spec declares the argument type as Void, so the request body is empty; the official SDK still sends JSON with a JSON content type.",
+        "auth": "user",
+        "subject_pointer": "/account_id",
+        "label_pointer": "/name/display_name",
+        "documented_response_fields": [
+          "account_id, the user's unique and stable Dropbox ID",
+          "name.display_name, documented as usable directly to represent the account name",
+          "email, documented as unreliable without email_verified",
+          "email_verified",
+          "country, a nullable two-letter code present only on the full account"
+        ],
+        "label_limitation": "profile_photo_url is documented as nullable, and country is documented as optional and absent from the plain account variant, so only name.display_name is projected.",
+        "documented_prohibition": "The spec states apps should not use email as a key for account identification and should use account_id instead, and that the route is declared auth = user, so app credentials are not accepted."
+      },
+      "continuation": {
+        "path": "/2/files/list_folder/continue",
+        "method": "POST",
+        "body": {
+          "cursor": "<cursor from the previous list_folder response>"
+        },
+        "body_note": "The spec declares a single cursor field, required.",
+        "documented": "If the result's has_more field is true, call list_folder/continue with the returned cursor to retrieve more entries. A reset error means the cursor was invalidated and list_folder must be called again for a new cursor.",
+        "same_response_shape": "entries, cursor and has_more, all required and non-nullable"
+      },
+      "empty_and_continued_pages": {
+        "empty_page": {
+          "documented": "A folder with no entries returns an empty entries array with has_more false; the spec types all three result fields as required and non-nullable."
+        },
+        "continued_page": {
+          "documented": "A continued page returns the same three fields, with a new cursor and has_more reflecting whether more remains."
+        }
+      },
+      "cancellation": "A cancelled read must stop before dispatch, and a cancelled continuation must not be retried, because the spec documents that duplicate concurrent list calls can be rate limited.",
+      "verification_note": "The dropbox.com documentation page is rendered client side and its prose could not be read, so the route, body and field facts here come from the official API specification repository and the official SDKs it links. Treat the error body shape as unverified: error_summary appears in no readable official source.",
+      "shipped_recipe": "browser/agents/connectors/recipes/dropbox.json",
+      "promoted": "Expressed by the shared typed read-only POST and fixed GraphQL contracts; the recipe named here is reviewed against this case."
+    }
+  ],
+  "documentation_check_date": "2026-10-04",
+  "evidence_note": "Each case separates an official example body, quoted from the provider's own documentation, from a synthesized document written for Steed's synthetic transport. A synthesized document proves Steed's behaviour against a documented shape and is never evidence about the provider.",
+  "typed_post_read_note": "Notion, Linear and Dropbox were promoted from gated cases once the typed read-only POST and fixed GraphQL contracts landed. Their cases stay in the registry as the documented source each shipped recipe is reviewed against."
+}

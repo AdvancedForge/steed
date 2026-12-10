@@ -860,6 +860,7 @@ class HtmlMenuTests(unittest.TestCase):
 
     def test_maintained_settings_controllers_render_in_html_hosts(self):
         from browser.agents.approvals.task_dialog import TaskDialog
+        from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
         from browser.agents.gateway.agent_setup import AgentSetupDialog
         from browser.agents.tasks.file_library_ui import FileLibraryDialog
         from browser.bookmarks.bookmarks_dialog import BookmarksDialog
@@ -867,7 +868,6 @@ class HtmlMenuTests(unittest.TestCase):
         from browser.newtab.start_page_dialog import StartPageDialog
         from browser.profiles.cookie_dialog import CookieDialog
         from browser.tabs.group_dialog import GroupDialog
-        from ui.app_connections import AppConnectionsDialog
 
         window = self.window()
         registry = window.profile_manager.registry

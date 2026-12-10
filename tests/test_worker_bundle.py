@@ -13,9 +13,9 @@ from unittest.mock import patch
 
 from browser import install_worker_bundle
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
-from services import worker_bundle as bundle
-from services.local_worker import run_worker
-from services.worker_diagnostics import DOCUMENT_PROBE
+from browser.agents.workers import worker_bundle as bundle
+from browser.agents.workers.local_worker import run_worker
+from browser.agents.workers.worker_diagnostics import DOCUMENT_PROBE
 
 
 def synthetic_wheel(
@@ -172,7 +172,7 @@ class WorkerBundleTests(unittest.TestCase):
 
     def test_changed_environment_is_rejected_before_launch(self):
         env = replace(bundle.environment(), sha256="0" * 64)
-        with patch("services.local_worker.subprocess.Popen") as launch:
+        with patch("browser.agents.workers.local_worker.subprocess.Popen") as launch:
             outcome = run_worker(
                 {"main.py": b"pass"},
                 "main.py",
@@ -190,8 +190,11 @@ class WorkerBundleTests(unittest.TestCase):
         sources = bundle.runtime_sources()
         sources["worker_sdk.py"] += b"\n# changed helper\n"
         with (
-            patch("services.local_worker.runtime_sources", return_value=sources),
-            patch("services.local_worker.subprocess.Popen") as launch,
+            patch(
+                "browser.agents.workers.local_worker.runtime_sources",
+                return_value=sources,
+            ),
+            patch("browser.agents.workers.local_worker.subprocess.Popen") as launch,
         ):
             result = run_worker(
                 {"main.py": b"pass"},

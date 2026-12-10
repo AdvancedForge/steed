@@ -16,11 +16,11 @@ from app_connector_support import (
 )
 from test_google_connector import draft
 
-from services.app_accounts import AccountError, AccountStore
-from services.app_oauth import ApiError
-from services.connectors import ConnectorProbe, ConnectorRequest
-from services.google_connector import GoogleConnector, google_http
-from services.google_documents import DOCS, document_tabs
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest
+from browser.agents.connectors.google_connector import GoogleConnector, google_http
+from browser.agents.connectors.google_documents import DOCS, document_tabs
 
 
 class GoogleDocumentTests(unittest.TestCase):

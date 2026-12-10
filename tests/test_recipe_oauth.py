@@ -16,12 +16,16 @@ from urllib.request import urlopen
 from app_connector_support import MemorySecrets
 from recipe_support import TOKEN, SyntheticRecipeHttp, recipe_data
 
-from services.app_accounts import AccountError, AccountStore, ClientSetupRequired
-from services.app_oauth import desktop_authorization
-from services.connector_recipes import RecipeStore, parse_recipe
-from services.connectors import ConnectorRequest
-from services.recipe_connector import RecipeConnector, connect_recipe
-from services.recipe_oauth import connect_recipe_oauth, token_response
+from browser.agents.connectors.app_accounts import (
+    AccountError,
+    AccountStore,
+    ClientSetupRequired,
+)
+from browser.agents.connectors.app_oauth import desktop_authorization
+from browser.agents.connectors.connector_recipes import RecipeStore, parse_recipe
+from browser.agents.connectors.connectors import ConnectorRequest
+from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
+from browser.agents.connectors.recipe_oauth import connect_recipe_oauth, token_response
 
 AUTH = {
     "type": "oauth_pkce",

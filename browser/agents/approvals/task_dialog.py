@@ -1264,7 +1264,7 @@ class TaskDialog(HtmlSettingsDialog):
         )
 
     def review_data_panel(self):
-        from ui.data_panels import DataPanelReviewDialog
+        from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 
         row = self.data_panel_requests.currentRow()
         if not 0 <= row < len(self._data_panel_rows):
@@ -1352,7 +1352,7 @@ class TaskDialog(HtmlSettingsDialog):
         )
 
     def review_recipe(self):
-        from ui.recipe_review import RecipeReviewDialog
+        from browser.agents.connectors.recipe_review import RecipeReviewDialog
 
         row = self.recipe_requests.currentRow()
         if not 0 <= row < len(self._recipe_rows):
@@ -1392,7 +1392,7 @@ class TaskDialog(HtmlSettingsDialog):
         )
 
     def review_worker(self):
-        from ui.worker_approval import WorkerApprovalDialog
+        from browser.agents.workers.worker_approval import WorkerApprovalDialog
 
         record = self.selected_worker()
         selected = self.selection()

@@ -9,16 +9,16 @@ import test_recipe_writes as writes
 from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import recipe_data
 
-from services.connector_recipes import (
+from browser.agents.connectors.connector_recipes import (
     RECIPE_HEADERS_EXAMPLE,
     RECIPE_NESTED_EXAMPLE,
     RecipeError,
     parse_recipe,
 )
-from services.recipe_connector import RecipeConnector
-from services.recipe_http import RecipeHttp
-from services.recipe_oauth import token_http
-from ui.recipe_review import RecipeReviewDialog
+from browser.agents.connectors.recipe_connector import RecipeConnector
+from browser.agents.connectors.recipe_http import RecipeHttp
+from browser.agents.connectors.recipe_oauth import token_http
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 
 HEADERS = {"Notion-Version": "2025-09-03"}
 ALL_HEADERS = {
@@ -181,7 +181,9 @@ class RecipeHeaderHttpTests(unittest.TestCase):
             {**base, "Zotero-API-Version": "3"},
             {**base, "Host": "foreign.example"},
         ]
-        with patch("services.recipe_http.socket.getaddrinfo") as resolve:
+        with patch(
+            "browser.agents.connectors.recipe_http.socket.getaddrinfo"
+        ) as resolve:
             for headers in cases:
                 with self.subTest(headers=headers), self.assertRaises(ValueError):
                     self.http.request("GET", self.http.origin + "/me", headers=headers)

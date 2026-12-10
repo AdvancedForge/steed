@@ -21,18 +21,22 @@ import repo
 from app_connector_support import MemorySecrets
 
 from browser import paths
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.bundled_recipes import BundledRecipes
+from browser.agents.connectors.connector_recipes import (
+    RecipeError,
+    RecipeStore,
+    parse_recipe,
+)
+from browser.agents.connectors.connectors import ConnectorRequest
+from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
+from browser.agents.connectors.recipe_http import RecipeHttp
 from browser.agents.tasks.task_artifacts import TaskArtifact
-from services.app_accounts import AccountError, AccountStore
-from services.app_oauth import ApiError
-from services.bundled_recipes import BundledRecipes
-from services.connector_recipes import RecipeError, RecipeStore, parse_recipe
-from services.connectors import ConnectorRequest
-from services.recipe_connector import RecipeConnector, connect_recipe
-from services.recipe_http import RecipeHttp
 
 ROOT = repo.ROOT
 PACKAGED = paths.RECIPES
-FIXTURES = ROOT / "connectors/fixtures"
+FIXTURES = ROOT / "tests/fixtures/connectors"
 TOKEN = "SYNTHETIC_PROFILE_TOKEN"
 TITLE = "Fixture title"
 DRAFT = 'Reviewed draft with "quotes"'
@@ -246,7 +250,7 @@ class TodoistProfileTests(ProfileCase):
         # A profile that selects the optional description fails closed for a task
         # that has none instead of inventing one.
         probe = parse_recipe(
-            (ROOT / "connectors/compatibility/todoist.json").read_bytes()
+            (ROOT / "tests/fixtures/connectors/compatibility/todoist.json").read_bytes()
         )
         self.assertIn(("description", "/description"), probe.tools[0].response)
         probe_adapter = self.install(probe, "todoist")
@@ -1004,7 +1008,7 @@ class SharedCapabilityGroupTests(unittest.TestCase):
                     self.assertTrue(row["capabilities"], row["name"])
 
     def test_setup_guide_documents_every_group(self):
-        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8")
+        guide = (ROOT / "docs/connector-setup.md").read_text("utf-8")
         for group in self.groups:
             with self.subTest(group=group["id"]):
                 self.assertTrue(
@@ -1187,7 +1191,7 @@ class EmpiricalEvidenceTests(unittest.TestCase):
             self.assertTrue(requirement["reference"].startswith("https://"))
 
     def test_setup_guide_states_the_evidence_split_and_both_corrections(self):
-        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8")
+        guide = (ROOT / "docs/connector-setup.md").read_text("utf-8")
         self.assertIn("What each kind of evidence proves", guide)
         self.assertIn("proves Steed's own behaviour only", guide)
         self.assertIn("projecting less is not the same as transferring less", guide)
@@ -1540,7 +1544,10 @@ class ExecutableContractCaseTests(unittest.TestCase):
                 bound = case["engine_bound"]["body_bytes"]
                 self.assertEqual(bound, 128 * 1024)
                 self.assertGreater(case["synthetic_body_bytes"], bound)
-                self.assertIn("services/recipe_http.py", case["engine_bound"]["source"])
+                self.assertIn(
+                    "browser/agents/connectors/recipe_http.py",
+                    case["engine_bound"]["source"],
+                )
         local = self.case("figma_document_read_body_bound")
         self.assertEqual(local["expected"]["outcome"], "not_executable_locally")
         self.assertIn("public HTTPS domain", local["expected"]["reason"])
@@ -1932,7 +1939,7 @@ class ProjectedFieldSetTests(ProfileCase):
                     self.assertIn(phrase.lower(), lifetime.lower(), provider)
 
     def test_the_setup_guide_states_each_token_lifetime(self):
-        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8").lower()
+        guide = (ROOT / "docs/connector-setup.md").read_text("utf-8").lower()
         for phrase in (
             "persistent by default",
             "midnight utc",
@@ -2372,7 +2379,7 @@ def _project(adapter, tool_name, document):
     """The labels a tool selects, from a documented response document."""
 
     tool = next(t for t in adapter.recipe.tools if t.name == tool_name)
-    from services.connector_recipes import select
+    from browser.agents.connectors.connector_recipes import select
 
     return {label: select(document, pointer) for label, pointer in tool.response}
 

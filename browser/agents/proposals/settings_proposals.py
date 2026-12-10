@@ -25,8 +25,8 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtGui import QKeySequence
 
+from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.data_panel_format import stable_id
 from browser.engine import memory_modes
 from browser.incognito import is_private
 from browser.look import look

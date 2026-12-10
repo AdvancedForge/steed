@@ -9,10 +9,13 @@ from pathlib import Path
 import test_recipe_proposals as fixtures
 from recipe_support import recipe
 
-from services.bundled_recipes import MAX_BUNDLED_RECIPES, BundledRecipes
-from services.connector_recipes import MAX_RECIPE_BYTES, RecipeError
-from ui.app_connections import AppConnectionsDialog
-from ui.bundled_recipes import BundledRecipesDialog
+from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
+from browser.agents.connectors.bundled_recipes import (
+    MAX_BUNDLED_RECIPES,
+    BundledRecipes,
+)
+from browser.agents.connectors.bundled_recipes_ui import BundledRecipesDialog
+from browser.agents.connectors.connector_recipes import MAX_RECIPE_BYTES, RecipeError
 
 
 class BundledRecipeFilesTests(unittest.TestCase):

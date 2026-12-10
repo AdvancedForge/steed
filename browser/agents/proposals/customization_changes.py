@@ -17,8 +17,8 @@ import time
 from dataclasses import dataclass
 
 from browser.agents.access import access_levels
+from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.data_panel_format import stable_id
 from browser.incognito import is_private
 
 KINDS = ("page", "automation", "skill", "watch", "script", "app")

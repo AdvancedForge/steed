@@ -11,9 +11,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from services.app_accounts import AccountError
-from services.app_oauth import ApiError
-from services.recipe_http import RecipeHttp
+from browser.agents.connectors.app_accounts import AccountError
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.recipe_http import RecipeHttp
 
 
 class RecipeHttpTests(unittest.TestCase):
@@ -130,11 +130,13 @@ class RecipeHttpTests(unittest.TestCase):
         )
         with (
             patch(
-                "services.recipe_http.socket.getaddrinfo", return_value=self.resolved
+                "browser.agents.connectors.recipe_http.socket.getaddrinfo",
+                return_value=self.resolved,
             ) as resolve,
-            patch("services.recipe_http.socket.socket", FixtureSocket),
+            patch("browser.agents.connectors.recipe_http.socket.socket", FixtureSocket),
             patch(
-                "services.recipe_http.ssl.create_default_context", return_value=context
+                "browser.agents.connectors.recipe_http.ssl.create_default_context",
+                return_value=context,
             ),
         ):
             result = self.http.request(
@@ -157,15 +159,18 @@ class RecipeHttpTests(unittest.TestCase):
     ):
         from app_connector_support import MemorySecrets
 
-        from services.app_accounts import AccountStore
-        from services.connector_recipes import (
+        from browser.agents.connectors.app_accounts import AccountStore
+        from browser.agents.connectors.connector_recipes import (
             RECIPE_CONTINUATION_EXAMPLE,
             RecipeStore,
             parse_recipe,
         )
-        from services.connectors import ConnectorRequest
-        from services.recipe_connector import RecipeConnector, connect_recipe
-        from services.recipe_oauth import token_http
+        from browser.agents.connectors.connectors import ConnectorRequest
+        from browser.agents.connectors.recipe_connector import (
+            RecipeConnector,
+            connect_recipe,
+        )
+        from browser.agents.connectors.recipe_oauth import token_http
 
         recipe = parse_recipe(json.dumps(RECIPE_CONTINUATION_EXAMPLE).encode())
         self.http = token_http(recipe)

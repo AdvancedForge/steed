@@ -10,11 +10,11 @@ from PyQt6 import sip
 from qt_test_support import application
 
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.connectors import ConnectorOutcome
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 from browser.surfaces.prompts import MessageBox as QMessageBox
-from services.connectors import ConnectorOutcome
 
 
 class ResultRetentionTests(unittest.TestCase):

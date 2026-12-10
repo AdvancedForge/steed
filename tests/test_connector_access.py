@@ -11,12 +11,12 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt
 from qt_test_support import application
 
+from browser.agents.connectors.app_accounts import AccountStore
+from browser.agents.connectors.app_connections import AppConnections, AppProvider
+from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
+from browser.agents.connectors.connectors import ConnectorOutcome, ConnectorTool
+from browser.agents.connectors.google_connector import GoogleConnector
 from browser.agents.tasks.task_service import TaskService
-from services.app_accounts import AccountStore
-from services.app_connections import AppConnections, AppProvider
-from services.connectors import ConnectorOutcome, ConnectorTool
-from services.google_connector import GoogleConnector
-from ui.app_connections import AppConnectionsDialog
 
 
 class ConnectorAccessTests(unittest.TestCase):

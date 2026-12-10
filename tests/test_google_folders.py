@@ -17,10 +17,10 @@ from urllib.request import Request, build_opener
 from app_connector_support import MemorySecrets, SyntheticGoogle, install_account
 from test_google_connector import draft
 
-from services.app_accounts import AccountError, AccountStore
-from services.app_oauth import ApiError, NoRedirect
-from services.connectors import ConnectorProbe, ConnectorRequest
-from services.google_connector import DRIVE, UPLOAD, GoogleConnector
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_oauth import ApiError, NoRedirect
+from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest
+from browser.agents.connectors.google_connector import DRIVE, UPLOAD, GoogleConnector
 
 
 class GoogleFolderTests(unittest.TestCase):
@@ -283,7 +283,10 @@ class GoogleFolderTests(unittest.TestCase):
                     return build_opener(NoRedirect()).open(routed, timeout=timeout)
 
             adapter = GoogleConnector(self.account, self.store)
-            with patch("services.app_oauth.build_opener", return_value=Opener()):
+            with patch(
+                "browser.agents.connectors.app_oauth.build_opener",
+                return_value=Opener(),
+            ):
                 with self.assertRaises(ApiError):
                     adapter.create_folder(self.request(), self.cancelled)
                 recovered = adapter.find_folder(

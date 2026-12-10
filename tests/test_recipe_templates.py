@@ -9,10 +9,14 @@ import test_recipe_http as transport
 import test_recipe_writes as writes
 from recipe_support import TOKEN
 
-from services.app_oauth import ApiError
-from services.connector_recipes import RECIPE_NESTED_EXAMPLE, RecipeError, parse_recipe
-from services.recipe_http import RecipeHttp
-from services.recipe_templates import json_template
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.connector_recipes import (
+    RECIPE_NESTED_EXAMPLE,
+    RecipeError,
+    parse_recipe,
+)
+from browser.agents.connectors.recipe_http import RecipeHttp
+from browser.agents.connectors.recipe_templates import json_template
 
 
 def nested_recipe():

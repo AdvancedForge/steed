@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-from services.connector_policy import connector_permissions
+from browser.agents.connectors.connector_policy import connector_permissions
 
 MAX_FILE_BYTES = 8 * 1024 * 1024
 MAX_WORKSPACE_BYTES = 32 * 1024 * 1024

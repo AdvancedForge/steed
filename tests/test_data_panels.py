@@ -12,13 +12,17 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
 
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.panels.data_panel_format import (
+    PANEL_EXAMPLE,
+    parse_panel,
+    widget_content,
+)
+from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 from browser.browser_window import BrowserWindow
-from browser.data_panel_format import PANEL_EXAMPLE, parse_panel, widget_content
 from browser.look.layout_format import export_layout
 from browser.look.layout_preferences import preferences_from_config
-from ui.data_panels import DataPanelReviewDialog
 
 
 class PanelFormatTests(unittest.TestCase):

@@ -1309,7 +1309,7 @@ Logs: `/tmp/steed-menus-headers-final-full.log`,
 Live provider/native desktop acceptance remains separate.
 
 Packaged service discovery: open **Agents → App connections → Add a service…**.
-Steed loads bounded JSON recipes from `connectors/recipes/`; choosing a service
+Steed loads bounded JSON recipes from `browser/agents/connectors/recipes/`; choosing a service
 opens the same default-Deny source review as importing a recipe. This installs
 only the reviewed source. Connect its account, enable its action switches, and
 grant the task separately. Each create/send still needs its exact payload review.
@@ -1323,7 +1323,7 @@ the picker offers **Todoist, GitLab.com, Asana, Raindrop.io and Microsoft 365**.
 Microsoft 365 uses a supplied delegated token; native OAuth remains deferred.
 GitHub (one repository), GitLab (one project) and Zotero (one library) are imported
 templates whose placeholders must be replaced before source review. See
-[connector setup](../connectors/SETUP.md) for exact subsets and installation steps.
+[connector setup](connector-setup.md) for exact subsets and installation steps.
 Every service still needs account connection and enabled actions; no account is
 connected automatically. Synthetic acceptance is complete; live-account acceptance
 is pending for all these services. Compatibility proofs remain reference data.

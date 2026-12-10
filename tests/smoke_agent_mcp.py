@@ -42,8 +42,7 @@ from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.approvals.start_page_review import StartPageReviewDialog
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
-from browser.browser_window import BrowserWindow
-from services.connector_recipes import (
+from browser.agents.connectors.connector_recipes import (
     RECIPE_CONTINUATION_EXAMPLE,
     RECIPE_IDENTITY_EXAMPLE,
     RECIPE_NESTED_EXAMPLE,
@@ -52,9 +51,10 @@ from services.connector_recipes import (
     RECIPE_QUERY_EXAMPLE,
     parse_recipe,
 )
-from ui.data_panels import DataPanelReviewDialog
-from ui.recipe_review import RecipeReviewDialog
-from ui.worker_approval import WorkerApprovalDialog
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
+from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
+from browser.agents.workers.worker_approval import WorkerApprovalDialog
+from browser.browser_window import BrowserWindow
 
 
 @asynccontextmanager
@@ -2096,7 +2096,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                 else SyntheticRecipeHttp()
             )
             oauth_patch = patch(
-                "services.recipe_oauth.desktop_authorization",
+                "browser.agents.connectors.recipe_oauth.desktop_authorization",
                 return_value=(
                     "SYNTHETIC_CODE",
                     "SYNTHETIC_VERIFIER",

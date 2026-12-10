@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from services.connectors import ConnectorOutcome, ConnectorTool
+from browser.agents.connectors.connectors import ConnectorOutcome, ConnectorTool
 
 
 def register_mock_apps(registry, state_path):

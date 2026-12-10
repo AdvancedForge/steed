@@ -13,9 +13,9 @@ from PyQt6.QtWidgets import QPlainTextEdit
 from qt_test_support import application
 from recipe_support import TOKEN
 
-from services.app_accounts import AccountError, AccountStore
-from services.app_oauth import ApiError
-from services.connector_recipes import (
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.connector_recipes import (
     RECIPE_EXAMPLE,
     RECIPE_QUERY_EXAMPLE,
     RecipeError,
@@ -23,13 +23,13 @@ from services.connector_recipes import (
     parse_recipe,
     read_inputs,
 )
-from services.connectors import ConnectorRegistry, ConnectorRequest
-from services.recipe_connector import (
+from browser.agents.connectors.connectors import ConnectorRegistry, ConnectorRequest
+from browser.agents.connectors.recipe_connector import (
     RecipeConnector,
     connect_recipe,
     input_schema,
 )
-from ui.recipe_review import RecipeReviewDialog
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 
 
 def query_data(**changes):

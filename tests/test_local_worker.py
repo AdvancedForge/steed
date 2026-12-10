@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from services.local_worker import run_worker, worker_command
+from browser.agents.workers.local_worker import run_worker, worker_command
 
 # The real home folder, read before tests patch Path.home.
 REAL_HOME = Path(os.path.expanduser("~"))
@@ -161,7 +161,9 @@ else:
             created.append(result.name)
             return result
 
-        with patch("services.local_worker.tempfile.TemporaryDirectory", directory):
+        with patch(
+            "browser.agents.workers.local_worker.tempfile.TemporaryDirectory", directory
+        ):
             self.assertEqual(self.execute("pass").state, "succeeded")
         self.assertEqual(len(created), 1)
         self.assertFalse(Path(created[0]).exists())
@@ -206,7 +208,10 @@ else:
             watcher = threading.Thread(target=cancel_once_started)
             watcher.start()
             command = [sys.executable, "-c", stand_in, str(named)]
-            with patch("services.local_worker.worker_command", return_value=command):
+            with patch(
+                "browser.agents.workers.local_worker.worker_command",
+                return_value=command,
+            ):
                 result = self.execute("pass", cancel=cancel, timeout=15)
             watcher.join()
             child = int(named.read_text())
@@ -237,8 +242,11 @@ else:
 
         try:
             with (
-                patch("services.local_worker.tempfile.TemporaryDirectory", directory),
-                patch("services.local_worker.subprocess.Popen", started),
+                patch(
+                    "browser.agents.workers.local_worker.tempfile.TemporaryDirectory",
+                    directory,
+                ),
+                patch("browser.agents.workers.local_worker.subprocess.Popen", started),
             ):
                 for index in range(24):
                     moment[0] = (0.0005, 0.001, 0.002, 0.003)[index % 4]
@@ -274,15 +282,20 @@ else:
         self.assertNotIn("PRIVATE", repr(result))
 
     def test_setup_failure_never_falls_back_to_host_execution(self):
-        with patch("services.local_worker.worker_command", side_effect=RuntimeError):
+        with patch(
+            "browser.agents.workers.local_worker.worker_command",
+            side_effect=RuntimeError,
+        ):
             with self.assertRaises(RuntimeError):
                 self.execute("raise AssertionError('must never execute')")
-        with patch("services.local_worker.Path.is_file", return_value=False):
+        with patch(
+            "browser.agents.workers.local_worker.Path.is_file", return_value=False
+        ):
             with self.assertRaises(RuntimeError):
                 worker_command(Path("/package"), Path("/sdk"), "main.py")
 
     def test_bootstrap_failure_never_imports_generated_source(self):
-        from services import worker_bootstrap
+        from browser.agents.workers import worker_bootstrap
 
         with (
             patch.object(worker_bootstrap, "restrict", side_effect=RuntimeError),
@@ -348,7 +361,7 @@ class SweepTests(unittest.TestCase):
         return folder
 
     def test_a_sandbox_whose_steed_is_gone_is_ended_and_nothing_else(self):
-        from services.local_worker import (
+        from browser.agents.workers.local_worker import (
             FOLDER,
             _end,
             _start_ticks,
@@ -391,7 +404,7 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(sweep(), 0)
 
     def test_a_worker_folder_names_the_steed_that_made_it(self):
-        from services.local_worker import FOLDER
+        from browser.agents.workers.local_worker import FOLDER
 
         created, original = [], tempfile.TemporaryDirectory
 
@@ -400,7 +413,9 @@ class SweepTests(unittest.TestCase):
             created.append(result.name)
             return result
 
-        with patch("services.local_worker.tempfile.TemporaryDirectory", directory):
+        with patch(
+            "browser.agents.workers.local_worker.tempfile.TemporaryDirectory", directory
+        ):
             run_worker({"main.py": b"pass"}, "main.py", threading.Event(), dict)
         found = FOLDER.fullmatch(Path(created[0]).name)
         self.assertEqual(int(found[1]), os.getpid())
@@ -409,7 +424,7 @@ class SweepTests(unittest.TestCase):
         # Folders from before they named their Steed: a sandbox is left behind
         # only once handed to the first process or the service manager,
         # never while a Steed (or its bwrap) holds it. A stand-in /proc.
-        from services.local_worker import sweep_orphaned_sandboxes
+        from browser.agents.workers.local_worker import sweep_orphaned_sandboxes
 
         proc = self.temp / "proc"
         me = os.getuid()

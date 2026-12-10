@@ -9,7 +9,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from services import worker_bundle
+from browser.agents.workers import worker_bundle
 
 
 def install(*, wheel_directory=None):
@@ -94,8 +94,8 @@ def main():
         worker_bundle.BUNDLE_ROOT = args.destination.resolve()
     try:
         env = install(wheel_directory=args.wheel_directory)
-        from services.local_worker import run_worker
-        from services.worker_diagnostics import DOCUMENT_PROBE
+        from browser.agents.workers.local_worker import run_worker
+        from browser.agents.workers.worker_diagnostics import DOCUMENT_PROBE
 
         outcome = run_worker(
             {"check.py": DOCUMENT_PROBE},

@@ -11,14 +11,14 @@ from urllib.parse import parse_qs, urlsplit
 from app_connector_support import MemorySecrets
 from recipe_support import TOKEN, SyntheticRecipeHttp
 
-from services.app_accounts import AccountError, AccountStore
-from services.connector_recipes import (
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.connector_recipes import (
     RECIPE_PAGINATED_EXAMPLE,
     RecipeStore,
     parse_recipe,
 )
-from services.connectors import ConnectorRegistry, ConnectorRequest
-from services.recipe_connector import RecipeConnector, connect_recipe
+from browser.agents.connectors.connectors import ConnectorRegistry, ConnectorRequest
+from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
 
 
 class PageHttp(SyntheticRecipeHttp):

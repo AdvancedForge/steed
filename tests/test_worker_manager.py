@@ -18,12 +18,16 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.connectors import (
+    ConnectorOutcome,
+    ConnectorRegistry,
+    ConnectorTool,
+)
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 from browser.agents.tasks.task_store import ACTIVE_STATUSES
-from services import local_worker, worker_bundle
-from services.connectors import ConnectorOutcome, ConnectorRegistry, ConnectorTool
-from ui.worker_approval import WorkerApprovalDialog
+from browser.agents.workers import local_worker, worker_bundle
+from browser.agents.workers.worker_approval import WorkerApprovalDialog
 
 
 class WorkerManagerTests(unittest.TestCase):
@@ -183,7 +187,9 @@ class WorkerManagerTests(unittest.TestCase):
             self.service.workspace.bytes(self.client.task_id, report.file_id),
             b"name,value\nSteed,1\n",
         )
-        with patch("services.worker_manager.LocalWorkerJob.start") as start:
+        with patch(
+            "browser.agents.workers.worker_manager.LocalWorkerJob.start"
+        ) as start:
             self.assertEqual(self.request(package), self.receipt())
             start.assert_not_called()
         self.assertNotIn(
@@ -408,7 +414,9 @@ for command, args in [
             patch.object(
                 self.service.store, "_append", side_effect=sqlite3.OperationalError
             ),
-            patch("services.worker_manager.LocalWorkerJob.start") as start,
+            patch(
+                "browser.agents.workers.worker_manager.LocalWorkerJob.start"
+            ) as start,
         ):
             with self.assertRaises(sqlite3.Error):
                 self.approve(remember=True)
@@ -462,7 +470,9 @@ for command, args in [
         result = self.settle()
         self.assertEqual(result.state, "failed")
         self.assertNotIn("PRIVATE_SCRIPT_ERROR", repr(result))
-        with patch("services.worker_manager.LocalWorkerJob.start") as start:
+        with patch(
+            "browser.agents.workers.worker_manager.LocalWorkerJob.start"
+        ) as start:
             self.assertEqual(self.request(package), result)
             start.assert_not_called()
 
@@ -551,7 +561,9 @@ for command, args in [
         self.approve(remember=True)
         self.assertEqual(self.settle().state, "succeeded")
         changed = replace(worker_bundle.environment(), sha256="0" * 64)
-        with patch("services.worker_manager.environment", return_value=changed):
+        with patch(
+            "browser.agents.workers.worker_manager.environment", return_value=changed
+        ):
             second = self.request(package, "changed")
         self.assertEqual(second.state, "awaiting_approval")
         self.assertNotEqual(first.environment_sha256, second.environment_sha256)

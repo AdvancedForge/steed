@@ -168,7 +168,7 @@ def main() -> int:
     app._instance_server.open_requested.connect(open_launch_request)
     # Worker sandboxes a Steed killed in a worker's first milliseconds left
     # running: ended, with their folders (only Steed's own; see there).
-    from services.local_worker import sweep_in_background
+    from browser.agents.workers.local_worker import sweep_in_background
 
     sweep_in_background()
 

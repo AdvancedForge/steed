@@ -12,15 +12,15 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
-from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
-from browser.agents.tasks.task_service import TaskService
-from services.connector_store import request_fingerprint
-from services.connectors import (
+from browser.agents.connectors.connector_store import request_fingerprint
+from browser.agents.connectors.connectors import (
     ConnectorOutcome,
     ConnectorRegistry,
     ConnectorRequest,
     ConnectorTool,
 )
+from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
+from browser.agents.tasks.task_service import TaskService
 
 
 class ConnectorTests(unittest.TestCase):

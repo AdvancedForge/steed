@@ -25,12 +25,23 @@ from qt_test_support import application  # noqa: E402
 
 from browser.agents.approvals.task_approval import TaskApprovalDialog  # noqa: E402
 from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
+from browser.agents.connectors.app_accounts import AccountStore  # noqa: E402
+from browser.agents.connectors.app_connections import (  # noqa: E402
+    AppConnections,
+    AppProvider,
+)
+from browser.agents.connectors.app_connections_ui import (
+    AppConnectionsDialog,  # noqa: E402
+)
+from browser.agents.connectors.app_oauth import (  # noqa: E402
+    NoRedirect,
+    desktop_authorization,
+)
+from browser.agents.connectors.google_connector import (  # noqa: E402
+    GoogleConnector,
+    connect_google,
+)
 from browser.agents.tasks.task_service import TaskService  # noqa: E402
-from services.app_accounts import AccountStore  # noqa: E402
-from services.app_connections import AppConnections, AppProvider  # noqa: E402
-from services.app_oauth import NoRedirect, desktop_authorization  # noqa: E402
-from services.google_connector import GoogleConnector, connect_google  # noqa: E402
-from ui.app_connections import AppConnectionsDialog  # noqa: E402
 
 
 def check():
@@ -186,7 +197,10 @@ def check():
     try:
         with (
             tempfile.TemporaryDirectory() as directory,
-            patch("services.app_oauth.build_opener", return_value=FixtureOpener()),
+            patch(
+                "browser.agents.connectors.app_oauth.build_opener",
+                return_value=FixtureOpener(),
+            ),
         ):
             root = Path(directory)
             store = AccountStore(root / "accounts.json", MemorySecrets())

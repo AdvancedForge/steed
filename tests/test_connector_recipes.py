@@ -10,16 +10,16 @@ from unittest.mock import patch
 from app_connector_support import MemorySecrets
 from recipe_support import TOKEN, SyntheticRecipeHttp, recipe, recipe_data
 
-from services.app_accounts import AccountError, AccountStore
-from services.connector_recipes import (
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.connector_recipes import (
     RecipeError,
     RecipeStore,
     parse_recipe,
     resource_id,
     select,
 )
-from services.connectors import ConnectorRequest
-from services.recipe_connector import RecipeConnector, connect_recipe
+from browser.agents.connectors.connectors import ConnectorRequest
+from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
 
 
 class RecipeValidationTests(unittest.TestCase):
@@ -180,7 +180,8 @@ class RecipeStoreAndInterpreterTests(unittest.TestCase):
     def test_failed_catalog_save_keeps_previous_authority(self):
         changed = recipe(name="Changed")
         with patch(
-            "services.connector_recipes.save_json", side_effect=OSError("disk failure")
+            "browser.agents.connectors.connector_recipes.save_json",
+            side_effect=OSError("disk failure"),
         ):
             with self.assertRaises(OSError):
                 self.catalog.install(changed)

@@ -13,9 +13,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.automation.routines import DAYS, EVERY_HOURS, check, describe
-from browser.data_panel_format import stable_id
 from browser.incognito import is_private
 
 ROUTINE_SCHEMA = """

@@ -782,7 +782,7 @@ class HtmlDialog(QDialog):
                 text=widget.text()[:300],
             )
         elif isinstance(widget, QLabel):
-            from ui.panel_image import PanelImage
+            from browser.agents.panels.panel_image import PanelImage
 
             pixmap = widget.pixmap()
             image = (

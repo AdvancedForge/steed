@@ -9,7 +9,11 @@ from unittest.mock import patch
 
 from app_connector_support import MemorySecrets, install_account
 
-from services.app_accounts import AccountError, AccountStore, SecretServiceStore
+from browser.agents.connectors.app_accounts import (
+    AccountError,
+    AccountStore,
+    SecretServiceStore,
+)
 
 
 class AppAccountTests(unittest.TestCase):
@@ -59,7 +63,10 @@ class AppAccountTests(unittest.TestCase):
         self.store.active(other)
 
     def test_metadata_write_failure_rolls_back_new_secret(self):
-        with patch("services.app_accounts.save_json", side_effect=OSError("fixture")):
+        with patch(
+            "browser.agents.connectors.app_accounts.save_json",
+            side_effect=OSError("fixture"),
+        ):
             with self.assertRaises(OSError):
                 install_account(self.store)
         self.assertEqual(self.store.list(), ())

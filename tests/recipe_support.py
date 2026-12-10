@@ -4,8 +4,8 @@ import copy
 import json
 import threading
 
-from services.app_oauth import ApiError
-from services.connector_recipes import (
+from browser.agents.connectors.app_oauth import ApiError
+from browser.agents.connectors.connector_recipes import (
     RECIPE_EXAMPLE,
     RECIPE_WRITE_EXAMPLE,
     parse_recipe,

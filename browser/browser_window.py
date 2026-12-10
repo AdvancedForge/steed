@@ -3635,7 +3635,7 @@ class BrowserWindow(QMainWindow):
             self.data_panels_action.setChecked(False)
             return
         if self.data_panels_dock is None and visible:
-            from ui.data_panels import DataPanelDock
+            from browser.agents.panels.data_panels_ui import DataPanelDock
 
             self.data_panels_dock = DataPanelDock(
                 self.profile_manager.registry.tasks, self

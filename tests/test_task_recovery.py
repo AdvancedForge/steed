@@ -14,10 +14,14 @@ from qt_test_support import WAIT_SECONDS, application
 
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
+from browser.agents.connectors.connectors import (
+    ConnectorOutcome,
+    ConnectorRegistry,
+    ConnectorTool,
+)
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from services.connectors import ConnectorOutcome, ConnectorRegistry, ConnectorTool
 
 
 class TaskRecoveryTests(unittest.TestCase):

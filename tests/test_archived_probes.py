@@ -11,9 +11,9 @@ from qt_test_support import application
 
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.connectors import ConnectorOutcome, ConnectorTool
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from services.connectors import ConnectorOutcome, ConnectorTool
 
 
 class ArchivedProbeTests(unittest.TestCase):
@@ -218,7 +218,7 @@ class ArchivedProbeTests(unittest.TestCase):
     def test_duplicate_id_cannot_bind_another_source_receipt(self):
         source, _, _ = self.source()
         first = self.service.connector_store.get(source.task_id, "document-1")
-        from services.connectors import ConnectorRequest
+        from browser.agents.connectors.connectors import ConnectorRequest
 
         self.service.connector_store.create(
             source.task_id,

@@ -14,13 +14,21 @@ from recipe_support import WriteRecipeHttp, write_recipe
 from test_recipe_oauth import AUTH, OAuthHttp
 
 from browser.agents.approvals.app_review import AppReviewDialog
+from browser.agents.connectors.connector_recipes import (
+    RECIPE_WRITE_EXAMPLE,
+    RecipeError,
+    parse_recipe,
+)
+from browser.agents.connectors.connectors import (
+    ConnectorProbe,
+    ConnectorRequest,
+    ConnectorReview,
+)
+from browser.agents.connectors.recipe_connector import RecipeConnector
+from browser.agents.connectors.recipe_oauth import connect_recipe_oauth
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from services.connector_recipes import RECIPE_WRITE_EXAMPLE, RecipeError, parse_recipe
-from services.connectors import ConnectorProbe, ConnectorRequest, ConnectorReview
-from services.recipe_connector import RecipeConnector
-from services.recipe_oauth import connect_recipe_oauth
-from ui.recipe_review import RecipeReviewDialog
 
 
 class RecipeWriteGrammarTests(unittest.TestCase):

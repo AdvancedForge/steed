@@ -26,11 +26,11 @@ from qt_test_support import application  # noqa: E402
 
 from browser.agents.approvals.app_review import AppReviewDialog  # noqa: E402
 from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
+from browser.agents.connectors.app_accounts import AccountStore  # noqa: E402
+from browser.agents.connectors.app_oauth import ApiError, NoRedirect  # noqa: E402
+from browser.agents.connectors.connectors import ConnectorRegistry  # noqa: E402
+from browser.agents.connectors.google_connector import GoogleConnector  # noqa: E402
 from browser.agents.tasks.task_service import TaskService  # noqa: E402
-from services.app_accounts import AccountStore  # noqa: E402
-from services.app_oauth import ApiError, NoRedirect  # noqa: E402
-from services.connectors import ConnectorRegistry  # noqa: E402
-from services.google_connector import GoogleConnector  # noqa: E402
 
 
 def check():
@@ -102,7 +102,10 @@ def check():
     service = None
     directory = tempfile.TemporaryDirectory()
     try:
-        with patch("services.app_oauth.build_opener", return_value=FixtureOpener()):
+        with patch(
+            "browser.agents.connectors.app_oauth.build_opener",
+            return_value=FixtureOpener(),
+        ):
             root = Path(directory.name)
             store = AccountStore(root / "accounts.json", MemorySecrets())
             account = install_account(store)

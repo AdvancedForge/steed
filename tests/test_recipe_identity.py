@@ -10,13 +10,13 @@ import test_connector_recipes as recipes
 import test_recipe_oauth as oauth
 from recipe_support import TOKEN, recipe_data
 
-from services.app_accounts import AccountError
-from services.connector_recipes import (
+from browser.agents.connectors.app_accounts import AccountError
+from browser.agents.connectors.connector_recipes import (
     RECIPE_IDENTITY_EXAMPLE,
     RecipeError,
     parse_recipe,
 )
-from services.recipe_connector import RecipeConnector, identity
+from browser.agents.connectors.recipe_connector import RecipeConnector, identity
 
 
 def identity_recipe():

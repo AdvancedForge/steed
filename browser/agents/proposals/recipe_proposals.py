@@ -3,8 +3,12 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from browser.agents.connectors.connector_recipes import (
+    MAX_RECIPE_BYTES,
+    RecipeError,
+    parse_recipe,
+)
 from browser.agents.tasks.task_policy import TaskPermissionError
-from services.connector_recipes import MAX_RECIPE_BYTES, RecipeError, parse_recipe
 
 RECIPE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS recipe_proposals (

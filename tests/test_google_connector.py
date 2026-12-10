@@ -17,11 +17,10 @@ from urllib.request import urlopen
 
 from app_connector_support import MemorySecrets, SyntheticGoogle, install_account
 
-from browser.agents.tasks.task_artifacts import TaskArtifact, artifact_input
-from services.app_accounts import AccountError, AccountStore
-from services.app_oauth import ApiError, AppHttp, desktop_authorization
-from services.connectors import ConnectorProbe, ConnectorRequest
-from services.google_connector import (
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_oauth import ApiError, AppHttp, desktop_authorization
+from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest
+from browser.agents.connectors.google_connector import (
     SCOPES,
     SEND,
     TOKEN,
@@ -30,6 +29,7 @@ from services.google_connector import (
     connect_google,
     email_destination,
 )
+from browser.agents.tasks.task_artifacts import TaskArtifact, artifact_input
 
 
 def draft(content="SYNTHETIC_DRAFT_BODY", title="Synthetic draft"):
@@ -451,7 +451,7 @@ class AppHttpTests(unittest.TestCase):
         ):
             with (
                 self.subTest(url=url),
-                patch("services.app_oauth.build_opener") as opener,
+                patch("browser.agents.connectors.app_oauth.build_opener") as opener,
                 self.assertRaises(ValueError),
             ):
                 http.request("POST", url, body=b"SECRET")
@@ -465,7 +465,7 @@ class AppHttpTests(unittest.TestCase):
         for raw in (b"x" * (128 * 1024 + 1), b"[]", b"not JSON"):
             with (
                 self.subTest(raw=raw[:10]),
-                patch("services.app_oauth.build_opener") as opener,
+                patch("browser.agents.connectors.app_oauth.build_opener") as opener,
             ):
                 opener.return_value.open.return_value.__enter__.return_value.read.return_value = raw
                 with self.assertRaises(ApiError):
@@ -474,7 +474,7 @@ class AppHttpTests(unittest.TestCase):
                     )
 
     def test_provider_error_body_is_never_exposed(self):
-        with patch("services.app_oauth.build_opener") as opener:
+        with patch("browser.agents.connectors.app_oauth.build_opener") as opener:
             opener.return_value.open.side_effect = HTTPError(
                 "https://allowed.test",
                 403,

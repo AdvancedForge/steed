@@ -14,7 +14,7 @@ from qt_test_support import WAIT_SECONDS, application
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 from browser.agents.tasks.task_service import TaskService
-from services.local_worker import WorkerOutcome
+from browser.agents.workers.local_worker import WorkerOutcome
 
 
 class WorkerDiagnosticsTests(unittest.TestCase):
@@ -25,7 +25,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.bundle_root = patch(
-            "services.worker_bundle.BUNDLE_ROOT",
+            "browser.agents.workers.worker_bundle.BUNDLE_ROOT",
             Path(self.directory.name) / "absent-bundle",
         )
         self.bundle_root.start()
@@ -71,9 +71,9 @@ class WorkerDiagnosticsTests(unittest.TestCase):
 
         # Install-presence check is synthetic; sandbox failures stay content-free.
         with (
-            patch("services.worker_diagnostics.require_installed"),
+            patch("browser.agents.workers.worker_diagnostics.require_installed"),
             patch(
-                "services.worker_diagnostics.run_worker",
+                "browser.agents.workers.worker_diagnostics.run_worker",
                 side_effect=[WorkerOutcome("succeeded"), OSError("PRIVATE_DETAIL")],
             ),
         ):
@@ -89,7 +89,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
 
     def test_probe_failure_is_sanitized_and_cached_without_host_fallback(self):
         with patch(
-            "services.worker_diagnostics.run_worker",
+            "browser.agents.workers.worker_diagnostics.run_worker",
             side_effect=OSError("PRIVATE_HOST_DETAIL"),
         ) as execute:
             first = self.result(self.client.submit("worker.capabilities"))
@@ -110,7 +110,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
             time.sleep(0.03)
             return WorkerOutcome("succeeded")
 
-        with patch("services.worker_diagnostics.run_worker", probe):
+        with patch("browser.agents.workers.worker_diagnostics.run_worker", probe):
             first = self.client.submit("worker.capabilities")
             second = self.client.submit("worker.capabilities")
             self.assertEqual(self.result(first), self.result(second))
@@ -119,7 +119,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
 
     def test_trusted_retry_after_fixing_setup_replaces_cached_failure(self):
         with patch(
-            "services.worker_diagnostics.run_worker",
+            "browser.agents.workers.worker_diagnostics.run_worker",
             return_value=WorkerOutcome("failed"),
         ):
             self.assertFalse(
@@ -150,7 +150,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
             return WorkerOutcome("succeeded")
 
         with patch(
-            "services.worker_diagnostics.run_worker", side_effect=wait
+            "browser.agents.workers.worker_diagnostics.run_worker", side_effect=wait
         ) as execute:
             future = self.service.workers.capabilities()
             self.assertTrue(started.wait(1))
@@ -170,7 +170,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
             cancelled.wait(2)
             return WorkerOutcome("cancelled")
 
-        with patch("services.worker_diagnostics.run_worker", probe):
+        with patch("browser.agents.workers.worker_diagnostics.run_worker", probe):
             future = self.service.workers.capabilities()
             self.assertTrue(started.wait(1))
             check = self.service.workers.diagnostics
@@ -187,7 +187,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
                 request({"command": "workspace.list", "arguments": {}})
             return WorkerOutcome("succeeded")
 
-        with patch("services.worker_diagnostics.run_worker", probe):
+        with patch("browser.agents.workers.worker_diagnostics.run_worker", probe):
             self.assertTrue(
                 self.result(self.client.submit("worker.capabilities"))["available"]
             )
@@ -200,9 +200,11 @@ class WorkerDiagnosticsTests(unittest.TestCase):
         self.assertTrue(
             self.result(self.client.submit("worker.capabilities"))["available"]
         )
-        from services.local_worker import worker_command
+        from browser.agents.workers.local_worker import worker_command
 
-        with patch("services.local_worker.Path.is_file", return_value=False):
+        with patch(
+            "browser.agents.workers.local_worker.Path.is_file", return_value=False
+        ):
             with self.assertRaises(RuntimeError):
                 worker_command(Path("/package"), Path("/sdk"), "main.py")
         self.assertFalse(self.service._grants)
@@ -223,7 +225,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
         self.app.processEvents()
         panel.grab().save("/tmp/steed-worker-setup.png")
         with patch(
-            "services.worker_diagnostics.run_worker",
+            "browser.agents.workers.worker_diagnostics.run_worker",
             side_effect=OSError("PRIVATE_PATH"),
         ):
             panel.worker_setup_button.click()
@@ -237,7 +239,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
 
     def test_restart_does_not_reuse_old_machine_support_result(self):
         with patch(
-            "services.worker_diagnostics.run_worker",
+            "browser.agents.workers.worker_diagnostics.run_worker",
             return_value=WorkerOutcome("succeeded"),
         ):
             self.assertTrue(
@@ -248,7 +250,7 @@ class WorkerDiagnosticsTests(unittest.TestCase):
         self.service = TaskService(self.path)
         task = self.service._create("Inspect fresh setup")
         with patch(
-            "services.worker_diagnostics.run_worker",
+            "browser.agents.workers.worker_diagnostics.run_worker",
             return_value=WorkerOutcome("failed"),
         ):
             self.assertFalse(

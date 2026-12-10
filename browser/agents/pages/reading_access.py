@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from browser.agents.access import access_levels
+from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.data_panel_format import stable_id
 
 MAX_RESULTS = 10
 RESULT_TEXT = 3000

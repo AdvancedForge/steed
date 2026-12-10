@@ -531,7 +531,7 @@ class ProfileRegistry(QObject):
         require_owner_thread(self)
         if self._app_connections is None:
             # Agent and app services load on first use, not at startup.
-            from services.app_connections import AppConnections
+            from browser.agents.connectors.app_connections import AppConnections
 
             self._app_connections = AppConnections(
                 self.config.config_dir / "app_accounts.json", self

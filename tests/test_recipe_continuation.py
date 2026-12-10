@@ -8,9 +8,12 @@ import unittest
 import test_recipe_queries as queries
 from test_recipe_queries import parse, query_data
 
-from services.connector_recipes import RECIPE_CONTINUATION_EXAMPLE, RecipeError
-from services.recipe_connector import RecipeConnector
-from services.recipe_oauth import token_http
+from browser.agents.connectors.connector_recipes import (
+    RECIPE_CONTINUATION_EXAMPLE,
+    RecipeError,
+)
+from browser.agents.connectors.recipe_connector import RecipeConnector
+from browser.agents.connectors.recipe_oauth import token_http
 
 
 def continued():
@@ -65,7 +68,7 @@ class ContinuationGrammarTests(unittest.TestCase):
                 parse(data)
 
     def test_read_and_write_post_routes_cannot_overlap(self):
-        from services.connector_recipes import RECIPE_WRITE_EXAMPLE
+        from browser.agents.connectors.connector_recipes import RECIPE_WRITE_EXAMPLE
 
         for read_path in ("/notes", "/notes/{destination}"):
             data = continued()
@@ -90,7 +93,7 @@ class ContinuationReviewTests(unittest.TestCase):
         from PyQt6.QtWidgets import QPlainTextEdit
         from qt_test_support import application
 
-        from ui.recipe_review import RecipeReviewDialog
+        from browser.agents.connectors.recipe_review import RecipeReviewDialog
 
         app = application()
         dialog = RecipeReviewDialog(None, parse(continued()))

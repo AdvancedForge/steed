@@ -1,0 +1,815 @@
+{
+  "version": 1,
+  "note": "Provider acceptance worksheet for the shipped subsets. It separates what the automated synthetic checks already prove from what only a user-approved live run can prove. No account has been connected and no test object has been sent to create these rows: every live field is empty and must be filled by the account owner. Automated results never imply live acceptance, and a fixture cannot fill a live field.",
+  "how_to_use": [
+    "Work one service at a time, and one account at a time, only after the maintainer approves a live acceptance task.",
+    "Follow the numbered steps for that service from install through disconnect, and record the outcome of each one.",
+    "Use a user-owned token of the documented type with the least permission recorded in docs/connector-setup.md, and record the token type and expiry, never the token itself.",
+    "Record the API version in use and the date, because both the wire shape and the reviewed source can change.",
+    "Leave case as synthetic unless a real account was really used. A synthetic fixture is never upgraded to live by editing this file.",
+    "For an uncertain write, record how it was checked in the service's own UI rather than resending.",
+    "If a step fails, record the failure rather than working around it, and leave later live fields empty."
+  ],
+  "fields": [
+    "setup_and_least_permission",
+    "identity_result",
+    "read_result",
+    "reviewed_create_preview",
+    "uncertain_write_handling",
+    "disconnect_and_revoke",
+    "date",
+    "api_version",
+    "case"
+  ],
+  "providers": [
+    {
+      "provider": "asana",
+      "reviewed_source": "browser/agents/connectors/recipes/asana.json",
+      "official_reference": "https://developers.asana.com/reference/",
+      "tools": [
+        "read_project",
+        "read_task"
+      ],
+      "least_permission": "An Asana personal access token, which carries exactly the access of the user who created it, so the narrowest reduction is a dedicated account limited to the projects or tasks intended for reading. Asana documents personal access tokens as persistent by default with no documented expiry, so the token must be revoked manually.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the numeric /data/gid and label from /data/name, never from the opt-in /data/email",
+        "read_result": "read_project returns gid, name, notes, archived, due_on, owner and permalink_url; read_task returns gid, name, notes, completed, due_on, assignee and permalink_url. Every projected field is one Asana does not mark [Opt In], and no opt-in or html_notes field is projected.",
+        "reviewed_create_preview": "none: the profile is read-only, because Asana names the workspace or project in a create body rather than in the path",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the token is revoked from the same Asana account page"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/asana.json from App Connections and read the source review before installing."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect a personal access token created in Asana. Expect identity to return your account name, not an email field."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the read actions this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_project for a project GID taken from an Asana URL and record the returned fields, including whether due_on or owner came back null."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_task for a task GID and record the returned fields."
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the credential is gone, then deauthorize the token from My Apps and record the revocation date."
+        }
+      ]
+    },
+    {
+      "provider": "dropbox",
+      "reviewed_source": "browser/agents/connectors/recipes/dropbox.json, which reads one folder across the documented /continue cursor route",
+      "official_reference": "https://github.com/dropbox/dropbox-api-spec/blob/main/files.stone",
+      "tools": [
+        "list_folder"
+      ],
+      "least_permission": "A user access token sent as Authorization: Bearer. The account route is declared auth = user, so app credentials are not accepted. Scope only the folder being read; the spec requires apps to avoid full-Dropbox access.",
+      "synthetic_expectations": {
+        "identity_result": "subject from /account_id and label from /name/display_name, never from email",
+        "read_result": "list_folder returns up to three documented pages of entries, following the returned cursor through /2/files/list_folder/continue",
+        "reviewed_create_preview": "none: the profile is read-only",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored token; the token is revoked in the Dropbox account's App Console"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/dropbox.json and record the app's folder scope.",
+          "status": "executable"
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect with a user access token and record the account id and display name.",
+          "status": "executable"
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable the account for read access.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Run list_folder on one folder and record the returned entries and whether has_more was true.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Confirm the continuation call used only the returned cursor, and record the second page's entries.",
+          "status": "executable"
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: the profile ships two read tools and no upload.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: no object is created, so there is no receipt to confirm.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect, then revoke the token in the Dropbox App Console and confirm Steed asks for reconnection.",
+          "status": "executable"
+        }
+      ],
+      "engine_bound_note": "A reviewed path input is capped at 512 characters by the engine, and a path destination is refused outright, so the shipped subset lists a folder rather than reading one file by its path."
+    },
+    {
+      "provider": "github",
+      "reviewed_source": "browser/agents/connectors/recipes/templates/github-owner-template.json, imported as a user-owned copy with the owner and repository fixed",
+      "official_reference": "https://docs.github.com/en/rest",
+      "tools": [
+        "read_repository",
+        "read_issue",
+        "create_issue"
+      ],
+      "least_permission": "A fine-grained personal access token with a short expiry, repository access limited to the one repository in the reviewed source, and Issues read and write only. No contents, pull request, actions or administration permission, and no account permissions.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the numeric /id and label from /login, never from a private email",
+        "read_result": "read_issue returns number, title, state, state_reason and body, with documented nullable fields passed through as explicit nulls, and the same projection for a pull request because the object type is not established",
+        "reviewed_create_preview": "POST /repos/{owner}/{repository}/issues with exactly title and body, and a payload_sha256 over the reviewed bytes",
+        "uncertain_write_handling": "A create that fails after dispatch is reported as uncertain and never replayed; the repository issue list is checked by hand",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the token is revoked on the fine-grained tokens page"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Copy browser/agents/connectors/recipes/templates/github-owner-template.json, replace the owner and repository placeholders, and import your copy with Add Connector Recipe."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect a fine-grained token scoped to that one repository with a short expiry and Issues read and write only. Expect the identity request to return your login."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the actions this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_issue for a known issue number and record the returned fields, including whether body and state_reason came back null."
+        },
+        {
+          "phase": "write",
+          "operation": "Create a draft, review the exact payload, then approve it once. Expect one POST to /repos/{owner}/{repository}/issues with title and body only."
+        },
+        {
+          "phase": "receipt",
+          "operation": "Record the created issue number and URL, then read that issue back to see the stored result. Record explicitly that this confirming read is manual and is not automatic reconciliation."
+        },
+        {
+          "phase": "receipt",
+          "operation": "If the create was uncertain, open the repository issue list in the service UI and record what you found. Do not resend from Steed."
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the credential is gone, then revoke the token on the fine-grained tokens page and record the revocation date."
+        }
+      ]
+    },
+    {
+      "provider": "gitlab",
+      "reviewed_source": "browser/agents/connectors/recipes/gitlab.json, plus browser/agents/connectors/recipes/templates/gitlab-project-template.json imported as a user-owned copy with the numeric project ID fixed",
+      "official_reference": "https://docs.gitlab.com/api/rest/",
+      "tools": [
+        "read_project",
+        "read_issue",
+        "create_issue"
+      ],
+      "least_permission": "A GitLab personal access token with a short expiry. read_api for reads only, or api when reviewed issue creation is wanted, because issue creation is not available to read_api.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the numeric /id and label from /username",
+        "read_result": "read_project returns id, path_with_namespace and web_url for one numeric project ID; the per-project template's read_issue returns iid, title, state, description and web_url for one issue IID, with a documented null description passed through as an explicit null and no tier-conditional field projected",
+        "reviewed_create_preview": "POST /api/v4/projects/{id}/issues with exactly title and description, a tool description warning that a command starting a line of the description is a quick action, and a payload_sha256 over the reviewed bytes",
+        "uncertain_write_handling": "Nothing in this subset can prove a create committed, so the issue list is checked by hand and nothing is resent",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the token is revoked on the access tokens page"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/gitlab.json, or install a copy of the per-project template with your numeric project ID when you want issue reads."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect a token with a short expiry and the narrowest scope you need: read_api for reads, api for reviewed issue creation. Expect identity to return your numeric user id and username."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the actions this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_issue for a known issue IID and record the returned fields, including whether description came back null."
+        },
+        {
+          "phase": "write",
+          "operation": "Create a plain draft with no slash command on any line, review the exact payload, then approve it once. Expect one POST to /api/v4/projects/{id}/issues with title and description only."
+        },
+        {
+          "phase": "receipt",
+          "operation": "Record the created issue IID and URL, then read that issue back to see the stored result."
+        },
+        {
+          "phase": "write",
+          "operation": "Quick-action subcase: pending unless the account owner has approved one exact non-destructive command in advance. Record the approved command, its expected effect and its cleanup here; otherwise leave pending.",
+          "status": "pending_owner_approval"
+        },
+        {
+          "phase": "receipt",
+          "operation": "If the create was uncertain, open the GitLab issue list in the service UI and record what you found. Do not resend from Steed."
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the credential is gone, then revoke the token on the access tokens page and record the revocation date."
+        }
+      ],
+      "confirmation": {
+        "generic_profile": "browser/agents/connectors/recipes/gitlab.json stops at the receipt; a person confirms the iid in the GitLab UI.",
+        "project_template": "browser/agents/connectors/recipes/templates/gitlab-project-template.json adds read_issue, so the iid from the receipt is confirmed by a reviewed read.",
+        "reconciliation": "No create tool ships a reconcile step, so nothing polls for the result."
+      }
+    },
+    {
+      "provider": "linear",
+      "reviewed_source": "browser/agents/connectors/recipes/linear.json, which sends two fixed reviewed GraphQL documents",
+      "official_reference": "https://linear.app/developers/graphql",
+      "tools": [
+        "read_viewer",
+        "read_team"
+      ],
+      "least_permission": "An API key or OAuth token sent as Authorization: Bearer. Read access to the target team is enough; the packaged documents are queries only.",
+      "synthetic_expectations": {
+        "identity_result": "subject from /data/viewer/id and label from /data/viewer/name, because Linear has no separate identity endpoint",
+        "read_result": "read_viewer returns the viewer id, name and email; read_team returns one team's id, key and name",
+        "reviewed_create_preview": "none: the profile ships queries only, and no mutation document is reviewed",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored token; an API key is revoked in Linear's API settings, and an OAuth app is disconnected in its settings"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/linear.json and record the credential type: API key or OAuth app.",
+          "status": "executable"
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect with the token and record the viewer id and name returned by the identity query.",
+          "status": "executable"
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable the account for read access.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_viewer and record the selected viewer fields.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_team with one exact team ID and record the selected team fields.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Record which hourly request and complexity budget applies to the credential type used.",
+          "status": "executable"
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: the profile ships fixed query documents only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: no object is created, so there is no receipt to confirm.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect, then revoke the API key or OAuth grant in Linear and confirm Steed asks for reconnection.",
+          "status": "executable"
+        }
+      ],
+      "partial_failure_note": "A GraphQL query can answer HTTP 200 with data and errors together. Steed reports the errors array rather than returning the partial data as a success."
+    },
+    {
+      "provider": "microsoft365",
+      "reviewed_source": "browser/agents/connectors/recipes/microsoft365-read.json",
+      "official_reference": "https://learn.microsoft.com/en-us/graph/api/overview",
+      "tools": [
+        "read_drive_item",
+        "list_events_first_page",
+        "list_todo_lists_first_page"
+      ],
+      "least_permission": "A delegated Microsoft Graph access token that the user obtains with their own tooling, requesting only User.Read, Files.Read, Calendars.Read and Tasks.Read. An application token must not be used, because /me requires a delegated token.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the not-nullable /id and label from /userPrincipalName, never from a mail field whose nullability is not formally documented",
+        "read_result": "read_drive_item returns id, name, webUrl, size and lastModifiedDateTime for both a file and a folder, since the file and folder facets are absent rather than null; the two collection reads return only /value from the first page and never follow @odata.nextLink",
+        "reviewed_create_preview": "none: the profile is read-only",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored token immediately; the delegated token itself is revoked or expires according to the user's own tooling"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/microsoft365-read.json from App Connections and read the source review before installing."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect a delegated access token you obtained yourself for your own account with only the documented read scopes. An application token is expected to fail, because /me requires a delegated token."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the reads this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_drive_item with a driveItem id taken from a Graph response, not from a sharing URL or an encoded sharing token, and record the returned fields."
+        },
+        {
+          "phase": "read",
+          "operation": "Run the calendar and To Do reads and record that only the first page came back and that no next link was followed."
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the token is gone from Steed, then revoke it or let it expire according to your own tooling, and record which."
+        }
+      ]
+    },
+    {
+      "provider": "notion",
+      "reviewed_source": "browser/agents/connectors/recipes/notion.json, which pins the Notion-Version header and reads one data source",
+      "official_reference": "https://developers.notion.com/reference/query-a-data-source",
+      "tools": [
+        "query_data_source"
+      ],
+      "least_permission": "An internal integration token shared with read capability for the target data source, sent as Authorization: Bearer. The data source must be shared with the integration, or Notion answers 404.",
+      "synthetic_expectations": {
+        "identity_result": "subject from /id and label from /name, falling back to the bot owner name and then the id when the documented optional name is absent",
+        "read_result": "query_data_source returns the results array for one page, with the reviewed page_size bound of 1 to 100 and at most three pages",
+        "reviewed_create_preview": "none: the profile is read-only",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored integration token; the token is revoked in the Notion integration's own settings"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/notion.json and record the pinned Notion-Version 2025-09-03.",
+          "status": "executable"
+        },
+        {
+          "phase": "install",
+          "operation": "Share the target data source with the integration, and record which data source ID is used.",
+          "status": "executable"
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect with the internal integration token and record the returned user id and name.",
+          "status": "executable"
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable the account for the read capability only.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Run query_data_source with a reviewed page_size and record the selected results.",
+          "status": "executable"
+        },
+        {
+          "phase": "read",
+          "operation": "Re-run with the returned start_cursor and record whether has_more was true.",
+          "status": "executable"
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: the profile ships one read tool and no write.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: no object is created, so there is no receipt to confirm.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect, then revoke the integration token in Notion and confirm Steed asks for reconnection.",
+          "status": "executable"
+        }
+      ],
+      "api_version_note": "The recipe pins 2025-09-03. Notion also documents 2026-03-11, where archived becomes in_trash, so a version bump needs its own review."
+    },
+    {
+      "provider": "raindrop",
+      "reviewed_source": "browser/agents/connectors/recipes/raindrop.json",
+      "official_reference": "https://developer.raindrop.io/v1/",
+      "tools": [
+        "read_collection",
+        "list_root_collections"
+      ],
+      "least_permission": "A Raindrop.io access token or test token. No scope is documented for reads, so the narrowest reduction is a token used only for collection reads and revoked when it is no longer needed.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the integer /user/_id and label from /user/fullName",
+        "read_result": "read_collection returns the documented _id, title, count and view through the item wrapper; list_root_collections returns the documented item objects under /items, with no paging followed",
+        "reviewed_create_preview": "none: a bookmark create needs an explicit link input that no reviewed destination can carry",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the token is revoked in the Raindrop app console"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/raindrop.json from App Connections and read the source review before installing."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect an access token or test token copied from the App Management Console. Expect identity to return your numeric user id and full name."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the read actions this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_collection for a collection id from a collection URL and record the returned id, title, count and view."
+        },
+        {
+          "phase": "read",
+          "operation": "Run list_root_collections and record how many collections came back."
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: this profile is read-only.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the credential is gone, then revoke the token in the app console and record the revocation date."
+        }
+      ]
+    },
+    {
+      "provider": "todoist",
+      "reviewed_source": "browser/agents/connectors/recipes/todoist.json",
+      "official_reference": "https://developer.todoist.com/api/v1/",
+      "tools": [
+        "read_task",
+        "read_task_detail",
+        "list_tasks",
+        "read_project",
+        "list_projects",
+        "create_task"
+      ],
+      "least_permission": "A Todoist personal API token from Settings, Integrations, Developer. It is account-wide and cannot be scoped per project, so the subset keeps its authority minimal by reading selected IDs, bounding listings to three cursor pages, and creating only reviewed Inbox tasks.",
+      "synthetic_expectations": {
+        "identity_result": "subject 1234567 from /id and label from /email, with the account's own echoed token field never leaving identity selection",
+        "read_result": "read_task returns id and content; read_task_detail also returns description; read_project returns id, name, is_shared and is_favorite; list_tasks and list_projects stop at three pages and report more_available",
+        "reviewed_create_preview": "POST /api/v1/tasks with exactly content and description, an omitted project_id so the task lands in the Inbox, and a payload_sha256 over the reviewed bytes",
+        "uncertain_write_handling": "A create that fails after dispatch is reported as uncertain and never replayed; the Inbox is checked by hand",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the token is revoked in the same Todoist settings screen"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Install browser/agents/connectors/recipes/todoist.json from App Connections and read the source review before installing."
+        },
+        {
+          "phase": "connect",
+          "operation": "Create a Todoist personal API token in Settings, Integrations, Developer and paste it into the Connect step. Expect the identity request to return your account id and email."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable only the actions this account should offer to tasks. Expect no other action to appear for this account."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_task for a known task id and record the returned id and content."
+        },
+        {
+          "phase": "read",
+          "operation": "Run list_tasks and record how many pages came back and whether more_available was true."
+        },
+        {
+          "phase": "write",
+          "operation": "Create a draft with a unique title, review the exact payload and payload hash, then approve it once. Expect one POST to /api/v1/tasks with content and description only."
+        },
+        {
+          "phase": "receipt",
+          "operation": "Record the returned task id and the receipt, then read that task back. Expect the task to be in the Inbox because project_id was omitted."
+        },
+        {
+          "phase": "receipt",
+          "operation": "If the create was uncertain, open the Todoist Inbox in the service UI and record what you found. Do not resend from Steed."
+        },
+        {
+          "phase": "receipt",
+          "operation": "If the create was uncertain, open the Todoist Inbox in the service UI and record what you found. Do not resend from Steed."
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect the account, confirm the stored credential is gone from Steed, then revoke the token in Todoist and record the revocation date."
+        }
+      ]
+    },
+    {
+      "provider": "zotero",
+      "reviewed_source": "browser/agents/connectors/recipes/templates/zotero-library-template.json imported as a user-owned copy with the numeric library ID fixed",
+      "official_reference": "https://www.zotero.org/support/dev/web_api/v3/basics",
+      "tools": [
+        "read_item"
+      ],
+      "least_permission": "A Zotero API key used with Authorization: Bearer. The identity document carries an access object whose user.library flag must be true; no write permission is needed for this read-only subset, and no key may be placed in a URL.",
+      "synthetic_expectations": {
+        "identity_result": "subject from the numeric userID and label from username",
+        "read_result": "read_item returns key, version, itemType, dateAdded and dateModified for one item key, with no title projected because a note has none",
+        "reviewed_create_preview": "none: the profile is read-only",
+        "uncertain_write_handling": "not applicable while no write is offered",
+        "disconnect_and_revoke": "Disconnecting in Steed removes the stored credential; the key is revoked on the Zotero API Keys page"
+      },
+      "live": {
+        "setup_and_least_permission": "",
+        "identity_result": "",
+        "read_result": "",
+        "reviewed_create_preview": "",
+        "uncertain_write_handling": "",
+        "disconnect_and_revoke": "",
+        "date": "",
+        "api_version": "",
+        "case": ""
+      },
+      "steps": [
+        {
+          "phase": "install",
+          "operation": "Copy browser/agents/connectors/recipes/templates/zotero-library-template.json, replace the numeric library id, and import your copy with Add Connector Recipe."
+        },
+        {
+          "phase": "install",
+          "operation": "Confirm in the source review that the pinned library id is disclosed as user-supplied and unchecked against the account."
+        },
+        {
+          "phase": "connect",
+          "operation": "Connect a Zotero API key. Expect identity to return your numeric user id and username, and record the value of access.user.library from the response."
+        },
+        {
+          "phase": "enable",
+          "operation": "Enable the read action this account should offer to tasks."
+        },
+        {
+          "phase": "read",
+          "operation": "Run read_item for a known item key in the pinned library and record the returned fields, noting that no title is returned."
+        },
+        {
+          "phase": "write",
+          "operation": "Not applicable: this template is read-only and offers no write.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "receipt",
+          "operation": "Not applicable: this template is read-only, so there is no created object to confirm.",
+          "status": "not_applicable"
+        },
+        {
+          "phase": "read",
+          "operation": "Mismatch check: keep the pinned source unchanged, and run read_item with an item key that belongs to a different library you can access. Expect the service's own failure for an item that library does not contain, and record the exact status. Opening another library in the service does not change what this profile reads."
+        },
+        {
+          "phase": "read",
+          "operation": "Alternative mismatch check, only if you want to prove it deliberately: install a second, separately reviewed copy of the template pinned to the other library, connect it as a second account, and record what that copy returns. Disable that second profile afterwards.",
+          "status": "optional_separately_instantiated"
+        },
+        {
+          "phase": "disconnect",
+          "operation": "Disconnect both accounts if you installed the optional second copy, confirm the credentials are gone, then revoke the key on the API Keys page and record the revocation date."
+        }
+      ]
+    }
+  ],
+  "live_acceptance_preconditions": [
+    "A maintainer-approved live acceptance task, naming the account, the reviewed source and the permission scope.",
+    "A user-owned token supplied by the account owner; no credential is ever committed or pasted into a recipe.",
+    "Agreement on what may be created in the real account, and on cleaning it up afterwards.",
+    "Confirmation that no completion, delete, administrative or unrelated effect is in scope for any case."
+  ],
+  "step_order": [
+    "install and review source",
+    "connect with a user-owned token",
+    "enable selected actions",
+    "selected read",
+    "reviewed draft and write, for services that offer one",
+    "receipt and follow-up read, when a write was made",
+    "disconnect and revoke"
+  ],
+  "live_fields_may_not_be_filled_from_fixtures": "A synthetic result belongs in synthetic_expectations only. Live fields stay empty until an operator explicitly authorizes and completes the steps against a real account.",
+  "step_order_note": "A read-only service has fewer steps than phases: the write and receipt phases are recorded as not applicable rather than padded with filler.",
+  "phase_contract": {
+    "phases": [
+      {
+        "id": "install",
+        "requires": [],
+        "forbidden_after": [
+          "disconnect"
+        ]
+      },
+      {
+        "id": "connect",
+        "requires": [
+          "install"
+        ],
+        "forbidden_after": [
+          "disconnect"
+        ]
+      },
+      {
+        "id": "enable",
+        "requires": [
+          "connect"
+        ],
+        "forbidden_after": [
+          "disconnect"
+        ]
+      },
+      {
+        "id": "read",
+        "requires": [
+          "enable"
+        ],
+        "forbidden_after": [
+          "disconnect"
+        ]
+      },
+      {
+        "id": "write",
+        "requires": [
+          "read"
+        ],
+        "forbidden_after": [
+          "disconnect"
+        ],
+        "applies_to": "services_offering_a_write"
+      },
+      {
+        "id": "receipt",
+        "requires": [
+          "write"
+        ],
+        "forbidden_after": [
+          "disconnect"
+        ],
+        "applies_to": "services_offering_a_write"
+      },
+      {
+        "id": "disconnect",
+        "requires": [
+          "read"
+        ],
+        "last": true
+      }
+    ],
+    "rules": [
+      "A phase is recorded only after the phase it requires has been recorded, and no phase after disconnect is ever recorded.",
+      "The write and receipt phases apply only where a service offers a reviewed write; a read-only service records them as not_applicable.",
+      "A step is bounded: it names one command or one action, and it names the expected outcome rather than leaving it open.",
+      "An operation with an effect outside the approved scope stays pending; it is never recorded as performed."
+    ]
+  },
+  "step_statuses": [
+    "not_applicable",
+    "optional_separately_instantiated",
+    "pending_owner_approval"
+  ]
+}

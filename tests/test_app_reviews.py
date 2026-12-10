@@ -18,12 +18,12 @@ from qt_test_support import WAIT_SECONDS, application
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.approvals.task_approval import TaskApprovalQueue
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.app_accounts import AccountStore
+from browser.agents.connectors.connectors import ConnectorRegistry, ConnectorRequest
+from browser.agents.connectors.google_connector import GoogleConnector
+from browser.agents.connectors.google_document_edits import GoogleDocumentEdits
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from services.app_accounts import AccountStore
-from services.connectors import ConnectorRegistry, ConnectorRequest
-from services.google_connector import GoogleConnector
-from services.google_document_edits import GoogleDocumentEdits
 
 
 class AppReviewTests(unittest.TestCase):

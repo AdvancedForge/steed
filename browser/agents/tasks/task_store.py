@@ -9,6 +9,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from browser.agents.access.approval_rules import RULE_SCHEMA, ApprovalRule
+from browser.agents.connectors.app_plans import PLAN_SCHEMA
+from browser.agents.connectors.connector_access import ACCESS_SCHEMA
+from browser.agents.connectors.connector_reviews import REVIEW_SCHEMA
+from browser.agents.connectors.connector_store import CONNECTOR_SCHEMA
+from browser.agents.panels.data_panels import PANEL_SCHEMA
 from browser.agents.proposals.customization_proposals import CUSTOMIZATION_SCHEMA
 from browser.agents.proposals.layout_proposals import LAYOUT_SCHEMA
 from browser.agents.proposals.recipe_proposals import RECIPE_SCHEMA
@@ -31,12 +36,7 @@ from browser.agents.tasks.task_recovery import (
     RECOVERY_SCHEMA,
 )
 from browser.agents.tasks.task_workspace import WORKSPACE_SCHEMA, TaskWorkspace
-from services.app_plans import PLAN_SCHEMA
-from services.connector_access import ACCESS_SCHEMA
-from services.connector_reviews import REVIEW_SCHEMA
-from services.connector_store import CONNECTOR_SCHEMA
-from services.data_panels import PANEL_SCHEMA
-from services.worker_store import WORKER_SCHEMA
+from browser.agents.workers.worker_store import WORKER_SCHEMA
 
 ACTIVE_STATUSES = frozenset({"created", "running"})
 TERMINAL_STATUSES = frozenset({"completed", "cancelled", "interrupted", "failed"})

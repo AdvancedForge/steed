@@ -17,12 +17,12 @@ from recipe_support import TOKEN, SyntheticRecipeHttp, recipe
 from test_recipe_oauth import OAuthHttp, oauth_recipe
 
 from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.connectors.app_accounts import AccountStore, ClientSetupRequired
+from browser.agents.connectors.app_connections import AppConnections
+from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from services.app_accounts import AccountStore, ClientSetupRequired
-from services.app_connections import AppConnections
-from ui.app_connections import AppConnectionsDialog
-from ui.recipe_review import RecipeReviewDialog
 
 
 class RecipeProposalTests(unittest.TestCase):
@@ -311,7 +311,8 @@ class RecipeProposalTests(unittest.TestCase):
     def test_catalog_failure_cannot_complete_installation(self):
         proposal = self.propose()
         with patch(
-            "services.connector_recipes.save_json", side_effect=OSError("disk failure")
+            "browser.agents.connectors.connector_recipes.save_json",
+            side_effect=OSError("disk failure"),
         ):
             with self.assertRaises(OSError):
                 self.service.resolve_recipe(
@@ -385,7 +386,7 @@ class RecipeProposalTests(unittest.TestCase):
         self.app.processEvents()
         review.grab().save("/tmp/steed-recipe-oauth-review.png")
         with patch(
-            "services.recipe_oauth.desktop_authorization",
+            "browser.agents.connectors.recipe_oauth.desktop_authorization",
             return_value=(
                 "SYNTHETIC_CODE",
                 "SYNTHETIC_VERIFIER",

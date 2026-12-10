@@ -591,10 +591,14 @@ class TaskApprovalQueue(QObject):
             from browser.agents.approvals.start_page_review import StartPageReviewDialog
             from browser.agents.approvals.tab_read_review import TabReadReviewDialog
             from browser.agents.approvals.watch_review import WatchReviewDialog
+            from browser.agents.connectors.connector_reviews import AppReview
+            from browser.agents.connectors.recipe_review import RecipeReviewDialog
             from browser.agents.pages.live_control import ControlRequest
             from browser.agents.pages.reading_access import ReadingRequest
             from browser.agents.pages.tab_reading import TabReadRequest
             from browser.agents.pages.vault_signin import SigninRequest
+            from browser.agents.panels.data_panels import PanelReceipt
+            from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
             from browser.agents.proposals.creation_proposals import CreationProposal
             from browser.agents.proposals.customization_changes import ChangeRequest
             from browser.agents.proposals.customization_proposals import (
@@ -606,14 +610,10 @@ class TaskApprovalQueue(QObject):
             from browser.agents.proposals.settings_proposals import SettingsProposal
             from browser.agents.proposals.start_page_proposals import PageProposal
             from browser.agents.proposals.watch_proposals import WatchProposal
+            from browser.agents.workers.worker_approval import WorkerApprovalDialog
+            from browser.agents.workers.worker_store import WorkerReceipt
             from browser.automation.routines_dialog import RoutineReviewDialog
             from browser.look.layout_review import LayoutReviewDialog
-            from services.connector_reviews import AppReview
-            from services.data_panels import PanelReceipt
-            from services.worker_store import WorkerReceipt
-            from ui.data_panels import DataPanelReviewDialog
-            from ui.recipe_review import RecipeReviewDialog
-            from ui.worker_approval import WorkerApprovalDialog
 
             if (
                 not self.service.auto_approve_requests
@@ -765,10 +765,12 @@ class TaskApprovalQueue(QObject):
             return
 
     def request_key(self, task, item):
+        from browser.agents.connectors.connector_reviews import AppReview
         from browser.agents.pages.live_control import ControlRequest
         from browser.agents.pages.reading_access import ReadingRequest
         from browser.agents.pages.tab_reading import TabReadRequest
         from browser.agents.pages.vault_signin import SigninRequest
+        from browser.agents.panels.data_panels import PanelReceipt
         from browser.agents.proposals.creation_proposals import CreationProposal
         from browser.agents.proposals.customization_changes import ChangeRequest
         from browser.agents.proposals.customization_proposals import (
@@ -780,9 +782,7 @@ class TaskApprovalQueue(QObject):
         from browser.agents.proposals.settings_proposals import SettingsProposal
         from browser.agents.proposals.start_page_proposals import PageProposal
         from browser.agents.proposals.watch_proposals import WatchProposal
-        from services.connector_reviews import AppReview
-        from services.data_panels import PanelReceipt
-        from services.worker_store import WorkerReceipt
+        from browser.agents.workers.worker_store import WorkerReceipt
 
         return (
             item.request_key

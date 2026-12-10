@@ -12,18 +12,18 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
 from browser.agents.approvals.task_approval import TaskApprovalDialog
-from browser.agents.tasks.task_policy import LiveGrant, TaskScope
-from browser.agents.tasks.task_service import TaskService
-from services.app_accounts import AccountError, AccountStore
-from services.app_connections import AppConnections, AppProvider
-from services.connectors import (
+from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from browser.agents.connectors.app_connections import AppConnections, AppProvider
+from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
+from browser.agents.connectors.connectors import (
     ConnectorCancellation,
     ConnectorOutcome,
     ConnectorRequest,
     ConnectorTool,
 )
-from services.google_connector import GoogleConnector
-from ui.app_connections import AppConnectionsDialog
+from browser.agents.connectors.google_connector import GoogleConnector
+from browser.agents.tasks.task_policy import LiveGrant, TaskScope
+from browser.agents.tasks.task_service import TaskService
 
 
 class AppConnectionTests(unittest.TestCase):

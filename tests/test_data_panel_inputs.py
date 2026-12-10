@@ -10,13 +10,13 @@ import test_data_panels as panels
 from PyQt6 import sip
 from PyQt6.QtWidgets import QDialogButtonBox, QLineEdit, QPlainTextEdit, QPushButton
 
-from browser.data_panel_format import (
+from browser.agents.panels.data_panel_format import (
     FORM_EXAMPLE,
     form_values,
     parse_panel,
     widget_content,
 )
-from ui.data_panels import DataPanelReviewDialog
+from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 
 
 class InputFormatTests(unittest.TestCase):
