@@ -119,6 +119,28 @@ class RepoTests(unittest.TestCase):
         ]
         self.assertEqual(found, [], "use repo.ROOT, repo.TESTS or repo.FIXTURES")
 
+    def test_reading_every_module_fails_when_a_package_folder_is_empty(self):
+        from unittest.mock import patch
+
+        import repo
+
+        files = repo.python_files()
+        for folder in paths.PACKAGES:
+            self.assertTrue(
+                any(p.is_relative_to(paths.ROOT / folder) for p in files), folder
+            )
+        self.assertIn(paths.ROOT / "browser/paths.py", files)
+        self.assertEqual(
+            repo.module_name(paths.ROOT / "browser/paths.py"), "browser.paths"
+        )
+        self.assertEqual(
+            repo.module_name(paths.ROOT / "browser/__init__.py"), "browser"
+        )
+        moved = (*paths.PACKAGES, "moved-away")
+        with patch.object(paths, "PACKAGES", moved):
+            with self.assertRaisesRegex(AssertionError, "moved-away/ holds no Python"):
+                repo.python_files()
+
 
 if __name__ == "__main__":
     unittest.main()

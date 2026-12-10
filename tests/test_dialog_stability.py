@@ -285,34 +285,32 @@ class QtNameTests(WindowTests):
 
         from PyQt6.QtWidgets import QWidget
 
-        root = repo.ROOT
         hidden = []
-        for package in ("ui", "browser"):
-            for path in sorted((root / package).glob("*.py")):
-                module = importlib.import_module(f"{package}.{path.stem}")
-                tree = ast.parse(path.read_text(encoding="utf-8"))
-                for node in ast.walk(tree):
-                    found = (
-                        getattr(module, node.name, None)
-                        if isinstance(node, ast.ClassDef)
-                        else None
-                    )
-                    if not (inspect.isclass(found) and issubclass(found, QWidget)):
-                        continue
-                    qt = next(
-                        base
-                        for base in found.__mro__
-                        if base.__module__.startswith("PyQt6")
-                    )
-                    for target in ast.walk(node):
-                        if (
-                            isinstance(target, ast.Attribute)
-                            and isinstance(target.ctx, ast.Store)
-                            and isinstance(target.value, ast.Name)
-                            and target.value.id == "self"
-                            and callable(getattr(qt, target.attr, None))
-                        ):
-                            hidden.append(f"{path.name}: {node.name}.{target.attr}")
+        for path in repo.python_files():
+            module = importlib.import_module(repo.module_name(path))
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                found = (
+                    getattr(module, node.name, None)
+                    if isinstance(node, ast.ClassDef)
+                    else None
+                )
+                if not (inspect.isclass(found) and issubclass(found, QWidget)):
+                    continue
+                qt = next(
+                    base
+                    for base in found.__mro__
+                    if base.__module__.startswith("PyQt6")
+                )
+                for target in ast.walk(node):
+                    if (
+                        isinstance(target, ast.Attribute)
+                        and isinstance(target.ctx, ast.Store)
+                        and isinstance(target.value, ast.Name)
+                        and target.value.id == "self"
+                        and callable(getattr(qt, target.attr, None))
+                    ):
+                        hidden.append(f"{path.name}: {node.name}.{target.attr}")
         self.assertEqual(hidden, [])
 
     def test_window_works_on_steeds_pages_and_dialogs(self):

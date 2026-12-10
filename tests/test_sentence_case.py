@@ -191,8 +191,7 @@ class SentenceCaseTests(unittest.TestCase):
     def test_dialog_titles_buttons_and_tooltips_are_in_sentence_case(self):
         wrong = []
         sources = [ROOT / "main.py"]
-        for folder in ("browser", "ui", "services"):
-            sources += sorted((ROOT / folder).rglob("*.py"))
+        sources += repo.python_files()
         for path in sources:
             for node in ast.walk(ast.parse(path.read_text())):
                 if not isinstance(node, ast.Call):
@@ -241,8 +240,7 @@ class SentenceCaseTests(unittest.TestCase):
         menu_calls = {"QAction", "addAction", "addMenu", "QMenu"}
         labels = {}
         sources = [ROOT / "main.py"]
-        for folder in ("browser", "ui", "services"):
-            sources += sorted((ROOT / folder).rglob("*.py"))
+        sources += repo.python_files()
         for path in sources:
             for node in ast.walk(ast.parse(path.read_text())):
                 name = getattr(getattr(node, "func", None), "attr", None) or getattr(

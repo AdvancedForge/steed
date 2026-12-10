@@ -185,7 +185,7 @@ class _Module:
 def config_reads():
     """Every config.json key the code reads or writes, and the places that
     name keys only at run time (module:function)."""
-    paths = [p for d in ("browser", "services", "ui") for p in (ROOT / d).rglob("*.py")]
+    paths = repo.python_files()
     paths.append(ROOT / "main.py")
     modules = {}
     for path in paths:
