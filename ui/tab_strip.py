@@ -438,7 +438,7 @@ class TabStrip(QWidget):
                 "keep_loaded": False,
                 # "left" or "right": one of the two tabs of a split view.
                 "split": "",
-                # The container it is in (browser/containers.py): its name and
+                # The container it is in (browser/profiles/containers.py): its name and
                 # colour (#rrggbb), "" for none.
                 "container": "",
                 "container_color": "",

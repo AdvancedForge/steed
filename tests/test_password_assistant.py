@@ -14,7 +14,7 @@ from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from browser.password_vault import VaultError
+from browser.passwords.password_vault import VaultError
 
 LOGIN = b"""<title>Sign in</title><form method=post action=/home>
 <input id=user name=username autocomplete=username>
@@ -96,7 +96,7 @@ class PasswordAssistantTests(unittest.TestCase):
         keep_directory(self.directory)
         self.patches = [
             patch("pathlib.Path.home", return_value=Path(self.directory.name)),
-            patch("browser.password_service.KeyStore", FakeKeys),
+            patch("browser.passwords.password_service.KeyStore", FakeKeys),
         ]
         for item in self.patches:
             item.start()
@@ -247,7 +247,7 @@ class PasswordAssistantTests(unittest.TestCase):
         self.assertEqual(self.js(tab, "pass.value"), "")
 
     def test_fill_values_are_data_and_wrong_sites_are_refused(self):
-        from browser.password_service import WORLD, fill_script
+        from browser.passwords.password_service import WORLD, fill_script
 
         self.vault.save(self.origin, "PASSWORD", ",globalThis.pwned=1,")
         tab = self.open("/login")
@@ -340,7 +340,7 @@ class PasswordAssistantTests(unittest.TestCase):
             )
 
         self.assertNotIn("page-password", repr(page.surface._state))
-        with patch("ui.passwords_page.REVEAL_SECONDS", 0.3):
+        with patch("browser.passwords.passwords_page.REVEAL_SECONDS", 0.3):
             send(action="reveal", id=login.id)
             self.assertEqual(page.revealed[login.id][0], "page-password")
             # Hidden again on time, without any further action.
@@ -390,7 +390,7 @@ class PasswordAssistantTests(unittest.TestCase):
             "name,url,username,password\nX,https://csv.example,c,csv-pw\n"
         )
         with patch(
-            "ui.passwords_page.QFileDialog.getOpenFileName",
+            "browser.passwords.passwords_page.QFileDialog.getOpenFileName",
             return_value=(str(csv_path), ""),
         ):
             send(action="import")

@@ -15,8 +15,8 @@ from PyQt6.QtWebEngineCore import QWebEnginePage
 from qt_test_support import WAIT_SECONDS, application
 
 from browser import webengine
-from browser.ad_blocker import AdBlocker
 from browser.config import Config
+from browser.privacy.ad_blocker import AdBlocker
 
 
 class Site:

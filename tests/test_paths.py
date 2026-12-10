@@ -32,7 +32,8 @@ class PathsTests(unittest.TestCase):
             )
 
     def test_pages_assets_and_data_are_read_through_paths(self):
-        from browser import cookie_banners, i18n, link_cleaning, scriptlets, webengine
+        from browser import i18n, webengine
+        from browser.privacy import cookie_banners, link_cleaning, scriptlets
         from browser.reading import reader_engines
         from services import page_style
         from ui import command_palette, error_page

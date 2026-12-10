@@ -8,9 +8,9 @@ import unittest
 
 from adblock_support import Blocking, Site
 
-from browser import adblock_stand_ins, scriptlets
-from browser.ad_blocker import FilterEngine
-from browser.scriptlets import ScriptletIndex, split_arguments
+from browser.privacy import adblock_stand_ins, scriptlets
+from browser.privacy.ad_blocker import FilterEngine
+from browser.privacy.scriptlets import ScriptletIndex, split_arguments
 
 # The page imitates ad scripts and the checks sites make for ad blockers; each
 # result says whether a scriptlet stepped in.

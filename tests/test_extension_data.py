@@ -7,7 +7,7 @@ import unittest
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from browser import extension_data as data
+from browser.extensions import extension_data as data
 
 EXTENSION = "abcdefghijklmnopabcdefghijklmnop"
 

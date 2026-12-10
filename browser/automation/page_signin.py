@@ -11,7 +11,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import webengine
-from browser.password_service import (
+from browser.passwords.password_service import (
     WORLD,
     clear_signin_script,
     code_script,
@@ -19,7 +19,7 @@ from browser.password_service import (
     signin_step_script,
     submit_script,
 )
-from browser.password_vault import VaultError, totp_code
+from browser.passwords.password_vault import VaultError, totp_code
 
 MAX_STEPS = 4
 SETTLE_MS = 800

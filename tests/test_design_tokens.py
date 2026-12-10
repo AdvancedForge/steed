@@ -260,7 +260,7 @@ class TokenTests(unittest.TestCase):
     def test_the_private_profile_is_a_theme_of_its_own_that_reads(self):
         # Incognito and private profile windows looked alike (the walk after
         # round 20): the private profile is deep teal, not plum, and reads.
-        from browser.profile_manager import PRIVATE_NAME
+        from browser.profiles.profile_manager import PRIVATE_NAME
         from services.page_style import (
             DEFAULTS,
             INCOGNITO_COLORS,

@@ -12,7 +12,7 @@
 These run only in Steed's own script worlds (pages cannot see or change them).
 Reader View, Read Aloud, the reading list, agents reading a tab and link
 cleaning use theirs when asked; autoconsent runs in the top frame of web pages
-while Cookie banners is not "Leave them" (`browser/cookie_banners.py`). Update
+while Cookie banners is not "Leave them" (`browser/privacy/cookie_banners.py`). Update
 them by replacing the file and the version here. autoconsent's source is at
 https://github.com/duckduckgo/autoconsent.
 

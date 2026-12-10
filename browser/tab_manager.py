@@ -31,7 +31,7 @@ class TabState:
     # The site's icon (a small PNG data URL), shown on a tab restored
     # without loading it.
     icon: str = field(default="", compare=False, repr=False)
-    # The container it is in (browser/containers.py), "" for none.
+    # The container it is in (browser/profiles/containers.py), "" for none.
     container: str = ""
 
 
@@ -70,7 +70,7 @@ def group_color_hex(color) -> str:
 MAX_SAVED_GROUPS = 50
 MAX_SAVED_TABS = 200
 MAX_SAVED_ICON = 8 * 1024
-# A container's id as saved (browser/containers.py).
+# A container's id as saved (browser/profiles/containers.py).
 _CONTAINER = re.compile(r"^[a-z0-9]{1,32}$")
 
 

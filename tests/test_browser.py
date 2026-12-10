@@ -23,16 +23,16 @@ from PyQt6.QtWidgets import QDialog, QFileDialog
 from qt_test_support import application, keep_directory
 
 from browser import paths
-from browser.ad_blocker import FilterEngine
 from browser.browser_window import BrowserWindow
 from browser.config import Config
-from browser.cookie_manager import CookieInfo
-from browser.cookie_sharing import cookie_site, delete_exact
+from browser.privacy.ad_blocker import FilterEngine
+from browser.profiles.cookie_dialog import CookieDialog
+from browser.profiles.cookie_manager import CookieInfo
+from browser.profiles.cookie_sharing import cookie_site, delete_exact
 from browser.tab_manager import TabManager, TabState
 from browser.utils import load_json, sanitize_profile_name, save_json
 from browser.webengine import Permission as QWebEnginePermission
 from main import configure_chromium_flags
-from ui.cookie_dialog import CookieDialog
 from ui.prompts import MessageBox as QMessageBox
 from ui.settings_dialog import SettingsDialog
 from ui.tab_strip import TabStrip
@@ -1000,7 +1000,7 @@ class BrowserTests(unittest.TestCase):
         # BBC's "Subscribe now" bar, which the annoyances list hides, went
         # only after a reload once the list was turned on (everyday review,
         # round 10): pages already open hide what the new rules cover.
-        from browser.ad_blocker import FilterEngine as Engine
+        from browser.privacy.ad_blocker import FilterEngine as Engine
 
         service = self.window.adblock
         service.engine = Engine(["/nothing-here.js$script"])
@@ -1101,7 +1101,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_filter_list_update_compiles_in_worker(self):
         service = self.window.adblock
-        with patch("browser.ad_blocker.SOURCES", (self.origin + "/filters",)):
+        with patch("browser.privacy.ad_blocker.SOURCES", (self.origin + "/filters",)):
             service.update()
             self.wait_for(lambda: not service.updating)
         self.assertTrue(
@@ -1112,7 +1112,7 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(service.cache.exists())
 
     def test_the_annoyances_list_is_optional_and_a_failed_download_keeps_it(self):
-        from browser.ad_blocker import extra_sources
+        from browser.privacy.ad_blocker import extra_sources
         from browser.utils import load_json
 
         service = self.window.adblock
@@ -1129,8 +1129,8 @@ class BrowserTests(unittest.TestCase):
 
         self.addCleanup(setattr, type(self), "lists_down", False)
         with (
-            patch("browser.ad_blocker.SOURCES", (self.origin + "/filters",)),
-            patch("browser.ad_blocker.ANNOYANCES", self.origin + "/annoyances"),
+            patch("browser.privacy.ad_blocker.SOURCES", (self.origin + "/filters",)),
+            patch("browser.privacy.ad_blocker.ANNOYANCES", self.origin + "/annoyances"),
         ):
             # Off by default: with uBlock Origin's lists off too, the update
             # fetches EasyList and EasyPrivacy alone.
@@ -1172,7 +1172,7 @@ class BrowserTests(unittest.TestCase):
             )
 
     def test_the_ad_blocking_page_offers_the_annoyances_list_and_your_own(self):
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
         service = self.window.adblock
         config = self.window.config
@@ -1217,7 +1217,7 @@ class BrowserTests(unittest.TestCase):
         # own button (a half-typed address would be downloaded).
         from PyQt6.QtWidgets import QDialogButtonBox, QPushButton
 
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
         service = self.window.adblock
         config = self.window.config
@@ -1757,7 +1757,8 @@ class BrowserTests(unittest.TestCase):
         permission.origin.return_value = QUrl("https://example.org")
         with (
             patch(
-                "services.site_permissions.save_json", side_effect=OSError("fixture")
+                "browser.profiles.site_permissions.save_json",
+                side_effect=OSError("fixture"),
             ),
             patch.object(QMessageBox, "warning"),
         ):

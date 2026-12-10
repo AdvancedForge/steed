@@ -5,7 +5,7 @@ import unittest
 import test_cookie_banners as banners
 import test_live_tabs as fixtures
 
-from browser import cookie_banners
+from browser.privacy import cookie_banners
 
 
 class AgentPageTests(unittest.TestCase):

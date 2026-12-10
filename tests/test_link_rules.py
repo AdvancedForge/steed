@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
-from browser.link_cleaning import clean_link
+from browser.privacy.link_cleaning import clean_link
 
 
 def names(url):

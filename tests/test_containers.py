@@ -18,8 +18,8 @@ from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tab_manager as tab_manager
-from browser import containers
 from browser.browser_window import BrowserWindow
+from browser.profiles import containers
 from browser.tab_manager import TabState, _parse_states
 
 
@@ -398,7 +398,7 @@ class ContainerManagementTests(WindowHarness):
     """Make, rename, recolour and delete containers."""
 
     def test_the_box_takes_firefoxs_colours_or_your_own(self):
-        from ui.containers_dialog import OWN, ContainerBox
+        from browser.profiles.containers_dialog import OWN, ContainerBox
 
         box = ContainerBox(self.window, "Trip", "#00aa11")
         self.addCleanup(box.deleteLater)
@@ -416,7 +416,7 @@ class ContainerManagementTests(WindowHarness):
         # chooses it; a colour picked from the list after that wins again.
         from PyQt6.QtTest import QTest
 
-        from ui.containers_dialog import OWN, ContainerBox
+        from browser.profiles.containers_dialog import OWN, ContainerBox
 
         box = ContainerBox(self.window, "Clients")
         self.addCleanup(box.deleteLater)
@@ -444,16 +444,19 @@ class ContainerManagementTests(WindowHarness):
         self.assertFalse(private.containers_menu.menuAction().isVisible())
 
     def test_a_new_container_opens_a_tab_in_it(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
-        with patch("ui.containers_dialog.ask", return_value=("Clients", "#336699")):
+        with patch(
+            "browser.profiles.containers_dialog.ask",
+            return_value=("Clients", "#336699"),
+        ):
             made = container_tabs.new_container(self.window)
         self.assertEqual((made["name"], made["color"]), ("Clients", "#336699"))
         tab = self.window.tabs[self.window.current_tab_index]
         self.assertEqual(tab.container, made["id"])
 
     def test_the_list_renames_recolours_and_forgets_sites(self):
-        from ui.containers_dialog import ContainersDialog
+        from browser.profiles.containers_dialog import ContainersDialog
 
         store = self.registry.containers
         store.set_site_container("global", "mail.example", "work")
@@ -462,7 +465,9 @@ class ContainerManagementTests(WindowHarness):
         rows = [dialog.list.item(i).text() for i in range(dialog.list.count())]
         self.assertIn("Work (Orange; always opens mail.example)", rows)
         dialog.list.setCurrentRow(1)
-        with patch("ui.containers_dialog.ask", return_value=("Office", "#010203")):
+        with patch(
+            "browser.profiles.containers_dialog.ask", return_value=("Office", "#010203")
+        ):
             dialog.perform("edit")
         self.assertEqual(
             store.get("global", "work"),
@@ -473,7 +478,7 @@ class ContainerManagementTests(WindowHarness):
         self.assertIn("Office (#010203)", dialog.list.item(1).text())
 
     def test_deleting_one_closes_its_tabs_and_moves_its_data_aside(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         store = self.registry.containers
         work = self.open("/set?who=work", "work")
@@ -500,7 +505,7 @@ class ContainerManagementTests(WindowHarness):
         )
 
     def test_deleting_the_containers_only_tab_keeps_the_window(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         window = self.window
         work = self.open("/echo", "work")
@@ -541,7 +546,7 @@ class OpenInContainerTests(WindowHarness):
         return self.window.tabs[self.window.current_tab_index]
 
     def test_tabs_menu_palette_and_shortcut(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
         from ui.command_palette import menu_commands
 
         window = self.window
@@ -565,7 +570,9 @@ class OpenInContainerTests(WindowHarness):
         choose(shown[-1], "Shopping")
         self.assertEqual(self.front().container, "shopping")
         # A new container made from the picker gets the tab.
-        with patch("ui.containers_dialog.ask", return_value=("Side job", "red")):
+        with patch(
+            "browser.profiles.containers_dialog.ask", return_value=("Side job", "red")
+        ):
             choose(container_tabs.pick(window), "New container…")
         self.assertEqual(
             window.profile_manager.registry.containers.get(
@@ -596,7 +603,7 @@ class OpenInContainerTests(WindowHarness):
         self.assertEqual(again.container, "personal")
         self.assertEqual(window._tab_url(again), self.origin + "/echo?reopen")
         # And back out of it from the address bar's label.
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.label_menu(window)
         choose(shown[-1], "Reopen in container", "No container")
@@ -604,7 +611,7 @@ class OpenInContainerTests(WindowHarness):
         self.assertEqual(window._tab_url(self.front()), self.origin + "/echo?reopen")
 
     def test_a_link_opens_beside_in_a_container_and_the_page_stays_in_front(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         window = self.window
         page = self.open("/echo?from")
@@ -623,7 +630,7 @@ class OpenInContainerTests(WindowHarness):
         )
 
     def test_incognito_offers_none(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         private = BrowserWindow(profile_name="search")
         self.windows.append(private)
@@ -676,7 +683,7 @@ class SiteRuleTests(WindowHarness):
         self.assertEqual(len(window.tabs), count)
 
     def test_the_site_menu_and_the_label_set_the_rule(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         window, store = self.window, self.registry.containers
         page = self.open("/echo?menu")
@@ -865,7 +872,7 @@ class ContainerSiteDataTests(WindowHarness):
 
     def forgotten(self, tab):
         """Close tab, its site set to be forgotten; wait for the clearing."""
-        from browser import site_data
+        from browser.profiles import site_data
 
         self.window._site_settings().set("www.site.localhost", "forget", "forget")
         jobs, start = [], site_data.SiteDataJob.start
@@ -1020,7 +1027,7 @@ class ContainerExtensionTests(WindowHarness):
         self.window.profile_manager.refresh_settings()
 
     def copies(self, key="work"):
-        from browser import container_extensions
+        from browser.extensions import container_extensions
 
         engine = self.registry.containers.engines.get(("global", key))
         if engine is None:
@@ -1035,7 +1042,7 @@ class ContainerExtensionTests(WindowHarness):
         self.titled(work, "cookie none")
         self.assertEqual(self.copies(), {})
         # Manage containers has the switch (steed:config too).
-        from ui.containers_dialog import ContainersDialog
+        from browser.profiles.containers_dialog import ContainersDialog
 
         dialog = ContainersDialog(self.window)
         try:
@@ -1121,7 +1128,7 @@ class ContainerExtensionTests(WindowHarness):
         # Qt WebEngine 6.11 crashes when an engine profile goes while an
         # extension's background is still starting: a container isn't let
         # go of, and Steed doesn't close, until its copies have started.
-        from browser import container_extensions
+        from browser.extensions import container_extensions
 
         self.choose(True)
         work = self.open("/echo?work", "work")

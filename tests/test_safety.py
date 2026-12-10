@@ -13,7 +13,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
 from browser.downloads import download_manager
-from services import safe_browsing
+from browser.privacy import safe_browsing
 
 
 class ListTests(unittest.TestCase):

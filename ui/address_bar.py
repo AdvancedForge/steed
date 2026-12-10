@@ -633,7 +633,7 @@ class AddressBar(QWidget):
         self.workspace_btn.setAccessibleName(tr("Workspace"))
         self.workspace_btn.setToolTip(tr("Switch workspace"))
         self.workspace_shown = False
-        # The container of the tab in front (browser/containers.py), after
+        # The container of the tab in front (browser/profiles/containers.py), after
         # the address as in Firefox: its name, with a dot of its colour.
         self.container_btn = QPushButton(self)
         self.container_btn.hide()

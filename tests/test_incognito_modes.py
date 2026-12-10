@@ -16,7 +16,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser import config_settings, incognito, shortcuts
 from browser.browser_window import BrowserWindow
 from browser.config import Config
-from browser.profile_manager import PRIVATE_NAME
+from browser.profiles.profile_manager import PRIVATE_NAME
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
 
@@ -400,7 +400,7 @@ class IncognitoModeTests(unittest.TestCase):
     def test_a_private_window_names_its_profile_as_people_read_it(self):
         # The private profile's History said "Profile: :private" and its
         # Passwords "Incognito" (the walk after round 21).
-        from ui.passwords_page import PasswordsPage
+        from browser.passwords.passwords_page import PasswordsPage
 
         def scope(window):
             tab = window._new_tab(url="steed:history", return_tab=True)

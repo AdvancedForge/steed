@@ -13,9 +13,9 @@ import test_html_menus as menus
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
-from browser import password_vault as pv
 from browser import sync
 from browser.bookmarks.reading_list import ReadingList
+from browser.passwords import password_vault as pv
 
 FAST = (
     nacl.pwhash.argon2id.OPSLIMIT_INTERACTIVE,
@@ -275,7 +275,7 @@ class PasswordTests(unittest.TestCase):
 
 class PasskeySyncTests(PasswordTests):
     def test_passkeys_travel_sealed_and_keep_their_local_use(self):
-        from browser import passkeys
+        from browser.passwords import passkeys
 
         key = sync.passphrase_key(self.folder, "correct horse", *FAST)
         a, b = self.vault("a"), self.vault("b")

@@ -49,7 +49,7 @@ class VaultSigninTests(unittest.TestCase):
     navigate = profiles.TaskProfileTests.navigate
 
     def setUp(self):
-        self.keys = patch("browser.password_service.KeyStore", FakeKeys)
+        self.keys = patch("browser.passwords.password_service.KeyStore", FakeKeys)
         self.keys.start()
         profiles.TaskProfileTests.setUp(self)
         type(self).page_fixtures = dict(PAGES)
@@ -169,7 +169,7 @@ class VaultSigninTests(unittest.TestCase):
         self.assertEqual(quick["state"], "signing_in")
 
     def test_bitwarden_logins_sign_in_the_same_way(self):
-        from browser.password_vault import Login
+        from browser.passwords.password_vault import Login
 
         class Unlocked:
             unlocked = True
@@ -310,7 +310,7 @@ class VaultSigninTests(unittest.TestCase):
     def test_an_incognito_window_used_last_leaves_saved_passwords_usable(self):
         from PyQt6 import sip
 
-        from browser.profile_manager import ProfileManager
+        from browser.profiles.profile_manager import ProfileManager
 
         self.manager.switch_to_profile("work")
         # You browsed in incognito last; a private session's sign-in still

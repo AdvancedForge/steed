@@ -240,7 +240,7 @@ does, opens on click:
 | Return freed memory | on | on | off |
 
 Cookie helpers exist because Qt WebEngine can't list the cookies a profile
-has stored (see `browser/cookie_snapshot.py`): a hidden page in each profile
+has stored (see `browser/profiles/cookie_snapshot.py`): a hidden page in each profile
 reads them, for sharing the Global profile's sign-ins and for the cookie list.
 The Memory page calls them sign-in sharing, says in one line what that is
 ("Sign-in sharing uses your Global profile's sign-ins in your other
@@ -597,7 +597,7 @@ the last working rules.
 
 - Google account sign-in was reported working on October 1, 2026. Restart persistence and third-party ("Sign in with…") pop-ups and redirects pass with made-up accounts on local sites ([Signing in to sites](sign-in.md)); with real accounts they, and the broader desktop acceptance checklist, remain pending. Google can reject embedded browsers independently of the user-agent override.
 - Global-cookie inheritance intentionally preserves unknown/local ownership and excludes partitioned identities; it is not full browser-session synchronization. With `global_cookie_sharing_apply_on_startup` disabled, sharing stays inactive until you switch profile or opt a site back in.
-- Ad blocking requires downloading full lists for broad coverage. Resource redirects serve Steed's own stand-ins (`browser/adblock_stand_ins.py`, from the `steed-resource:` scheme) and scriptlets run Steed's own versions of the common ones (`browser/scriptlets.py`, `browser/data/scriptlets.js`), not uBlock Origin's: a scriptlet Steed hasn't is left out. A site's scriptlets are a profile script with `@include` rules for its host, added when its page or a frame starts loading (the latest 64 sites per profile), so a page that loads before the lists are compiled at startup runs none until it is reloaded. Only uBlock Origin's own lists (`adblock_ublock`) may use the scriptlets that change what pages get back from servers. Whether they keep YouTube's ads away is a manual check (Using Steed, Downloads and ad blocking).
+- Ad blocking requires downloading full lists for broad coverage. Resource redirects serve Steed's own stand-ins (`browser/privacy/adblock_stand_ins.py`, from the `steed-resource:` scheme) and scriptlets run Steed's own versions of the common ones (`browser/privacy/scriptlets.py`, `browser/data/scriptlets.js`), not uBlock Origin's: a scriptlet Steed hasn't is left out. A site's scriptlets are a profile script with `@include` rules for its host, added when its page or a frame starts loading (the latest 64 sites per profile), so a page that loads before the lists are compiled at startup runs none until it is reloaded. Only uBlock Origin's own lists (`adblock_ublock`) may use the scriptlets that change what pages get back from servers. Whether they keep YouTube's ads away is a manual check (Using Steed, Downloads and ad blocking).
 - Active profiles must be switched away from in every window before rename/delete. A deleted profile's data is kept and recoverable under `~/.custom_browser/deleted_profiles/` (Settings and the Profile menu both say Delete, and that its data is kept).
 - Tab sessions are saved per profile, every window with its tabs and frame, and `open_profiles.json` keeps which profiles have windows open, so a start reopens all of them. On Wayland a restored window gets its size back but the compositor chooses where it goes.
 - A window always keeps at least one tab, so the final tab cannot be closed or restored.

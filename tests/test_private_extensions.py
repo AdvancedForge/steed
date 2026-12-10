@@ -1,4 +1,4 @@
-"""Extensions in the private profile (browser/extensions_from.py): only those
+"""Extensions in the private profile (browser/extensions/extensions_from.py): only those
 you bring into it from your profiles, each its own copy kept in memory with
 the rest of it; never any in incognito windows (temporary homes, a local
 server, test extensions)."""
@@ -21,8 +21,9 @@ from test_extensions import (
 )
 from test_extensions_from import Harness, write_marker
 
-from browser import extension_copies, extensions_from, incognito
-from browser import extensions as ext
+from browser import incognito
+from browser.extensions import extension_copies, extensions_from
+from browser.extensions import extensions as ext
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME
 
 
@@ -67,7 +68,7 @@ class PrivateHarness(Harness):
 
 class SettingsTests(PrivateHarness):
     def test_privacy_offers_it_with_the_private_profile_listing_all_profiles(self):
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         marker = self.install("global", write_marker(self.root / "marker"))
         work = self.install("Work", write_marker(self.root / "work", name="Worker"))
@@ -237,8 +238,8 @@ class OneNameTests(PrivateHarness):
         # Round 21's walk: four wordings for one thing.
         from PyQt6.QtWidgets import QMenu
 
-        from ui.extensions_dialog import ExtensionsDialog
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         name = "Bring in extensions from your profiles…"
         marker = self.install("global", write_marker(self.root / "marker"))

@@ -13,6 +13,7 @@ from PyQt6.QtCore import QObject, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from browser import webengine
+from browser.profiles.permission_service import PermissionService
 from services.command_broker import require_owner_thread
 from services.engine_capabilities import qt_engine_capabilities
 from services.form_submission import SubmissionTicket, journal_origin
@@ -32,7 +33,6 @@ from services.page_inspector import (
     PageInspector,
     content_signature,
 )
-from services.permission_service import PermissionService
 from services.task_downloads import TaskDownload
 from services.task_network import TaskNetwork
 from services.task_policy import (
@@ -257,7 +257,7 @@ class TaskPage(webengine.Page):
 
     def cookie_banner_settings(self):
         """Agents' own pages follow Settings → Cookie banners → agents."""
-        from browser.cookie_banners import mode_for
+        from browser.privacy.cookie_banners import mode_for
 
         config = getattr(self, "browser_config", None)
         return mode_for(config, agent=True), config
@@ -481,7 +481,7 @@ class QtBrowserBackend(QObject):
             if address_check is not None:
                 address_check.prefetch(grant.scope.origins)
         if owns_profile and mode == "live":
-            from browser import cookie_banners
+            from browser.privacy import cookie_banners
 
             cookie_banners.install(
                 profile,

@@ -18,7 +18,7 @@ from qt_test_support import keep_directory
 
 from browser.browser_window import BrowserWindow
 from browser.config import Config
-from browser.profile_manager import ProfileManager
+from browser.profiles.profile_manager import ProfileManager
 from services.task_policy import TaskPermissionError
 from ui.task_dialog import TaskDialog
 
@@ -113,7 +113,8 @@ class TaskProfileTests(unittest.TestCase):
         )
         self.navigate(task.task_id, opened.session_id, "/fixture")
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=first
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=first,
         ):
             self.command(
                 "session.watch", task_id=task.task_id, session_id=opened.session_id

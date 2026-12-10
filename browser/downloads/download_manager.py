@@ -114,7 +114,7 @@ class DownloadManager(QObject):
     def __init__(self, config, parent=None, *, destination_picker=None):
         super().__init__(parent)
         self.destination_picker = destination_picker
-        # url -> "phishing"/"malware"/None (services.safe_browsing), and
+        # url -> "phishing"/"malware"/None (browser.privacy.safe_browsing), and
         # (file name, parent) -> True to keep a file that can run programs.
         self.checker = None
         self.confirm_program = None

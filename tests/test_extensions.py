@@ -23,11 +23,11 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import extension_build as eb
-from browser import extensions as ext
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from browser.extensions import Extensions, crx_zip, inspect, store_id
+from browser.extensions import extension_build as eb
+from browser.extensions import extensions as ext
+from browser.extensions.extensions import Extensions, crx_zip, inspect, store_id
 
 STORE_ID = "abcdefghijklmnopabcdefghijklmnop"
 MANIFEST = {
@@ -166,7 +166,7 @@ class InspectTests(unittest.TestCase):
     def test_before_adding_it_says_plainly_what_will_not_work(self):
         from PyQt6.QtWidgets import QMessageBox
 
-        from ui.extension_install import confirm
+        from browser.extensions.extension_install import confirm
 
         application()
         shown = []
@@ -632,7 +632,9 @@ class WindowBase(Waiting, unittest.TestCase):
         )
         self.updates.start()
         Pages.versions = {}
-        self.confirm = patch("ui.extension_install.confirm", return_value=True)
+        self.confirm = patch(
+            "browser.extensions.extension_install.confirm", return_value=True
+        )
         self.asked = self.confirm.start()
         Pages.store = {}
         self.window = BrowserWindow()
@@ -667,7 +669,7 @@ class WindowBase(Waiting, unittest.TestCase):
 
 class WindowTests(WindowBase):
     def test_install_from_a_zip_run_open_the_popup_and_switch_off(self):
-        from ui.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
 
         archive = self.root / "test.zip"
         archive.write_bytes(zipped(write_extension(self.root / "source")))
@@ -694,7 +696,7 @@ class WindowTests(WindowBase):
             labels = [a.text() for a in menu.actions()]
             self.assertIn("Steed Test Extension", labels)
             self.assertIn("Browse Chrome Web Store", labels)
-            from ui.extension_popup import ExtensionPopup
+            from browser.extensions.extension_popup import ExtensionPopup
 
             # As a click does: the action fires, then the menu closes.
             next(a for a in menu.actions() if a.text() == labels[0]).trigger()
@@ -838,7 +840,9 @@ class WindowTests(WindowBase):
             ["Quiet page", "Video page", "Reply page"],
         )
         with (
-            patch("ui.extension_install.ask_busy", return_value="others") as asked,
+            patch(
+                "browser.extensions.extension_install.ask_busy", return_value="others"
+            ) as asked,
             patch.object(video.page(), "recentlyAudible", return_value=True),
         ):
             bar.reload.click()
@@ -858,7 +862,7 @@ class WindowTests(WindowBase):
         )
         self.assertFalse(bar.reload.isVisibleTo(bar))
         # Without a busy tab, nothing is asked.
-        from ui.extension_install import check_busy
+        from browser.extensions.extension_install import check_busy
 
         found = []
         check_busy([quiet], found.append)
@@ -1105,7 +1109,8 @@ class NewProfileTests(WindowBase):
             self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())
         # Profile → New Profile in New Window (Ctrl+Alt+N), which asks
         # nothing, brings them in (round 21: copies came listed as its own).
-        from browser import browser_window, extensions_from
+        from browser import browser_window
+        from browser.extensions import extensions_from
 
         with patch.object(
             browser_window.QInputDialog, "getText", return_value=("Quick", True)
@@ -1239,8 +1244,8 @@ class ProfileHintTests(WindowBase):
         # that extensions are per profile (power, round 9).
         from PyQt6.QtWidgets import QLabel, QMenu, QMessageBox
 
+        from browser.extensions.extensions_dialog import ExtensionsDialog
         from browser.newtab.start_pages import profile_title
-        from ui.extensions_dialog import ExtensionsDialog
 
         title = profile_title(self.name)
         shown = []
@@ -1457,7 +1462,7 @@ class StandInTests(WindowBase):
         )
 
     def test_pinned_buttons_open_their_popup(self):
-        from ui.extension_popup import ExtensionPopup
+        from browser.extensions.extension_popup import ExtensionPopup
 
         entry = self.add(write_extension(self.root / "pin"))
         bar = self.window.address_bar
@@ -2333,7 +2338,7 @@ class GapTests(WindowBase):
                 for e in bridges.recent_errors(self.name, entry["id"])
             )
         )
-        from ui.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
 
         dialog = ExtensionsDialog(self.window)
         try:

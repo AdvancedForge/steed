@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 
 from browser.browser_window import BrowserWindow
 from browser.downloads.download_dialog import choose_download_destination
-from ui.adblock_dialog import AdBlockDialog
+from browser.privacy.adblock_dialog import AdBlockDialog
 
 
 def selector(attribute, value):
@@ -142,7 +142,7 @@ class HtmlMenuTests(unittest.TestCase):
         # 340) a few pixels shorter than what they hold, and showed a scroll
         # bar for those pixels (round 18's walk): a dialog grows to its
         # content where the screen has room, as it shrinks to it.
-        from ui.containers_dialog import ContainerBox
+        from browser.profiles.containers_dialog import ContainerBox
         from ui.group_dialog import GroupNameDialog
 
         window = self.window()
@@ -303,8 +303,8 @@ class HtmlMenuTests(unittest.TestCase):
         # paragraphs and every field. What it can't block stays in one line;
         # the rest, and your own lists and rules, are a click away (open when
         # you have some).
-        from browser.ad_blocker import LIMITS
-        from ui.adblock_dialog import SHORT_LIMITS
+        from browser.privacy.ad_blocker import LIMITS
+        from browser.privacy.adblock_dialog import SHORT_LIMITS
 
         window = self.window()
         service = window.adblock
@@ -862,9 +862,9 @@ class HtmlMenuTests(unittest.TestCase):
         from browser.bookmarks.bookmarks_dialog import BookmarksDialog
         from browser.downloads.download_dialog import DownloadDialog
         from browser.newtab.start_page_dialog import StartPageDialog
+        from browser.profiles.cookie_dialog import CookieDialog
         from ui.agent_setup import AgentSetupDialog
         from ui.app_connections import AppConnectionsDialog
-        from ui.cookie_dialog import CookieDialog
         from ui.file_library import FileLibraryDialog
         from ui.group_dialog import GroupDialog
         from ui.task_dialog import TaskDialog
@@ -1727,8 +1727,8 @@ class HtmlMenuTests(unittest.TestCase):
     def test_the_container_picker_shows_each_containers_colour(self):
         # Ctrl+. (New tab in container…) listed the containers by name alone:
         # Steed's menu panel dropped their colour dots (roadmap, round 17).
-        from browser.containers import color_hex
-        from ui import container_tabs
+        from browser.profiles import container_tabs
+        from browser.profiles.containers import color_hex
 
         window = self.window()
         container_tabs.pick(window)

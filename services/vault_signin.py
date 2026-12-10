@@ -20,7 +20,8 @@ from PyQt6.QtCore import QTimer
 from browser import access_levels, webengine
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
-from browser.password_service import (
+from browser.passwords.bitwarden import Logins
+from browser.passwords.password_service import (
     WORLD,
     clear_signin_script,
     code_script,
@@ -31,8 +32,7 @@ from browser.password_service import (
     signin_step_script,
     submit_script,
 )
-from browser.password_vault import VaultError, site_of, totp_code
-from services.bitwarden import Logins
+from browser.passwords.password_vault import VaultError, site_of, totp_code
 from services.page_inspector import PageInspectionError
 from services.task_policy import TaskPermissionError
 
@@ -75,7 +75,7 @@ class VaultSignin:
         # used last, never an incognito one: the agent's chat isn't private).
         profile = profile.removeprefix("existing:") if profile else "private"
         if profile == "private":
-            from browser.profile_manager import last_used_owner
+            from browser.profiles.profile_manager import last_used_owner
 
             owner = last_used_owner(registry)
             profile = getattr(owner, "current_profile_name", "global") or "global"

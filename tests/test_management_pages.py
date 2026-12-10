@@ -1590,7 +1590,7 @@ class ManagementPageTests(unittest.TestCase):
         )
         self.wait_for(lambda: bool(source.table.selectedItems()))
         with patch(
-            "ui.cookie_dialog.QMessageBox.question",
+            "browser.profiles.cookie_dialog.QMessageBox.question",
             return_value=MessageBox.StandardButton.Yes,
         ):
             self.click(host, source.delete_btn)

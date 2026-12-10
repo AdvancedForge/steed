@@ -12,8 +12,9 @@ from PyQt6.QtWebEngineCore import QWebEngineProfile
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from qt_test_support import WAIT_SECONDS, application
 
-from browser import cookie_banners, webengine
-from browser.cookie_banners import (
+from browser import webengine
+from browser.privacy import cookie_banners
+from browser.privacy.cookie_banners import (
     check_rules_file,
     mode_for,
     optin_site_rules,

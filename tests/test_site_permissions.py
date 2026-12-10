@@ -9,8 +9,11 @@ from unittest.mock import patch
 from PyQt6 import sip
 from qt_test_support import application
 
-from services.site_permissions import SitePermissions
-from ui.site_permissions import SitePermissionDialog, SitePermissionsDialog
+from browser.profiles.site_permissions import SitePermissions
+from browser.profiles.site_permissions_ui import (
+    SitePermissionDialog,
+    SitePermissionsDialog,
+)
 
 
 class SitePermissionTests(unittest.TestCase):
@@ -96,7 +99,8 @@ class SitePermissionTests(unittest.TestCase):
         self.remember("profile")
         previous = self.path.read_bytes()
         with patch(
-            "services.site_permissions.save_json", side_effect=OSError("fixture")
+            "browser.profiles.site_permissions.save_json",
+            side_effect=OSError("fixture"),
         ):
             with self.assertRaises(OSError):
                 self.remember()

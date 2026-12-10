@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QDialog
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from ui.site_permissions import SitePermissionDialog
+from browser.profiles.site_permissions_ui import SitePermissionDialog
 
 COPY = b"""<title>copy</title><button id=b style="width:300px;height:100px">Copy</button>
 <script>b.onclick = () => navigator.clipboard.writeText('COPIED').then(

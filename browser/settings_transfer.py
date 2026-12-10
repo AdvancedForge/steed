@@ -139,7 +139,8 @@ def build(registry, profile, groups):
     groups = [g for g in GROUPS if g in set(groups)]
     if not groups:
         raise ValueError("Tick at least one group to export.")
-    from browser import config_settings, extensions, shortcuts
+    from browser import config_settings, shortcuts
+    from browser.extensions import extensions
 
     config = registry.config
     found = {}
@@ -326,8 +327,8 @@ HOST = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9-]{1,63})*$")
 
 
 def _read_permissions(raw):
-    from browser.site_settings import _valid
-    from services.site_permissions import DECISIONS, FEATURES
+    from browser.profiles.site_permissions import DECISIONS, FEATURES
+    from browser.profiles.site_settings import _valid
     from services.task_policy import origin_url
 
     if not isinstance(raw, dict):
@@ -367,7 +368,7 @@ def _read_permissions(raw):
 
 
 def _read_extensions(raw):
-    from browser.extensions import _STORE_ID
+    from browser.extensions.extensions import _STORE_ID
 
     if not isinstance(raw, dict) or len(raw) > 500:
         raise ValueError("Its extensions are not a list of extensions.")
@@ -505,7 +506,8 @@ def _style_detail(before, after):
 def changes(registry, profile, found):
     """Each change the file would make here, in groups' order: {id, group,
     label, careful, detail}. careful ones (how agents work) start unticked."""
-    from browser import config_settings, extensions, shortcuts
+    from browser import config_settings, shortcuts
+    from browser.extensions import extensions
     from browser.layout_preferences import preferences_from_config
 
     config = registry.config
@@ -589,7 +591,7 @@ def changes(registry, profile, found):
                 continue
             result.append(_change("bookmarks", item["url"], label, detail=item["url"]))
     if "site_permissions" in groups:
-        from services.site_permissions import FEATURES
+        from browser.profiles.site_permissions import FEATURES
 
         have = {
             (r["origin"], r["feature"], r["decision"], r["everywhere"])
@@ -676,7 +678,8 @@ def apply(registry, profile, found, chosen):
     """Apply the changes whose ids are in chosen; the settings ones are
     checked together first (a ValueError then changes nothing). Returns the
     labels of what changed."""
-    from browser import config_settings, extensions
+    from browser import config_settings
+    from browser.extensions import extensions
     from browser.layout_preferences import LayoutPreferences, preferences_from_config
 
     if is_private(profile):

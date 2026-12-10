@@ -14,7 +14,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from browser.site_settings import SiteSettings, site_key
+from browser.profiles.site_settings import SiteSettings, site_key
 
 PAGE = b"<title>static</title><script>document.title = 'scripted'</script>"
 # A page whose script comes from another host (localhost), as trackers do.
@@ -218,7 +218,7 @@ class WindowTests(unittest.TestCase):
     def test_the_site_menus_switch_turns_ad_blocking_off_for_the_site(self):
         # aboutamazon.com: "17 ads and trackers blocked", greyed, and no way
         # to let one site through short of turning blocking off everywhere.
-        from browser.ad_blocker import FilterEngine
+        from browser.privacy.ad_blocker import FilterEngine
 
         self.window.config.update({"adblock_enabled": True, "adblock_exceptions": []})
         self.window.adblock.engine = FilterEngine(["||localhost^$third-party"])
@@ -338,7 +338,10 @@ class WindowTests(unittest.TestCase):
         popup.close()
 
     def test_permissions_page_lists_and_resets_sites(self):
-        from ui.site_permissions import SitePermissionsDialog, describe_site_settings
+        from browser.profiles.site_permissions_ui import (
+            SitePermissionsDialog,
+            describe_site_settings,
+        )
 
         self.store.set("a.example", "javascript", "block")
         self.store.set("a.example", "third_party_cookies", "allow")

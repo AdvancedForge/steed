@@ -208,8 +208,8 @@ def config_reads():
 def _dynamic():
     from browser import access_levels, memory_modes
     from browser.newtab import welcome_questions
+    from browser.passwords import passwords_page
     from services import agent_activity
-    from ui import passwords_page
     from ui.settings_dialog import DEFAULTS
 
     every = list(config_settings.BY_KEY)
@@ -239,8 +239,8 @@ def _dynamic():
             for settings, *_ in answers.values()
             for key in settings
         ],
-        "ui.password_assistant:_enabled": list(passwords_page.SETTINGS),
-        "ui.passwords_page:_run": list(passwords_page.SETTINGS),
+        "browser.passwords.password_assistant:_enabled": list(passwords_page.SETTINGS),
+        "browser.passwords.passwords_page:_run": list(passwords_page.SETTINGS),
         "ui.settings_dialog:apply": [*DEFAULTS, "page_style"],
         # The settings' own description, and its users.
         "browser.config_settings:apply": every,

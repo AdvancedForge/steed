@@ -59,7 +59,7 @@ from browser.i18n import N_, tr
 Profile = QWebEngineProfile
 # The bridge between Steed's own pages and Python (a Qt WebChannel).
 Channel = QWebChannel
-# Passkey and security-key prompts (ui.web_auth); None where unavailable.
+# Passkey and security-key prompts (browser.passwords.web_auth); None where unavailable.
 WebAuthRequest = getattr(QtWebEngineCore, "QWebEngineWebAuthUxRequest", None)
 
 # ---- Pages and views, decided through Steed's hooks ----------------------
@@ -103,7 +103,7 @@ CONSOLE_LEVELS = {
 class Page(QWebEnginePage):
     """A web page. Subclasses override the Steed hooks below."""
 
-    # How Steed last answered a cookie banner here (browser.cookie_banners),
+    # How Steed last answered a cookie banner here (browser.privacy.cookie_banners),
     # and an answer waiting to see that the banner went.
     cookie_banner = None
     cookie_banner_pending = None
@@ -134,7 +134,7 @@ class Page(QWebEnginePage):
 
     def javaScriptConsoleMessage(self, level, message, line, source):
         if message.startswith("\x01steedconsent "):
-            from browser import cookie_banners
+            from browser.privacy import cookie_banners
 
             cookie_banners.received(self, message)
             return
@@ -704,7 +704,7 @@ class SiteCompatibilityInterceptor(RequestFilter):
             self.last_main_url = url
             following, self.following = self.following, None
             if self.last_main_method == b"GET" and url != following:
-                from browser import privacy
+                from browser.privacy import privacy
 
                 asked = url.toString()
                 target = privacy.navigation(asked, self.config)
@@ -1536,7 +1536,7 @@ def fail_request(job, reason: str) -> None:
     job.fail(_FAILURES[reason])
 
 
-# Secure DNS (browser/secure_dns.py). PyQt6 binds QWebEngineGlobalSettings'
+# Secure DNS (browser/privacy/secure_dns.py). PyQt6 binds QWebEngineGlobalSettings'
 # DnsMode type but not setDnsMode itself, so Steed calls the function in Qt's
 # own library with a DnsMode PyQt built (passed by reference on Linux).
 _SET_DNS_MODE = "_ZN24QWebEngineGlobalSettings10setDnsModeENS_7DnsModeE"

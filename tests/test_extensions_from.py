@@ -1,4 +1,4 @@
-"""Extensions from your other profiles (browser/extensions_from.py): none
+"""Extensions from your other profiles (browser/extensions/extensions_from.py): none
 by default; one brought in runs as its own copy, with its own data, and
 follows its own profile (temporary homes, a local server, test extensions)."""
 
@@ -23,9 +23,9 @@ from test_extensions import (
     write_extension,
 )
 
-from browser import extension_copies, extensions_from
-from browser import extensions as ext
 from browser.browser_window import BrowserWindow
+from browser.extensions import extension_copies, extensions_from
+from browser.extensions import extensions as ext
 
 
 def write_marker(folder: Path, name="Marker") -> Path:
@@ -181,8 +181,8 @@ class BringingInTests(Harness):
         self.marker = self.install("global", write_marker(self.root / "marker"))
 
     def test_nothing_by_default_then_one_brought_in_runs_its_own_copy(self):
-        from ui.extensions_dialog import ExtensionsDialog
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         # Nothing changes for anyone who doesn't choose it.
         self.assertIsNone(self.window.config.get("extensions_from"))
@@ -244,7 +244,7 @@ class BringingInTests(Harness):
             popup.close()
 
     def test_the_switches_follow_your_profiles_as_they_change(self):
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         self.extensions.set_enabled("global", self.marker, False)
         picker = ExtensionsFromDialog(self.window, "Work")
@@ -294,7 +294,7 @@ class BringingInTests(Harness):
         self.assertEqual(extensions_from.choices(self.window.config), {})
 
     def test_one_installed_in_the_profile_itself_wins(self):
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         # The same extension (the same id) installed in Work too.
         source = self.extensions.source("global", self.marker)
@@ -589,8 +589,8 @@ class OwnCopyTests(Harness):
         # Round 21's walk: Work had its own copy of Global's only extension,
         # yet Manage extensions offered the line, and the switches showed a
         # bare "From Global".
-        from ui.extensions_dialog import ExtensionsDialog
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         marker = self.install("global", write_marker(self.root / "marker"))
         self.install("Work", self.extensions.source("global", marker))
@@ -648,8 +648,8 @@ class SameExtensionTests(Harness):
         # one extension got two ids, so Home was offered Global's beside its
         # own (and ran both), Global was offered Home's back, and the private
         # profile's switches listed it twice.
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
         from browser.incognito import PRIVATE_NAME
-        from ui.extensions_from_dialog import ExtensionsFromDialog
 
         mine = self.install("global", write_marker(self.root / "one"))
         theirs = self.install("Work", write_marker(self.root / "two"))
@@ -675,7 +675,7 @@ class SameExtensionTests(Harness):
 
 class StopUsingTests(Harness):
     def test_stop_using_here_says_so_and_where_to_bring_it_back(self):
-        from ui.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
 
         marker = self.install("global", write_marker(self.root / "marker"))
         extensions_from.choose(self.registry, "Work", "global", marker, True)
@@ -786,8 +786,8 @@ class WhereElseTests(Harness):
     def test_removing_or_switching_off_says_where_else_it_runs(self):
         # Round 20's walk: no word that Work and the private profile used it,
         # and Remove took their choice away without asking.
+        from browser.extensions.extensions_dialog import ExtensionsDialog
         from browser.incognito import PRIVATE_NAME
-        from ui.extensions_dialog import ExtensionsDialog
         from ui.prompts import MessageBox
 
         marker = self.install("global", write_marker(self.root / "marker"))
@@ -832,7 +832,7 @@ class WhereElseTests(Harness):
 
 class OfferedTests(Harness):
     def test_the_line_shows_only_when_another_profile_has_extensions(self):
-        from ui.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
 
         # Global's own extension, and Work with none: nothing to bring in.
         self.install("global", write_marker(self.root / "marker"))
@@ -852,7 +852,7 @@ class MenuTests(Harness):
     def test_an_empty_puzzle_menu_points_to_other_profiles_extensions(self):
         from PyQt6.QtWidgets import QMenu
 
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         work = self.open_window("Work")
         line = "Bring in extensions from your profiles…"

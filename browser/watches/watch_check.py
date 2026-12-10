@@ -101,12 +101,13 @@ def profile_for(registry, name):
     (so its sign-ins), user agent, languages, third-party cookies, privacy
     scripts, your scripts and the ad blocker. ValueError when it is gone (or
     incognito): WatchService then pauses the watch, as Steed does."""
-    from browser import cookie_banners, privacy, webengine
+    from browser import webengine
     from browser.custom.user_scripts import UserScripts
-    from browser.site_settings import SiteSettings, storage_access
+    from browser.privacy import cookie_banners, privacy
+    from browser.profiles.profile_storage import ProfileStorage
+    from browser.profiles.site_permissions import configure_permission_policy
+    from browser.profiles.site_settings import SiteSettings, storage_access
     from browser.utils import get_profile_path, sanitize_profile_name
-    from services.profile_storage import ProfileStorage
-    from services.site_permissions import configure_permission_policy
 
     config = registry.config
     if not isinstance(name, str) or not name or is_private(name):
@@ -191,8 +192,8 @@ def _checker_class():
             return self.profiles[name]
 
         def start(self):
-            from browser import secure_dns
-            from browser.ad_blocker import AdBlocker
+            from browser.privacy import secure_dns
+            from browser.privacy.ad_blocker import AdBlocker
 
             if self.finished:
                 return

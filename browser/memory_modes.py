@@ -290,7 +290,8 @@ def forget_old_saver_interface(config):
 
 def apply_process_policies(config):
     """Apply the app-wide parts; windows apply tab and palette behaviour."""
-    from browser import cookie_snapshot, memory_trim
+    from browser import memory_trim
+    from browser.profiles import cookie_snapshot
     from ui.interface_mode import set_native
 
     forget_old_saver_interface(config)
@@ -433,7 +434,8 @@ def _page_pids():
     last tab has unloaded or closed, or an extension's."""
     from PyQt6.QtWidgets import QApplication
 
-    from browser import cookie_snapshot, webengine
+    from browser import webengine
+    from browser.profiles import cookie_snapshot
 
     pids = set()
     for widget in QApplication.allWidgets():
@@ -462,7 +464,8 @@ def usage(windows):
     Each process counts its proportional set size (PSS): memory several of
     Steed's processes share is split between them, so the figures add up
     (summed resident sizes count it once per process, overstating)."""
-    from browser import cookie_snapshot, webengine
+    from browser import webengine
+    from browser.profiles import cookie_snapshot
 
     processes = _process_tree(os.getpid())
     showing = _page_pids()
@@ -627,7 +630,8 @@ def free_now(windows, asked=True):
     """Release what can be released immediately, whatever the mode. asked:
     you pressed Free memory now (not low memory, which follows the engine's
     advice on which tabs to keep)."""
-    from browser import cookie_snapshot, memory_trim
+    from browser import memory_trim
+    from browser.profiles import cookie_snapshot
 
     unloaded = unload_tabs(windows, asked=asked)
     for window in windows:
@@ -700,8 +704,9 @@ def _open_pages():
     from PyQt6 import sip
     from PyQt6.QtWidgets import QApplication
 
-    from browser import cookie_snapshot, webengine
+    from browser import webengine
     from browser.browser_window import BrowserWindow
+    from browser.profiles import cookie_snapshot
 
     pages = list(webengine.hidden_pages())
     for widget in QApplication.allWidgets():

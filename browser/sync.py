@@ -37,11 +37,12 @@ import nacl.pwhash
 import nacl.secret
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from browser import extensions, search_keywords
+from browser import search_keywords
 from browser.bookmarks.reading_list import ReadingList, _entry
+from browser.extensions import extensions
 from browser.i18n import N_
 from browser.incognito import is_private
-from browser.password_vault import MEMLIMIT, OPSLIMIT, VaultError, master_key
+from browser.passwords.password_vault import MEMLIMIT, OPSLIMIT, VaultError, master_key
 from browser.tab_manager import _saved_group
 from browser.utils import load_json, save_json
 
@@ -297,7 +298,7 @@ def _login(data):
 
 
 def _passkey(data):
-    from browser.password_vault import _passkey as clean
+    from browser.passwords.password_vault import _passkey as clean
 
     record = clean({**data, "last_used": 0.0}) if isinstance(data, dict) else None
     if record is not None:
@@ -579,7 +580,7 @@ def _logins_of(vault):
 
 def _autofill(kind):
     def clean(data):
-        from browser.password_vault import _autofill_record
+        from browser.passwords.password_vault import _autofill_record
 
         record = (
             _autofill_record(kind, {**data, "id": ""})

@@ -154,7 +154,7 @@ def run_round(home: Path, restored: bool, load_all: bool) -> dict:
                 results["memory_one"] = memory_mb()
                 # Cookie inspection runs for a while after starting, then sleeps
                 # (30 s in Balanced); idle figures are what Steed settles at.
-                from browser import cookie_snapshot
+                from browser.profiles import cookie_snapshot
 
                 def inspectors_asleep():
                     return all(

@@ -5,7 +5,7 @@ How agent tasks, permissions, approvals, files, workers and app connections work
 ## Internal task services
 
 Ordinary tabs and task pages use `services/navigation_service.py` for
-navigation and `services/permission_service.py` for permission wiring and
+navigation and `browser/profiles/permission_service.py` for permission wiring and
 lifetime checks. Browser prompts stay in the UI; task pages deny permissions.
 The application-owned `DownloadManager` receives a destination-picker callback
 from the registry instead of opening dialogs itself. A manager with no provider

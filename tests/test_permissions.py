@@ -8,8 +8,8 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
 from browser.browser_window import BrowserWindow
+from browser.profiles.permission_service import PermissionService
 from browser.webengine import Permission as QWebEnginePermission
-from services.permission_service import PermissionService
 
 
 class PermissionTests(unittest.TestCase):
@@ -113,14 +113,20 @@ class PermissionTests(unittest.TestCase):
         permission.grant.assert_not_called()
         # Nor a page that has gone (the older requests).
         page = Mock()
-        with patch("services.permission_service.sip.isdeleted", return_value=False):
+        with patch(
+            "browser.profiles.permission_service.sip.isdeleted", return_value=False
+        ):
             PermissionService.respond_legacy(
                 page, self.origin, QWebEnginePage.Feature.Geolocation, decide, bool
             )
-        with patch("services.permission_service.sip.isdeleted", return_value=True):
+        with patch(
+            "browser.profiles.permission_service.sip.isdeleted", return_value=True
+        ):
             later[-1](True)
         page.setFeaturePermission.assert_not_called()
-        with patch("services.permission_service.sip.isdeleted", return_value=False):
+        with patch(
+            "browser.profiles.permission_service.sip.isdeleted", return_value=False
+        ):
             later[-1](True)
         page.setFeaturePermission.assert_called_once()
 

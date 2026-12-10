@@ -27,12 +27,12 @@ from PyQt6.QtGui import QKeySequence
 
 from browser import config_settings, memory_modes
 from browser import search_keywords as keywords_module
-from browser.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
-from browser.site_settings import CHOICES as SITE_CHOICES
-from browser.site_settings import DEFAULTS as SITE_DEFAULTS
-from browser.site_settings import _valid as site_value_ok
+from browser.privacy.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
+from browser.profiles.site_settings import CHOICES as SITE_CHOICES
+from browser.profiles.site_settings import DEFAULTS as SITE_DEFAULTS
+from browser.profiles.site_settings import _valid as site_value_ok
 from services import look
 from services.task_policy import TaskPermissionError
 

@@ -426,7 +426,7 @@ class SettingsDialog(QDialog):
         self.config.set("settings_pages_opened", counts)
 
     def _private_bring_in(self):
-        from browser import extensions_from
+        from browser.extensions import extensions_from
 
         return extensions_from.anything_to_bring(self.manager.registry, PRIVATE_NAME)
 
@@ -1004,7 +1004,7 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose how Steed finds a page's article."))
         if values["agent_page_text"] not in AGENT_PAGE_TEXT:
             raise ValueError(tr("Choose what agents get when they read a page."))
-        from browser.link_cleaning import RULE_SETS
+        from browser.privacy.link_cleaning import RULE_SETS
 
         if values["link_rules"] not in RULE_SETS:
             raise ValueError(tr("Choose which rules remove tracking from addresses."))
@@ -1020,7 +1020,8 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose where notifications appear."))
         if values["notifications_often"] not in OFTEN:
             raise ValueError(tr("Choose how often notifications come."))
-        from browser import cookie_banners, incognito
+        from browser import incognito
+        from browser.privacy import cookie_banners
 
         if values["incognito_mode"] not in incognito.MODES:
             raise ValueError(tr("Choose how incognito windows start."))
@@ -1030,7 +1031,7 @@ class SettingsDialog(QDialog):
             raise ValueError(tr("Choose what agents' pages do with cookie banners."))
         if values["cookie_banner_rules_file"].strip():
             cookie_banners.check_rules_file(values["cookie_banner_rules_file"].strip())
-        from browser.secure_dns import check
+        from browser.privacy.secure_dns import check
 
         check(values["secure_dns"], values["secure_dns_server"].strip())
         from browser.reading.page_translation import check_settings
@@ -1341,7 +1342,7 @@ class SettingsDialog(QDialog):
                 looks = self.manager.start_like(name, here, look=command["look"])
                 # It brings in this window's extensions, if chosen (as New
                 # profile in a new window does): no installed copies.
-                from browser import extensions_from
+                from browser.extensions import extensions_from
 
                 added = (
                     extensions_from.bring_in_all(self.manager.registry, name, here)

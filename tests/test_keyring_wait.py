@@ -18,8 +18,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_password_assistant import Site
 
-from browser import password_vault as pv
-from browser.password_service import PasswordService
+from browser.passwords import password_vault as pv
+from browser.passwords.password_service import PasswordService
 
 KEY = nacl.utils.random(32)
 

@@ -1980,7 +1980,7 @@ class TabStripTests(unittest.TestCase):
                 "Copy link address",
             ],
         )
-        # The profile's containers (browser/containers.py), as in Firefox.
+        # The profile's containers (browser/profiles/containers.py), as in Firefox.
         self.assertEqual(
             submenus["Open link in container"][:4],
             ["Personal", "Work", "Banking", "Shopping"],

@@ -7,8 +7,8 @@ import unittest
 
 from adblock_support import Blocking, Site
 
-from browser import adblock_stand_ins
-from browser.ad_blocker import FilterEngine
+from browser.privacy import adblock_stand_ins
+from browser.privacy.ad_blocker import FilterEngine
 
 PAGE = """<!DOCTYPE html><title>page</title>
 <script>window.events = {};</script>

@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from adblock_support import Blocking, Site
 
-from browser.ad_blocker import list_rules
+from browser.privacy.ad_blocker import list_rules
 
 FILLER = "\n".join(f"||filler-{n}.example^" for n in range(12))
 UBLOCK_LIST = (
@@ -93,10 +93,10 @@ class UpdateTests(unittest.TestCase):
         )
         with (
             patch(
-                "browser.ad_blocker.SOURCES",
+                "browser.privacy.ad_blocker.SOURCES",
                 (self.site.url("/easylist"), self.site.url("/easyprivacy")),
             ),
-            patch("browser.ad_blocker.UBLOCK", (self.site.url("/ublock"),)),
+            patch("browser.privacy.ad_blocker.UBLOCK", (self.site.url("/ublock"),)),
         ):
             service.update()
             self.settle()
@@ -125,7 +125,7 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(service.engine.scriptlets.calls_for("127.0.0.1"), [])
 
     def test_the_page_offers_video_ads_on_by_default(self):
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
         service = self.blocking.service
         self.blocking.config.update({"adblock_ublock": True})

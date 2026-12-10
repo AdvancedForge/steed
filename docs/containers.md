@@ -158,7 +158,7 @@ nothing.
   defaults.
 - `<profile>/containers/<id>/storage` and `cache`: each container's cookies,
   site storage and cache.
-- Code: `browser/containers.py` (the list and the engine profiles, on the
-  profile registry), `browser/container_extensions.py` (extensions in
-  containers), `ui/container_tabs.py` (marks, menus, the site rule,
-  clearing), `ui/containers_dialog.py` (the boxes).
+- Code: `browser/profiles/containers.py` (the list and the engine profiles, on the
+  profile registry), `browser/extensions/container_extensions.py` (extensions in
+  containers), `browser/profiles/container_tabs.py` (marks, menus, the site rule,
+  clearing), `browser/profiles/containers_dialog.py` (the boxes).

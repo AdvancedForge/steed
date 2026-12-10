@@ -63,14 +63,14 @@ def application():
         photos.COMMONS_URL = "http://127.0.0.1:9/commons?{letter}"
         # Nor dangerous-site lists; and a program download is kept without
         # asking (test_safety asks).
-        import services.safe_browsing as safety
+        import browser.privacy.safe_browsing as safety
         from browser.downloads import download_manager
 
         safety.BASE = "http://127.0.0.1:9/"
         safety.LISTS = {kind: safety.BASE + kind for kind in safety.LISTS}
         download_manager.confirm_program = lambda name, parent: True
         # Nor uBlock Origin's lists (tests of them serve their own).
-        from browser import ad_blocker
+        from browser.privacy import ad_blocker
 
         ad_blocker.UBLOCK = tuple(
             f"http://127.0.0.1:9/ublock-{n}.txt" for n in range(len(ad_blocker.UBLOCK))

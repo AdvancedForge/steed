@@ -83,7 +83,7 @@ class FormAutofillTests(unittest.TestCase):
         keep_directory(self.directory)
         self.patches = [
             patch("pathlib.Path.home", return_value=Path(self.directory.name)),
-            patch("browser.password_service.KeyStore", FakeKeys),
+            patch("browser.passwords.password_service.KeyStore", FakeKeys),
         ]
         for item in self.patches:
             item.start()
@@ -240,7 +240,7 @@ class FormAutofillTests(unittest.TestCase):
         self.assertFalse(self.forms.bar.isVisible())
 
     def test_passwords_page_keeps_card_numbers_out_of_the_page(self):
-        from ui.passwords_page import PasswordsPage
+        from browser.passwords.passwords_page import PasswordsPage
 
         self.vault.save_autofill("cards", {"number": CARD, "nickname": "Travel"})
         page = PasswordsPage(self.window)

@@ -343,8 +343,8 @@ class Gatherer(QObject):
     def _sign_in(self, page, then):
         """Sign in on page with the profile's saved login, if there is one."""
         from browser.automation.page_signin import PageSignin
-        from browser.password_service import login_origin
-        from services.bitwarden import Logins
+        from browser.passwords.bitwarden import Logins
+        from browser.passwords.password_service import login_origin
 
         origin = login_origin(page.url())
         passwords = getattr(self.registry, "passwords", None)

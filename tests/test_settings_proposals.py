@@ -14,8 +14,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import search_keywords, shortcuts
-from browser.ad_blocker import own_rules
 from browser.browser_window import BrowserWindow
+from browser.privacy.ad_blocker import own_rules
 from ui.settings_review import SettingsReviewDialog
 
 

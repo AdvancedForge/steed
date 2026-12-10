@@ -210,7 +210,7 @@ class AgentGatewayTests(unittest.TestCase):
         from pathlib import Path
 
         from browser.config import Config
-        from browser.profile_manager import ProfileManager
+        from browser.profiles.profile_manager import ProfileManager
 
         with patch.object(Path, "home", return_value=Path(self.directory.name)):
             config = Config()
@@ -247,7 +247,7 @@ class AgentGatewayTests(unittest.TestCase):
         from unittest.mock import Mock
 
         from browser.config import Config
-        from browser.profile_manager import ProfileManager
+        from browser.profiles.profile_manager import ProfileManager
 
         with patch.object(Path, "home", return_value=Path(self.directory.name)):
             config = Config()

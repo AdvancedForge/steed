@@ -216,7 +216,7 @@ class WebSpeechTests(unittest.TestCase):
     def test_extension_pages_and_popups_are_answered(self):
         from test_extensions import write_extension
 
-        from ui.extension_popup import ExtensionPopup
+        from browser.extensions.extension_popup import ExtensionPopup
 
         folder = write_extension(Path(self.directory.name) / "talker")
         # Extension pages allow no inline scripts: the page's script is a file.

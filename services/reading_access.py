@@ -46,7 +46,7 @@ class ReadingAccess:
                 "The person has not turned on Remember what I read "
                 "(Settings → General), so there is nothing to search."
             )
-        from browser.profile_manager import last_used_owner
+        from browser.profiles.profile_manager import last_used_owner
 
         # The profile you browse in; incognito remembers nothing, and an
         # agent's chat is never in it.

@@ -10,11 +10,12 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtNetwork import QNetworkCookie
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineUrlRequestInfo
 
-from browser.ad_blocker import AdBlocker, FilterEngine, FilterInterceptor
 from browser.browser_window import BrowserPage
 from browser.config import Config
-from browser.cookie_sharing import CookieSharing, cookie_key
-from browser.cookie_snapshot import (
+from browser.downloads.download_manager import DownloadManager
+from browser.privacy.ad_blocker import AdBlocker, FilterEngine, FilterInterceptor
+from browser.profiles.cookie_sharing import CookieSharing, cookie_key
+from browser.profiles.cookie_snapshot import (
     COOLDOWN_MS,
     MAX_COOLDOWN_RETRIES,
     MAX_POLL_ATTEMPTS,
@@ -22,7 +23,6 @@ from browser.cookie_snapshot import (
     VERIFIED_AGAINST_QT,
     CookieSnapshot,
 )
-from browser.downloads.download_manager import DownloadManager
 from browser.tab_manager import ClosedTabHistory, TabState
 from browser.utils import load_json, save_json
 from browser.webengine import (
@@ -97,7 +97,7 @@ class CookieSnapshotPolicyTests(unittest.TestCase):
         self.assertFalse(snapshot.pending, "the run must no longer be pending")
 
     def test_the_cookie_list_says_what_went_wrong_in_plain_words(self):
-        from browser.cookie_manager import CookieManager
+        from browser.profiles.cookie_manager import CookieManager
 
         said = []
         snapshot = self.snapshot()
@@ -136,7 +136,7 @@ class CookieSnapshotPolicyTests(unittest.TestCase):
 
     def test_target_unavailable_retries_are_bounded(self):
         snapshot = self.snapshot()
-        with patch("browser.cookie_snapshot.QTimer.singleShot") as scheduled:
+        with patch("browser.profiles.cookie_snapshot.QTimer.singleShot") as scheduled:
             for attempt in range(MAX_COOLDOWN_RETRIES + 1):
                 snapshot.refresh()
                 snapshot.accept_result({"error": "Inspection target unavailable"})
@@ -148,7 +148,7 @@ class CookieSnapshotPolicyTests(unittest.TestCase):
 
     def test_timeouts_retry_then_report_failure(self):
         snapshot = self.snapshot()
-        with patch("browser.cookie_snapshot.QTimer.singleShot") as scheduled:
+        with patch("browser.profiles.cookie_snapshot.QTimer.singleShot") as scheduled:
             snapshot.refresh()
             for attempt in range(MAX_TIMEOUT_RETRIES + 1):
                 snapshot.attempts = MAX_POLL_ATTEMPTS
@@ -222,7 +222,7 @@ class FeatureTests(unittest.TestCase):
                 self.assertEqual(google_login_user_agent(QUrl(url)), expected)
 
     def test_google_login_compatibility_is_independent_of_adblock_settings(self):
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         service.engine = Mock()
         service.engine.blocked.return_value = False
@@ -262,7 +262,7 @@ class FeatureTests(unittest.TestCase):
         # Compiling EasyList and EasyPrivacy used far more memory than the
         # compiled rules keep, on its thread's heap, which glibc keeps until
         # it is trimmed: 44 MB stayed in Steed's own process for good.
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         rules = ["||ads.fixture.example^"]
         with patch("browser.memory_trim.schedule") as schedule:
@@ -271,7 +271,7 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(service.base_rules, rules)
 
     def test_google_compatibility_keeps_network_filtering_active(self):
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         service.engine = Mock()
         service.engine.blocked.return_value = True
@@ -289,7 +289,7 @@ class FeatureTests(unittest.TestCase):
     def test_blocked_requests_are_counted_for_the_page_they_were_for(self):
         # The site menu says how many ads and trackers were blocked on this
         # page (round 8, power: no protection indicator).
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         service.engine = Mock()
         interceptor = FilterInterceptor(service)
@@ -326,9 +326,9 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(service.blocked_on(QUrl(page)), 0)
 
     def test_the_blocked_count_says_what_was_blocked(self):
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         interceptor = FilterInterceptor(service)
         interceptor.blocked.connect(service.note_blocked)
@@ -365,10 +365,10 @@ class FeatureTests(unittest.TestCase):
         )
 
     def test_a_new_install_blocks_and_says_so_and_what_it_cant(self):
-        from browser.ad_blocker import LIMITS
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.ad_blocker import LIMITS
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         self.assertTrue(service.applies_now())
         self.assertTrue(
@@ -406,7 +406,7 @@ class FeatureTests(unittest.TestCase):
         # lists by hand (everyday review, r11), and they were only fetched by
         # hand. Downloaded lists update by themselves (every 4 days, as they
         # ask; or 1 or 7, or only by hand) and the page says so.
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
         def page_for(service):
             page = SimpleNamespace(
@@ -415,7 +415,7 @@ class FeatureTests(unittest.TestCase):
             AdBlockDialog.refresh(page)
             return page
 
-        with patch("browser.ad_blocker.QNetworkAccessManager"):
+        with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             starter = AdBlocker(self.config)
         # The starter list alone: nothing to keep up to date; the button
         # downloads the full lists.
@@ -435,8 +435,11 @@ class FeatureTests(unittest.TestCase):
             return Mock(start=target)
 
         with (
-            patch("browser.ad_blocker.threading.Thread", side_effect=immediate_worker),
-            patch("browser.ad_blocker.QNetworkAccessManager"),
+            patch(
+                "browser.privacy.ad_blocker.threading.Thread",
+                side_effect=immediate_worker,
+            ),
+            patch("browser.privacy.ad_blocker.QNetworkAccessManager"),
         ):
             service = AdBlocker(self.config)
         self.assertFalse(service.compiling)
@@ -470,7 +473,7 @@ class FeatureTests(unittest.TestCase):
         self.assertIn("when you press Update now", service.lists_summary())
 
     def test_extra_lists_are_off_by_default_and_only_https(self):
-        from browser.ad_blocker import (
+        from browser.privacy.ad_blocker import (
             ANNOYANCES,
             MAX_OWN_LISTS,
             SOURCES,
@@ -571,9 +574,15 @@ class FeatureTests(unittest.TestCase):
             return Mock(start=target)
 
         with (
-            patch("browser.ad_blocker.FilterEngine", side_effect=[bootstrap, cached]),
-            patch("browser.ad_blocker.threading.Thread", side_effect=immediate_worker),
-            patch("browser.ad_blocker.QNetworkAccessManager"),
+            patch(
+                "browser.privacy.ad_blocker.FilterEngine",
+                side_effect=[bootstrap, cached],
+            ),
+            patch(
+                "browser.privacy.ad_blocker.threading.Thread",
+                side_effect=immediate_worker,
+            ),
+            patch("browser.privacy.ad_blocker.QNetworkAccessManager"),
         ):
             service = AdBlocker(self.config)
         self.assertIs(service.engine, cached)
@@ -582,7 +591,7 @@ class FeatureTests(unittest.TestCase):
         self.assertIn("1 rules loaded", service.status)
 
     def test_your_own_rules_join_the_lists_and_are_never_cached(self):
-        from browser.ad_blocker import own_rules
+        from browser.privacy.ad_blocker import own_rules
 
         save_json(
             self.config.config_dir / "filter_lists.json", ["||listed-ads.example^"]
@@ -596,8 +605,11 @@ class FeatureTests(unittest.TestCase):
             return Mock(start=target)
 
         with (
-            patch("browser.ad_blocker.threading.Thread", side_effect=immediate_worker),
-            patch("browser.ad_blocker.QNetworkAccessManager"),
+            patch(
+                "browser.privacy.ad_blocker.threading.Thread",
+                side_effect=immediate_worker,
+            ),
+            patch("browser.privacy.ad_blocker.QNetworkAccessManager"),
         ):
             service = AdBlocker(self.config)
             self.assertIn("and 2 of your own", service.status)
@@ -632,11 +644,14 @@ class FeatureTests(unittest.TestCase):
 
         with (
             patch(
-                "browser.ad_blocker.FilterEngine",
+                "browser.privacy.ad_blocker.FilterEngine",
                 side_effect=[bootstrap, ValueError("Invalid cached list")],
             ),
-            patch("browser.ad_blocker.threading.Thread", side_effect=immediate_worker),
-            patch("browser.ad_blocker.QNetworkAccessManager"),
+            patch(
+                "browser.privacy.ad_blocker.threading.Thread",
+                side_effect=immediate_worker,
+            ),
+            patch("browser.privacy.ad_blocker.QNetworkAccessManager"),
         ):
             service = AdBlocker(self.config)
         self.assertIs(service.engine, bootstrap)

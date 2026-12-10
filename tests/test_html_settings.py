@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QDialog
 
 from browser.browser_window import BrowserWindow
 from browser.config import DEFAULT_SEARCH_ENGINE
-from browser.profile_manager import PRIVATE_NAME
+from browser.profiles.profile_manager import PRIVATE_NAME
 from ui.settings_dialog import DEFAULTS, SettingsDialog
 
 

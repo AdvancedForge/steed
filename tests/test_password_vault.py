@@ -7,7 +7,7 @@ from pathlib import Path
 
 import nacl.utils
 
-from browser import password_vault as pv
+from browser.passwords import password_vault as pv
 
 
 class FakeKeys:

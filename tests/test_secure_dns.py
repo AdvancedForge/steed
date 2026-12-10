@@ -7,7 +7,8 @@ from PyQt6 import sip
 from PyQt6.QtWebEngineCore import QWebEngineGlobalSettings as Settings
 from qt_test_support import application
 
-from browser import secure_dns, webengine
+from browser import webengine
+from browser.privacy import secure_dns
 
 
 class SecureDnsTests(unittest.TestCase):

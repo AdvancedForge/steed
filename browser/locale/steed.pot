@@ -71,7 +71,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py ui/extensions_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
+#: browser/bookmarks/bookmarks_dialog.py browser/extensions/extensions_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
 msgid "Remove"
 msgstr ""
 
@@ -151,7 +151,7 @@ msgstr ""
 msgid "Export HTML…"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py ui/extensions_from_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
+#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py browser/extensions/extensions_from_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -461,11 +461,11 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr ""
 
-#: browser/browser_window.py browser/newtab/start_pages.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py
+#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py ui/address_bar.py ui/html_dialog.py ui/settings_dialog.py
 msgid "Incognito"
 msgstr ""
 
-#: browser/browser_window.py browser/newtab/start_pages.py ui/address_bar.py ui/html_dialog.py ui/passwords_page.py ui/settings_dialog.py
+#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py ui/address_bar.py ui/html_dialog.py ui/settings_dialog.py
 msgid "Private profile"
 msgstr ""
 
@@ -528,11 +528,11 @@ msgstr ""
 msgid "Incognito windows have no extensions"
 msgstr ""
 
-#: browser/browser_window.py ui/extensions_dialog.py ui/web/settings.html
+#: browser/browser_window.py browser/extensions/extensions_dialog.py ui/web/settings.html
 msgid "Bring in extensions from your profiles…"
 msgstr ""
 
-#: browser/browser_window.py ui/extensions_dialog.py
+#: browser/browser_window.py browser/extensions/extensions_dialog.py
 #, python-brace-format
 msgid "from {profile}"
 msgstr ""
@@ -720,22 +720,6 @@ msgstr ""
 msgid "Top sites stay off. Customize on New Tab turns them on."
 msgstr ""
 
-#: browser/containers.py
-msgid "Personal"
-msgstr ""
-
-#: browser/containers.py
-msgid "Work"
-msgstr ""
-
-#: browser/containers.py
-msgid "Banking"
-msgstr ""
-
-#: browser/containers.py
-msgid "Shopping"
-msgstr ""
-
 #: browser/desktop/default_browser.py
 msgid "Steed is now your default browser."
 msgstr ""
@@ -902,13 +886,106 @@ msgstr ""
 msgid "Agents can use it once that folder's access is turned on."
 msgstr ""
 
-#: browser/extensions_from.py
+#: browser/extensions/extension_install.py
+#, python-brace-format
+msgid "It goes in your {profile} profile; your other profiles can bring it in."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "Extensions in your {profile} profile: its own, and any it brings in from your other profiles. Some Chrome features are missing here, so a few extensions may not work."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+msgid "Nothing brought into the private profile yet."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+msgid "Stop using here"
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "from your {profile} profile. It runs here as its own copy, with its own settings and data; switched off, updated or removed there, it follows here."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "{profiles} uses it too: switched off or removed here, it is there too."
+msgid_plural "{profiles} use it too: switched off or removed here, it is there too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "Switched off here and in {profiles}, which uses it too."
+msgid_plural "Switched off here and in {profiles}, which use it too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "{profiles} uses it too; it goes there as well."
+msgid_plural "{profiles} use it too; it goes there as well."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "It goes from your {profile} profile."
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "Remove {name}?"
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py
+#, python-brace-format
+msgid "Stopped using {name} here. Bring in extensions from your profiles… brings it back."
+msgstr ""
+
+#: browser/extensions/extensions_from.py
 msgid "the private profile"
 msgstr ""
 
-#: browser/extensions_from.py
+#: browser/extensions/extensions_from.py
 #, python-brace-format
 msgid "{names} and {last}"
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+msgid "Bring in extensions from your profiles"
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+msgid "Choose which of your profiles' extensions the private profile runs. Each runs there as its own copy, with its own settings and data, kept in memory until Steed quits or you forget the private profile: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows there. Incognito windows never run any."
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+#, python-brace-format
+msgid "Run extensions from your other profiles in {profile} too. Each runs here as its own copy, with its own settings and data: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows here."
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+#, python-brace-format
+msgid "From {profile}"
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+msgid "Your profiles have no extensions yet."
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+msgid "Your other profiles have no extensions yet."
+msgstr ""
+
+#: browser/extensions/extensions_from_dialog.py
+msgid "Switched off in its profile: runs here once it is on"
 msgstr ""
 
 #: browser/newtab/news_feed.py
@@ -1778,6 +1855,49 @@ msgstr ""
 
 #: browser/page_tools/devtools.py
 msgid "This Steed page can't be inspected; developer tools work on websites, New Tab and Welcome."
+msgstr ""
+
+#: browser/passwords/passwords_page.py
+#, python-brace-format
+msgid "Saved logins, addresses and cards for the {profile} profile, encrypted on this computer."
+msgstr ""
+
+#: browser/profiles/container_tabs.py
+msgid "Open link in container"
+msgstr ""
+
+#: browser/profiles/container_tabs.py
+#, python-brace-format
+msgid "Forgot {site} in {container}: its cookies and data there are cleared."
+msgstr ""
+
+#: browser/profiles/containers.py
+msgid "Personal"
+msgstr ""
+
+#: browser/profiles/containers.py
+msgid "Work"
+msgstr ""
+
+#: browser/profiles/containers.py
+msgid "Banking"
+msgstr ""
+
+#: browser/profiles/containers.py
+msgid "Shopping"
+msgstr ""
+
+#: browser/profiles/containers_dialog.py
+msgid "Run extensions in container tabs too"
+msgstr ""
+
+#: browser/profiles/containers_dialog.py
+msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
+msgstr ""
+
+#: browser/profiles/site_permissions_ui.py
+#, python-brace-format
+msgid "cookies allowed for {sites}"
 msgstr ""
 
 #: browser/search_keywords.py
@@ -2989,23 +3109,6 @@ msgstr ""
 msgid "Routines…"
 msgstr ""
 
-#: ui/container_tabs.py
-msgid "Open link in container"
-msgstr ""
-
-#: ui/container_tabs.py
-#, python-brace-format
-msgid "Forgot {site} in {container}: its cookies and data there are cleared."
-msgstr ""
-
-#: ui/containers_dialog.py
-msgid "Run extensions in container tabs too"
-msgstr ""
-
-#: ui/containers_dialog.py
-msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
-msgstr ""
-
 #: ui/error_page.py
 #, python-brace-format
 msgid "Can't find {host}"
@@ -3132,99 +3235,6 @@ msgstr ""
 
 #: ui/error_page.py
 msgid "Details"
-msgstr ""
-
-#: ui/extension_install.py
-#, python-brace-format
-msgid "It goes in your {profile} profile; your other profiles can bring it in."
-msgstr ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "Extensions in your {profile} profile: its own, and any it brings in from your other profiles. Some Chrome features are missing here, so a few extensions may not work."
-msgstr ""
-
-#: ui/extensions_dialog.py
-msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
-msgstr ""
-
-#: ui/extensions_dialog.py
-msgid "Nothing brought into the private profile yet."
-msgstr ""
-
-#: ui/extensions_dialog.py
-msgid "Stop using here"
-msgstr ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "from your {profile} profile. It runs here as its own copy, with its own settings and data; switched off, updated or removed there, it follows here."
-msgstr ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "{profiles} uses it too: switched off or removed here, it is there too."
-msgid_plural "{profiles} use it too: switched off or removed here, it is there too."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "Switched off here and in {profiles}, which uses it too."
-msgid_plural "Switched off here and in {profiles}, which use it too."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "{profiles} uses it too; it goes there as well."
-msgid_plural "{profiles} use it too; it goes there as well."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "It goes from your {profile} profile."
-msgstr ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "Remove {name}?"
-msgstr ""
-
-#: ui/extensions_dialog.py
-#, python-brace-format
-msgid "Stopped using {name} here. Bring in extensions from your profiles… brings it back."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Bring in extensions from your profiles"
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Choose which of your profiles' extensions the private profile runs. Each runs there as its own copy, with its own settings and data, kept in memory until Steed quits or you forget the private profile: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows there. Incognito windows never run any."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-#, python-brace-format
-msgid "Run extensions from your other profiles in {profile} too. Each runs here as its own copy, with its own settings and data: a password manager, say, is signed in to separately. Switched off, updated or removed in its own profile, it follows here."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-#, python-brace-format
-msgid "From {profile}"
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Your profiles have no extensions yet."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Your other profiles have no extensions yet."
-msgstr ""
-
-#: ui/extensions_from_dialog.py
-msgid "Switched off in its profile: runs here once it is on"
 msgstr ""
 
 #: ui/group_dialog.py
@@ -3771,11 +3781,6 @@ msgstr ""
 #: ui/new_chat_settings.py
 #, python-brace-format
 msgid "{name}'s default"
-msgstr ""
-
-#: ui/passwords_page.py
-#, python-brace-format
-msgid "Saved logins, addresses and cards for the {profile} profile, encrypted on this computer."
 msgstr ""
 
 #: ui/search_keywords_dialog.py ui/web/settings.html
@@ -4424,11 +4429,6 @@ msgstr ""
 
 #: ui/sidebar_grip.py
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
-msgstr ""
-
-#: ui/site_permissions.py
-#, python-brace-format
-msgid "cookies allowed for {sites}"
 msgstr ""
 
 #: ui/sync_dialog.py

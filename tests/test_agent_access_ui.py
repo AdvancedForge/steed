@@ -25,7 +25,8 @@ class AgentAccessUITests(unittest.TestCase):
         window._switch_to_profile("codex test")
         task = self.command("task.create", objective="Choose the user's profile")
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=window
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=window,
         ):
             context = self.command("browser.context", task_id=task.task_id)
         self.assertEqual(
@@ -55,7 +56,8 @@ class AgentAccessUITests(unittest.TestCase):
         self.service.approve_grant(task.task_id, grant.grant_id)
         window._switch_to_profile("default")
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=window
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=window,
         ):
             self.assertEqual(self.registry.agent_context()["profile"], "default")
         self.assertEqual(
@@ -70,14 +72,16 @@ class AgentAccessUITests(unittest.TestCase):
         second._switch_to_profile("default")
         dialog = QDialog(first)
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=dialog
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=dialog,
         ):
             self.assertEqual(
                 self.registry.agent_context()["window_id"], first.browser_window_id
             )
         QCoreApplication.sendEvent(second, QEvent(QEvent.Type.WindowActivate))
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=None
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=None,
         ):
             context = self.registry.agent_context()
         self.assertEqual(context["window_id"], second.browser_window_id)
@@ -90,7 +94,8 @@ class AgentAccessUITests(unittest.TestCase):
         self.windows.extend((first, second))
         self.registry.last_active_owner = None
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=None
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=None,
         ):
             self.assertIsNone(self.registry.agent_context()["window_id"])
             QCoreApplication.sendEvent(second, QEvent(QEvent.Type.WindowActivate))
@@ -104,7 +109,8 @@ class AgentAccessUITests(unittest.TestCase):
         window = BrowserWindow()
         self.windows.append(window)
         with patch(
-            "browser.profile_manager.QApplication.activeWindow", return_value=window
+            "browser.profiles.profile_manager.QApplication.activeWindow",
+            return_value=window,
         ):
             for name in ("search", "global"):
                 with self.subTest(profile=name):

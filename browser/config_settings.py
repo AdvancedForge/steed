@@ -125,14 +125,14 @@ def _local_name(item):
 
 
 def _list_address(item):
-    from browser.ad_blocker import list_address
+    from browser.privacy.ad_blocker import list_address
 
     if not list_address(item):
         raise ValueError(f"“{item}” is not a plain https address of a filter list.")
 
 
 def _rule(item):
-    from browser.ad_blocker import MAX_RULE_LENGTH
+    from browser.privacy.ad_blocker import MAX_RULE_LENGTH
 
     if len(item) > MAX_RULE_LENGTH:
         raise ValueError(f"Keep each rule under {MAX_RULE_LENGTH} characters.")
@@ -590,7 +590,7 @@ SETTINGS = (
     S("adblock_exceptions", "list", [],
       "Sites where ads aren't blocked.", page="adblock", check=_host, most=1000),
     S("adblock_update_days", "choice", 4, "How often the filter lists are updated.",
-      choices=_module_choices("browser.ad_blocker", "UPDATE_CHOICES"), page="adblock"),
+      choices=_module_choices("browser.privacy.ad_blocker", "UPDATE_CHOICES"), page="adblock"),
     # Reader View
     S("reader_theme", "choice", "photo", "Reader view's colours.",
       choices=_module_choices(
@@ -1032,7 +1032,7 @@ def apply(registry, changes, window=None, *, refresh=True):
     """Save checked changes and apply them as Settings' changes are: the
     engine settings again, then every window (settings_changed); refresh
     False leaves that to the caller."""
-    from browser.ad_blocker import extra_sources
+    from browser.privacy.ad_blocker import extra_sources
 
     config = registry.config
     changes = dict(changes)

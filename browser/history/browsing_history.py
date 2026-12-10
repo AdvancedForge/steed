@@ -63,7 +63,7 @@ class BrowsingHistory(QObject):
     def _entry(url_text, title, when=0.0, visits=1) -> HistoryEntry | None:
         if not isinstance(url_text, str):
             return None
-        from browser.link_cleaning import without_challenge
+        from browser.privacy.link_cleaning import without_challenge
 
         # A bot check's one-time tokens (Reddit's ?solution=…) are no part of
         # the page you visited.

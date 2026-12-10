@@ -854,7 +854,7 @@ class CommandPaletteTests(unittest.TestCase):
         # The palette offered "…or @ to ask your agent" and the "@ agent"
         # chip in incognito and the private profile, and @ there said "an
         # incognito window" in the private profile (the walk after round 21).
-        from browser.profile_manager import PRIVATE_NAME
+        from browser.profiles.profile_manager import PRIVATE_NAME
 
         for kind, words in (
             ("search", "Agents are off in incognito."),

@@ -15,8 +15,9 @@ import nacl.utils
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import passkeys, webengine
+from browser import webengine
 from browser.browser_window import BrowserWindow
+from browser.passwords import passkeys
 
 
 class Page(BaseHTTPRequestHandler):
@@ -114,7 +115,7 @@ class RulesTests(unittest.TestCase):
 
 class VaultTests(unittest.TestCase):
     def test_passkeys_are_sealed_kept_and_replaced_per_account(self):
-        from browser import password_vault as pv
+        from browser.passwords import password_vault as pv
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "passwords.vault"
@@ -201,10 +202,13 @@ class CeremonyTests(unittest.TestCase):
         keep_directory(self.directory)
         self.patches = [
             patch("pathlib.Path.home", return_value=Path(self.directory.name)),
-            patch("browser.password_service.KeyStore", FakeKeys),
-            patch("ui.passkey_prompt.confirm_new_passkey", return_value="steed"),
+            patch("browser.passwords.password_service.KeyStore", FakeKeys),
             patch(
-                "ui.passkey_prompt.choose_passkey",
+                "browser.passwords.passkey_prompt.confirm_new_passkey",
+                return_value="steed",
+            ),
+            patch(
+                "browser.passwords.passkey_prompt.choose_passkey",
                 side_effect=lambda window, rp_id, saved: saved[0],
             ),
         ]

@@ -45,7 +45,7 @@ class Workspaces:
                 {
                     "url": str(t.get("url", ""))[:4096],
                     "title": str(t.get("title", ""))[:300],
-                    # Its container (browser/containers.py), so it comes
+                    # Its container (browser/profiles/containers.py), so it comes
                     # back there.
                     **(
                         {"container": _container(t.get("container"))}

@@ -187,7 +187,7 @@ class SharingOnDemandTests(test_browser.BrowserTests):
 
     def setUp(self):
         self.on_demand = patch(
-            "browser.profile_manager.ProfileRegistry._inspect_on_demand",
+            "browser.profiles.profile_manager.ProfileRegistry._inspect_on_demand",
             return_value=True,
         )
         self.on_demand.start()

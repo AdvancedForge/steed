@@ -807,7 +807,7 @@ def controller(window, name, source_tab=None):
     if name == "watches":
         return WatchesDialog(registry.watches, window, open_url)
     if name == "cookies":
-        from ui.cookie_dialog import CookieDialog
+        from browser.profiles.cookie_dialog import CookieDialog
 
         return CookieDialog(
             window.cookie_manager,
@@ -869,7 +869,7 @@ def controller(window, name, source_tab=None):
 
         return GroupDialog(window)
     if name == "permissions":
-        from ui.site_permissions import SitePermissionsDialog
+        from browser.profiles.site_permissions_ui import SitePermissionsDialog
 
         profile = window.profile_manager.current_profile_name
         return SitePermissionsDialog(
@@ -890,7 +890,7 @@ def controller(window, name, source_tab=None):
         result.finished.connect(lambda _: setattr(window, "agent_setup_dialog", None))
         return result
     if name == "adblock":
-        from ui.adblock_dialog import AdBlockDialog
+        from browser.privacy.adblock_dialog import AdBlockDialog
 
         return AdBlockDialog(window.adblock, window)
     if name == "pages":

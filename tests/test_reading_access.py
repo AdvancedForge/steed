@@ -82,7 +82,7 @@ class ReadingAccessTests(unittest.TestCase):
     def test_an_incognito_window_used_last_leaves_what_you_read_searchable(self):
         from PyQt6 import sip
 
-        from browser.profile_manager import ProfileManager
+        from browser.profiles.profile_manager import ProfileManager
 
         self.remember()
         access_levels.set_policy(self.config, "agents", "reading", "always")

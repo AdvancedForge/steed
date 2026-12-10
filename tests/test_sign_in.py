@@ -331,7 +331,7 @@ class PasskeyTests(WindowTestCase):
     """What a site hears about passkeys and security keys (WebAuthn).
 
     Qt WebEngine 6.11 on Linux has no passkeys of its own and none from a
-    phone; Steed keeps passkeys in its vault (browser/passkeys.py) and hands
+    phone; Steed keeps passkeys in its vault (browser/passwords/passkeys.py) and hands
     other requests to the engine, which reaches USB security keys."""
 
     CREATE = (

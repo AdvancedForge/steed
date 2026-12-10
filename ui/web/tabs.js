@@ -172,7 +172,7 @@ function tabNode(tab, siteColor) {
   if (tab.split) node.classList.add("split", `split-${tab.split}`);
   if (rest) node.classList.add("dormant", tab.lifecycle);
   if (tab.active) node.classList.add("active");
-  // Its container's colour along its foot, as in Firefox (browser/containers.py).
+  // Its container's colour along its foot, as in Firefox (browser/profiles/containers.py).
   if (tab.container_color) {
     node.classList.add("contained");
     node.dataset.container = tab.container;

@@ -38,7 +38,7 @@ RETRY_LOOK = frozenset({"page_not_ready", "session_busy", "inspection_unavailabl
 def is_website(tab):
     """A tab showing a website, which can be handed to an agent; Steed's own
     pages (New Tab, Settings, the agents' tab) have no web address to give,
-    and a container's tab (browser/containers.py) keeps its sign-ins from
+    and a container's tab (browser/profiles/containers.py) keeps its sign-ins from
     agents, which act with the profile's own."""
     return (
         tab is not None

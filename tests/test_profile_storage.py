@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from browser.config import Config
+from browser.profiles.profile_storage import MANIFEST, ProfileStorage
 from browser.utils import save_json
-from services.profile_storage import MANIFEST, ProfileStorage
 
 
 class ProfileStorageTests(unittest.TestCase):
@@ -96,7 +96,9 @@ class ProfileStorageTests(unittest.TestCase):
                 raise OSError("synthetic")
             save_json(path, value)
 
-        with patch("services.profile_storage.save_json", side_effect=fail_index):
+        with patch(
+            "browser.profiles.profile_storage.save_json", side_effect=fail_index
+        ):
             with self.assertRaises(OSError):
                 self.storage.retire("work", self.profile)
         self.assertTrue(ProfileStorage(self.config).active("work", self.profile))

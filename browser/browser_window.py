@@ -33,7 +33,6 @@ from PyQt6.QtWidgets import (
 
 from browser import steed_history, webengine
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
-from browser.cookie_manager import CookieManager
 from browser.i18n import fill, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
 from browser.incognito import commands as incognito_commands
@@ -57,10 +56,15 @@ from browser.newtab.start_pages import (
 )
 from browser.page_tools import media_controls
 from browser.page_tools.devtools import DevToolsHost, DevToolsUnavailable
-from browser.profile_manager import ProfileManager, registry_open
+from browser.profiles.cookie_manager import CookieManager
+from browser.profiles.media_dialog import DesktopMediaDialog
+from browser.profiles.permission_service import PermissionService
+from browser.profiles.profile_manager import ProfileManager, registry_open
+from browser.profiles.site_permissions import FEATURES
+from browser.profiles.site_permissions_ui import PermissionBubbles
+from browser.profiles.site_settings import site_key
 from browser.shortcuts import shown as shown_keys
 from browser.shortcuts import with_keys
-from browser.site_settings import site_key
 from browser.tab_manager import (
     GROUP_COLORS,
     TabManager,
@@ -73,8 +77,6 @@ from browser.webengine import (
     configure_web_settings,
     google_login_user_agent,
 )
-from services.permission_service import PermissionService
-from services.site_permissions import FEATURES
 from ui.address_bar import AddressBar
 from ui.chrome_style import (
     bar_stylesheet,
@@ -84,11 +86,9 @@ from ui.chrome_style import (
     scrollbar_stylesheet,
 )
 from ui.find_bar import FindBar
-from ui.media_dialog import DesktopMediaDialog
 from ui.prompts import InputDialog as QInputDialog
 from ui.prompts import MessageBox as QMessageBox
 from ui.settings_dialog import SettingsDialog
-from ui.site_permissions import PermissionBubbles
 from ui.tab_strip import TabStrip
 
 logger = logging.getLogger(__name__)
@@ -190,12 +190,12 @@ class BrowserPage(webengine.Page):
         webengine.set_request_filter(self, self.site_compatibility)
 
     def cookie_banner_settings(self):
-        from browser.cookie_banners import mode_for
+        from browser.privacy.cookie_banners import mode_for
 
         return mode_for(self.config), self.config
 
     def cookie_banner_answered(self, done):
-        from browser.cookie_banners import said
+        from browser.privacy.cookie_banners import said
 
         tab = self.parent()
         window = getattr(tab, "browser_window", None)
@@ -217,8 +217,8 @@ class BrowserPage(webengine.Page):
         if not message.startswith("\x01steed"):
             super().console_message(level, message, line, source)
             return
-        from browser.extension_bridge import WORLD_PREFIX
-        from browser.passkeys import PASSKEY_PREFIX
+        from browser.extensions.extension_bridge import WORLD_PREFIX
+        from browser.passwords.passkeys import PASSKEY_PREFIX
 
         tab = self.parent()
         window = getattr(tab, "browser_window", None)
@@ -234,7 +234,7 @@ class BrowserPage(webengine.Page):
         if window is not None and message.startswith(PASSKEY_PREFIX):
             window.profile_manager.registry.passkeys.request(tab, message)
             return
-        from browser.privacy import STORAGE_PREFIX
+        from browser.privacy.privacy import STORAGE_PREFIX
 
         if window is not None and message.startswith(STORAGE_PREFIX):
             QTimer.singleShot(0, lambda: window._storage_access_asked(tab, message))
@@ -276,7 +276,7 @@ class BrowserPage(webengine.Page):
                     0, lambda: window.regular_window()._new_tab(url=url.toString())
                 )
                 return False
-        # Dangerous sites (services.safe_browsing): a warning instead.
+        # Dangerous sites (browser.privacy.safe_browsing): a warning instead.
         if window is not None and url.scheme() == "steed" and url.host() == "safety":
             tab = self.parent()
             QTimer.singleShot(0, lambda: window._safety_action(tab, url))
@@ -304,9 +304,9 @@ class BrowserPage(webengine.Page):
             and kind in ("link", "typed")
             and url.scheme() in ("http", "https")
         ):
-            from ui import container_tabs
+            from browser.profiles import container_tabs
 
-            # A site that always opens in a container (browser/containers.py).
+            # A site that always opens in a container (browser/profiles/containers.py).
             if container_tabs.follow_rule(window, self.parent(), url):
                 return False
         if (
@@ -427,7 +427,8 @@ def _load_redirect_afresh(page, url) -> bool:
     WebEngine fails a redirect whose address a filter changes (ERR_FAILED,
     after the request went out unchanged anyway). Only after a GET, so no form
     is sent twice or lost."""
-    from browser import extension_rules, privacy
+    from browser.extensions import extension_rules
+    from browser.privacy import privacy
 
     compatibility = page.site_compatibility
     if compatibility.last_main_method != b"GET":
@@ -527,7 +528,7 @@ class BrowserTab(webengine.View):
         self.group = None
         self.group_id = None
         self.pinned = False
-        # The container it is in (browser/containers.py), "" for none: its
+        # The container it is in (browser/profiles/containers.py), "" for none: its
         # profile is then the container's engine profile.
         self.container = ""
         self.native_panel = None
@@ -1061,7 +1062,7 @@ class BrowserWindow(QMainWindow):
         self.profile_manager.registry.page_style.changed.connect(
             self._appearance_changed
         )
-        # A container renamed, recoloured or deleted (browser/containers.py).
+        # A container renamed, recoloured or deleted (browser/profiles/containers.py).
         self.profile_manager.registry.containers.changed.connect(
             self._containers_changed
         )
@@ -1176,8 +1177,8 @@ class BrowserWindow(QMainWindow):
         new_tab_action.setShortcut(QKeySequence("Ctrl+T"))
         new_tab_action.triggered.connect(self.new_tab_from_you)
         tabs_menu.addAction(new_tab_action)
-        # Tabs with their own sign-ins within this profile (browser/containers.py).
-        from ui import container_tabs
+        # Tabs with their own sign-ins within this profile (browser/profiles/containers.py).
+        from browser.profiles import container_tabs
 
         self.containers_menu = tabs_menu.addMenu("Containers")
         from ui.commands import name as named_command
@@ -2332,7 +2333,7 @@ class BrowserWindow(QMainWindow):
         self.split_divider = None
         QApplication.instance().focusChanged.connect(self._focus_changed)
         # Pages share a splitter with docked Developer Tools.
-        from ui.password_assistant import PasswordAssistant
+        from browser.passwords.password_assistant import PasswordAssistant
 
         self.password_assistant = PasswordAssistant(self)
         layout.addWidget(self.password_assistant.bar)
@@ -2344,7 +2345,7 @@ class BrowserWindow(QMainWindow):
         from ui.mouse_gestures import MouseGestures
 
         self.mouse_gestures = MouseGestures(self)
-        from ui.extension_install import ExtensionInstaller, StoreBar
+        from browser.extensions.extension_install import ExtensionInstaller, StoreBar
 
         self.extension_installer = ExtensionInstaller(self)
         self.store_bar = StoreBar(self)
@@ -2357,7 +2358,7 @@ class BrowserWindow(QMainWindow):
 
         self.keyword_bar = KeywordSearchBar(self)
         layout.addWidget(self.keyword_bar)
-        from ui.passkey_prompt import PasskeyBar
+        from browser.passwords.passkey_prompt import PasskeyBar
 
         self.passkey_bar = PasskeyBar(self)
         layout.addWidget(self.passkey_bar)
@@ -3577,7 +3578,7 @@ class BrowserWindow(QMainWindow):
 
     def _on_profile_changed(self, profile_name: str):
         self._fill_commands_menu()
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.fill_menu(self)  # This profile's containers.
         self.address_bar.show_extensions(self._extensions_here())
@@ -3729,7 +3730,7 @@ class BrowserWindow(QMainWindow):
                     lambda _=False, k=kind: self.open_in_incognito(address, k)
                 )
                 menu.insertAction(anchor, private)
-            from ui import container_tabs
+            from browser.profiles import container_tabs
 
             # After it: a tab of one of this profile's containers.
             choices = container_tabs.link_menu(self, menu, tab, link)
@@ -5219,7 +5220,7 @@ class BrowserWindow(QMainWindow):
             return None
         tab = self._current_browser_tab()
         if tab is not None and tab.container:
-            # Its sign-ins stay apart from agents (browser/containers.py).
+            # Its sign-ins stay apart from agents (browser/profiles/containers.py).
             self.status_bar.showMessage(
                 "Tabs in a container are not handed to agents. To hand this one "
                 "over, right-click its tab: Containers → Reopen in container → "
@@ -5286,7 +5287,7 @@ class BrowserWindow(QMainWindow):
             self.agent_sidebar.add_assistant()
 
     def _open_bitwarden(self):
-        from ui.bitwarden_dialog import BitwardenDialog
+        from browser.passwords.bitwarden_dialog import BitwardenDialog
 
         dialog = BitwardenDialog(self.profile_manager.registry, self)
         self._present_dialog(dialog, modal=False)
@@ -5902,7 +5903,7 @@ class BrowserWindow(QMainWindow):
         # came without a word of choice, listed as its own: round 21's walk.
         here = self.profile_manager.current_profile_name
         self.profile_manager.start_like(clean, here)
-        from browser import extensions_from
+        from browser.extensions import extensions_from
 
         added = (
             extensions_from.bring_in_all(self.profile_manager.registry, clean, here)
@@ -6711,7 +6712,7 @@ class BrowserWindow(QMainWindow):
         container: str = "",
     ):
         """Open a tab; defer=True waits to load it until it is selected;
-        container: the container it opens in (browser/containers.py), "" for
+        container: the container it opens in (browser/profiles/containers.py), "" for
         none. Steed's own pages are in none."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
@@ -6822,7 +6823,7 @@ class BrowserWindow(QMainWindow):
         self.tabs.insert(index, tab)
         self.tab_bar.insert_tab(index, title or "New tab")
         if tab.container:
-            from ui import container_tabs
+            from browser.profiles import container_tabs
 
             container_tabs.mark(self, tab)
         self._switch_tab(index)
@@ -6853,12 +6854,12 @@ class BrowserWindow(QMainWindow):
 
     def _containers_changed(self, profile):
         if not self._closing and profile == self.profile_manager.current_profile_name:
-            from ui import container_tabs
+            from browser.profiles import container_tabs
 
             container_tabs.refresh(self)
 
     def _container_label_clicked(self):
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.label_menu(self)
 
@@ -7283,7 +7284,7 @@ class BrowserWindow(QMainWindow):
             self._refresh_extension_pins()  # Badges can differ per tab.
         self.tab_bar.set_current_tab(index)
         self.devtools.show_for(self.tabs[index])
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.show_in_front(self)
 
@@ -8779,7 +8780,7 @@ class BrowserWindow(QMainWindow):
             notes.append("Kept loaded")
         if getattr(tab, "pinned", False):
             notes.append("Pinned")
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         found = container_tabs.container_of(self, tab)
         if found is not None:
@@ -9213,7 +9214,7 @@ class BrowserWindow(QMainWindow):
 
     def _fill_extensions_menu(self, menu=None):
         """Switched-on extensions (popups open), then managing and finding more."""
-        from browser.extensions import STORE, icon_from
+        from browser.extensions.extensions import STORE, icon_from
 
         menu = menu or self.extensions_menu
         menu.clear()
@@ -9282,7 +9283,7 @@ class BrowserWindow(QMainWindow):
 
                 empty.setStatusTip(tr(GLOBAL_EXPLAINED))
                 empty.setToolTip(empty.statusTip())
-            from browser import extensions_from
+            from browser.extensions import extensions_from
 
             # Your other profiles' extensions, when they have some (it said
             # only "No extensions in Work": round 20's walk).
@@ -9371,8 +9372,8 @@ class BrowserWindow(QMainWindow):
 
     def open_extensions_from(self, name):
         """Profile name's switches for the extensions of your other
-        profiles (browser/extensions_from.py)."""
-        from ui.extensions_from_dialog import ExtensionsFromDialog
+        profiles (browser/extensions/extensions_from.py)."""
+        from browser.extensions.extensions_from_dialog import ExtensionsFromDialog
 
         dialog = ExtensionsFromDialog(self, name)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -9464,8 +9465,8 @@ class BrowserWindow(QMainWindow):
 
     def _add_extension_menu_items(self, menu, tab, request):
         """Extensions' context menu items for what was right-clicked."""
-        from browser.extension_bridge import matches
-        from browser.extensions import icon_from
+        from browser.extensions.extension_bridge import matches
+        from browser.extensions.extensions import icon_from
 
         name = self.profile_manager.current_profile_name
         extensions = self.profile_manager.registry.extensions
@@ -9574,8 +9575,8 @@ class BrowserWindow(QMainWindow):
             )
 
     def _refresh_extension_pins(self):
-        from browser.extensions import icon_from
-        from ui.extension_popup import badged
+        from browser.extensions.extension_popup import badged
+        from browser.extensions.extensions import icon_from
 
         extensions = self.profile_manager.registry.extensions
         name = self.profile_manager.current_profile_name
@@ -9609,7 +9610,7 @@ class BrowserWindow(QMainWindow):
 
     def open_extension_popup(self, entry, anchor=None):
         """The extension's popup, or (without one) a click on its button."""
-        from ui.extension_popup import ExtensionPopup
+        from browser.extensions.extension_popup import ExtensionPopup
 
         bridges = self.profile_manager.registry.extensions.bridges
         profile = self.profile_manager.current_profile_name
@@ -9620,7 +9621,7 @@ class BrowserWindow(QMainWindow):
             )
             return None
 
-        from browser import container_extensions
+        from browser.extensions import container_extensions
 
         # From a tab in a container that runs its own copy: that copy's popup
         # (its settings and sign-ins), as the container's pages use it.
@@ -9647,7 +9648,7 @@ class BrowserWindow(QMainWindow):
         return popup
 
     def _open_extensions(self):
-        from ui.extensions_dialog import ExtensionsDialog
+        from browser.extensions.extensions_dialog import ExtensionsDialog
 
         dialog = ExtensionsDialog(self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -9942,7 +9943,7 @@ class BrowserWindow(QMainWindow):
         """The site icon's menu: this site's zoom, JavaScript, autoplay, pop-ups."""
         from PyQt6.QtWidgets import QMenu
 
-        from browser import site_settings
+        from browser.profiles import site_settings
 
         if self._closing or not self.tabs:
             return
@@ -10069,7 +10070,7 @@ class BrowserWindow(QMainWindow):
             action.triggered.connect(
                 lambda _=False, name_=name_: self.set_site_profile(host, name_)
             )
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.add_site_rules(self, menu, host)
         if not self.profile_manager.is_private():
@@ -10101,7 +10102,7 @@ class BrowserWindow(QMainWindow):
         """The site menu's switch: blocking on this site's pages, or the site
         on the list of sites to leave alone (Settings → Ad blocking shows
         it); the page loads again with it."""
-        from browser.privacy import site_of
+        from browser.privacy.privacy import site_of
 
         host = tab.url().host().lower()
         if not host:
@@ -10515,7 +10516,7 @@ class BrowserWindow(QMainWindow):
 
     def _offer_old_pairing_cleanup(self):
         """Once: remove KeePassXC pairing files the built-in vault replaced."""
-        from browser.password_service import old_pairings
+        from browser.passwords.password_service import old_pairings
 
         if self._closing or self.config.get("keepassxc_cleanup_asked", False):
             return
@@ -10589,7 +10590,7 @@ class BrowserWindow(QMainWindow):
         ...?" and grants the pair. Clicking the note allows it and loads the
         page again; the site menu lists it, to take it back."""
         from browser.desktop.notifications import dismiss_toasts, show_toast
-        from browser.privacy import storage_access_asked
+        from browser.privacy.privacy import storage_access_asked
 
         site = storage_access_asked(message)
         if self._closing or site is None or sip.isdeleted(tab) or tab not in self.tabs:
@@ -10651,7 +10652,7 @@ class BrowserWindow(QMainWindow):
             request.cancel()
             return
         if getattr(self, "web_auth", None) is None:
-            from ui.web_auth import WebAuthPrompts
+            from browser.passwords.web_auth import WebAuthPrompts
 
             self.web_auth = WebAuthPrompts(self)
         self.passkey_bar.key_answered()  # Its own steps from here.
@@ -10959,7 +10960,8 @@ class BrowserWindow(QMainWindow):
         Cookies and site data for a time range are those of the sites visited
         in it; for all time, of every site in history or with cookies. The
         cache can only be cleared whole. done(summary) is called at the end."""
-        from browser import crash_log, site_data
+        from browser import crash_log
+        from browser.profiles import site_data
 
         name = self.profile_manager.current_profile_name
         profile = self.profile_manager.current_profile
@@ -10967,9 +10969,9 @@ class BrowserWindow(QMainWindow):
         if is_private(name):
             done(self._nothing_to_clear())
             return None
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
-        # The profile's containers too (browser/containers.py).
+        # The profile's containers too (browser/profiles/containers.py).
         done = container_tabs.clearing_containers(self, since, kinds, done)
         cleared = []
         entries = self.history.entries() if self.history is not None else []
@@ -11012,7 +11014,7 @@ class BrowserWindow(QMainWindow):
         origins = site_data.origins_for(hosts) + self._origins_seen(
             lambda host: host in hosts
         )
-        from browser import privacy
+        from browser.privacy import privacy
 
         # A range: the cookies the visited sites keep for their whole domain
         # too (clearing an origin leaves them), from the store itself.
@@ -11059,7 +11061,7 @@ class BrowserWindow(QMainWindow):
         return origins
 
     def _open_clear_data(self):
-        from ui.clear_data_dialog import ClearDataDialog
+        from browser.profiles.clear_data_dialog import ClearDataDialog
 
         if self.profile_manager.is_private():
             self.status_bar.showMessage(self._nothing_to_clear(), 5000)
@@ -11072,9 +11074,9 @@ class BrowserWindow(QMainWindow):
         """Everything one site stores (asking first, with how much), in the
         profile's containers too, as Firefox clears a site in every
         container (ui/container_tabs.clear_site)."""
-        from browser import privacy, site_data
         from browser.i18n import number
-        from ui import container_tabs
+        from browser.privacy import privacy
+        from browser.profiles import container_tabs, site_data
 
         site = privacy.site_of(host)
         profile = self.profile_manager.current_profile
@@ -11179,8 +11181,8 @@ class BrowserWindow(QMainWindow):
         """A site set to be forgotten has no tabs left in the profile's own
         tabs, or in container: delete its cookies and data there (each
         container keeps its own while the site has tabs in it)."""
-        from browser import privacy
-        from browser.site_settings import site_key
+        from browser.privacy import privacy
+        from browser.profiles.site_settings import site_key
 
         key = site_key(QUrl(f"https://{host}/")) if host else None
         if key is None or self.cookie_manager is None:
@@ -11201,14 +11203,14 @@ class BrowserWindow(QMainWindow):
                 ):
                     return
         if container:
-            from ui import container_tabs
+            from browser.profiles import container_tabs
 
             container_tabs.forget_site(self, site, container, closing)
             return
         self.cookie_manager.delete_cookies_for_domain(site)
         if closing:
             return  # The window is going: cookies only, at once.
-        from browser import site_data
+        from browser.profiles import site_data
 
         job = site_data.SiteDataJob(
             self.profile_manager.current_profile,
@@ -11410,7 +11412,7 @@ class BrowserWindow(QMainWindow):
         if upgraded is not None:
             tab.page().site_compatibility.upgraded = None
             if not ok:
-                from browser import privacy
+                from browser.privacy import privacy
 
                 target = privacy.fallback(*upgraded)
                 if target is not None:
@@ -11680,9 +11682,9 @@ class BrowserWindow(QMainWindow):
     def _last_open_profiles(self):
         """The profiles that had a window open when Steed last ran, that are
         still there (not renamed or deleted since)."""
+        from browser.profiles.profile_storage import ProfileStorage
         from browser.tab_manager import last_open_profiles
         from browser.utils import get_profile_path, sanitize_profile_name
-        from services.profile_storage import ProfileStorage
 
         try:
             storage = ProfileStorage(self.config)
@@ -12304,8 +12306,8 @@ class BrowserWindow(QMainWindow):
                 "Only web pages can be opened on your phone.", 4000
             )
             return
-        from browser.link_cleaning import clean_link
         from browser.page_tools.send_to_phone import SendToPhoneDialog
+        from browser.privacy.link_cleaning import clean_link
 
         # A clean address: tracking parameters don't need to travel along.
         url = clean_link(tab.url().toString(), self.config)
@@ -12323,7 +12325,7 @@ class BrowserWindow(QMainWindow):
         # Side tabs run downwards: "below", as in Edge's vertical tabs.
         after = "below" if self.tab_bar.vertical else "to the right"
         menu.addAction(f"New tab {after}", lambda: self._new_tab(index=index + 1))
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.add_tab_menu(self, menu, tab, index)
         menu.addSeparator()
@@ -12483,7 +12485,7 @@ class BrowserWindow(QMainWindow):
             "New tab in group",
             lambda: self._new_tab_in_group(group, members),
         )
-        from ui.container_tabs import dot
+        from browser.profiles.container_tabs import dot
 
         # Each colour with its dot (a ring for Automatic), then your own.
         colors = menu.addMenu("Colour")
@@ -12694,7 +12696,7 @@ class BrowserWindow(QMainWindow):
         self.tab_bar.insert_tab(index, tab.title() or state.title)
         self.tab_bar.set_tab_icon(index, tab.icon())
         self.tab_bar.set_tab_state(index, url=self._tab_url(tab))
-        from ui import container_tabs
+        from browser.profiles import container_tabs
 
         container_tabs.mark(self, tab)
         tab.group = tab.group_id = None
@@ -12868,7 +12870,7 @@ class BrowserWindow(QMainWindow):
                 tab.reload()
 
     def copy_clean_link(self, tab):
-        from browser.link_cleaning import clean_link
+        from browser.privacy.link_cleaning import clean_link
 
         link = clean_link(tab.url().toString(), self.config)
         QApplication.clipboard().setText(link)
@@ -13035,7 +13037,7 @@ class BrowserWindow(QMainWindow):
 
     def site_profile(self, host):
         """The profile a site always opens in, if it has a rule."""
-        from browser import privacy
+        from browser.privacy import privacy
 
         rules = self.config.get("site_profiles", {}) or {}
         site = privacy.site_of(host)
@@ -13046,7 +13048,7 @@ class BrowserWindow(QMainWindow):
         return None
 
     def set_site_profile(self, host, profile):
-        from browser import privacy
+        from browser.privacy import privacy
 
         rules = dict(self.config.get("site_profiles", {}) or {})
         site = privacy.site_of(host)
@@ -14267,14 +14269,14 @@ class BrowserWindow(QMainWindow):
         if page is not None and not sip.isdeleted(page):
             sip.delete(page)
         # Extension popups, open or awaiting deferred deletion, likewise.
-        from ui.extension_popup import ExtensionPopup, PopupPage
+        from browser.extensions.extension_popup import ExtensionPopup, PopupPage
 
         for popup in self.findChildren(ExtensionPopup):
             popup.close()
         for page in self.findChildren(PopupPage):
             sip.delete(page)
         # Clearing jobs still running (or awaiting deletion) likewise.
-        from browser.site_data import SiteDataJob
+        from browser.profiles.site_data import SiteDataJob
 
         for job in self.findChildren(SiteDataJob):
             job.dispose()
@@ -14638,7 +14640,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = AccessPage(self)
         elif name == "passwords":
-            from ui.passwords_page import PasswordsPage
+            from browser.passwords.passwords_page import PasswordsPage
 
             controller = panel = PasswordsPage(self)
         elif name == "apps":
@@ -14998,7 +15000,7 @@ class BrowserWindow(QMainWindow):
         self._start_page_changed(self.profile_manager.current_profile_name)
 
     def _show_safety_warning(self, tab, url, danger):
-        from services.safe_browsing import warning_page
+        from browser.privacy.safe_browsing import warning_page
 
         if self._closing or tab not in self.tabs:
             return
@@ -15033,7 +15035,7 @@ class BrowserWindow(QMainWindow):
                 self.status_bar.showMessage(notice, 15000)
 
     def _download_blocked(self, name, danger):
-        from services.safe_browsing import REASONS
+        from browser.privacy.safe_browsing import REASONS
 
         if not self._closing and self.isActiveWindow():
             QMessageBox.warning(

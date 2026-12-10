@@ -99,7 +99,7 @@ What Qt WebEngine 6.11 does on Linux by itself:
   credentials".
 - `isConditionalMediationAvailable()` says true.
 
-What Steed adds (`browser/passkeys.py`, a script in each page's top frame):
+What Steed adds (`browser/passwords/passkeys.py`, a script in each page's top frame):
 
 - Passkeys kept in Steed's password vault (Passwords → **Keep passkeys in
   Steed**, on by default), offered to sites as a platform authenticator; see

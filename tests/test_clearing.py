@@ -11,10 +11,11 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import site_data, webengine
+from browser import webengine
 from browser.browser_window import BrowserWindow
 from browser.downloads.download_manager import DownloadManager, DownloadRecord
 from browser.history.browsing_history import BrowsingHistory
+from browser.profiles import site_data
 
 
 class Site(BaseHTTPRequestHandler):
@@ -172,7 +173,7 @@ class WindowTests(unittest.TestCase):
         self.assertTrue(self.cookies("localhost"))
 
     def test_a_time_range_clears_only_what_it_covers_and_exit_clears_too(self):
-        from ui.clear_data_dialog import ClearDataDialog
+        from browser.profiles.clear_data_dialog import ClearDataDialog
 
         old = self.visit(self.one, "/old")
         history = self.window.history

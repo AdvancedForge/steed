@@ -11,8 +11,9 @@ from PyQt6.QtNetwork import QNetworkCookie
 from PyQt6.QtWebEngineCore import QWebEnginePage
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import cookie_snapshot, memory_modes, memory_trim
+from browser import memory_modes, memory_trim
 from browser.browser_window import BrowserWindow
+from browser.profiles import cookie_snapshot
 from ui.interface_mode import native, set_native
 
 State = QWebEnginePage.LifecycleState
