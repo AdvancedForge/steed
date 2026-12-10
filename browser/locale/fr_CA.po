@@ -4322,28 +4322,6 @@ msgid "It may need them to sign you in on {host}. Click to let it use them here:
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data? You will be signed out of it."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Clear site data"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Cleared {site} ({size}), in {n} container too."
-msgid_plural "Cleared {site} ({size}), in {n} containers too."
-msgstr[0] ""
-msgstr[1] ""
-
-#: browser/window/browser_window.py
-msgid "Cleared {site} ({size})."
-msgstr ""
-
-#: browser/window/browser_window.py
 msgid "{name} ({n} tab)"
 msgid_plural "{name} ({n} tabs)"
 msgstr[0] "{name} ({n} onglet)"
@@ -4421,6 +4399,28 @@ msgstr "Supprimer"
 
 #: browser/window/browser_window.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
+#: browser/window/clearing_part.py
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
+msgstr ""
+
+#: browser/window/clearing_part.py
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data? You will be signed out of it."
+msgstr ""
+
+#: browser/window/clearing_part.py
+msgid "Clear site data"
+msgstr ""
+
+#: browser/window/clearing_part.py
+msgid "Cleared {site} ({size}), in {n} container too."
+msgid_plural "Cleared {site} ({size}), in {n} containers too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/window/clearing_part.py
+msgid "Cleared {site} ({size})."
 msgstr ""
 
 #: browser/window/tab.py
