@@ -8,6 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import repo
 import test_task_services as fixtures
 
 from services.agent_gateway import AgentGateway
@@ -38,7 +39,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 parent,
                 command=[
                     sys.executable,
-                    str(Path(__file__).parent / "fixtures" / "fake_claude_code.py"),
+                    str(repo.FIXTURES / "fake_claude_code.py"),
                     self.mode,
                 ],
             )

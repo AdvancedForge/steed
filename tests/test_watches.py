@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -20,7 +21,7 @@ from services import agent_once, watches
 
 AGENT = [
     sys.executable,
-    str(Path(__file__).parent / "fixtures" / "fake_watch_agent.py"),
+    str(repo.FIXTURES / "fake_watch_agent.py"),
 ]
 
 
@@ -188,7 +189,7 @@ class WatchTests(unittest.TestCase):
         agent_activity._REPORTED.clear()
         fake = [
             sys.executable,
-            str(Path(__file__).parent / "fixtures" / "fake_json_agent.py"),
+            str(repo.FIXTURES / "fake_json_agent.py"),
             "codex",
             "NOTIFY: The price dropped to $44.",
         ]

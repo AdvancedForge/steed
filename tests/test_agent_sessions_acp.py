@@ -9,6 +9,7 @@ import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 
+import repo
 import test_task_services as fixtures
 
 import services.claude_sessions as sessions
@@ -17,7 +18,7 @@ from services.agent_providers import AgentProviders
 from services.claude_code_provider import ClaudeCodeProvider
 from ui.agent_sidebar import AgentSidebar
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = repo.FIXTURES
 FIRST = "11111111-2222-3333-4444-555555555555"
 SECOND = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 

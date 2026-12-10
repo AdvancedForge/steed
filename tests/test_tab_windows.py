@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
@@ -355,9 +356,7 @@ class TabWindowTests(unittest.TestCase):
 
     def test_moved_pages_keep_history_and_live_state(self):
         root = self.root()
-        page = (
-            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
-        ).as_uri()
+        page = (repo.FIXTURES / "codec_test.html").as_uri()
         tab = root._new_tab(url=page + "#first", return_tab=True)
         self.wait(
             lambda: (
@@ -397,9 +396,7 @@ class TabWindowTests(unittest.TestCase):
         )
         root._pop_out_profile_named(profile)
         other = root._child_windows[-1]
-        page = (
-            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
-        ).as_uri()
+        page = (repo.FIXTURES / "codec_test.html").as_uri()
         target = other._new_tab(url=page + "#reading-tab", return_tab=True)
         self.wait(lambda: target.url().fragment() == "reading-tab")
         other._switch_tab(0)
@@ -430,9 +427,7 @@ class TabWindowTests(unittest.TestCase):
         root = self.root()
         other = root.new_window()
         self.windows.append(other)
-        page = (
-            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
-        ).as_uri() + "#closed"
+        page = (repo.FIXTURES / "codec_test.html").as_uri() + "#closed"
         tab = root._new_tab(url=page, return_tab=True)
         self.wait(lambda: tab.title() == "Codec test")
         root._close_tab(root.tabs.index(tab))
@@ -485,9 +480,7 @@ class TabWindowTests(unittest.TestCase):
         root = self.root()
         root.resize(400, 300)
         root.move(380, 450)
-        page = (
-            Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
-        ).as_uri() + "#torn"
+        page = (repo.FIXTURES / "codec_test.html").as_uri() + "#torn"
         tab = root._new_tab(url=page, return_tab=True)
         self.wait(lambda: tab.title() == "Codec test")
         tab.setUrl(QUrl(page + "-again"))

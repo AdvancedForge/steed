@@ -92,5 +92,33 @@ class PathsTests(unittest.TestCase):
         self.assertEqual(paths.ROOT / i18n_extract.ASSETS, paths.ASSETS)
 
 
+class RepoTests(unittest.TestCase):
+    """tests/repo.py: tests find the checkout from there, never from their
+    own __file__, so a test file can move to a folder of its own."""
+
+    def test_the_checkout_and_the_test_folders(self):
+        import repo
+
+        self.assertEqual(repo.ROOT, paths.ROOT)
+        self.assertEqual(repo.TESTS, paths.ROOT / "tests")
+        self.assertTrue((repo.TESTS / "qt_test_support.py").is_file())
+        self.assertTrue((repo.FIXTURES / "codec_test.html").is_file())
+
+    def test_no_test_builds_a_path_from_its_own_file(self):
+        import ast
+
+        import repo
+
+        found = [
+            path.name
+            for path in sorted(repo.TESTS.rglob("test_*.py"))
+            if any(
+                isinstance(node, ast.Name) and node.id == "__file__"
+                for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            )
+        ]
+        self.assertEqual(found, [], "use repo.ROOT, repo.TESTS or repo.FIXTURES")
+
+
 if __name__ == "__main__":
     unittest.main()

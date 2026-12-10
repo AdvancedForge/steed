@@ -3,10 +3,10 @@
 import sqlite3
 import sys
 import unittest
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import repo
 import test_task_profiles as fixtures
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel
@@ -637,7 +637,7 @@ class AgentSidebarTests(unittest.TestCase):
             parent,
             command=[
                 sys.executable,
-                str(Path(__file__).parent / "fixtures" / "fake_codex_server.py"),
+                str(repo.FIXTURES / "fake_codex_server.py"),
                 "normal",
             ],
         )
@@ -693,7 +693,7 @@ class AgentSidebarTests(unittest.TestCase):
             parent,
             command=[
                 sys.executable,
-                str(Path(__file__).parent / "fixtures" / "fake_codex_server.py"),
+                str(repo.FIXTURES / "fake_codex_server.py"),
                 "normal",
             ],
         )

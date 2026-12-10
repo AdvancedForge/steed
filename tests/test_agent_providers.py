@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import repo
 import test_task_services as fixtures
 from PyQt6.QtCore import QProcess
 from PyQt6.QtWidgets import QLabel
@@ -41,7 +42,7 @@ class AgentProviderTests(unittest.TestCase):
                 parent,
                 command=[
                     sys.executable,
-                    str(Path(__file__).parent / "fixtures" / "fake_codex_server.py"),
+                    str(repo.FIXTURES / "fake_codex_server.py"),
                     self.mode,
                 ],
             )

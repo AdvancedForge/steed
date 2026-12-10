@@ -17,11 +17,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
+
 from browser import quick_eval
 from services import agent_once, local_models
 from services.quick_jobs import JOBS, accepts, fits
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = repo.FIXTURES
 HARD = FIXTURES / "quick_jobs_hard"
 
 

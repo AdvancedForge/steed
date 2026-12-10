@@ -2,12 +2,13 @@
 
 import os
 import unittest
-from pathlib import Path
 from unittest.mock import patch
+
+import repo
 
 from services.bitwarden import Bitwarden, BitwardenError, Logins
 
-FAKE = str(Path(__file__).parent / "fixtures" / "fake_bw.py")
+FAKE = str(repo.FIXTURES / "fake_bw.py")
 ORIGIN = "https://example.test"
 
 

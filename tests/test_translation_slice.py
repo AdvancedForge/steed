@@ -13,9 +13,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtGui import QKeySequence
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import i18n
+from browser import i18n, paths
 
-WEB = Path(__file__).resolve().parents[1] / "ui" / "web"
+WEB = paths.WEB
 
 
 class CanadianFrenchTests(unittest.TestCase):

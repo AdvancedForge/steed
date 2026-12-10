@@ -13,6 +13,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 import test_live_tabs as live_fixture
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QUrl
 from PyQt6.QtTest import QTest
@@ -284,7 +285,7 @@ class QtNameTests(WindowTests):
 
         from PyQt6.QtWidgets import QWidget
 
-        root = Path(__file__).parents[1]
+        root = repo.ROOT
         hidden = []
         for package in ("ui", "browser"):
             for path in sorted((root / package).glob("*.py")):

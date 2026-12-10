@@ -10,16 +10,16 @@ import sys
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from unittest.mock import patch
 
+import repo
 import test_html_settings as settings
 import test_task_services as fixtures
 from qt_test_support import WAIT_SECONDS, application
 
 from services import agent_activity, agent_once, local_models
 
-FAKE_AGENT = str(Path(__file__).parent / "fixtures" / "fake_json_agent.py")
+FAKE_AGENT = str(repo.FIXTURES / "fake_json_agent.py")
 SCHEMA = {
     "type": "object",
     "properties": {"pages": {"type": "array", "items": {"type": "integer"}}},

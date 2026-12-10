@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_ask_agent import FakeSidebar
@@ -22,7 +23,7 @@ from ui.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
 
 ORGANIZER = [
     sys.executable,
-    str(Path(__file__).parent / "fixtures" / "fake_organizer_agent.py"),
+    str(repo.FIXTURES / "fake_organizer_agent.py"),
 ]
 
 
@@ -274,7 +275,7 @@ class CollabTests(unittest.TestCase):
         plan = '{"groups": [{"name": "Flights", "tabs": [1, 2]}], "duplicates": []}'
         fake = [
             sys.executable,
-            str(Path(__file__).parent / "fixtures" / "fake_json_agent.py"),
+            str(repo.FIXTURES / "fake_json_agent.py"),
             "codex",
             plan,
         ]

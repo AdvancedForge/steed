@@ -13,6 +13,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWidgets import QLabel
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser import paths
 from browser.browser_window import BrowserWindow
 from services.start_pages import WORKSPACES, customize_panel, welcome_steps
 
@@ -178,7 +179,7 @@ class PieceTests(unittest.TestCase):
     def test_every_settings_directory_entry_is_a_real_page(self):
         from ui.settings_dialog import DIRECTORY
 
-        html = (Path(__file__).parents[1] / "ui" / "web" / "settings.html").read_text()
+        html = (paths.WEB / "settings.html").read_text()
         for page in DIRECTORY:
             self.assertIn(f'data-page="{page}"', html)
             self.assertTrue(
@@ -205,9 +206,7 @@ class PieceTests(unittest.TestCase):
             words = text.lower().replace("&", " and ")
             return "steed:" + re.sub(r"[^a-z0-9]+", "-", words).strip("-")
 
-        source = (
-            Path(__file__).parents[1] / "ui" / "web" / "settings.html"
-        ).read_text()
+        source = (paths.WEB / "settings.html").read_text()
         names = [(page, page_title(page)) for page in WORKSPACES if page not in FOLDED]
         names += [
             (page, html.unescape(text))

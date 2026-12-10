@@ -19,6 +19,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
@@ -239,7 +240,7 @@ class RestartTests(unittest.TestCase):
     """Signed in, Steed quits and starts again: each start is a process of
     its own (tests/signin_restart.py) on the same data folder."""
 
-    SCRIPT = Path(__file__).with_name("signin_restart.py")
+    SCRIPT = repo.TESTS / "signin_restart.py"
 
     @classmethod
     def setUpClass(cls):

@@ -3,7 +3,8 @@
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+
+import repo
 
 from browser import error_hook
 
@@ -58,7 +59,7 @@ class ErrorHookTests(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=60,
-            cwd=Path(__file__).parents[1],
+            cwd=repo.ROOT,
         )
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         self.assertIn("still running", result.stdout)

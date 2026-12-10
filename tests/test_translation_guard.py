@@ -12,13 +12,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
-from browser import i18n
+from browser import i18n, paths
 
-ROOT = Path(__file__).resolve().parents[1]
-WEB = ROOT / "ui" / "web"
+ROOT = repo.ROOT
+WEB = paths.WEB
 # What is never translated: Steed's name.
 BRANDS = {"Steed"}
 
@@ -212,7 +213,7 @@ class TranslationGuardTests(unittest.TestCase):
         self.page_and_script("palette")
         # The plain (Qt) palette's words, in Python.
         self.assertEqual(
-            self.unwrapped(ROOT / "ui" / "command_palette.py"),
+            self.unwrapped(ROOT / "ui/command_palette.py"),
             [],
             "ui/command_palette.py: shown text not in tr()",
         )
@@ -649,12 +650,10 @@ class TranslationGuardTests(unittest.TestCase):
             "_update_zoom",
         }
         self.assertEqual(
-            self.unwrapped(ROOT / "browser" / "browser_window.py", functions), []
+            self.unwrapped(ROOT / "browser/browser_window.py", functions), []
         )
         # Bookmarks and history → Tabs from other devices (sync).
-        self.assertEqual(
-            self.unwrapped(ROOT / "ui" / "synced_tabs.py", {"fill_menu"}), []
-        )
+        self.assertEqual(self.unwrapped(ROOT / "ui/synced_tabs.py", {"fill_menu"}), [])
 
     def test_every_word_of_settings_is_marked(self):
         # Settings in French mixed the languages in one card ("Navigateur par

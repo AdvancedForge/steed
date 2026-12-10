@@ -6,14 +6,14 @@ the address bar opens it."""
 import ast
 import json
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
+import repo
 import test_html_menus as fixtures
 
 from browser import config_settings
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = repo.ROOT
 
 
 def _strings(node):

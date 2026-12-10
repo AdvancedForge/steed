@@ -17,6 +17,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, QLockFile, QObject
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -24,8 +25,8 @@ from browser import watch_check, watch_notice
 from browser.config import DATA_ENV
 from services import watches
 
-ROOT = Path(__file__).resolve().parents[1]
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
+ROOT = repo.ROOT
+FIXTURES = repo.FIXTURES
 # A D-Bus of a test's own, which starts nothing by itself: no real
 # notification service can turn up on it.
 BUS_CONFIG = """<!DOCTYPE busconfig PUBLIC

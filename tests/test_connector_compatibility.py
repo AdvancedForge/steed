@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import repo
 from app_connector_support import MemorySecrets
 
 from services.app_accounts import AccountStore
@@ -17,7 +18,7 @@ from services.connectors import ConnectorRequest
 from services.recipe_connector import RecipeConnector, connect_recipe
 from services.task_artifacts import TaskArtifact
 
-ROOT = Path(__file__).resolve().parents[1] / "connectors" / "compatibility"
+ROOT = repo.ROOT / "connectors/compatibility"
 TOKEN = "SYNTHETIC_COMPATIBILITY_TOKEN"
 
 

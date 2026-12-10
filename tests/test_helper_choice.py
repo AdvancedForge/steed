@@ -5,6 +5,7 @@ import sys
 import unittest
 from unittest.mock import patch
 
+import repo
 import test_writing_help as fixture
 
 from services import agent_once
@@ -129,11 +130,10 @@ class QuickJobUsageTests(unittest.TestCase):
         self.assertEqual(codex[-1], "-")
 
     def test_a_quick_job_says_what_it_used_and_whose_plan(self):
-        from pathlib import Path
 
         from services import agent_activity
 
-        fake = str(Path(__file__).parent / "fixtures" / "fake_json_agent.py")
+        fake = str(repo.FIXTURES / "fake_json_agent.py")
         for kind, said in (
             # Claude Code says which kind of account (its init); the plan's
             # name is the one its chats reported.

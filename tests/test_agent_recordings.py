@@ -10,7 +10,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RECORDINGS = Path(__file__).resolve().parent / "fixtures" / "recordings"
+import repo
+
+RECORDINGS = repo.FIXTURES / "recordings"
 
 
 def steps(name, names):

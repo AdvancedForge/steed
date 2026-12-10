@@ -13,7 +13,7 @@ from prompt_pattern import check_prompt
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import access_levels
+from browser import access_levels, paths
 from browser.browser_window import BrowserWindow
 from services.agent_errors import AgentRequestError
 from services.task_policy import TaskPermissionError
@@ -414,7 +414,7 @@ class TabReadingTests(unittest.TestCase):
             PAGE_RULE,
         )
         # Outside agents: the MCP server's guide, and the tool itself.
-        adapter = (Path(__file__).parents[1] / "agent_mcp.py").read_text()
+        adapter = paths.AGENT_MCP.read_text()
         self.assertIn("the question needs more of it", adapter)
         self.assertIn("read on before you answer", adapter)
         self.assertIn("say plainly that this part isn't from the page", adapter)

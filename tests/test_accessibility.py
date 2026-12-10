@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -26,13 +27,9 @@ from browser.shortcuts import commands
 from ui.management_pages import PAGES
 from ui.settings_dialog import SECTIONS
 
-AUDIT = (Path(__file__).parent / "fixtures" / "accessibility_audit.js").read_text(
-    encoding="utf-8"
-)
+AUDIT = (repo.FIXTURES / "accessibility_audit.js").read_text(encoding="utf-8")
 
-REFLOW = (Path(__file__).parent / "fixtures" / "reflow_audit.js").read_text(
-    encoding="utf-8"
-)
+REFLOW = (repo.FIXTURES / "reflow_audit.js").read_text(encoding="utf-8")
 # Reflow (WCAG 1.4.10): how wide a page is, in CSS pixels, at 300% on a
 # 960-pixel view.
 NARROW = 320

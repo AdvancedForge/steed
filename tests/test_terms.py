@@ -4,11 +4,11 @@ card in Settings, their menu's tooltip and their page (design reviews)."""
 
 import re
 import unittest
-from pathlib import Path
 
+from browser import paths
 from ui import terms
 
-WEB = Path(__file__).resolve().parents[1] / "ui" / "web"
+WEB = paths.WEB
 
 
 class TermTests(unittest.TestCase):

@@ -8,7 +8,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+import repo
+
+ROOT = repo.ROOT
 
 # A test process in brief: the application, then a test's folder kept with
 # keep_directory, as every window test does. At exit it says whether the

@@ -5,10 +5,11 @@ pale, dark, vivid and grey photos alike."""
 import colorsys
 import re
 import unittest
-from pathlib import Path
 
+import repo
 from qt_test_support import application
 
+from browser import paths
 from ui.chrome_style import (
     browser_colors,
     more_contrast,
@@ -28,7 +29,7 @@ from ui.contrast import (
     text_on,
 )
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = repo.ROOT
 
 
 def tints():
@@ -164,12 +165,12 @@ class PaletteTests(unittest.TestCase):
 
 class StylesheetTests(unittest.TestCase):
     def test_text_on_the_accent_uses_on_accent(self):
-        root = (ROOT / "ui" / "web" / "root.css").read_text()
+        root = (paths.WEB / "root.css").read_text()
         self.assertEqual(root.count("--on-accent:"), 2)  # Light and dark.
         sources = [
-            *(ROOT / "ui" / "web").glob("*.css"),
-            ROOT / "ui" / "assets" / "start_page.css",
-            ROOT / "services" / "start_pages.py",
+            *paths.WEB.glob("*.css"),
+            paths.ASSETS / "start_page.css",
+            ROOT / "services/start_pages.py",
         ]
         wrong = re.compile(
             r"background(?:-color)?: ?var\(--accent\)[^};]*;[^}]*?"

@@ -14,15 +14,17 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, Qt, QUrl, pyqtSignal
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QApplication, QLineEdit
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser import paths
 from browser.browser_window import BrowserWindow
 from services import dictation
 
-FAKE_WORKER = Path(__file__).parent / "fixtures" / "fake_dictation_worker.py"
+FAKE_WORKER = repo.FIXTURES / "fake_dictation_worker.py"
 
 
 def spoken(text, seconds=1.0):
@@ -124,7 +126,7 @@ class WorkerTests(unittest.TestCase):
         import subprocess
         import sys
 
-        worker = Path(__file__).parents[1] / "browser" / "dictation_worker.py"
+        worker = paths.DICTATION_WORKER
         lines = [
             "not json",
             json.dumps({"op": "decode", "id": 4, "audio": ""}),

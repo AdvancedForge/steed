@@ -7,12 +7,14 @@ import re
 import unittest
 from pathlib import Path
 
+import repo
 from qt_test_support import application
 
+from browser import paths
 from ui.contrast import TEXT, contrast
 
-ROOT = Path(__file__).resolve().parents[1]
-WEB = ROOT / "ui" / "web"
+ROOT = repo.ROOT
+WEB = paths.WEB
 
 # The tokens docs/design-system.md describes, by group.
 TOKENS = {
@@ -468,7 +470,7 @@ class TypeTests(unittest.TestCase):
         # a token of the scale or a size times --text-scale, the tab strip's
         # too; a display heading may grow with the window (clamp()).
         sheets = [path for path in WEB.glob("*.css") if path.name != "root.css"] + [
-            ROOT / "ui" / "assets" / "start_page.css"
+            paths.ASSETS / "start_page.css"
         ]
         fixed = re.compile(
             r"(?<![-\w])font(?:-size)?:\s*(?:(?:\d{3}|bold|normal|italic)\s+)?\d+(?:\.\d+)?px"
@@ -478,7 +480,7 @@ class TypeTests(unittest.TestCase):
             for path in sheets
         }
         self.assertEqual({name: hits for name, hits in found.items() if hits}, {})
-        pages = (ROOT / "services" / "start_pages.py").read_text(encoding="utf-8")
+        pages = (ROOT / "services/start_pages.py").read_text(encoding="utf-8")
         # Your own pages' starting style and New Tab's example are yours.
         pages = pages.replace(
             '"font:16px/1.5 system-ui,sans-serif}a{color:var(--accent)}"', ""

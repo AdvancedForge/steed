@@ -20,6 +20,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
+import repo
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QUrl
 from PyQt6.QtWebEngineWidgets import QWebEngineView
@@ -402,7 +403,7 @@ class QuitTests(unittest.TestCase):
         # The engine's IO thread calls the cookie filters: it must have
         # stopped before the interpreter starts shutting down, or it would
         # call into a Python that is going.
-        tests = Path(__file__).resolve().parent
+        tests = repo.TESTS
         env = {
             **__import__("os").environ,
             "PYTHONPATH": f"{tests.parent}:{tests}",

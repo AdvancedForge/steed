@@ -13,6 +13,7 @@ from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser import paths
 from browser.browser_window import BrowserWindow
 
 
@@ -186,7 +187,7 @@ class LiveNewTabTests(unittest.TestCase):
         self.wait(lambda: '"effects": "minimal"' in (strip._last_payload or ""))
 
     def test_settings_and_agents_show_steeds_mark_not_a_letter(self):
-        root = Path(__file__).parents[1] / "ui" / "web"
+        root = paths.WEB
         for name in ("settings.html", "agents.html"):
             page = (root / name).read_text()
             self.assertNotIn('aria-hidden="true">s</span>', page)

@@ -4,9 +4,9 @@ import json
 import sqlite3
 import sys
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
+import repo
 import test_html_agents as agents
 import test_html_menus as menus
 from PyQt6.QtWidgets import QApplication
@@ -67,7 +67,7 @@ class ConversationRecoveryTests(unittest.TestCase):
             parent,
             command=[
                 sys.executable,
-                str(Path(__file__).parent / "fixtures" / "fake_codex_server.py"),
+                str(repo.FIXTURES / "fake_codex_server.py"),
                 mode,
             ],
         )

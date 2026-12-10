@@ -13,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import repo
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from PyQt6.QtNetwork import QNetworkCookie
@@ -21,6 +22,7 @@ from PyQt6.QtWebEngineCore import QWebEngineFullScreenRequest
 from PyQt6.QtWidgets import QDialog, QFileDialog
 from qt_test_support import application, keep_directory
 
+from browser import paths
 from browser.ad_blocker import FilterEngine
 from browser.browser_window import BrowserWindow
 from browser.config import Config
@@ -157,7 +159,7 @@ class StartupTests(unittest.TestCase):
             self.assertIn("WebRTCPipeWireCapturer", flags)
 
     def test_one_scrollbar_style_for_steed_pages(self):
-        web = Path(__file__).resolve().parents[1] / "ui" / "web"
+        web = paths.WEB
         root = (web / "root.css").read_text(encoding="utf-8")
         self.assertIn("::-webkit-scrollbar-thumb", root)
         self.assertIn("::-webkit-scrollbar-button { display: none", root)
@@ -378,9 +380,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.home_patch.start()
         config = Config()
-        self.local_page = (
-            Path(__file__).resolve().parents[1] / "codec_test.html"
-        ).as_uri()
+        self.local_page = (repo.ROOT / "codec_test.html").as_uri()
         config.update(
             {
                 "home_page": self.local_page,
@@ -823,7 +823,7 @@ class BrowserTests(unittest.TestCase):
     def test_inheritance_persists_and_global_loads_without_visible_tab(self):
         data = Path(self.directory.name) / "restart"
         data.mkdir()
-        script = Path(__file__).with_name("profile_restart.py")
+        script = repo.TESTS / "profile_restart.py"
         for phase in ("write", "read"):
             result = subprocess.run(
                 [sys.executable, str(script), "--data", str(data), "--phase", phase],

@@ -13,13 +13,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
 from browser.config import DATA_ENV, Config
 from services import background_watches as background
 
-FAKE = Path(__file__).parent / "fixtures" / "fake_systemctl.py"
+FAKE = repo.FIXTURES / "fake_systemctl.py"
 
 
 class Stand:

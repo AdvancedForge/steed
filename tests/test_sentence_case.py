@@ -14,11 +14,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtGui import QKeySequence
 from qt_test_support import application, keep_directory
 
-ROOT = Path(__file__).resolve().parent.parent
+from browser import paths
+
+ROOT = repo.ROOT
 # Words that keep their capital anywhere in a label: names, and New Tab (the
 # page, as Settings names it: "Customize New Tab…").
 NAMES = {
@@ -220,7 +223,7 @@ class SentenceCaseTests(unittest.TestCase):
         }
         tags = "h1|h2|h3|h4|button|label|strong|summary|option|th|legend|a"
         wrong = []
-        for path in sorted((ROOT / "ui" / "web").glob("*.html")):
+        for path in sorted(paths.WEB.glob("*.html")):
             text = path.read_text(encoding="utf-8")
             for found in re.finditer(rf"<({tags})\b[^>]*>([^<]{{2,80}})</\1>", text):
                 shown = found.group(2).replace("&amp;", "&")

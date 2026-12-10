@@ -17,6 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest
@@ -27,7 +28,7 @@ from browser import i18n, webengine
 from browser.browser_window import BrowserWindow
 from ui.html_surface import HtmlSurface
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = repo.ROOT
 
 
 class Knocks(socketserver.BaseRequestHandler):

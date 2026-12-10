@@ -11,6 +11,7 @@ import test_writing_help as fixture
 from PyQt6.QtCore import QPoint, QUrl
 from PyQt6.QtWidgets import QApplication, QComboBox
 
+from browser import paths
 from ui.management_pages import HistoryDialog, when
 
 
@@ -245,7 +246,6 @@ class WindowTests(unittest.TestCase):
     def test_profiles_say_what_they_are_where_they_first_appear(self):
         # "What 'Global' means as a profile name, and how it differs from the
         # picker's 'Global (this window)'" (round 8, power and everyday).
-        from pathlib import Path
 
         from services.start_pages import PROFILES_EXPLAINED
 
@@ -260,7 +260,7 @@ class WindowTests(unittest.TestCase):
         self.assertIn("Global (this window's profile)", names)
         self.assertIn("work", names)
         # Settings → Profile says it too.
-        page = Path(__file__).parents[1] / "ui" / "web" / "settings.html"
+        page = paths.WEB / "settings.html"
         self.assertIn(PROFILES_EXPLAINED, page.read_text())
 
     def test_incognito_says_why_extensions_and_profiles_are_missing(self):

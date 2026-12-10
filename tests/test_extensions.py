@@ -18,6 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+import repo
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
@@ -1817,7 +1818,7 @@ class BridgeTests(WindowBase):
         self.wait(lambda: data("registered") == "yes")
 
 
-FIXTURES = Path(__file__).parent / "fixtures" / "extensions"
+FIXTURES = repo.FIXTURES / "extensions"
 
 
 def all_frames(page):

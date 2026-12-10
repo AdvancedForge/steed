@@ -17,8 +17,10 @@ from dataclasses import replace
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import repo
 from app_connector_support import MemorySecrets
 
+from browser import paths
 from services.app_accounts import AccountError, AccountStore
 from services.app_oauth import ApiError
 from services.bundled_recipes import BundledRecipes
@@ -28,9 +30,9 @@ from services.recipe_connector import RecipeConnector, connect_recipe
 from services.recipe_http import RecipeHttp
 from services.task_artifacts import TaskArtifact
 
-ROOT = Path(__file__).resolve().parents[1]
-PACKAGED = ROOT / "connectors" / "recipes"
-FIXTURES = ROOT / "connectors" / "fixtures"
+ROOT = repo.ROOT
+PACKAGED = paths.RECIPES
+FIXTURES = ROOT / "connectors/fixtures"
 TOKEN = "SYNTHETIC_PROFILE_TOKEN"
 TITLE = "Fixture title"
 DRAFT = 'Reviewed draft with "quotes"'
@@ -244,7 +246,7 @@ class TodoistProfileTests(ProfileCase):
         # A profile that selects the optional description fails closed for a task
         # that has none instead of inventing one.
         probe = parse_recipe(
-            (ROOT / "connectors" / "compatibility" / "todoist.json").read_bytes()
+            (ROOT / "connectors/compatibility/todoist.json").read_bytes()
         )
         self.assertIn(("description", "/description"), probe.tools[0].response)
         probe_adapter = self.install(probe, "todoist")
@@ -1002,7 +1004,7 @@ class SharedCapabilityGroupTests(unittest.TestCase):
                     self.assertTrue(row["capabilities"], row["name"])
 
     def test_setup_guide_documents_every_group(self):
-        guide = (ROOT / "connectors" / "SETUP.md").read_text("utf-8")
+        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8")
         for group in self.groups:
             with self.subTest(group=group["id"]):
                 self.assertTrue(
@@ -1185,7 +1187,7 @@ class EmpiricalEvidenceTests(unittest.TestCase):
             self.assertTrue(requirement["reference"].startswith("https://"))
 
     def test_setup_guide_states_the_evidence_split_and_both_corrections(self):
-        guide = (ROOT / "connectors" / "SETUP.md").read_text("utf-8")
+        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8")
         self.assertIn("What each kind of evidence proves", guide)
         self.assertIn("proves Steed's own behaviour only", guide)
         self.assertIn("projecting less is not the same as transferring less", guide)
@@ -1930,7 +1932,7 @@ class ProjectedFieldSetTests(ProfileCase):
                     self.assertIn(phrase.lower(), lifetime.lower(), provider)
 
     def test_the_setup_guide_states_each_token_lifetime(self):
-        guide = (ROOT / "connectors" / "SETUP.md").read_text("utf-8").lower()
+        guide = (ROOT / "connectors/SETUP.md").read_text("utf-8").lower()
         for phrase in (
             "persistent by default",
             "midnight utc",

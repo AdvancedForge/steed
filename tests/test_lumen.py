@@ -7,11 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtGui import QColor, QFontDatabase, QIcon, QPixmap
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser import paths
 from browser.browser_window import BrowserWindow
 from browser.webengine import UI_FONT
 from ui import lumen
@@ -74,7 +76,7 @@ class LightTests(unittest.TestCase):
         self.assertEqual(steed_page("steed://newtab/"), "newtab")
         self.assertEqual(steed_page("https://steed.example/"), "")
         self.assertEqual(steed_page("steed://<script>/"), "")
-        script = (Path(__file__).parents[1] / "ui" / "web" / "tabs.js").read_text()
+        script = (paths.WEB / "tabs.js").read_text()
         self.assertNotIn('classList.add("letter")', script)
         for name in ("newtab", "steed", "settings", "history", "globe"):
             self.assertIn(f"  {name}: '<", script)
@@ -137,7 +139,7 @@ class EditableTests(unittest.TestCase):
         system = lumen_css({**DEFAULTS, "lumen": {"font": "system"}})
         self.assertIn("--steed-font: system-ui", system)
         self.assertNotIn("Mona", system)
-        root = Path(__file__).parents[1]
+        root = repo.ROOT
         # --font-ui (root.css) is the typeface token every page uses.
         self.assertIn(
             "--font-ui: var(--steed-font", (root / "ui/web/root.css").read_text()

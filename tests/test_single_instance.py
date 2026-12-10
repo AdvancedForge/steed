@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtNetwork import QLocalSocket
 from qt_test_support import WAIT_SECONDS, application, keep_directory
@@ -17,7 +18,7 @@ import main
 from browser.browser_window import BrowserWindow
 from browser.single_instance import InstanceServer, launch_urls, request_existing
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = repo.ROOT
 CLIENT = """
 import sys
 from PyQt6.QtCore import QCoreApplication
