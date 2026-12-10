@@ -288,7 +288,7 @@ class WindowImportTests(unittest.TestCase):
         dialog = ImportDialog(self.window, sources=[])
         self.addCleanup(dialog.deleteLater)
         self.assertIn("bookmarks file", dialog.status.text())
-        chooser = "browser.window.browser_window.QFileDialog.getOpenFileName"
+        chooser = "browser.window.bookmarks_part.QFileDialog.getOpenFileName"
         with patch(chooser, return_value=(str(files / "bookmarks.html"), "")) as pick:
             self.assertEqual(dialog.import_file(), "Imported 2 bookmarks.")
         self.assertIn("*.html", pick.call_args.args[3])

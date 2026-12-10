@@ -185,7 +185,7 @@ class TransferTests(unittest.TestCase):
             patch(
                 "browser.settings.settings_transfer_dialog.ImportSettingsDialog"
             ) as dialog,
-            patch("browser.window.browser_window.QMessageBox.warning") as warned,
+            patch("browser.window.bookmarks_part.QMessageBox.warning") as warned,
         ):
             self.assertIsNone(self.window.import_settings(str(path)))
         warned.assert_called_once()
