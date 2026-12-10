@@ -161,7 +161,7 @@ class PhotoSourceTests(unittest.TestCase):
         while tab.title() != "New tab" and time.monotonic() < end:
             self.settle(0.05)
         with patch(
-            "browser.window.browser_window.QFileDialog.getExistingDirectory",
+            "browser.window.newtab_part.QFileDialog.getExistingDirectory",
             return_value=str(self.folder),
         ):
             self.window._start_page_action(tab, QUrl("steed://action/newtab-folder"))
@@ -174,7 +174,7 @@ class PhotoSourceTests(unittest.TestCase):
         empty = self.home / "Empty"
         empty.mkdir()
         with patch(
-            "browser.window.browser_window.QFileDialog.getExistingDirectory",
+            "browser.window.newtab_part.QFileDialog.getExistingDirectory",
             return_value=str(empty),
         ):
             self.window._start_page_action(tab, QUrl("steed://action/newtab-folder"))
@@ -182,7 +182,7 @@ class PhotoSourceTests(unittest.TestCase):
             self.pages.state("global")["settings"]["photo_folder"], str(self.folder)
         )
         with patch(
-            "browser.window.browser_window.QFileDialog.getOpenFileNames",
+            "browser.window.newtab_part.QFileDialog.getOpenFileNames",
             return_value=([str(self.folder / "a.png")], ""),
         ):
             self.window._start_page_action(

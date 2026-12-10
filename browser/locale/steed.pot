@@ -4558,10 +4558,6 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: browser/window/browser_window.py
-msgid "Top sites stay off. Customize on New Tab turns them on."
-msgstr ""
-
 #: browser/window/clearing_part.py
 #, python-brace-format
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
@@ -4599,6 +4595,10 @@ msgstr ""
 #: browser/window/extensions_part.py
 #, python-brace-format
 msgid "No extensions in {profile}: each profile has its own"
+msgstr ""
+
+#: browser/window/newtab_part.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
 msgstr ""
 
 #: browser/window/tab.py

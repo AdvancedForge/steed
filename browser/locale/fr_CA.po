@@ -4385,10 +4385,6 @@ msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fe
 msgid "Delete"
 msgstr "Supprimer"
 
-#: browser/window/browser_window.py
-msgid "Top sites stay off. Customize on New Tab turns them on."
-msgstr ""
-
 #: browser/window/clearing_part.py
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
 msgstr ""
@@ -4422,6 +4418,10 @@ msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
 #: browser/window/extensions_part.py
 msgid "No extensions in {profile}: each profile has its own"
 msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
+
+#: browser/window/newtab_part.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
 
 #: browser/window/tab.py
 msgid "No spelling suggestions"
