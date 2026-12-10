@@ -2342,10 +2342,10 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn("Tabs, layout and spacing are the same in every profile", card)
         self.assertIn("New Tab's photo", card)
         # Profile → New Profile in New Window (Ctrl+Alt+N) starts alike too.
-        from browser.window import browser_window
+        from browser.window import profiles_part
 
         with patch.object(
-            browser_window.QInputDialog, "getText", return_value=("Quick", True)
+            profiles_part.QInputDialog, "getText", return_value=("Quick", True)
         ):
             window._new_profile_window()
         self.windows.append(window._child_windows[-1])

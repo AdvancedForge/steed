@@ -367,7 +367,7 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         answer = QMessageBox.StandardButton.No
         with (
             patch(
-                "browser.window.browser_window.QMessageBox.question",
+                "browser.window.profiles_part.QMessageBox.question",
                 return_value=answer,
             ) as asked,
             patch.object(manager, "use_global_cookies") as used,

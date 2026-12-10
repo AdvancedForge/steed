@@ -62,7 +62,7 @@ class TabWindowTests(unittest.TestCase):
         root = self.root()
         before = root.profile_manager.current_profile_name
         with patch(
-            "browser.window.browser_window.QInputDialog.getText",
+            "browser.window.profiles_part.QInputDialog.getText",
             return_value=("Work", True),
         ):
             root._new_profile_window()

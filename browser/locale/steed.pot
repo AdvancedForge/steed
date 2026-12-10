@@ -1147,7 +1147,7 @@ msgstr ""
 msgid "Switch to private profile and back"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/profiles_part.py
 msgid "Forget private profile"
 msgstr ""
 
@@ -2067,11 +2067,11 @@ msgstr ""
 msgid "Container: {name}"
 msgstr ""
 
-#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/browser_window.py
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/profiles_part.py
 msgid "Private profile"
 msgstr ""
 
-#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/browser_window.py
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/profiles_part.py
 msgid "Incognito"
 msgstr ""
 
@@ -4377,38 +4377,6 @@ msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "The private profile keeps nothing now."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Close the private profile's window and forget its sign-ins, history and site data now?"
-msgid_plural "Close the private profile's {n} windows and forget its sign-ins, history and site data now?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: browser/window/browser_window.py
-msgid "Forget"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "The private profile is forgotten: its next window starts empty."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "The private profile is forgotten."
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "{profile} (this window's profile)"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Manage extensions stops using any of them."
-msgstr ""
-
-#: browser/window/browser_window.py
 msgid "Turn off local agent access"
 msgstr ""
 
@@ -4526,6 +4494,38 @@ msgstr ""
 #: browser/window/page_tools_part.py
 #, python-brace-format
 msgid "In {folder}. Click to show it in its folder."
+msgstr ""
+
+#: browser/window/profiles_part.py
+msgid "The private profile keeps nothing now."
+msgstr ""
+
+#: browser/window/profiles_part.py
+msgid "Close the private profile's window and forget its sign-ins, history and site data now?"
+msgid_plural "Close the private profile's {n} windows and forget its sign-ins, history and site data now?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/window/profiles_part.py
+msgid "Forget"
+msgstr ""
+
+#: browser/window/profiles_part.py
+msgid "The private profile is forgotten: its next window starts empty."
+msgstr ""
+
+#: browser/window/profiles_part.py
+msgid "The private profile is forgotten."
+msgstr ""
+
+#: browser/window/profiles_part.py
+#, python-brace-format
+msgid "{profile} (this window's profile)"
+msgstr ""
+
+#: browser/window/profiles_part.py
+#, python-brace-format
+msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Manage extensions stops using any of them."
 msgstr ""
 
 #: browser/window/sessions_part.py

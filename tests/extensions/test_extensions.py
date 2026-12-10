@@ -1110,10 +1110,10 @@ class NewProfileTests(WindowBase):
         # Profile → New Profile in New Window (Ctrl+Alt+N), which asks
         # nothing, brings them in (round 21: copies came listed as its own).
         from browser.extensions import extensions_from
-        from browser.window import browser_window
+        from browser.window import profiles_part
 
         with patch.object(
-            browser_window.QInputDialog, "getText", return_value=("Quick", True)
+            profiles_part.QInputDialog, "getText", return_value=("Quick", True)
         ):
             self.window._new_profile_window()
         child = self.window._child_windows.pop()

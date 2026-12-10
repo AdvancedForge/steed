@@ -417,7 +417,7 @@ class ProfileSessionTests(unittest.TestCase):
     def test_a_windows_profile_notes_go_when_it_switches_again(self):
         window = self.window
         with patch(
-            "browser.window.browser_window.QInputDialog.getText",
+            "browser.window.profiles_part.QInputDialog.getText",
             return_value=("Work", True),
         ):
             window._new_profile_window()
