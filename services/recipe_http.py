@@ -9,6 +9,7 @@ import ssl
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from browser.agents.tasks.task_workspace import unique_object
 from services.app_accounts import AccountError
 from services.app_oauth import ApiError
 from services.connector_recipes import (
@@ -21,7 +22,6 @@ from services.connector_recipes import (
     static_request_headers,
 )
 from services.recipe_templates import json_template
-from services.task_workspace import unique_object
 
 
 def check_cancelled(cancelled):

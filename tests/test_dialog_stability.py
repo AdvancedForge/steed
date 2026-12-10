@@ -200,7 +200,7 @@ class GiveTabControlTests(unittest.TestCase):
     def test_with_no_chat_open_it_asks_once_the_new_chat_connects(self):
         # Walk r11a: Give Tab Control from the palette with no chat open
         # started a chat and showed nothing.
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, view = self.window()
         window.agent_sidebar_action.trigger()

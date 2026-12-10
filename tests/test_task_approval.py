@@ -9,9 +9,9 @@ from prompt_pattern import check_prompt
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QScrollArea
 
+from browser.agents.approvals.task_approval import TaskApprovalDialog
+from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.browser_window import BrowserWindow
-from ui.task_approval import TaskApprovalDialog
-from ui.task_recovery import TaskRecoveryDialog
 
 
 class TaskApprovalTests(unittest.TestCase):

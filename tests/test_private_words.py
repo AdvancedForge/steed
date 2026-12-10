@@ -8,7 +8,8 @@ import unittest
 
 import repo
 
-from browser import access_levels, paths
+from browser import paths
+from browser.agents.access import access_levels
 
 ROOT = repo.ROOT
 

@@ -16,8 +16,8 @@ from qt_test_support import application  # noqa: E402
 
 from browser.agents.gateway.agent_gateway import AgentGateway  # noqa: E402
 from browser.agents.providers.codex_provider import CodexProvider  # noqa: E402
+from browser.agents.tasks.task_service import TaskService  # noqa: E402
 from browser.utils import save_json  # noqa: E402
-from services.task_service import TaskService  # noqa: E402
 
 
 class Probe(CodexProvider):

@@ -217,7 +217,7 @@ shortened. On busy real pages that list was 3–9 times smaller than the full
 form, whose seventeen named fields per target are still there with
 `detail: "full"`. Steed's own callers (the watch window, tests) always get the
 full form; the compact one is made where results leave for agents
-(`services/task_client.py`, `services/page_compact.py`).
+(`browser/agents/tasks/task_client.py`, `browser/agents/pages/page_compact.py`).
 Browser-managed provider disclosure remains future work.
 
 After successful loading, call `page.inspect` through the task-bound client. It
@@ -2328,7 +2328,7 @@ listed origins; it does not add other sites or ports. There is no DNS pinning,
 OS/network sandbox, or control over tools used outside this application.
 
 **Where names resolve (DNS rebinding).** Agents' restricted task pages also
-check addresses (`services/host_addresses.py`): Steed resolves each public-looking
+check addresses (`browser/agents/tasks/host_addresses.py`): Steed resolves each public-looking
 name itself, off the Qt thread, and keeps the answer for 60 seconds (refreshed
 in the background after 40 while in use). The page's navigation check and
 request interceptor allow a request to a named host only on a fresh answer, and

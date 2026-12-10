@@ -15,11 +15,11 @@ import test_task_profiles as profile_fixtures
 from PyQt6 import sip
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.tasks.file_library import CHUNK_BYTES, FileLibrary, read_import
+from browser.agents.tasks.file_library_ui import FileLibraryDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.browser_window import BrowserWindow
-from services.file_library import CHUNK_BYTES, FileLibrary, read_import
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.file_library import FileLibraryDialog
 
 
 class FileLibraryTests(unittest.TestCase):
@@ -215,11 +215,11 @@ class FileLibraryTests(unittest.TestCase):
 
     def test_quota_counts_versions_and_recovery_copies(self):
         self.write("file", b"1234")
-        with patch("services.file_library.LIBRARY_BYTES", 7):
+        with patch("browser.agents.tasks.file_library.LIBRARY_BYTES", 7):
             with self.assertRaises(ValueError):
                 self.write("file", b"5678", request="edit", expected=1)
         self.library.remove(self.folder, "file", 1)
-        with patch("services.file_library.LIBRARY_BYTES", 7):
+        with patch("browser.agents.tasks.file_library.LIBRARY_BYTES", 7):
             with self.assertRaises(ValueError):
                 self.library.restore(self.folder, "file")
         self.assertTrue(self.library.row(self.folder, "file")["deleted"])
@@ -780,7 +780,7 @@ class FileLibraryServiceTests(unittest.TestCase):
         dialog.files.setCurrentItem(node)
         destination = Path(self.temp.name) / "export.bin"
         with patch(
-            "ui.file_library.QFileDialog.getSaveFileName",
+            "browser.agents.tasks.file_library_ui.QFileDialog.getSaveFileName",
             return_value=(str(destination), ""),
         ):
             dialog.export()

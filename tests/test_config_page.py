@@ -206,7 +206,7 @@ def config_reads():
 # Places that name config keys only at run time, and where their keys come
 # from: each of those keys needs a row too.
 def _dynamic():
-    from browser import access_levels
+    from browser.agents.access import access_levels
     from browser.agents.providers import agent_activity
     from browser.engine import memory_modes
     from browser.newtab import welcome_questions
@@ -215,13 +215,15 @@ def _dynamic():
 
     every = list(config_settings.BY_KEY)
     return {
-        "browser.access_levels:apply_preset": [
+        "browser.agents.access.access_levels:apply_preset": [
             k for k, *_ in access_levels.AREAS.values()
         ],
-        "browser.access_levels:set_policy": [
+        "browser.agents.access.access_levels:set_policy": [
             k for k, *_ in access_levels.AREAS.values()
         ],
-        "browser.access_levels:values": [k for k, *_ in access_levels.AREAS.values()],
+        "browser.agents.access.access_levels:values": [
+            k for k, *_ in access_levels.AREAS.values()
+        ],
         "browser.engine.memory_modes:_stored_mode": list(memory_modes.OPTIMIZATIONS),
         "browser.engine.memory_modes:apply_mode": list(memory_modes.OPTIMIZATIONS),
         "browser.engine.memory_modes:set_value": list(memory_modes.OPTIMIZATIONS),
@@ -248,9 +250,9 @@ def _dynamic():
         "browser.settings.config_settings:current": every,
         "browser.settings.config_settings:modified": every,
         "browser.settings.config_settings:records": every,
-        "services.settings_proposals:_apply": every,
-        "services.settings_proposals:capabilities": every,
-        "services.settings_proposals:changes": every,
+        "browser.agents.proposals.settings_proposals:_apply": every,
+        "browser.agents.proposals.settings_proposals:capabilities": every,
+        "browser.agents.proposals.settings_proposals:changes": every,
     }
 
 
@@ -276,7 +278,10 @@ class DescriptionTests(unittest.TestCase):
                 self.assertIn(key, config_settings.BY_KEY, where)
         # Nothing is described that the code no longer reads (the settings'
         # own description, and what lists it, read every key it names).
-        own = ("browser.settings.config_settings:", "services.settings_proposals:")
+        own = (
+            "browser.settings.config_settings:",
+            "browser.agents.proposals.settings_proposals:",
+        )
         read = set(keys) | {
             key
             for where in dynamic

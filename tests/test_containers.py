@@ -763,7 +763,7 @@ class ContainerPolicyTests(WindowHarness):
         self.assertIn(engine, [call[0] for call in calls])
 
     def test_container_tabs_are_not_handed_to_agents(self):
-        from services import live_tabs
+        from browser.agents.pages import live_tabs
 
         work = self.open("/echo", "work")
         plain = self.open("/echo")

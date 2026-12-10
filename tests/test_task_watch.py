@@ -11,9 +11,9 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from services.page_inspector import INSPECTION_WORLD, PageInspectionError
-from services.task_policy import TaskPermissionError
-from ui.task_dialog import TaskDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.pages.page_inspector import INSPECTION_WORLD, PageInspectionError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 HTML = """<html><title>Watch fixture</title><body style="height:3000px">
 <a href="/next">Next page</a><input id="field" aria-label="Message" value="OLD_SECRET">

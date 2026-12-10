@@ -218,7 +218,7 @@ Left after round 19 (December 2026; `steed.pot` has about 1,550 texts):
 about 1,670 literal texts handed to Qt in 106 files, plus about 290 sentences
 built with f-strings or joins that need rewording as whole sentences:
 `browser/browser_window.py` the most (about 410: status notes, its dialogs,
-the tab and site menus), then the agent's task window (`ui/task_dialog.py`,
+the tab and site menus), then the agent's task window (`browser/agents/approvals/task_dialog.py`,
 125), and the other dialogs (`ui/*_dialog.py`: about 520 more, 66 to reword).
 Steed's pages' scripts: `agents.js` (about 90 sentences, some English grammar
 built from pieces), `memory.js` (24, the same), `style.js` (18),

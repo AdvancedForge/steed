@@ -15,6 +15,7 @@ from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 from browser import paths
 from browser.agents.gateway.agent_tools import TOOLS
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.pages.tab_reading import PAGE_RULE
 from browser.agents.providers.agent_activity import plan_name, remember_billing
 from browser.agents.providers.agent_provider import (
     CHAT_BASICS,
@@ -29,7 +30,6 @@ from browser.agents.providers.agent_provider import (
     wrong_call,
 )
 from browser.i18n import N_
-from services.tab_reading import PAGE_RULE
 
 # What Codex is told about Steed (its developer instructions).
 # Codex sees the Steed connection's instructions only in the descriptions of

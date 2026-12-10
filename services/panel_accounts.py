@@ -7,10 +7,10 @@ import threading
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from browser.agents.tasks.task_policy import TaskPermissionError
 from services.app_accounts import AccountError
 from services.connectors import ConnectorJob, ConnectorRequest
 from services.panel_mapping import empty_content, project_result
-from services.task_policy import TaskPermissionError
 
 
 class PanelReadGrant:

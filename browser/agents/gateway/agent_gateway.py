@@ -18,9 +18,9 @@ from browser.agents.gateway.agent_tools import (
     json_value,
 )
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 from browser.utils import save_json
-from services.agent_errors import AgentRequestError
-from services.task_store import ACTIVE_STATUSES
 
 # A disconnected client may resume its task for five minutes.
 RESUME_GRACE_MS = 5 * 60 * 1000
@@ -459,12 +459,12 @@ class AgentConnection(QObject):
 
     def _error(self, request_id, code, spec=None, error=None):
         # Never return exception strings, secrets, storage paths, or tracebacks.
-        from services.agent_errors import (
+        from browser.agents.tasks.agent_errors import (
             AgentRequestError,
             operation_guidance,
             refusal_guidance,
         )
-        from services.task_policy import TaskPermissionError
+        from browser.agents.tasks.task_policy import TaskPermissionError
 
         message = (
             refusal_guidance(error, spec.command if spec else None)

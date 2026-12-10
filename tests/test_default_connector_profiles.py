@@ -21,6 +21,7 @@ import repo
 from app_connector_support import MemorySecrets
 
 from browser import paths
+from browser.agents.tasks.task_artifacts import TaskArtifact
 from services.app_accounts import AccountError, AccountStore
 from services.app_oauth import ApiError
 from services.bundled_recipes import BundledRecipes
@@ -28,7 +29,6 @@ from services.connector_recipes import RecipeError, RecipeStore, parse_recipe
 from services.connectors import ConnectorRequest
 from services.recipe_connector import RecipeConnector, connect_recipe
 from services.recipe_http import RecipeHttp
-from services.task_artifacts import TaskArtifact
 
 ROOT = repo.ROOT
 PACKAGED = paths.RECIPES

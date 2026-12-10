@@ -304,8 +304,8 @@ class AttachedPagesTests(unittest.TestCase):
     """Pages sent with a message: always one message that can be sent."""
 
     def test_a_long_request_with_long_page_lines_still_fits_one_message(self):
+        from browser.agents.tasks.task_messages import MESSAGE_BYTES
         from browser.reading.page_text import TRIMMED, attached_pages
-        from services.task_messages import MESSAGE_BYTES
 
         pages = [
             (
@@ -368,15 +368,15 @@ class AttachedPagesTests(unittest.TestCase):
         sent, total, offset = (int(found[n].replace(",", "")) for n in (2, 3, 4))
         self.assertEqual(total, len(body))
         # The offset is where the part sent ends, in the text browser.read_tab
-        # reads (services.tab_reading counts the same characters).
+        # reads (browser.agents.pages.tab_reading counts the same characters).
         self.assertEqual(offset, sent)
         self.assertEqual(found[1], body[:sent])
 
     def test_a_page_cut_short_maps_the_rest_by_section(self):
         # Round 15: a page sent with a message says what is further down,
         # each section with where it starts, so the agent reads just that.
+        from browser.agents.tasks.task_messages import MESSAGE_BYTES
         from browser.reading.page_text import REST_ROOM, attached_pages, sendable
-        from services.task_messages import MESSAGE_BYTES
 
         text = "\n".join(f"## Part {n}\n" + "Horses graze. " * 40 for n in range(60))
         message = attached_pages(

@@ -12,9 +12,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser.agents.approvals.task_approval import app_description
 from browser.surfaces.html_dialog import HtmlSettingsDialog
 from services.worker_bundle import environment
-from ui.task_approval import app_description
 
 
 class WorkerApprovalDialog(HtmlSettingsDialog):

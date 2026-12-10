@@ -6,7 +6,7 @@ import unittest
 import test_page_inspection as fixtures
 
 from browser.agents.gateway.agent_tools import json_value
-from services.page_inspector import PageSnapshot
+from browser.agents.pages.page_inspector import PageSnapshot
 
 HTML = """<html><title>Compact fixture</title><body>
 <h1>Orders</h1><nav aria-label="Main"><a href="/home">Home</a> <a href="/help">Help</a></nav>
@@ -147,8 +147,8 @@ class CompactSnapshotTests(unittest.TestCase):
         # its controls cost (controls were 54-73% of a compact look).
         import re
 
-        from services.agent_errors import AgentRequestError
-        from services.page_inspector import PageInspectionError
+        from browser.agents.pages.page_inspector import PageInspectionError
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         task, _, session, page = self.session(
             actions=["navigate", "inspect", "read", "attach", "edit"]
@@ -243,9 +243,9 @@ class CompactSnapshotTests(unittest.TestCase):
         from concurrent.futures import Future
         from unittest.mock import patch
 
-        from services.page_inspector import PageInspectionError
-        from services.task_client import TaskClient
-        from services.task_policy import TaskPermissionError
+        from browser.agents.pages.page_inspector import PageInspectionError
+        from browser.agents.tasks.task_client import TaskClient
+        from browser.agents.tasks.task_policy import TaskPermissionError
 
         type(self).page_fixtures["/next"] = (
             b"<html><meta charset=utf-8><title>Poetry</title><body><h1>Poetry</h1>"

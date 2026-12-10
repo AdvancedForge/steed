@@ -441,7 +441,7 @@ class SettingsDialog(QDialog):
         return [entry["name"] for entry in extensions.installed(name)]
 
     def _agent_mode(self):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         return {
             "value": access_levels.agent_mode(self.config),
@@ -1443,7 +1443,7 @@ class SettingsDialog(QDialog):
             elif action == "agent_mode":
                 from PyQt6.QtCore import QTimer
 
-                from browser import access_levels
+                from browser.agents.access import access_levels
 
                 if command["value"] not in access_levels.MODES:
                     raise ValueError(tr("Choose one of the four modes."))

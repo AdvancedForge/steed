@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 import test_live_tabs as fixtures
 
-from services.task_replay import TaskReplay, describe
-from ui.task_steps import TaskSteps
+from browser.agents.approvals.task_steps import TaskSteps
+from browser.agents.tasks.task_replay import TaskReplay, describe
 
 
 @contextmanager
@@ -104,7 +104,7 @@ class DescribeTests(unittest.TestCase):
 
     def test_addresses_read_without_an_empty_sign_in(self):
         # Round 10 (ai): "Went to https://:@www.rei.com".
-        from services.form_submission import journal_origin
+        from browser.agents.pages.form_submission import journal_origin
 
         for address in (
             "https://www.rei.com/learn/expert-advice/boots.html?q=1#top",

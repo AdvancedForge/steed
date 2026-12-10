@@ -15,7 +15,7 @@ SIDES = ("right", "bottom", "window")
 DEFAULT_SIDE = "right"
 
 # Runs in the bundled DevTools frontend once its UI exists. Module paths match
-# the frontend shipped with Qt WebEngine 6.11 (see services/task_network.py).
+# the frontend shipped with Qt WebEngine 6.11 (see browser/agents/pages/task_network.py).
 FRONTEND_ACTION = """
 window.__steedDevtoolsAction = null;
 (async () => {

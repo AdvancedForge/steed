@@ -9,12 +9,12 @@ import test_connectors as fixtures
 from PyQt6 import sip
 from qt_test_support import application
 
+from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.surfaces.prompts import MessageBox as QMessageBox
 from services.connectors import ConnectorOutcome
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_dialog import TaskDialog
 
 
 class ResultRetentionTests(unittest.TestCase):
@@ -443,7 +443,7 @@ class ResultRetentionTests(unittest.TestCase):
             self.assertTrue(panel.clear_app_result_button.isEnabled())
             self.assertFalse(panel.clear_task_results_button.isEnabled())
             with patch(
-                "ui.task_dialog.QMessageBox.question",
+                "browser.agents.approvals.task_dialog.QMessageBox.question",
                 return_value=QMessageBox.StandardButton.No,
             ) as question:
                 panel.clear_app_result_button.click()
@@ -455,7 +455,7 @@ class ResultRetentionTests(unittest.TestCase):
                 original,
             )
             with patch(
-                "ui.task_dialog.QMessageBox.question",
+                "browser.agents.approvals.task_dialog.QMessageBox.question",
                 return_value=QMessageBox.StandardButton.Yes,
             ):
                 panel.clear_app_result_button.click()
@@ -490,7 +490,7 @@ class ResultRetentionTests(unittest.TestCase):
             panel.table.selectRow(row)
             self.assertTrue(panel.clear_task_results_button.isEnabled())
             with patch(
-                "ui.task_dialog.QMessageBox.question",
+                "browser.agents.approvals.task_dialog.QMessageBox.question",
                 return_value=QMessageBox.StandardButton.Yes,
             ):
                 panel.clear_task_results_button.click()

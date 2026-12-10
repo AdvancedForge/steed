@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PyQt6 import sip  # noqa: E402
 from test_task_workspace import WorkspaceTests  # noqa: E402
 
-from ui.task_dialog import TaskDialog  # noqa: E402
+from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
 
 
 def check():
@@ -29,7 +29,8 @@ def check():
         dialog.table.selectRow(0)
         dialog.refresh_activity()
         with patch(
-            "ui.task_dialog.QFileDialog.getOpenFileName", return_value=(str(source), "")
+            "browser.agents.approvals.task_dialog.QFileDialog.getOpenFileName",
+            return_value=(str(source), ""),
         ):
             dialog.share_workspace_file()
         shared = next(f for f in case.call("workspace.list") if f.name == source.name)
@@ -41,7 +42,8 @@ def check():
         )
         target = case.root / "exported.pdf"
         with patch(
-            "ui.task_dialog.QFileDialog.getSaveFileName", return_value=(str(target), "")
+            "browser.agents.approvals.task_dialog.QFileDialog.getSaveFileName",
+            return_value=(str(target), ""),
         ):
             dialog.export_workspace_file()
         assert target.read_bytes() == b"%PDF-SYNTHETIC\x00\xff"

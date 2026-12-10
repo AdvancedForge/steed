@@ -1278,7 +1278,7 @@ class ManagementPageTests(unittest.TestCase):
         first = Path(folder.name) / "notes.txt"
         first.write_text("Synthetic notes")
         with patch(
-            "ui.file_library.QFileDialog.getOpenFileNames",
+            "browser.agents.tasks.file_library_ui.QFileDialog.getOpenFileNames",
             return_value=([str(first)], ""),
         ):
             self.value(host, state + ".querySelector('button').click(); true")

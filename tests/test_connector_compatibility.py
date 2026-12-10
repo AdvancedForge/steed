@@ -12,11 +12,11 @@ from urllib.parse import urlsplit
 import repo
 from app_connector_support import MemorySecrets
 
+from browser.agents.tasks.task_artifacts import TaskArtifact
 from services.app_accounts import AccountStore
 from services.connector_recipes import RecipeStore, parse_recipe
 from services.connectors import ConnectorRequest
 from services.recipe_connector import RecipeConnector, connect_recipe
-from services.task_artifacts import TaskArtifact
 
 ROOT = repo.ROOT / "connectors/compatibility"
 TOKEN = "SYNTHETIC_COMPATIBILITY_TOKEN"

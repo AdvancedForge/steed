@@ -329,9 +329,9 @@ HOST = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9-]{1,63})*$")
 
 
 def _read_permissions(raw):
+    from browser.agents.tasks.task_policy import origin_url
     from browser.profiles.site_permissions import DECISIONS, FEATURES
     from browser.profiles.site_settings import _valid
-    from services.task_policy import origin_url
 
     if not isinstance(raw, dict):
         raise ValueError("Its site permissions are not Steed's format.")

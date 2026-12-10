@@ -521,7 +521,7 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
             self.runner.stop()
 
     def task_details(self):
-        from ui.task_dialog import TaskDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         dialog = TaskDialog(self.browser.profile_manager.registry.tasks, self.browser)
         for row, (task, _) in enumerate(dialog._rows):

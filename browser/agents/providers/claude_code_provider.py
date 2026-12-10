@@ -14,6 +14,7 @@ from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
 from browser import paths
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.pages.tab_reading import PAGE_RULE
 from browser.agents.providers.agent_activity import plan_name, remember_billing
 from browser.agents.providers.agent_provider import (
     CHAT_BASICS,
@@ -29,7 +30,6 @@ from browser.agents.providers.agent_provider import (
 )
 from browser.agents.providers.codex_provider import NO_OWN_SEARCH, runtime_name
 from browser.i18n import N_
-from services.tab_reading import PAGE_RULE
 
 LINE_LIMIT = 1024 * 1024
 # Steed's connection in a chat (see ClaudeCodeProvider.server_name).

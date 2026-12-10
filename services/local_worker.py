@@ -19,7 +19,7 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 
 from browser.agents.gateway.agent_tools import REQUEST_LIMIT
-from services.task_workspace import unique_object, workspace_name
+from browser.agents.tasks.task_workspace import unique_object, workspace_name
 from services.worker_bundle import BundleError, materialize, runtime_sources
 from services.worker_bundle import environment as resolve_environment
 

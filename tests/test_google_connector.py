@@ -17,6 +17,7 @@ from urllib.request import urlopen
 
 from app_connector_support import MemorySecrets, SyntheticGoogle, install_account
 
+from browser.agents.tasks.task_artifacts import TaskArtifact, artifact_input
 from services.app_accounts import AccountError, AccountStore
 from services.app_oauth import ApiError, AppHttp, desktop_authorization
 from services.connectors import ConnectorProbe, ConnectorRequest
@@ -29,7 +30,6 @@ from services.google_connector import (
     connect_google,
     email_destination,
 )
-from services.task_artifacts import TaskArtifact, artifact_input
 
 
 def draft(content="SYNTHETIC_DRAFT_BODY", title="Synthetic draft"):

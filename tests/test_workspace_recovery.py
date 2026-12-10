@@ -14,11 +14,11 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_dialog import TaskDialog
-from ui.task_recovery import TaskRecoveryDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 
 
 class WorkspaceRecoveryTests(unittest.TestCase):
@@ -354,7 +354,7 @@ class WorkspaceRecoveryTests(unittest.TestCase):
 
     def test_oversized_context_rolls_back_already_copied_files(self):
         with patch(
-            "services.task_service.recovery_snapshot",
+            "browser.agents.tasks.task_service.recovery_snapshot",
             return_value={
                 "evidence_included": False,
                 "large": "x" * (128 * 1024),

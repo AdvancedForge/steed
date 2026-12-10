@@ -13,13 +13,13 @@ from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import WriteRecipeHttp, write_recipe
 from test_recipe_oauth import AUTH, OAuthHttp
 
+from browser.agents.approvals.app_review import AppReviewDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from services.connector_recipes import RECIPE_WRITE_EXAMPLE, RecipeError, parse_recipe
 from services.connectors import ConnectorProbe, ConnectorRequest, ConnectorReview
 from services.recipe_connector import RecipeConnector
 from services.recipe_oauth import connect_recipe_oauth
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.app_review import AppReviewDialog
 from ui.recipe_review import RecipeReviewDialog
 
 

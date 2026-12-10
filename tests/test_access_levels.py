@@ -13,9 +13,9 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import access_levels
+from browser.agents.access import access_levels
+from browser.agents.tasks.agent_errors import AgentRequestError
 from browser.browser_window import BrowserWindow
-from services.agent_errors import AgentRequestError
 
 
 class Weather(BaseHTTPRequestHandler):

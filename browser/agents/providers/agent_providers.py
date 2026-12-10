@@ -18,14 +18,14 @@ from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 from browser.agents.gateway.command_broker import require_owner_thread
 from browser.agents.providers.claude_code_provider import ClaudeCodeProvider
 from browser.agents.providers.codex_provider import CodexProvider
-from browser.incognito import is_private
-from browser.utils import save_json
-from services.task_messages import (
+from browser.agents.tasks.task_messages import (
     MESSAGE_BYTES,
     TASK_BYTES,
     without_repeated_pages,
 )
-from services.task_store import ACTIVE_STATUSES
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
+from browser.incognito import is_private
+from browser.utils import save_json
 
 # Retained per conversation so the UI can say when the agent last reported.
 REPORTED_LIMIT = 256
@@ -205,7 +205,7 @@ def own_lookup(payload):
     "query" or "url"}, else None."""
     from urllib.parse import urlsplit
 
-    from services.task_policy import everyday_origin
+    from browser.agents.tasks.task_policy import everyday_origin
 
     if not isinstance(payload, dict):
         return None
@@ -560,7 +560,7 @@ class AgentProviders(QObject):
             driver = factory(self)
             driver.model = model
             if hasattr(driver, "own_web_search"):
-                from browser import access_levels
+                from browser.agents.access import access_levels
 
                 driver.own_web_search = (
                     access_levels.own_web_search(getattr(self.registry, "config", None))
@@ -1141,7 +1141,7 @@ class AgentProviders(QObject):
         mode and site rules decide)."""
         from urllib.parse import urlsplit
 
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         config = getattr(self.registry, "config", None)
         always_asks = getattr(self.service, "always_asks", None)

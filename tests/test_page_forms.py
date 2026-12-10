@@ -8,9 +8,9 @@ import test_page_inspection as inspection
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEngineHttpRequest, QWebEngineSettings
 
-from services.form_submission import SubmissionTicket
-from services.page_inspector import PageInspectionError
-from services.task_policy import LiveGrant, TaskPermissionError, TaskScope
+from browser.agents.pages.form_submission import SubmissionTicket
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
 
 FORM = """<!doctype html><html><body><form action="/submitted" method="post">
 <input aria-label="Message" name="message" value="FORM_SECRET">

@@ -104,7 +104,7 @@ def parse(reply):
     """The proposal an answer holds, checked as settings.propose checks one
     and kept to the look: {"summary", "style": {path: value}, "preferences",
     "layout": {path: value}}; ValueError saying why not."""
-    from services import settings_proposals
+    from browser.agents.proposals import settings_proposals
 
     text = (reply or "").strip()
     fenced = re.search(r"```(?:json)?\s*(\{.*\})\s*```", text, re.DOTALL)
@@ -437,7 +437,7 @@ def _capital(words):
 def _moved(name, before, after):
     """A value that moved: its control on the page, its name and both values
     as people read them."""
-    from services import settings_proposals
+    from browser.agents.proposals import settings_proposals
 
     area, _, rest = name.partition(".")
     if area == "style":

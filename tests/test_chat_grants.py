@@ -4,8 +4,8 @@ import unittest
 
 import test_live_tabs as fixtures
 
-from services.agent_errors import AgentRequestError
-from services.task_policy import TaskPermissionError
+from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 PAGE = b"<html><title>Grant fixture</title><body>Read me</body></html>"
 
@@ -205,8 +205,8 @@ class ChatGrantsTests(unittest.TestCase):
         self.grant(task, "https://site6.example")
 
     def test_one_view_says_a_chats_grants_in_plain_words_with_revoke_on_each(self):
-        from ui.chat_access import ChatAccessDialog
-        from ui.task_dialog import TaskDialog
+        from browser.agents.access.chat_access import ChatAccessDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         window, view = self.window()
         task, tabs, tab = self.share(window)

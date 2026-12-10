@@ -4,8 +4,8 @@ import unittest
 
 import test_task_downloads as fixtures
 
-from services.task_policy import TaskPermissionError
-from ui.task_dialog import TaskDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class TaskActivityTests(unittest.TestCase):

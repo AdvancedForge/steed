@@ -13,8 +13,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QTimer
 
 from browser import webengine
-from services.page_sections import outline, sections
-from services.task_messages import MESSAGE_BYTES
+from browser.agents.pages.page_sections import outline, sections
+from browser.agents.tasks.task_messages import MESSAGE_BYTES
 
 PDF_LIMIT = 40 * 1024 * 1024  # bytes
 PDF_PAGES = 400
@@ -54,7 +54,7 @@ def trimmed(sent, total, rest=""):
     """Said after a page cut short to fit a message, to the agent (and the
     chat's chip reads it to say so to you): how much went, where the rest
     is by section (rest, when the page has headings there), and how to read
-    on (services.tab_reading counts the same characters)."""
+    on (browser.agents.pages.tab_reading counts the same characters)."""
     return (
         f" … (Only part of this page was sent: its first {sent:,} of {total:,} "
         "characters. "

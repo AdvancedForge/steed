@@ -15,7 +15,7 @@ from browser.agents.chat.agent_sidebar import AgentSidebar
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.providers.agent_providers import AgentProviders
 from browser.agents.providers.claude_code_provider import ClaudeCodeProvider
-from services.task_store import ACTIVE_STATUSES
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
 
 class ClaudeCodeProviderTests(unittest.TestCase):
@@ -246,7 +246,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         )
 
     def test_its_own_web_search_follows_the_mode(self):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         values = {"keep_agent_chats": False}
         self.manager.registry.config = SimpleNamespace(

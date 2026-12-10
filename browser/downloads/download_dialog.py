@@ -369,7 +369,7 @@ class DownloadDialog(HtmlSettingsDialog):
 
     def add_to_library(self, record):
         """Copy a finished download into a chosen agent file library folder."""
-        from services.file_library import read_import
+        from browser.agents.tasks.file_library import read_import
 
         path = Path(record.path)
         private = is_private(record.profile) or any(

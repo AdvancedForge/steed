@@ -12,12 +12,12 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtWidgets import QLabel, QPushButton
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.approvals.task_approval import TaskApprovalDialog
+from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from services.connectors import ConnectorOutcome, ConnectorRegistry, ConnectorTool
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_approval import TaskApprovalDialog
-from ui.task_recovery import TaskRecoveryDialog
 
 
 class TaskRecoveryTests(unittest.TestCase):
@@ -430,7 +430,7 @@ class TaskRecoveryTests(unittest.TestCase):
             self.service.approve_recovery(task.task_id, source.task_id, ids)
         self.assertFalse(self.service.store.artifacts(task.task_id))
         with patch(
-            "services.task_service.recovery_snapshot",
+            "browser.agents.tasks.task_service.recovery_snapshot",
             return_value={"evidence_included": True, "padding": "x" * (128 * 1024)},
         ):
             with self.assertRaises(ValueError):

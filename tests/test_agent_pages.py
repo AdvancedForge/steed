@@ -6,7 +6,7 @@ import test_live_tabs as fixtures
 from PyQt6.QtCore import QCoreApplication, QEvent
 
 from browser.agents.chat import agent_pages
-from services.task_policy import TaskPermissionError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class AgentPagesTests(unittest.TestCase):

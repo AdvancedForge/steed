@@ -1,4 +1,4 @@
-"""What every agent permission prompt shares (ui.permission_prompt): a
+"""What every agent permission prompt shares (browser.agents.approvals.permission_prompt): a
 question for a title, Allow (the main button) then Deny (the default, for
 Enter), the exact terms behind Show details, and no jargon."""
 

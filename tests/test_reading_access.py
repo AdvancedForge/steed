@@ -5,9 +5,9 @@ import unittest
 
 import test_task_profiles as profiles
 
-from browser import access_levels
-from services.task_policy import TaskPermissionError
-from ui.reading_review import ReadingReviewDialog
+from browser.agents.access import access_levels
+from browser.agents.approvals.reading_review import ReadingReviewDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class ReadingAccessTests(unittest.TestCase):

@@ -8,6 +8,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.tasks.task_artifacts import artifact_input
+from browser.agents.tasks.task_messages import MESSAGE_BYTES
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_workspace import TaskWorkspace
 from browser.data_panel_format import (
     form_values,
     parse_panel,
@@ -15,10 +19,6 @@ from browser.data_panel_format import (
     widget_content,
 )
 from browser.incognito import is_private
-from services.task_artifacts import artifact_input
-from services.task_messages import MESSAGE_BYTES
-from services.task_policy import TaskPermissionError
-from services.task_workspace import TaskWorkspace
 
 PANEL_SCHEMA = """
 CREATE TABLE IF NOT EXISTS data_panels (
@@ -806,7 +806,7 @@ class DataPanels:
             raise ValueError("The approved profile no longer exists")
 
     def instruction_recipients(self):
-        from services.task_store import ACTIVE_STATUSES
+        from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
         self.service._usable()
         return [

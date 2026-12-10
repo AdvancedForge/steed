@@ -4,10 +4,10 @@ import hashlib
 import json
 from uuid import uuid4
 
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_workspace import unique_object
 from services.connector_store import request_fingerprint
 from services.connectors import ConnectorRequest
-from services.task_policy import TaskPermissionError
-from services.task_workspace import unique_object
 
 PLAN_SCHEMA = """
 CREATE TABLE IF NOT EXISTS connector_plans (

@@ -247,7 +247,7 @@ def parse_panel(source):
         if "file_id" in widget and not stable_id(widget["file_id"]):
             raise ValueError("Bind a widget to one sealed owned workspace file ID")
         if "library" in widget:
-            from services.file_library import relative_path
+            from browser.agents.tasks.file_library import relative_path
 
             library = widget["library"]
             if (

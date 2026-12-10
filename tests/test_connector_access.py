@@ -11,11 +11,11 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt
 from qt_test_support import application
 
+from browser.agents.tasks.task_service import TaskService
 from services.app_accounts import AccountStore
 from services.app_connections import AppConnections, AppProvider
 from services.connectors import ConnectorOutcome, ConnectorTool
 from services.google_connector import GoogleConnector
-from services.task_service import TaskService
 from ui.app_connections import AppConnectionsDialog
 
 
@@ -206,7 +206,7 @@ class ConnectorAccessTests(unittest.TestCase):
 
     def test_user_switches_are_not_exposed_to_agents(self):
         from browser.agents.gateway.agent_tools import TOOLS
-        from services.task_client import CLIENT_COMMANDS
+        from browser.agents.tasks.task_client import CLIENT_COMMANDS
 
         self.assertNotIn("app.set_access", CLIENT_COMMANDS)
         self.assertFalse(any("set_access" in tool.command for tool in TOOLS))

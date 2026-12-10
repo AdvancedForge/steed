@@ -2,7 +2,7 @@
 
 import unittest
 
-from services.injection_check import agent_instructions
+from browser.agents.pages.injection_check import agent_instructions
 
 
 class AgentInstructionTests(unittest.TestCase):

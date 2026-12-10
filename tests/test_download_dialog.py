@@ -134,7 +134,7 @@ class DownloadDialogTests(unittest.TestCase):
             clipboard.assert_not_called()
 
     def test_completed_download_is_copied_into_a_chosen_library_folder(self):
-        from services.file_library import FileLibrary
+        from browser.agents.tasks.file_library import FileLibrary
 
         library = FileLibrary(self.root / "library.sqlite")
         self.addCleanup(library.close)

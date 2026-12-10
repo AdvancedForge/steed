@@ -1,0 +1,856 @@
+"""Automatic, nonmodal user approval for queued task permission requests."""
+
+import sqlite3
+from urllib.parse import urlsplit
+
+from PyQt6 import sip
+from PyQt6.QtCore import QObject, Qt, QTimer
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDialog,
+    QLabel,
+    QLayout,
+    QPlainTextEdit,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
+
+from browser.agents.approvals import permission_prompt
+from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
+from browser.surfaces.html_dialog import HtmlSettingsDialog
+
+# What each permission lets an agent do, in plain words.
+ACTION_LABELS = {
+    "computer": "Click, type and press keys anywhere on these pages, including boxes from other sites and private fields: this can send forms and change your accounts",
+    "visual": "See screenshots of its pages, including what's typed in fields and boxes from other sites (shown to the agent, not kept)",
+    "live": "Use pages as you would: their own scripts keep running, so what it does there can change your account",
+    "navigate": "Open links on these sites",
+    "inspect": "See page addresses and titles",
+    "read": "Read page text and the names of buttons and fields",
+    "attach": "Show its pages in a browser window",
+    "edit": "Fill in text boxes, choices, checkboxes and radio buttons",
+    "scroll": "Scroll its pages",
+    "submit": "Send forms on these sites (this can change account data)",
+    "download": "Save downloads to the exact files listed below (never over an existing file)",
+    "upload": "Send the listed files from your computer to the listed sites",
+    "artifact": "Save notes and drafts here and read them back (kept after the chat ends)",
+    "workspace": "Create and read files for this chat, including ones you share with it, and prepare code for an integration (no access to your folders, no running code, no network)",
+    "worker": "Ask to run its own Python code; each package needs your separate approval (no network, your files or other programs)",
+    "connector": "Suggest new service connections; each needs your separate review before it is added (no account or network access is given here)",
+    "app": "Use the exact app tools and destinations below (results kept here)",
+}
+
+
+# Asking for these only is asking to browse sites: said in one sentence.
+BROWSING = {"read", "navigate", "inspect", "attach", "scroll", "live", "edit", "submit"}
+
+
+def requester(objective):
+    """Who asks, from the task's name ("Claude Code conversation", "Codex:
+    …"), or "the agent" for a task named for what it does."""
+    words = " ".join(objective.split())
+    agent, colon, _ = words.partition(": ")
+    if not colon:
+        agent = (
+            words.removesuffix(" conversation")
+            if words.endswith(" conversation")
+            else ""
+        )
+    return agent if agent and len(agent) <= 40 else "the agent"
+
+
+def plain_ask(objective, scope):
+    """A request to browse sites, as one plain question and why Steed asks,
+    or None for anything else (files, apps, code)."""
+    actions = set(scope["actions"])
+    origins = scope["origins"]
+    if not origins or not actions <= BROWSING or "read" not in actions:
+        return None
+    agent = requester(objective)
+    hosts = [origin.split("://", 1)[-1] for origin in origins]
+    sites = ", ".join(hosts[:3]) + (
+        f" and {len(hosts) - 3} more" if len(hosts) > 3 else ""
+    )
+    private = scope["profile"] == "private"
+    seconds = scope["duration_seconds"]
+    minutes = f"{seconds // 60} minutes" if seconds >= 120 else f"{seconds} seconds"
+    where = (
+        "in a private window, with none of your sign-ins"
+        if private
+        else "with your sign-ins in your "
+        + scope["profile"].removeprefix("existing:")
+        + " profile"
+    )
+    can = "read its pages and follow links there"
+    # The question names the most it allows: "to read it" for a request that
+    # also sends forms understated it.
+    if "submit" in actions:
+        can += ", fill in forms and send them"
+        asked = f"Let {agent} send forms on {sites}?"
+    elif "edit" in actions:
+        can += " and fill in forms (not send them)"
+        asked = f"Let {agent} fill in forms on {sites}?"
+    else:
+        asked = (
+            f"Let {agent} open {sites} to read {'it' if len(hosts) == 1 else 'them'}?"
+        )
+    return (asked, f"It opens {sites} {where}, and can {can}, for {minutes}.")
+
+
+def app_description(service, permission):
+    try:
+        definition = service.connectors.get(permission["connector"], permission["tool"])
+        if permission["effect"] == "read" and definition.effect != "read":
+            return "Check a previous result (read only): " + definition.description
+        return definition.description
+    except ValueError:
+        return "App connection is no longer available."
+
+
+class WrappedLabel(QLabel):
+    """Keep complete wrapped text visible inside the scrollable scope."""
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.setMinimumHeight(self.heightForWidth(event.size().width()))
+
+
+class TaskApprovalDialog(HtmlSettingsDialog):
+    """An agent asks for access: the question, one plain sentence, the exact
+    terms behind Show details (open from the start when there is no plain
+    sentence for them), then Allow and Deny (browser.agents.approvals.permission_prompt)."""
+
+    # Asked while you browse: it stays beside the page, which stays yours
+    # (no backdrop, not modal: HtmlDialog.beside_page).
+    beside_page = True
+
+    def __init__(self, service, task, grant, parent=None):
+        super().__init__(parent)
+        self.service, self.task_id, self.grant_id = (
+            service,
+            task.task_id,
+            grant.grant_id,
+        )
+        self.request_key = grant.grant_id
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self.resize(500, 560)
+        outer = QVBoxLayout(self)
+        scope = grant.scope
+        existing = scope["profile"] != "private"
+        seconds = scope["duration_seconds"]
+        duration = (
+            f"{seconds // 60} minutes" if seconds % 60 == 0 else f"{seconds} seconds"
+        )
+        # Browsing a site: one plain question first, the exact terms below.
+        plain = plain_ask(task.objective, scope)
+        if plain is not None:
+            asked, why = plain
+        else:
+            asked = f"Let {requester(task.objective)} have this access?"
+            why = f"It asks for the access below, for {duration}."
+        if getattr(grant, "widens", ""):
+            # The same sites as access it has: this adds to that grant; its
+            # other grants (your tabs, other sites) stay as they are.
+            why += " It adds to what it already may do there."
+        self.setWindowTitle(asked)
+        question = WrappedLabel(why)
+        question.setTextFormat(Qt.TextFormat.PlainText)
+        question.setWordWrap(True)
+        question.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        outer.addWidget(question)
+        self.more, terms = permission_prompt.details(self, outer, shown=plain is None)
+        objective = WrappedLabel("Task: " + task.objective[:256])
+        objective.setTextFormat(Qt.TextFormat.PlainText)
+        objective.setWordWrap(True)
+        objective.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
+        )
+        terms.addWidget(objective)
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(body)
+        terms.addWidget(scroll)
+        summary = WrappedLabel(
+            (
+                "Where: your "
+                + scope["profile"].removeprefix("existing:")
+                + " profile, with its sign-ins and cookies"
+                if existing
+                else "Where: a private window, with none of your sign-ins"
+            )
+            + "\n"
+            + "\n".join("• " + ACTION_LABELS[action] for action in scope["actions"])
+            + f"\nAccess lasts {duration}."
+        )
+        summary.setTextFormat(Qt.TextFormat.PlainText)
+        summary.setWordWrap(True)
+        summary.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        layout.addWidget(summary)
+        if "live" in scope["actions"] and not existing:
+            private_notice = WrappedLabel(
+                "It opens new pages of its own in a private window, where sites run their scripts as usual. It doesn't take over your tabs."
+            )
+            private_notice.setWordWrap(True)
+            layout.addWidget(private_notice)
+        if "live" in scope["actions"] and existing:
+            titles = []
+            for owner, grant_id, reference in service.live_tabs.offers.values():
+                view = reference()
+                if (
+                    owner == task.task_id
+                    and grant_id == grant.grant_id
+                    and view is not None
+                    and not sip.isdeleted(view)
+                ):
+                    titles.append(view.title()[:256] or "Untitled tab")
+            selected = WrappedLabel(
+                "Shared tabs: "
+                + (
+                    ", ".join(titles)
+                    if titles
+                    else "None yet. Share tabs from the agent sidebar (Give tab control…): this alone doesn't give it your tabs."
+                )
+            )
+            selected.setTextFormat(Qt.TextFormat.PlainText)
+            selected.setWordWrap(True)
+            layout.addWidget(selected)
+        if service.store.recovery(task.task_id)["status"] == "approved":
+            recovery_notice = WrappedLabel(
+                "This continues earlier work, with fresh permissions: what you shared from it doesn't bring back its old access or let it redo anything it sent."
+            )
+            recovery_notice.setWordWrap(True)
+            layout.addWidget(recovery_notice)
+        layout.addWidget(QLabel("Sites:"))
+        self.sites = QPlainTextEdit("\n".join(scope["origins"]) or "No websites")
+        self.sites.setReadOnly(True)
+        self.sites.setMaximumHeight(100)
+        layout.addWidget(self.sites)
+        if scope.get("download_destinations"):
+            destinations = QPlainTextEdit("\n".join(scope["download_destinations"]))
+            destinations.setReadOnly(True)
+            destinations.setMaximumHeight(100)
+            layout.addWidget(QLabel("Allowed download files:"))
+            layout.addWidget(destinations)
+            size = scope["max_download_bytes"]
+            layout.addWidget(QLabel(f"Each download is limited to {size:,} bytes."))
+        if scope.get("upload_sources"):
+            layout.addWidget(QLabel("Local files allowed for upload:"))
+            files = QPlainTextEdit("\n".join(scope["upload_sources"]))
+            files.setReadOnly(True)
+            files.setMaximumHeight(80)
+            layout.addWidget(files)
+            sites = QPlainTextEdit("\n".join(scope["upload_origins"]))
+            sites.setReadOnly(True)
+            sites.setMaximumHeight(70)
+            layout.addWidget(QLabel("Allowed upload sites:"))
+            layout.addWidget(sites)
+            layout.addWidget(
+                QLabel(f"Up to {scope['max_upload_bytes']:,} staged bytes per page.")
+            )
+        if "worker" in scope["actions"]:
+            worker_notice = WrappedLabel(
+                "Python standard library only. Each run: up to 20 seconds, 10 CPU "
+                "seconds and 512 MiB memory; at most two workers at once. Code can "
+                "use only the file/draft/app operations separately listed in this request."
+            )
+            worker_notice.setWordWrap(True)
+            layout.addWidget(worker_notice)
+        if scope.get("connector_permissions"):
+            layout.addWidget(QLabel("App actions:"))
+            apps = QPlainTextEdit(
+                "\n\n".join(
+                    f"{p['effect'].upper()}: {app_description(service, p)}"
+                    + f"\nDestination: {p['destination']}"
+                    for p in scope["connector_permissions"]
+                )
+            )
+            apps.setReadOnly(True)
+            apps.setMaximumHeight(180)
+            layout.addWidget(apps)
+            app_notice = WrappedLabel(
+                "Read-only app access to the listed tools and destinations."
+                if all(p["effect"] == "read" for p in scope["connector_permissions"])
+                else "App tools may send drafts or change data in the app, only to "
+                "the destinations listed. Cancelling can't call back what was "
+                "already sent."
+            )
+            app_notice.setWordWrap(True)
+            layout.addWidget(app_notice)
+        notice = WrappedLabel(
+            (
+                "It uses your sign-ins and what these sites keep, and you can keep "
+                "browsing. What it changes on a site stays changed and can affect "
+                "your account. "
+                if existing
+                else "It uses a private window with none of your sign-ins. "
+            )
+            + (
+                "These sites may also reach devices on your own network, such as "
+                "a router or printer. "
+                if scope["allow_private_network"]
+                else ""
+            )
+            + (
+                "The sites' own scripts run, as in any browser, in the background too. "
+                if "live" in scope["actions"]
+                else "The sites' own scripts are turned off. "
+            )
+            + (
+                "A form sends everything in it, including hidden values the site "
+                "added. "
+                + (
+                    "Password forms, and forms with several files or a folder, are "
+                    "left to you. "
+                    if "upload" in scope["actions"]
+                    else "Password and file forms are left to you. "
+                )
+                if "submit" in scope["actions"]
+                else ""
+            )
+            + "You can take this access back in Agents → Approvals."
+        )
+        notice.setWordWrap(True)
+        notice.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        layout.addWidget(notice)
+        self.limits = WrappedLabel(
+            f"Up to {scope['max_operations']} actions in up to "
+            f"{scope['max_sessions']} window{'s' if scope['max_sessions'] != 1 else ''}.\n"
+            + (
+                "The sites' own background requests aren't limited or counted.\n"
+                if "live" in scope["actions"]
+                else f"Up to {scope['max_requests']} requests to these sites; even "
+                "opening a page can change something on some sites.\n"
+            )
+            + "What it reads leaves out what you typed into fields."
+            + (
+                "\nApp tools:\n"
+                + "\n".join(
+                    f"{p['connector']}.{p['tool']}"
+                    for p in scope["connector_permissions"]
+                )
+                if scope.get("connector_permissions")
+                else ""
+            )
+        )
+        self.limits.setWordWrap(True)
+        self.limits.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum
+        )
+        layout.addWidget(self.limits)
+        self.remember = QComboBox()
+        self.remember.addItem("Allow once", "once")
+        self.remember.addItem("Allow every time", "global")
+        self.remember.addItem("Allow every time on this profile", "profile")
+        if not existing:
+            self.remember.model().item(2).setEnabled(False)
+        self.remember_notice = QLabel()
+        self.remember_notice.setTextFormat(Qt.TextFormat.PlainText)
+        self.remember_notice.setWordWrap(True)
+        self.remember_notice.setProperty("role", "note")
+        self.remember.currentIndexChanged.connect(self.update_remember_notice)
+        terms.addWidget(self.remember)
+        terms.addWidget(self.remember_notice)
+        self.update_remember_notice()
+        self.error = QLabel()
+        self.error.setWordWrap(True)
+        outer.addWidget(self.error)
+        self.approve_button, self.deny_button = permission_prompt.decision(outer)
+        self.deny_button.clicked.connect(lambda: self.decide(False))
+        self.approve_button.clicked.connect(lambda: self.decide(True))
+        self.choices = permission_prompt.site_choices(
+            outer,
+            service=service,
+            task_id=self.task_id,
+            hosts=[urlsplit(o).hostname for o in scope["origins"]],
+            allow=lambda: self.decide(True),
+            deny=lambda: self.decide(False),
+        )
+
+    def update_remember_notice(self):
+        mode = self.remember.currentData()
+        if mode == "once":
+            message = "Only this time, for this chat."
+        else:
+            where = (
+                "in every profile, private windows included"
+                if mode == "global"
+                else "in this profile only"
+            )
+            message = (
+                "From now on Steed allows the same request from any agent you "
+                f"connect, {where}, without asking: the same sites, actions, files "
+                "and app destinations, never more. Each chat still gets its own "
+                "time limit. Remove it in Agents → Approvals."
+            )
+        self.remember_notice.setText(message)
+
+    def decide(self, approve):
+        try:
+            if approve:
+                self.service.approve_grant(
+                    self.task_id, self.grant_id, remember=self.remember.currentData()
+                )
+            else:
+                self.service.deny_grant(self.task_id, self.grant_id)
+        except (
+            ValueError,
+            PermissionError,
+            KeyError,
+            RuntimeError,
+            OSError,
+            sqlite3.Error,
+        ):
+            self.error.setText(
+                "Access could not be saved. Review the request and try again."
+            )
+            return
+        self.done(QDialog.DialogCode.Accepted)
+
+
+def your_prompt(windows):
+    """The open prompt you started yourself (its source says your_prompt), as
+    its window shows it, or None."""
+    for window in windows:
+        for host in getattr(window, "_html_dialogs", ()):
+            source = getattr(host, "source", None)
+            if (
+                not host.closed
+                and source is not None
+                and not sip.isdeleted(source)
+                and getattr(source, "your_prompt", False)
+            ):
+                return host
+    return None
+
+
+class TaskApprovalQueue(QObject):
+    def __init__(self, registry, service):
+        super().__init__(registry)
+        self.registry, self.service = registry, service
+        self.dialog = None
+        self.deferred = set()
+        self.scheduled = False
+        service.changed.connect(self.schedule)
+        self.schedule()
+
+    def schedule(self):
+        if not self.scheduled:
+            self.scheduled = True
+            QTimer.singleShot(0, self.refresh)
+
+    def refresh(self):
+        self.scheduled = False
+        pending = []
+        if not self.service._closed and not self.service.failure:
+            try:
+                for task in self.service.store.list_tasks():
+                    if (
+                        self.service.store.recovery(task.task_id)["status"]
+                        == "requested"
+                    ):
+                        pending.append((task, None))
+                    pending.extend(
+                        (task, r)
+                        for (owner, _), r in self.service.control_requests.items()
+                        if owner == task.task_id and r.state == "requested"
+                    )
+                    pending.extend(
+                        (task, grant)
+                        for grant in self.service.store.grants(task.task_id)
+                        if grant.status == "requested"
+                    )
+                    pending.extend(
+                        (task, review)
+                        for review in self.service.app_reviews.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, receipt)
+                        for receipt in self.service.workers.store.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.recipes.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.layouts.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.data_panels.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.start_pages.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.customizations.pending(
+                            task.task_id
+                        )
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.watches.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.routines.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, request)
+                        for request in self.service.reading.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, request)
+                        for request in self.service.tab_reading.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, request)
+                        for request in self.service.customization_changes.pending(
+                            task.task_id
+                        )
+                    )
+                    pending.extend(
+                        (task, request)
+                        for request in self.service.signin.pending(task.task_id)
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.settings_proposals.pending(
+                            task.task_id
+                        )
+                    )
+                    pending.extend(
+                        (task, proposal)
+                        for proposal in self.service.creations.pending(task.task_id)
+                    )
+            except (sqlite3.Error, OSError, ValueError):
+                self.service._fatal()
+        if self.dialog is not None and not sip.isdeleted(self.dialog):
+            shown = getattr(self, "dialog_item", None)
+            if shown is not None and shown[0] in self.service.denied_chats:
+                # Deny for this chat: what it asked is declined too.
+                self._decline(self.dialog, *shown)
+                return
+            if self.service.auto_approve_requests and not (
+                shown is not None and self.service.held_for_you(*shown)
+            ):
+                self.dialog.done(QDialog.DialogCode.Accepted)
+                return
+            if any(
+                self.request_key(task, grant) == self.dialog.request_key
+                for task, grant in pending
+            ):
+                return
+            self.dialog.done(QDialog.DialogCode.Accepted)
+            return
+        windows = [
+            owner.parent()
+            for owner in self.registry.owners
+            if owner.parent() is not None
+            and not getattr(owner.parent(), "_closing", False)
+        ]
+        if not windows:
+            return
+        if pending and not self.service.auto_approve_requests:
+            # One prompt at a time: an agent's question waits while one you
+            # opened yourself (Give tab control…) is open, then comes up
+            # whole, rather than drawn over it.
+            yours = your_prompt(windows)
+            if yours is not None:
+                if not getattr(yours, "_queue_waits", False):
+                    yours._queue_waits = True
+                    yours.finished.connect(lambda _: self.schedule())
+                return
+        parent = QApplication.activeWindow()
+        if parent not in windows:
+            parent = windows[0]
+        for task, grant in reversed(pending):
+            key = self.request_key(task, grant)
+            if key in self.deferred and not self.service.auto_approve_requests:
+                continue
+            from browser.agents.approvals.app_review import AppReviewDialog
+            from browser.agents.approvals.creation_review import CreationReviewDialog
+            from browser.agents.approvals.customization_change_review import (
+                CustomizationChangeDialog,
+            )
+            from browser.agents.approvals.customization_review import (
+                CustomizationReviewDialog,
+            )
+            from browser.agents.approvals.live_control_review import LiveControlDialog
+            from browser.agents.approvals.reading_review import ReadingReviewDialog
+            from browser.agents.approvals.settings_review import SettingsReviewDialog
+            from browser.agents.approvals.signin_review import SigninReviewDialog
+            from browser.agents.approvals.start_page_review import StartPageReviewDialog
+            from browser.agents.approvals.tab_read_review import TabReadReviewDialog
+            from browser.agents.approvals.watch_review import WatchReviewDialog
+            from browser.agents.pages.live_control import ControlRequest
+            from browser.agents.pages.reading_access import ReadingRequest
+            from browser.agents.pages.tab_reading import TabReadRequest
+            from browser.agents.pages.vault_signin import SigninRequest
+            from browser.agents.proposals.creation_proposals import CreationProposal
+            from browser.agents.proposals.customization_changes import ChangeRequest
+            from browser.agents.proposals.customization_proposals import (
+                CustomizationProposal,
+            )
+            from browser.agents.proposals.layout_proposals import LayoutProposal
+            from browser.agents.proposals.recipe_proposals import RecipeProposal
+            from browser.agents.proposals.routine_proposals import RoutineProposal
+            from browser.agents.proposals.settings_proposals import SettingsProposal
+            from browser.agents.proposals.start_page_proposals import PageProposal
+            from browser.agents.proposals.watch_proposals import WatchProposal
+            from browser.automation.routines_dialog import RoutineReviewDialog
+            from browser.look.layout_review import LayoutReviewDialog
+            from services.connector_reviews import AppReview
+            from services.data_panels import PanelReceipt
+            from services.worker_store import WorkerReceipt
+            from ui.data_panels import DataPanelReviewDialog
+            from ui.recipe_review import RecipeReviewDialog
+            from ui.worker_approval import WorkerApprovalDialog
+
+            if (
+                not self.service.auto_approve_requests
+                and isinstance(
+                    grant,
+                    (
+                        PanelReceipt,
+                        PageProposal,
+                        CustomizationProposal,
+                        WatchProposal,
+                        RoutineProposal,
+                        ReadingRequest,
+                        TabReadRequest,
+                        ChangeRequest,
+                        SigninRequest,
+                        SettingsProposal,
+                        CreationProposal,
+                    ),
+                )
+                and parent.profile_manager.is_private()
+            ):
+                normal = [w for w in windows if not w.profile_manager.is_private()]
+                if not normal:
+                    self.deferred.add(key)
+                    continue
+                parent = normal[0]
+            try:
+                dialog = (
+                    LiveControlDialog(self.service, grant, parent)
+                    if isinstance(grant, ControlRequest)
+                    else StartPageReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, PageProposal)
+                    else CustomizationReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, CustomizationProposal)
+                    else WatchReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, WatchProposal)
+                    else RoutineReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, RoutineProposal)
+                    else ReadingReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, ReadingRequest)
+                    else TabReadReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, TabReadRequest)
+                    else CustomizationChangeDialog(self.service, grant, parent)
+                    if isinstance(grant, ChangeRequest)
+                    else SigninReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, SigninRequest)
+                    else SettingsReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, SettingsProposal)
+                    else CreationReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, CreationProposal)
+                    else DataPanelReviewDialog(self.service, grant, parent)
+                    if isinstance(grant, PanelReceipt)
+                    else LayoutReviewDialog(
+                        self.registry,
+                        self.service.layouts.definition(grant),
+                        parent,
+                        service=self.service,
+                        proposal=grant,
+                    )
+                    if isinstance(grant, LayoutProposal)
+                    else RecipeReviewDialog(
+                        self.service.recipes.connections,
+                        self.service.recipes.recipe(grant),
+                        parent,
+                        service=self.service,
+                        proposal=grant,
+                    )
+                    if isinstance(grant, RecipeProposal)
+                    else AppReviewDialog(self.service, task, grant, parent)
+                    if isinstance(grant, AppReview)
+                    else WorkerApprovalDialog(self.service, task, grant, parent)
+                    if isinstance(grant, WorkerReceipt)
+                    else (
+                        TaskApprovalDialog(self.service, task, grant, parent)
+                        if grant
+                        else TaskRecoveryDialog(self.service, task, parent)
+                    )
+                )
+            except (ValueError, KeyError):
+                # Unavailable source/review remains manageable through trusted UI.
+                self.deferred.add(key)
+                continue
+            except (OSError, sqlite3.Error):
+                self.service._fatal()
+                return
+            if task.task_id in self.service.denied_chats:
+                # You declined everything this chat asks for: no popup.
+                self._decline(dialog, task.task_id, grant)
+                dialog.deleteLater()
+                self.schedule()
+                return
+            if self.service.auto_approve_requests and not self.service.held_for_you(
+                task.task_id, grant
+            ):
+                try:
+                    self.service.store.record_event(
+                        task.task_id,
+                        "permission.automatic_review",
+                        {"request_key": key, "mode": "yolo"},
+                    )
+                except (sqlite3.Error, OSError):
+                    dialog.deleteLater()
+                    self.service._fatal()
+                    return
+                if grant is None:
+                    # Recovery is a source picker, not an approval of an exact
+                    # agent request. Never silently select archived private data.
+                    self.service.deny_recovery(task.task_id)
+                elif isinstance(grant, PanelReceipt):
+                    dialog.linked_access.setChecked(True)
+                    dialog.approve()
+                    if dialog.result() != QDialog.DialogCode.Accepted:
+                        dialog.decline()
+                elif isinstance(
+                    grant,
+                    (
+                        PageProposal,
+                        CustomizationProposal,
+                        WatchProposal,
+                        RoutineProposal,
+                        ReadingRequest,
+                        TabReadRequest,
+                        ChangeRequest,
+                        SigninRequest,
+                        SettingsProposal,
+                        CreationProposal,
+                    ),
+                ):
+                    dialog.apply()
+                    if dialog.result() != QDialog.DialogCode.Accepted:
+                        dialog.decline()
+                elif isinstance(grant, LayoutProposal):
+                    dialog.apply_layout()
+                    if dialog.result() != QDialog.DialogCode.Accepted:
+                        self.service.layouts.resolve(
+                            task.task_id, grant.request_id, approve=False
+                        )
+                else:
+                    dialog.decide(True)
+                    if dialog.result() != QDialog.DialogCode.Accepted:
+                        dialog.decide(False)
+                dialog.deleteLater()
+                self.schedule()
+                return
+            self.dialog = dialog
+            self.dialog_item = (task.task_id, grant)
+            dialog.finished.connect(lambda result, gid=key: self._finished(result, gid))
+            dialog.show()
+            return
+
+    def request_key(self, task, item):
+        from browser.agents.pages.live_control import ControlRequest
+        from browser.agents.pages.reading_access import ReadingRequest
+        from browser.agents.pages.tab_reading import TabReadRequest
+        from browser.agents.pages.vault_signin import SigninRequest
+        from browser.agents.proposals.creation_proposals import CreationProposal
+        from browser.agents.proposals.customization_changes import ChangeRequest
+        from browser.agents.proposals.customization_proposals import (
+            CustomizationProposal,
+        )
+        from browser.agents.proposals.layout_proposals import LayoutProposal
+        from browser.agents.proposals.recipe_proposals import RecipeProposal
+        from browser.agents.proposals.routine_proposals import RoutineProposal
+        from browser.agents.proposals.settings_proposals import SettingsProposal
+        from browser.agents.proposals.start_page_proposals import PageProposal
+        from browser.agents.proposals.watch_proposals import WatchProposal
+        from services.connector_reviews import AppReview
+        from services.data_panels import PanelReceipt
+        from services.worker_store import WorkerReceipt
+
+        return (
+            item.request_key
+            if isinstance(
+                item,
+                (
+                    AppReview,
+                    ControlRequest,
+                    WorkerReceipt,
+                    RecipeProposal,
+                    LayoutProposal,
+                    PanelReceipt,
+                    PageProposal,
+                    CustomizationProposal,
+                    WatchProposal,
+                    RoutineProposal,
+                    ReadingRequest,
+                    TabReadRequest,
+                    ChangeRequest,
+                    SigninRequest,
+                    SettingsProposal,
+                    CreationProposal,
+                ),
+            )
+            else item.grant_id
+            if item
+            else "recovery:" + task.task_id
+        )
+
+    def step_aside(self, dialog):
+        """You opened a prompt of your own (Give tab control…) while an
+        agent's question is up: the question steps aside until yours closes,
+        then comes back as it was, so one prompt shows at a time."""
+        asked = self.dialog
+        host = (
+            asked.presentation_host()
+            if asked is not None and not sip.isdeleted(asked)
+            else None
+        )
+        if host is None or not host.isVisible():
+            return
+        host.hide()
+
+        def back(_=None):
+            if not sip.isdeleted(host) and not host.closed:
+                host.show()
+                host.raise_()
+
+        dialog.finished.connect(back)
+
+    def _decline(self, dialog, task_id, grant):
+        """Answer No to a request without asking."""
+        from browser.agents.proposals.layout_proposals import LayoutProposal
+
+        if grant is None:
+            self.service.deny_recovery(task_id)
+        elif isinstance(grant, LayoutProposal):
+            self.service.layouts.resolve(task_id, grant.request_id, approve=False)
+        elif hasattr(dialog, "decline"):
+            dialog.decline()
+        elif hasattr(dialog, "decide"):
+            dialog.decide(False)
+        else:
+            dialog.reject()
+
+    def _finished(self, result, grant_id):
+        # Closing/Escape leaves a request pending in the management dialog.
+        if result == QDialog.DialogCode.Rejected:
+            self.deferred.add(grant_id)
+        self.dialog = None
+        self.schedule()

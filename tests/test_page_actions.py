@@ -8,8 +8,8 @@ from unittest.mock import patch
 import test_page_inspection as inspection
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 
-from services.page_inspector import INSPECTION_WORLD, PageInspectionError
-from services.task_policy import TaskPermissionError
+from browser.agents.pages.page_inspector import INSPECTION_WORLD, PageInspectionError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 FIXTURE = """<!doctype html><html><body style="height:5000px">
 <p>Action fixture</p><input id="text" aria-label="Text" value="OLD_SECRET">

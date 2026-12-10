@@ -12,6 +12,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
+from browser.agents.tasks.task_service import TaskService
 from services.connector_store import request_fingerprint
 from services.connectors import (
     ConnectorOutcome,
@@ -19,8 +21,6 @@ from services.connectors import (
     ConnectorRequest,
     ConnectorTool,
 )
-from services.task_policy import TaskPermissionError, TaskScope
-from services.task_service import TaskService
 
 
 class ConnectorTests(unittest.TestCase):
@@ -249,7 +249,7 @@ class ConnectorTests(unittest.TestCase):
             self.call(limited, artifact)
 
     def test_user_receipts_are_retained_plain_text_and_scoped_after_completion(self):
-        from ui.task_dialog import TaskDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         self.behavior = lambda request, cancel: ConnectorOutcome(
             reference="created", text="<script>PRIVATE_RESULT</script>"
@@ -281,7 +281,7 @@ class ConnectorTests(unittest.TestCase):
             dialog.close()
 
     def test_user_can_reconcile_uncertain_results_through_the_receipt_panel(self):
-        from ui.task_dialog import TaskDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         def uncertain(request, cancel):
             raise TimeoutError("Lost acknowledgement")

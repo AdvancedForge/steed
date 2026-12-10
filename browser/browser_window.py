@@ -2294,7 +2294,7 @@ class BrowserWindow(QMainWindow):
         self.live_label.setTextFormat(Qt.TextFormat.PlainText)
         self.live_label.setWordWrap(True)
         live_layout.addWidget(self.live_label, 1)
-        from ui.tab_control import TAKE_BACK, TAKE_BACK_TIP
+        from browser.agents.access.tab_control import TAKE_BACK, TAKE_BACK_TIP
 
         self.take_back_button = QPushButton(TAKE_BACK)
         self.take_back_button.setToolTip(TAKE_BACK_TIP)
@@ -2339,7 +2339,7 @@ class BrowserWindow(QMainWindow):
         self.password_assistant = PasswordAssistant(self)
         layout.addWidget(self.password_assistant.bar)
         layout.addWidget(self.password_assistant.forms.bar)
-        from ui.handoff_prompt import HandoffBar
+        from browser.agents.pages.handoff_prompt import HandoffBar
 
         self.handoff_bar = HandoffBar(self)
         layout.addWidget(self.handoff_bar)
@@ -2351,7 +2351,7 @@ class BrowserWindow(QMainWindow):
         self.extension_installer = ExtensionInstaller(self)
         self.store_bar = StoreBar(self)
         layout.addWidget(self.store_bar)
-        from ui.page_access_bar import PageAccessBar
+        from browser.agents.access.page_access_bar import PageAccessBar
 
         self.page_access_bar = PageAccessBar(self)
         layout.addWidget(self.page_access_bar)
@@ -4975,7 +4975,7 @@ class BrowserWindow(QMainWindow):
                     providers=self.profile_manager.registry.agent_providers,
                 )
             except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
-                from services.task_store import plain_failure
+                from browser.agents.tasks.task_store import plain_failure
 
                 self.agent_sidebar_action.setChecked(False)
                 QMessageBox.warning(
@@ -5062,7 +5062,7 @@ class BrowserWindow(QMainWindow):
         if enabled:
             self.set_agent_mode("yolo")
         else:
-            from browser import access_levels
+            from browser.agents.access import access_levels
 
             before = self.config.get("agent_mode_before_yolo", "")
             self.set_agent_mode(
@@ -5074,7 +5074,7 @@ class BrowserWindow(QMainWindow):
     def _confirm_yolo(self):
         """YOLO, said once in plain words before it is on: "on", "clear" (on,
         and the starter list of sites that ask is removed) or None."""
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         asking = [
             r for r in access_levels.site_rules(self.config) if r["rule"] == "ask"
@@ -5128,7 +5128,7 @@ class BrowserWindow(QMainWindow):
     def set_agent_mode(self, mode):
         """Settings → Agents and Agent permissions: how much agents ask
         first. YOLO is confirmed once in plain words. True once set."""
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         if mode not in access_levels.MODES:
             raise ValueError(
@@ -7747,7 +7747,7 @@ class BrowserWindow(QMainWindow):
         if activity is None or activity["state"] != "ready" or activity["queued"]:
             self._agents_done.discard(task_id)  # Working again.
         elif name and task_id in self._agents_done:
-            from ui.tab_control import TAKE_BACK
+            from browser.agents.access.tab_control import TAKE_BACK
 
             return f"{name} is done · {TAKE_BACK}, or ask it something else"
         if name:
@@ -7761,11 +7761,11 @@ class BrowserWindow(QMainWindow):
             who = "An agent is using this tab" + (
                 f" for “{objective[:80]}”" if objective else ""
             )
-        from services.chat_grants import TABS
+        from browser.agents.access.chat_grants import TABS
 
         live = service._grants.slot(task_id, TABS)
         if live is not None and "submit" not in live[1].scope.actions:
-            from ui.tab_control import YOU_PRESS
+            from browser.agents.access.tab_control import YOU_PRESS
 
             # The same words as the choice you made giving it the tab.
             return f"{who}. {YOU_PRESS}."
@@ -7791,7 +7791,7 @@ class BrowserWindow(QMainWindow):
         sidebar = self.agent_sidebar
         if sidebar is not None:
             return sidebar.show_access(task_id)
-        from ui.chat_access import ChatAccessDialog
+        from browser.agents.access.chat_access import ChatAccessDialog
 
         providers = self.profile_manager.registry._agent_providers
         names = getattr(providers, "agent_names", None) or {}
@@ -7820,8 +7820,8 @@ class BrowserWindow(QMainWindow):
         if tabs is not None:
             tabs = list(tabs)
         elif whole_profile:
-            from services.task_policy import MAX_SHARED_TABS
-            from ui.tab_control import website_tabs
+            from browser.agents.access.tab_control import website_tabs
+            from browser.agents.tasks.task_policy import MAX_SHARED_TABS
 
             # Every one, the most recently used first, up to the safety cap.
             tabs = website_tabs(self)[:MAX_SHARED_TABS]
@@ -8513,7 +8513,7 @@ class BrowserWindow(QMainWindow):
         try:
             self.profile_manager.registry.set_agent_access(enabled)
         except (OSError, ValueError, RuntimeError, sqlite3.Error) as error:
-            from services.task_store import plain_failure
+            from browser.agents.tasks.task_store import plain_failure
 
             self._show_agent_access()
             QMessageBox.warning(
@@ -10153,7 +10153,7 @@ class BrowserWindow(QMainWindow):
         """The site icon's Agents on This Site: Follow the mode, Ask every
         time, Don't ask or Never (a site rule over your mode, as Agent
         permissions lists them)."""
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         try:
             site = access_levels.clean_site(host)
@@ -10175,7 +10175,7 @@ class BrowserWindow(QMainWindow):
             )
 
     def _set_agent_site_rule(self, site, rule):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         if rule == "mode":
             access_levels.remove_site(self.config, site)
@@ -14238,7 +14238,7 @@ class BrowserWindow(QMainWindow):
             if others_open and not self._keep_session:
                 self._profile_windows_changed(self.profile_manager.current_profile_name)
 
-        from ui.task_watch import TaskWatchDialog
+        from browser.agents.approvals.task_watch import TaskWatchDialog
 
         for watcher in self.findChildren(TaskWatchDialog):
             watcher.close()
@@ -14637,7 +14637,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = FeaturesPage(self)
         elif name == "access":
-            from ui.access_page import AccessPage
+            from browser.agents.access.access_page import AccessPage
 
             controller = panel = AccessPage(self)
         elif name == "passwords":

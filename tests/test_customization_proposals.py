@@ -6,9 +6,9 @@ import unittest
 import test_task_profiles as profiles
 from PyQt6.QtWidgets import QPushButton
 
-from services.customization_proposals import EXAMPLES, parse
-from services.task_policy import TaskPermissionError
-from ui.customization_review import CustomizationReviewDialog
+from browser.agents.approvals.customization_review import CustomizationReviewDialog
+from browser.agents.proposals.customization_proposals import EXAMPLES, parse
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 SCRIPT = json.dumps(EXAMPLES["user_script"])
 APP = json.dumps(EXAMPLES["panel_app"])

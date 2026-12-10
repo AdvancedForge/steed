@@ -7,31 +7,31 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Always ask"
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "A popup before every site, tab, button and form."
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Read public sites"
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Reading public sites in an agent's own window doesn't ask; your tabs, buttons and forms ask."
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Read everything"
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Reading doesn't ask, your open tabs too; buttons, forms, sign-ins and downloads ask."
 msgstr ""
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr ""
 

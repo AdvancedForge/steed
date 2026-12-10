@@ -15,15 +15,15 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QObject
 from PyQt6.QtWidgets import QWidget
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.approvals.app_review import AppReviewDialog
+from browser.agents.approvals.task_approval import TaskApprovalQueue
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from services.app_accounts import AccountStore
 from services.connectors import ConnectorRegistry, ConnectorRequest
 from services.google_connector import GoogleConnector
 from services.google_document_edits import GoogleDocumentEdits
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.app_review import AppReviewDialog
-from ui.task_approval import TaskApprovalQueue
-from ui.task_dialog import TaskDialog
 
 
 class AppReviewTests(unittest.TestCase):

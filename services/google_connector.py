@@ -10,12 +10,12 @@ from email.message import EmailMessage
 from email.policy import SMTP
 from urllib.parse import urlencode
 
+from browser.agents.tasks.task_artifacts import artifact_input
 from services.app_accounts import AccountError, ClientSetupRequired
 from services.app_oauth import ApiError, AppHttp, desktop_authorization
 from services.connectors import ConnectorOutcome, ConnectorTool
 from services.google_document_edits import GoogleDocumentEdits
 from services.google_documents import GoogleDocuments
-from services.task_artifacts import artifact_input
 
 AUTHORIZATION = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"

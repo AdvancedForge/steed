@@ -24,12 +24,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 from browser.incognito import is_private
 from browser.newtab.start_pages import profile_title
 from browser.surfaces.html_dialog import HtmlDialog, HtmlSettingsDialog
 from browser.surfaces.prompts import MessageBox as QMessageBox
 from services.app_accounts import AccountError
-from services.task_store import ACTIVE_STATUSES
 from ui.data_panel_form import PanelForm
 from ui.panel_image import PanelImage
 from ui.panel_instruction import PanelInstruction

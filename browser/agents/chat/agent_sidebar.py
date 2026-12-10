@@ -8,6 +8,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
+from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.chat.agent_request import AgentRequestDialog
 from browser.agents.chat.conversation_health import (
     connection_state,
@@ -24,6 +25,7 @@ from browser.agents.chat.new_chat_settings import (
     PAGE_OFFER,
     PAGE_OFFERS,
 )
+from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.providers.agent_activity import (
     CHAT_COST_ASK,
     LONG_CHAT_TOKENS,
@@ -37,12 +39,10 @@ from browser.agents.providers.agent_activity import (
 )
 from browser.agents.providers.agent_provider import plain_tool_names
 from browser.agents.providers.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
+from browser.agents.tasks.task_messages import MESSAGE_BYTES
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 from browser.menus.menu_layout import AGENT_PLACES
 from browser.surfaces.html_surface import HtmlSurface
-from services.page_inspector import PageInspectionError
-from services.task_messages import MESSAGE_BYTES
-from services.task_store import ACTIVE_STATUSES
-from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
 # Waiting chats offered to end for a new one (Steed runs two).
@@ -421,7 +421,7 @@ class AgentSidebar(QDockWidget):
         """What this chat's agent may do now, each grant in plain words with
         its time left, pages and memory, and Revoke (ui/chat_access); the
         chat goes on whatever is revoked."""
-        from ui.chat_access import ChatAccessDialog
+        from browser.agents.access.chat_access import ChatAccessDialog
 
         task_id = task_id or self._task_id
         if task_id is None:
@@ -957,7 +957,7 @@ class AgentSidebar(QDockWidget):
         (its agent's name, what was said as plain lines, the latest within
         budget bytes). Pages sent in it are named, not repeated. leave_out:
         a message that goes on its own (an unanswered question)."""
-        from services.task_messages import PAGE_MARK
+        from browser.agents.tasks.task_messages import PAGE_MARK
 
         name = self.state.get("agent_name") or "Agent"
         lines = []
@@ -1540,7 +1540,7 @@ class AgentSidebar(QDockWidget):
                 break
         # Each of its grants, in plain words (ui/chat_access): "Codex may
         # read wikipedia.org in a private window · 10 min left".
-        from ui.chat_access import access_entries
+        from browser.agents.access.chat_access import access_entries
 
         try:
             access = access_entries(self.service, task_id, self._agent_name(task_id))
@@ -2048,7 +2048,7 @@ class AgentSidebar(QDockWidget):
         between them share one note."""
         from urllib.parse import urlsplit
 
-        from services.task_replay import SITE_KINDS, with_sites
+        from browser.agents.tasks.task_replay import SITE_KINDS, with_sites
 
         events = self.service.store.recent_events(
             task_id, limit=400, kinds=(*SITE_KINDS, "page.inspected")
@@ -2718,7 +2718,7 @@ class AgentSidebar(QDockWidget):
             dialog.show()
 
     def _mode_label(self):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         config = getattr(getattr(self.service, "profiles", None), "config", None)
         return access_levels.MODES[access_levels.agent_mode(config)][0]
@@ -2824,7 +2824,7 @@ class AgentSidebar(QDockWidget):
             dialog.show()
 
     def delegate_tabs(self):
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         if not self.state.get("can_delegate"):
             return

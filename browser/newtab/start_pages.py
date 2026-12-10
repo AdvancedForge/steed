@@ -313,7 +313,7 @@ def clean_page_name(value):
 
 
 def clean_allowed(value):
-    from browser.access_levels import PAGE_CAPABILITIES
+    from browser.agents.access.access_levels import PAGE_CAPABILITIES
 
     items = value if isinstance(value, list) else []
     return sorted({c for c in items if c in PAGE_CAPABILITIES})

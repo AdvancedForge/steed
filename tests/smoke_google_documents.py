@@ -24,13 +24,13 @@ from app_connector_support import (  # noqa: E402
 )
 from qt_test_support import application  # noqa: E402
 
+from browser.agents.approvals.app_review import AppReviewDialog  # noqa: E402
+from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
+from browser.agents.tasks.task_service import TaskService  # noqa: E402
 from services.app_accounts import AccountStore  # noqa: E402
 from services.app_oauth import ApiError, NoRedirect  # noqa: E402
 from services.connectors import ConnectorRegistry  # noqa: E402
 from services.google_connector import GoogleConnector  # noqa: E402
-from services.task_service import TaskService  # noqa: E402
-from ui.app_review import AppReviewDialog  # noqa: E402
-from ui.task_dialog import TaskDialog  # noqa: E402
 
 
 def check():

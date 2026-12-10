@@ -7,9 +7,9 @@ from PyQt6.QtCore import QObject
 
 from browser.agents.gateway.agent_tools import TOOLS, json_value
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.tasks.task_policy import TaskPermissionError
 from services.connector_policy import ConnectorPermission, connector_permissions
 from services.local_worker import MAX_WORKERS, LocalWorkerJob, WorkerOutcome
-from services.task_policy import TaskPermissionError
 from services.worker_bundle import environment, require_installed
 from services.worker_diagnostics import WorkerDiagnostics
 from services.worker_store import WorkerStore

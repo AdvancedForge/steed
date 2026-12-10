@@ -2604,7 +2604,7 @@ class HtmlSettingsTests(unittest.TestCase):
     def test_cancelling_yolo_shows_the_mode_that_is_set(self):
         # Settings → Agents → YOLO → Cancel left the menu reading YOLO, with
         # "Nothing asks…" under it: only a reload showed it wasn't saved.
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         window, dialog = self.loaded(section="agents")
         menu = "document.getElementById('agent_mode')"

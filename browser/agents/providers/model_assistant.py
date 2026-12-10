@@ -23,8 +23,8 @@ from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkReques
 
 from browser import paths
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.pages.tab_reading import PAGE_RULE
 from browser.agents.providers.agent_provider import AgentProvider, usage
-from services.tab_reading import PAGE_RULE
 
 PROTOCOL_VERSION = "2025-06-18"
 LINE_LIMIT = 4 * 1024 * 1024

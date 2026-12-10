@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from services.task_store import TaskStore
+from browser.agents.tasks.task_store import TaskStore
 
 
 class TaskStoreTests(unittest.TestCase):
@@ -292,7 +292,7 @@ class TaskStoreTests(unittest.TestCase):
         )
 
     def test_an_older_database_is_backed_up_before_it_migrates(self):
-        from services.task_store import SCHEMA_VERSION, backup_path
+        from browser.agents.tasks.task_store import SCHEMA_VERSION, backup_path
 
         task = self.store.create("Kept through an update").task_id
         events = self.store.events(task)
@@ -326,7 +326,7 @@ class TaskStoreTests(unittest.TestCase):
         self.assertEqual(copy.stat().st_mtime_ns, before)
 
     def test_without_a_copy_nothing_is_migrated(self):
-        from services.task_store import TaskDatabaseError
+        from browser.agents.tasks.task_store import TaskDatabaseError
 
         self.store.close()
         with sqlite3.connect(self.path) as connection:
@@ -342,7 +342,7 @@ class TaskStoreTests(unittest.TestCase):
         self.store = TaskStore(self.path)
 
     def test_a_newer_database_is_refused_in_plain_words_and_left_alone(self):
-        from services.task_store import TaskDatabaseError, plain_failure
+        from browser.agents.tasks.task_store import TaskDatabaseError, plain_failure
 
         self.store.create("Written by a later Steed")
         self.store.close()

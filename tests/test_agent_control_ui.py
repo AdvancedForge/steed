@@ -8,11 +8,11 @@ import test_live_tabs as live_fixture
 from prompt_pattern import check_prompt
 from PyQt6.QtCore import QUrl
 
+from browser.agents.approvals.live_control_review import LiveControlDialog
+from browser.agents.pages.live_control import resolve
+from browser.agents.proposals.start_page_format import EXAMPLE
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.look.layout_format import LAYOUT_EXAMPLE
-from browser.start_page_format import EXAMPLE
-from services.live_control import resolve
-from services.task_policy import TaskPermissionError
-from ui.live_control_review import LiveControlDialog
 
 
 class AgentControlUITests(unittest.TestCase):
@@ -169,7 +169,7 @@ class AgentControlUITests(unittest.TestCase):
         queue.dialog.deny_button.click()
 
     def test_no_website_tab_is_refused_in_plain_words(self):
-        from services.agent_errors import AgentRequestError
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         window, view = self.window()
         window._navigate_to_url("steed:memory")
@@ -181,15 +181,15 @@ class AgentControlUITests(unittest.TestCase):
         self.assertNotIn("one to ten", str(refused.exception))
 
     def set_mode(self, mode):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         # Each test has its own settings (a fresh profile manager).
         access_levels.set_agent_mode(self.registry.config, mode)
         self.service.set_auto_approval(mode == "yolo")
 
     def test_the_mode_decides_whether_using_your_tabs_asks(self):
-        from browser import access_levels
-        from services.agent_errors import AgentRequestError
+        from browser.agents.access import access_levels
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         window, view = self.window()
         expected = {"ask": None, "public": None, "read": False, "yolo": True}
@@ -242,8 +242,8 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "site_never")
 
     def test_the_popup_answers_for_the_site_or_the_whole_chat(self):
-        from browser import access_levels
-        from services.agent_errors import AgentRequestError
+        from browser.agents.access import access_levels
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         _, view = self.window()
         host = view.url().host()
@@ -294,8 +294,8 @@ class AgentControlUITests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "site_never")
 
     def test_the_mode_decides_whether_reading_your_tab_asks(self):
-        from browser import access_levels
-        from services.agent_errors import AgentRequestError
+        from browser.agents.access import access_levels
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         _, view = self.window()
         for mode, state in (
@@ -333,7 +333,7 @@ class AgentControlUITests(unittest.TestCase):
     def test_a_chat_is_offered_only_its_own_profiles_tabs(self):
         # A chat started in another profile's window asked for "this tab" and
         # was offered the tab of whichever window was in front.
-        from services.agent_errors import AgentRequestError
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         window, view = self.window()  # A Work window in front.
         task = self.task()
@@ -514,8 +514,10 @@ class AgentControlUITests(unittest.TestCase):
         )
 
     def test_customization_proposals_open_a_review_or_apply_in_auto_mode(self):
-        from services.customization_proposals import EXAMPLES
-        from ui.customization_review import CustomizationReviewDialog
+        from browser.agents.approvals.customization_review import (
+            CustomizationReviewDialog,
+        )
+        from browser.agents.proposals.customization_proposals import EXAMPLES
 
         self.window()
         task = self.task()

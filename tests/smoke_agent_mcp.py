@@ -38,6 +38,10 @@ from recipe_support import (
 from test_recipe_oauth import OAuthHttp
 from test_task_profiles import TaskProfileTests
 
+from browser.agents.approvals.app_review import AppReviewDialog
+from browser.agents.approvals.start_page_review import StartPageReviewDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.browser_window import BrowserWindow
 from services.connector_recipes import (
     RECIPE_CONTINUATION_EXAMPLE,
@@ -48,12 +52,8 @@ from services.connector_recipes import (
     RECIPE_QUERY_EXAMPLE,
     parse_recipe,
 )
-from ui.app_review import AppReviewDialog
 from ui.data_panels import DataPanelReviewDialog
 from ui.recipe_review import RecipeReviewDialog
-from ui.start_page_review import StartPageReviewDialog
-from ui.task_dialog import TaskDialog
-from ui.task_recovery import TaskRecoveryDialog
 from ui.worker_approval import WorkerApprovalDialog
 
 
@@ -2305,7 +2305,9 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
                     shared.get("sdk_control_task"),
                     shared.get("raw_control_task"),
                 )
-                from ui.live_control_review import LiveControlDialog
+                from browser.agents.approvals.live_control_review import (
+                    LiveControlDialog,
+                )
 
                 if isinstance(dialog, LiveControlDialog):
                     assert dialog.record.task_id in (

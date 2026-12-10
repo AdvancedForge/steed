@@ -10,12 +10,12 @@ import test_task_profiles as profiles
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPushButton
 
+from browser.agents.approvals.start_page_review import StartPageReviewDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.proposals.start_page_format import EXAMPLE, parse_page, state_digest
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.newtab.start_page_share import PageSourceShareDialog
-from browser.start_page_format import EXAMPLE, parse_page, state_digest
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.start_page_review import StartPageReviewDialog
-from ui.task_dialog import TaskDialog
 
 
 class PageFormatTests(unittest.TestCase):

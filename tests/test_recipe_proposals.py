@@ -16,13 +16,13 @@ from qt_test_support import WAIT_SECONDS, application
 from recipe_support import TOKEN, SyntheticRecipeHttp, recipe
 from test_recipe_oauth import OAuthHttp, oauth_recipe
 
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from services.app_accounts import AccountStore, ClientSetupRequired
 from services.app_connections import AppConnections
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
 from ui.app_connections import AppConnectionsDialog
 from ui.recipe_review import RecipeReviewDialog
-from ui.task_dialog import TaskDialog
 
 
 class RecipeProposalTests(unittest.TestCase):

@@ -369,7 +369,7 @@ class SettingsTests(unittest.TestCase):
                 SettingsDialog._validate_values({**values, key: value})
 
     def test_accepting_or_skipping_is_marked_as_weakening(self):
-        from services.settings_proposals import weakens
+        from browser.agents.proposals.settings_proposals import weakens
 
         self.assertTrue(weakens("cookie_banners", "accept"))
         self.assertTrue(weakens("cookie_banners_agents", "accept"))

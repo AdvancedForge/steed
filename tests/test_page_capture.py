@@ -10,9 +10,9 @@ from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QImage
 
 from agent_mcp import tool_result
-from services.page_capture import image_payload
-from services.page_inspector import PageInspectionError
-from services.task_policy import LiveGrant, TaskPermissionError, TaskScope
+from browser.agents.pages.page_capture import image_payload
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
 
 
 class PageCaptureTests(unittest.TestCase):

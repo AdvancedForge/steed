@@ -9,9 +9,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import access_levels
+from browser.agents.access import access_levels
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.browser_window import BrowserWindow
-from services.task_policy import TaskPermissionError
 
 
 class CustomizationChangeTests(unittest.TestCase):
@@ -83,7 +83,9 @@ class CustomizationChangeTests(unittest.TestCase):
             self.registry.start_pages.your_page(self.profile, "notes")["html"],
         )
         (request,) = self.service.customization_changes.pending(self.task)
-        from ui.customization_change_review import CustomizationChangeDialog
+        from browser.agents.approvals.customization_change_review import (
+            CustomizationChangeDialog,
+        )
 
         dialog = CustomizationChangeDialog(self.service, request, self.window)
         dialog.apply()

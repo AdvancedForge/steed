@@ -12,8 +12,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 from test_task_replay import local_zone
 
+from browser.agents.approvals.task_dialog import TaskDialog
 from browser.browser_window import BrowserWindow
-from ui.task_dialog import TaskDialog
 
 
 class ApprovalsPageTests(unittest.TestCase):
@@ -46,7 +46,7 @@ class ApprovalsPageTests(unittest.TestCase):
     def test_a_newer_agent_history_is_said_plainly_when_agents_open(self):
         from unittest.mock import PropertyMock
 
-        from services.task_store import TaskDatabaseError
+        from browser.agents.tasks.task_store import TaskDatabaseError
 
         registry = self.window.profile_manager.registry
         if self.window.agent_sidebar is not None:

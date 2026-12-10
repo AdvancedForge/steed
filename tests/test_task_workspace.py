@@ -14,10 +14,10 @@ from unittest.mock import patch
 from PyQt6 import sip
 from qt_test_support import WAIT_SECONDS, application
 
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from services.task_workspace import CHUNK_BYTES, MAX_FILE_BYTES
-from ui.task_dialog import TaskDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
+from browser.agents.tasks.task_workspace import CHUNK_BYTES, MAX_FILE_BYTES
 
 
 class WorkspaceTests(unittest.TestCase):
@@ -510,7 +510,7 @@ class WorkspaceTests(unittest.TestCase):
             from browser.surfaces.prompts import MessageBox as QMessageBox
 
             with patch(
-                "ui.task_dialog.QMessageBox.question",
+                "browser.agents.approvals.task_dialog.QMessageBox.question",
                 return_value=QMessageBox.StandardButton.No,
             ) as prompt:
                 dialog.delete_workspace_file()

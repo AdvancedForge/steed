@@ -11,10 +11,10 @@ from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
 from browser.agents.gateway.agent_tools import json_value
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_client import TaskClient
+from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
 from browser.browser_window import BrowserWindow
-from services.page_inspector import PageInspectionError
-from services.task_client import TaskClient
-from services.task_policy import TaskPermissionError, TaskScope
 
 HTML = """<html><title>Live fixture</title><body>
 <h1>Current live document</h1><input id="field" aria-label="Message" value="PRIVATE_VALUE">
@@ -527,8 +527,8 @@ class LiveTabsTests(unittest.TestCase):
     def test_give_tab_control_asks_in_a_titled_steed_dialog(self):
         from PyQt6.QtWidgets import QDialog
 
+        from browser.agents.access.tab_control import TabControlDialog
         from browser.surfaces.html_dialog import HtmlSettingsDialog
-        from ui.tab_control import TabControlDialog
 
         window, view = self.window()
         task = self.task()
@@ -575,7 +575,7 @@ class LiveTabsTests(unittest.TestCase):
         # credentials or a path".
         from PyQt6.QtWidgets import QDialog
 
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, view = self.window()
         task = self.task()
@@ -594,7 +594,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertIsNone(self.service.backend.live_session(blank))
 
     def test_give_tab_control_with_no_website_open_says_open_one_first(self):
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window = BrowserWindow()
         self.windows.append(window)
@@ -612,7 +612,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(self.service.store.grants(task), [])
 
     def test_tab_control_never_shows_a_developers_message(self):
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, view = self.window()
         dialog = TabControlDialog(window, self.task(), "Codex")
@@ -678,8 +678,8 @@ class LiveTabsTests(unittest.TestCase):
         self.assertIs(queue.dialog, asked)
 
     def test_always_ask_keeps_every_button_and_form_yours(self):
-        from browser import access_levels
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access import access_levels
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, view = self.window()
         window.config.set("agent_tab_buttons", "send")
@@ -698,7 +698,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(dialog.sending.currentData(), "send")
 
     def test_you_can_keep_pressing_buttons_and_sending_forms_for_yourself(self):
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, view = self.window()
         task = self.task()
@@ -825,7 +825,7 @@ class LiveTabsTests(unittest.TestCase):
         # Round 9 (ai): Show details was a dense block of eleven lines with
         # an oddly exact "102 actions". A few short lines, the time limit
         # the only number.
-        from ui.tab_control import details
+        from browser.agents.access.tab_control import details
 
         window, view = self.window()
         for send in (False, True):
@@ -1030,7 +1030,7 @@ class LiveTabsTests(unittest.TestCase):
     def test_a_page_the_agent_opened_in_its_tab_reads_by_its_address(self):
         # Round 9 walk: the agent opened Horse_gait in the tab it was handed,
         # then browser.read_tab with that address was refused (page_not_shared).
-        from services.agent_errors import AgentRequestError
+        from browser.agents.tasks.agent_errors import AgentRequestError
 
         window, view = self.window()
         task, _, session = self.share(window)
@@ -1101,8 +1101,8 @@ class LiveTabsTests(unittest.TestCase):
         # tab". A chat now holds both, each with its own scope and limits.
         from PyQt6.QtWidgets import QLabel
 
-        from browser import access_levels
-        from ui.task_approval import TaskApprovalDialog
+        from browser.agents.access import access_levels
+        from browser.agents.approvals.task_approval import TaskApprovalDialog
 
         self.assertEqual(
             access_levels.agent_mode(self.service.profiles.config), "public"
@@ -1153,7 +1153,7 @@ class LiveTabsTests(unittest.TestCase):
         # grant of its own, beside them.
         from PyQt6.QtWidgets import QLabel
 
-        from ui.task_approval import TaskApprovalDialog
+        from browser.agents.approvals.task_approval import TaskApprovalDialog
 
         window, view = self.window()
         task, grant, tab = self.share(window)
@@ -1208,7 +1208,7 @@ class LiveTabsTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(task).status, "cancelled")
 
     def test_approvals_lists_both_grants_each_with_its_own_revoke(self):
-        from ui.task_dialog import TaskDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         window, view = self.window()
         task, grant, tab = self.share(window)
@@ -1367,7 +1367,7 @@ class LiveTabsTests(unittest.TestCase):
         # stale (it tried again while the agent's look had replaced its own).
         import time
 
-        from services.live_tabs import FIRST_LOOK_RETRY_MS, FIRST_LOOK_TRIES
+        from browser.agents.pages.live_tabs import FIRST_LOOK_RETRY_MS, FIRST_LOOK_TRIES
 
         window, view = self.window()
         task, _, session = self.share(window)
@@ -1858,7 +1858,7 @@ class LiveTabsTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QDialog
 
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
 
         window, _ = self.window()
         for _ in range(11):
@@ -1895,11 +1895,13 @@ class LiveTabsTests(unittest.TestCase):
     def test_more_tabs_than_the_safety_cap_says_so_in_plain_words(self):
         from PyQt6.QtCore import Qt
 
-        from services.task_policy import MAX_SHARED_TABS
-        from ui.tab_control import TabControlDialog
+        from browser.agents.access.tab_control import TabControlDialog
+        from browser.agents.tasks.task_policy import MAX_SHARED_TABS
 
         window, _ = self.window()
-        with unittest.mock.patch("ui.tab_control.MAX_SHARED_TABS", 2):
+        with unittest.mock.patch(
+            "browser.agents.access.tab_control.MAX_SHARED_TABS", 2
+        ):
             for _ in range(2):
                 window._new_tab(url=self.origin + "/live")
             dialog = TabControlDialog(window, self.task(), "Codex")

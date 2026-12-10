@@ -10,10 +10,10 @@ import test_recipe_http as transport
 import test_recipe_writes as writes
 from PyQt6 import sip
 
+from browser.agents.tasks.task_service import TaskService
 from services.app_oauth import ApiError
 from services.connector_recipes import RECIPE_NESTED_EXAMPLE, RecipeError, parse_recipe
 from services.recipe_oauth import token_http
-from services.task_service import TaskService
 
 
 def plan_data():

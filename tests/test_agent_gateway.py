@@ -13,7 +13,7 @@ from PyQt6.QtNetwork import QLocalSocket
 from browser.agents.chat.conversation_health import connection_state
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.gateway.agent_tools import REQUEST_LIMIT
-from services.task_store import ACTIVE_STATUSES
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
 
 class AgentGatewayTests(unittest.TestCase):
@@ -386,7 +386,7 @@ class AgentGatewayTests(unittest.TestCase):
         self.assertEqual(self.service.store.grants(task.task_id), [])
         # Access that isn't browsing needs no site: an app's results, the
         # task's own files and drafts, a file it saves.
-        from services.task_policy import browses
+        from browser.agents.tasks.task_policy import browses
 
         for actions in (
             ["artifact"],

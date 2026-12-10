@@ -7,9 +7,9 @@ import test_agent_gateway as gateway_fixture
 import test_page_inspection as page_fixture
 from PyQt6 import sip
 
-from services.page_inspector import PageInspectionError
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 
 HTML = """<!doctype html><title>Interactive private page</title>
 <body style='margin:0'><canvas id='canvas' width='160' height='100'></canvas>

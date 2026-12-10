@@ -681,7 +681,7 @@ class AgentProviderTests(unittest.TestCase):
         driver.deleteLater()
 
     def test_chats_follow_the_own_web_search_setting(self):
-        from browser import access_levels
+        from browser.agents.access import access_levels
 
         values = {}
         self.manager.registry.config = SimpleNamespace(

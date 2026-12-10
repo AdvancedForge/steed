@@ -9,11 +9,11 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit
 from qt_test_support import application
 
+from browser.agents.approvals.task_approval import TaskApprovalDialog
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from services.connectors import ConnectorOutcome, ConnectorTool
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_approval import TaskApprovalDialog
-from ui.task_dialog import TaskDialog
 
 
 class ArchivedProbeTests(unittest.TestCase):

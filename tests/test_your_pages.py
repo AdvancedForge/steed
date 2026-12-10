@@ -6,7 +6,8 @@ from unittest.mock import patch
 import test_writing_help as fixture
 from PyQt6.QtCore import QUrl
 
-from browser import access_levels, webengine
+from browser import webengine
+from browser.agents.access import access_levels
 from browser.newtab.page_api import api_endpoint
 from browser.newtab.start_pages import clean_page_name, display_url, internal_url
 

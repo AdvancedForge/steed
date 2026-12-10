@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.access_levels import PAGE_CAPABILITIES
+from browser.agents.access.access_levels import PAGE_CAPABILITIES
 from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 API = """fetch("/api/<name>") from your page, each allowed in Access → Local pages:

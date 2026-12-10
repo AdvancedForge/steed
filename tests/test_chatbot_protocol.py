@@ -9,7 +9,7 @@ from browser.agents.gateway.chatbot_protocol import (
     catalogue,
     parse_response,
 )
-from services.task_client import CLIENT_COMMANDS
+from browser.agents.tasks.task_client import CLIENT_COMMANDS
 
 
 def response(*calls, exchange="current", **extra):

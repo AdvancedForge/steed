@@ -4,7 +4,7 @@ import json
 import time
 
 from browser.agents.gateway.agent_tools import TOOLS
-from services.task_store import ACTIVE_STATUSES
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
 _COMMANDS = {tool.command for tool in TOOLS}
 _GUIDANCE = {

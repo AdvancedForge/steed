@@ -10,8 +10,8 @@ import test_task_profiles as shared_fixtures
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-from services.task_downloads import DownloadDestination
-from services.task_policy import LiveGrant, TaskPermissionError, TaskScope
+from browser.agents.tasks.task_downloads import DownloadDestination
+from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
 
 
 class DownloadDestinationTests(unittest.TestCase):

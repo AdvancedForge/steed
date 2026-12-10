@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from smoke_task_active_content import audit  # noqa: E402
 
-import services.task_network as network  # noqa: E402
+import browser.agents.pages.task_network as network  # noqa: E402
 
 PROTOTYPE_SCRIPT = """
 window.__steedNativePolicy = {responses: 0, failures: []};

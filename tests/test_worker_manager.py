@@ -17,12 +17,12 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 from services import local_worker, worker_bundle
 from services.connectors import ConnectorOutcome, ConnectorRegistry, ConnectorTool
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from services.task_store import ACTIVE_STATUSES
-from ui.task_dialog import TaskDialog
 from ui.worker_approval import WorkerApprovalDialog
 
 

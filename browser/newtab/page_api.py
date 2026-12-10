@@ -14,7 +14,7 @@ from urllib.parse import parse_qs
 from PyQt6.QtCore import QObject, QUrl
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 
-from browser import access_levels
+from browser.agents.access import access_levels
 
 ENDPOINTS = {
     "fetch": "web",

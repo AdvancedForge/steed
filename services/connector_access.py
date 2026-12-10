@@ -1,7 +1,7 @@
 """User-owned account switches pin trusted tools, never wildcard task grants."""
 
+from browser.agents.tasks.task_policy import TaskScope
 from services.connector_policy import connector_name
-from services.task_policy import TaskScope
 
 ACCESS_SCHEMA = """
 CREATE TABLE IF NOT EXISTS connector_access (

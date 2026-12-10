@@ -11,9 +11,9 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel
 
+from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.providers.codex_provider import CodexProvider
 from browser.browser_window import BrowserWindow
-from ui.task_dialog import TaskDialog
 
 
 class AgentSidebarTests(unittest.TestCase):

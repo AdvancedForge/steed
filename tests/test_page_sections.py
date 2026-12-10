@@ -2,7 +2,12 @@
 
 import unittest
 
-from services.page_sections import outline, passages, passages_text, sections
+from browser.agents.pages.page_sections import (
+    outline,
+    passages,
+    passages_text,
+    sections,
+)
 
 # Round 13's Horse page, one long line of its Sleep patterns section: the
 # answer ("2.9 hours per day") is 400 characters after the first "sleep".

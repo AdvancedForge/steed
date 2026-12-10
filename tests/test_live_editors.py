@@ -7,8 +7,8 @@ import test_live_tabs as live
 import test_page_inspection as inspection
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-from services.page_inspector import PageInspectionError
-from services.task_policy import TaskPermissionError
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class LiveEditorTests(unittest.TestCase):

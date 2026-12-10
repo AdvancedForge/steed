@@ -11,10 +11,10 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
 from browser.agents.gateway.agent_tools import TOOLS
-from services.page_inspector import PageInspectionError
-from services.task_client import CLIENT_COMMANDS
-from services.task_policy import TaskPermissionError
-from ui.handoff_prompt import HandoffPrompt
+from browser.agents.pages.handoff_prompt import HandoffPrompt
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_client import CLIENT_COMMANDS
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class AdoptedTabHandoffTests(live.LiveTabsTests):

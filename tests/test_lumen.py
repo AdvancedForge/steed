@@ -157,8 +157,8 @@ class EditableTests(unittest.TestCase):
     def test_an_agent_patches_only_the_lumen_keys_it_names(self):
         import json
 
+        from browser.agents.proposals.start_page_format import parse_page
         from browser.look.page_style import DEFAULTS, clean_style
-        from browser.start_page_format import parse_page
 
         current = clean_style(
             {**DEFAULTS, "lumen": {"card_radius": 20, "font": "system"}}

@@ -14,7 +14,7 @@ import test_agent_http as http_fixture
 import test_task_services as fixtures
 
 from agent_mcp import BrowserConnection
-from browser import access_levels
+from browser.agents.access import access_levels
 from browser.agents.gateway.agent_bridge import AgentBridge, clean_base, read_endpoint
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.gateway.agent_http import create_http_app

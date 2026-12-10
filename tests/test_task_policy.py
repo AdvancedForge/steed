@@ -3,7 +3,12 @@
 import threading
 import unittest
 
-from services.task_policy import LiveGrant, TaskPermissionError, TaskScope, origin_url
+from browser.agents.tasks.task_policy import (
+    LiveGrant,
+    TaskPermissionError,
+    TaskScope,
+    origin_url,
+)
 
 
 class TaskPolicyTests(unittest.TestCase):

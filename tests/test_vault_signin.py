@@ -9,9 +9,9 @@ from unittest.mock import patch
 import test_task_profiles as profiles
 from test_passkeys import FakeKeys
 
-from browser import access_levels
-from services.task_policy import TaskPermissionError
-from ui.signin_review import SigninReviewDialog
+from browser.agents.access import access_levels
+from browser.agents.approvals.signin_review import SigninReviewDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 # Synthetic credentials only; the code secret is RFC 6238's published test key.
 USERNAME = "synthetic-user@example.test"

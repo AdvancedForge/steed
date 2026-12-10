@@ -20,13 +20,13 @@ from browser.agents.gateway.chatbot_protocol import (
     parse_response,
 )
 from browser.agents.gateway.command_broker import require_owner_thread
-from services.agent_errors import (
+from browser.agents.tasks.agent_errors import (
     AgentRequestError,
     operation_guidance,
     refusal_guidance,
 )
-from services.task_policy import TaskPermissionError
-from services.task_store import ACTIVE_STATUSES
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
 
 class ChatbotRelay(QObject):
@@ -299,7 +299,7 @@ class ChatbotRelay(QObject):
     def _before_dispatch(self, call):
         self._active()
         if getattr(self.service, "agents_paused", False):
-            from services.agent_errors import AgentRequestError
+            from browser.agents.tasks.agent_errors import AgentRequestError
 
             raise AgentRequestError(
                 "agents_paused", "The user paused all agents. Nothing was done."

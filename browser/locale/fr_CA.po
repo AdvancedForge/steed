@@ -10,31 +10,31 @@ msgstr ""
 "Language: fr_CA\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Always ask"
 msgstr "Toujours demander"
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "A popup before every site, tab, button and form."
 msgstr "Une fenêtre surgissante avant chaque site, onglet, bouton et formulaire."
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Read public sites"
 msgstr "Lire les sites publics"
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Reading public sites in an agent's own window doesn't ask; your tabs, buttons and forms ask."
 msgstr "Lire des sites publics dans la fenêtre propre d'un agent ne demande rien; vos onglets, boutons et formulaires demandent."
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Read everything"
 msgstr "Tout lire"
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Reading doesn't ask, your open tabs too; buttons, forms, sign-ins and downloads ask."
 msgstr "Lire ne demande rien, vos onglets ouverts non plus; les boutons, formulaires, connexions et téléchargements demandent."
 
-#: browser/access_levels.py
+#: browser/agents/access/access_levels.py
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; les mots de passe enregistrés ne sont jamais remis."
 

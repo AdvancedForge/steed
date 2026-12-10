@@ -9,8 +9,8 @@ import test_task_profiles as shared_fixtures
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 
-from services.page_inspector import PageInspectionError
-from services.task_policy import TaskPermissionError, TaskScope
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
 
 HTML = '<form method="post" action="/uploaded" enctype="multipart/form-data"><input type="file" name="file" aria-label="Upload source"><button>Send</button></form>'
 
@@ -151,7 +151,7 @@ class TaskUploadTests(unittest.TestCase):
     def test_revocation_during_copy_prevents_native_binding_and_cleans_staging(self):
         import threading
 
-        from services.task_uploads import UploadCopy
+        from browser.agents.tasks.task_uploads import UploadCopy
 
         task, grant, session, _ = self.opened()
         gate, entered = threading.Event(), threading.Event()

@@ -7,8 +7,8 @@ import test_live_tabs as fixtures
 from PyQt6.QtCore import QUrl
 
 from browser.agents.gateway.webmcp import clean_tools
-from services.agent_errors import AgentRequestError
-from services.task_policy import TaskPermissionError
+from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.task_policy import TaskPermissionError
 
 SHOP = """<html><title>Shop</title><body><p>Kettles</p><script>
 window.added = 0;

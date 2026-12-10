@@ -10,9 +10,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.agents.approvals.creation_review import CreationReviewDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.browser_window import BrowserWindow
-from services.task_policy import TaskPermissionError
-from ui.creation_review import CreationReviewDialog
 
 PAGE = {
     "name": "prices",

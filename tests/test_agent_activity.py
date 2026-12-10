@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from browser.agents.providers import agent_activity as activity
-from services.task_store import TaskStore
+from browser.agents.tasks.task_store import TaskStore
 
 
 class ActivityTests(unittest.TestCase):
@@ -124,7 +124,7 @@ class ActivityTests(unittest.TestCase):
         )
 
     def test_pages_you_attach_count_as_read(self):
-        from services.task_messages import TaskMessages
+        from browser.agents.tasks.task_messages import TaskMessages
 
         chat = self.store.create("Codex conversation").task_id
         messages = TaskMessages(self.store)
@@ -437,7 +437,7 @@ class ActivityTests(unittest.TestCase):
         from datetime import datetime, time, timezone
         from unittest.mock import patch
 
-        from services.task_store import TaskEvent
+        from browser.agents.tasks.task_store import TaskEvent
 
         events = []
 

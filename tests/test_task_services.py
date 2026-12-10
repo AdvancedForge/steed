@@ -14,12 +14,12 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QThread, QUrl
 from PyQt6.QtWebEngineCore import QWebEngineHttpRequest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.agents.approvals.task_dialog import TaskDialog
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.surfaces.prompts import MessageBox as QMessageBox
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_dialog import TaskDialog
 
 
 class TaskServiceTests(unittest.TestCase):

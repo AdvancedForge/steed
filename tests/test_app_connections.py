@@ -11,6 +11,9 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
+from browser.agents.approvals.task_approval import TaskApprovalDialog
+from browser.agents.tasks.task_policy import LiveGrant, TaskScope
+from browser.agents.tasks.task_service import TaskService
 from services.app_accounts import AccountError, AccountStore
 from services.app_connections import AppConnections, AppProvider
 from services.connectors import (
@@ -20,10 +23,7 @@ from services.connectors import (
     ConnectorTool,
 )
 from services.google_connector import GoogleConnector
-from services.task_policy import LiveGrant, TaskScope
-from services.task_service import TaskService
 from ui.app_connections import AppConnectionsDialog
-from ui.task_approval import TaskApprovalDialog
 
 
 class AppConnectionTests(unittest.TestCase):

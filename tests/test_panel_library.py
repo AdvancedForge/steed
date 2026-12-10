@@ -9,12 +9,12 @@ from unittest.mock import patch
 import test_data_panels as panels
 from PyQt6 import sip
 
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.data_panel_format import parse_panel
 from browser.look.layout_format import export_layout
 from browser.look.layout_preferences import preferences_from_config
 from browser.surfaces.prompts import MessageBox as QMessageBox
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
 from ui.data_panels import DataPanelReviewDialog
 
 

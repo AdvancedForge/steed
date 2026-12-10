@@ -17,9 +17,13 @@ from PyQt6.QtWebEngineCore import QWebEngineSettings
 from qt_test_support import keep_directory
 
 from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
-from services.page_inspector import INSPECTION_WORLD, PageInspectionError, PageSnapshot
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
+from browser.agents.pages.page_inspector import (
+    INSPECTION_WORLD,
+    PageInspectionError,
+    PageSnapshot,
+)
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 
 FIXTURE = """<!doctype html><html><head><title>Inspection fixture</title></head><body>
 <h1>Readable document</h1><p>Useful public text</p>

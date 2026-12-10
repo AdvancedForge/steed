@@ -13,11 +13,11 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.agents.approvals.settings_review import SettingsReviewDialog
 from browser.browser_window import BrowserWindow
 from browser.menus import shortcuts
 from browser.navigation import search_keywords
 from browser.privacy.ad_blocker import own_rules
-from ui.settings_review import SettingsReviewDialog
 
 
 class SettingsProposalTests(unittest.TestCase):

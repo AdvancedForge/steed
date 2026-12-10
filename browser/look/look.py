@@ -367,7 +367,7 @@ def apply(registry, profile, changes, *, all_profiles=False, expected=None):
 
 
 def appearance_only(document):
-    """A checked settings proposal (services.settings_proposals.check) that
+    """A checked settings proposal (browser.agents.proposals.settings_proposals.check) that
     changes only the look, else ValueError saying what isn't."""
     if document.get("shortcuts"):
         raise ValueError("Shortcuts are not part of the look.")

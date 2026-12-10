@@ -1777,7 +1777,7 @@ class SimpleNewTabTests(unittest.TestCase):
         self.assertNotIn("newtab_menu", styles.get("global"))
         self.assertTrue(styles.get("global")["status_bar"] is False)
         # So does a theme made with it.
-        from browser.start_page_format import parse_page
+        from browser.agents.proposals.start_page_format import parse_page
 
         theme = parse_page(
             json.dumps(

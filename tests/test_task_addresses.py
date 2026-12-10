@@ -36,7 +36,7 @@ class TaskAddressTests(unittest.TestCase):
 
         from qt_test_support import keep_directory
 
-        from services.task_service import TaskService
+        from browser.agents.tasks.task_service import TaskService
 
         self.directory = tempfile.TemporaryDirectory()
         keep_directory(self.directory)
@@ -49,7 +49,7 @@ class TaskAddressTests(unittest.TestCase):
         self.now = 1000.0
         backend = self.service.backend
         if hasattr(backend, "addresses"):
-            from services.host_addresses import HostAddresses
+            from browser.agents.tasks.host_addresses import HostAddresses
 
             backend.addresses = HostAddresses(self.resolve, clock=lambda: self.now)
         self.requests.clear()
@@ -151,7 +151,11 @@ class TaskAddressTests(unittest.TestCase):
         self.assertNotIn("address_unchecked", self.denied(task_id))
 
     def test_which_names_are_checked_and_why_they_are_refused(self):
-        from services.task_policy import TaskScope, address_checked, address_reason
+        from browser.agents.tasks.task_policy import (
+            TaskScope,
+            address_checked,
+            address_reason,
+        )
 
         for host in ("example.com", "rebind.example", "xn--bcher-kva.example"):
             self.assertTrue(address_checked(host), host)

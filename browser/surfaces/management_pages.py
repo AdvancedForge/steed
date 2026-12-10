@@ -840,7 +840,7 @@ def controller(window, name, source_tab=None):
         page.open_url = opener(page)
         return page
     if name == "library":
-        from ui.file_library import FileLibraryDialog
+        from browser.agents.tasks.file_library_ui import FileLibraryDialog
 
         result = FileLibraryDialog(registry.tasks, window)
         window.file_library_dialog = result
@@ -851,7 +851,7 @@ def controller(window, name, source_tab=None):
 
         return AppConnectionsDialog(registry.app_connections, window)
     if name == "tasks":
-        from ui.task_dialog import TaskDialog
+        from browser.agents.approvals.task_dialog import TaskDialog
 
         return TaskDialog(registry.tasks, window)
     if name == "activity":

@@ -3,8 +3,8 @@
 import unittest
 from unittest.mock import patch
 
-from services.engine_capabilities import qt_engine_capabilities
-from services.task_policy import SUPPORTED_ACTIONS, TaskScope
+from browser.agents.tasks.engine_capabilities import qt_engine_capabilities
+from browser.agents.tasks.task_policy import SUPPORTED_ACTIONS, TaskScope
 
 
 class EngineCapabilitiesTests(unittest.TestCase):

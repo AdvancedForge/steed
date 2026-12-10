@@ -13,11 +13,12 @@ from prompt_pattern import check_prompt
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import access_levels, paths
+from browser import paths
+from browser.agents.access import access_levels
+from browser.agents.approvals.tab_read_review import TabReadReviewDialog
+from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.browser_window import BrowserWindow
-from services.agent_errors import AgentRequestError
-from services.task_policy import TaskPermissionError
-from ui.tab_read_review import TabReadReviewDialog
 
 # A long article whose answer is near its end, past the first part.
 LONG = (
@@ -196,7 +197,7 @@ class TabReadingTests(unittest.TestCase):
 
     def test_a_long_page_comes_in_parts_and_reads_on_without_asking_again(self):
         from browser.agents.gateway.agent_tools import TOOLS
-        from services.tab_reading import TEXT_LIMIT
+        from browser.agents.pages.tab_reading import TEXT_LIMIT
 
         # Most articles in one read (each read is a round trip to the agent,
         # and Codex read a page in 20,000-character pieces), and the agent is
@@ -377,13 +378,13 @@ class TabReadingTests(unittest.TestCase):
 
     def test_agents_read_on_and_say_what_is_not_from_the_page(self):
         from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
+        from browser.agents.pages.tab_reading import PAGE_RULE
         from browser.agents.providers import (
             acp_provider,
             claude_code_provider,
             codex_provider,
             model_assistant,
         )
-        from services.tab_reading import PAGE_RULE
 
         for module in (
             claude_code_provider,

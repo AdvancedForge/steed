@@ -6,8 +6,8 @@ import unittest
 import test_start_page_proposals as fixtures
 from PyQt6 import sip
 
-from browser.start_page_format import parse_page, state_digest
-from ui.start_page_review import StartPageReviewDialog
+from browser.agents.approvals.start_page_review import StartPageReviewDialog
+from browser.agents.proposals.start_page_format import parse_page, state_digest
 
 
 class ThemeProposalTests(unittest.TestCase):

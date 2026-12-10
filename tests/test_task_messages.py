@@ -9,8 +9,12 @@ from unittest.mock import patch
 import test_task_store as fixtures
 
 from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
-from services.task_messages import MESSAGE_BYTES, TASK_MESSAGES, TaskMessages
-from services.task_store import TaskStore
+from browser.agents.tasks.task_messages import (
+    MESSAGE_BYTES,
+    TASK_MESSAGES,
+    TaskMessages,
+)
+from browser.agents.tasks.task_store import TaskStore
 
 
 class TaskMessageTests(unittest.TestCase):
@@ -145,7 +149,7 @@ class TaskMessageTests(unittest.TestCase):
 
     def test_update_budget_and_bounded_wire_response(self):
         task, messages = self.conversation()
-        with patch("services.task_messages.TASK_UPDATES", 2):
+        with patch("browser.agents.tasks.task_messages.TASK_UPDATES", 2):
             messages.post_agent(task, "reply", "Text", state="streaming")
             messages.post_agent(task, "reply", "Text", 1, "streaming")
             with self.assertRaises(ValueError):
@@ -214,8 +218,8 @@ class TaskMessageTests(unittest.TestCase):
 
 class RepeatedPageTests(unittest.TestCase):
     def test_a_page_already_sent_goes_as_a_note_not_its_text_again(self):
+        from browser.agents.tasks.task_messages import without_repeated_pages
         from browser.reading.page_text import attached_pages
-        from services.task_messages import without_repeated_pages
 
         words = "Horses sleep standing up and lying down. " * 400
         first = attached_pages(

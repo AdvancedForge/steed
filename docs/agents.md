@@ -425,7 +425,7 @@ such as `invalid_scope` / `origins` or `invalid_app_scope` /
 or storage paths. Exact repeated requests return the existing pending/approved
 grant. A chat holds several grants at once, each as narrow as what was asked
 and each with its own sites, kind, actions, limits, expiry and revocation
-(`services/chat_grants.py`). There are three kinds: **your tabs** (the tabs
+(`browser/agents/access/chat_grants.py`). There are three kinds: **your tabs** (the tabs
 you hand over, one grant for them all), **your profile** (pages the agent
 opens itself in your signed-in profile) and **private** (a private window,
 and the chat's files, apps and code). A request the chat's grants already

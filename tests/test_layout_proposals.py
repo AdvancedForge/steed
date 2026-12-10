@@ -10,14 +10,14 @@ import test_task_profiles as profiles
 from PyQt6 import sip
 from PyQt6.QtNetwork import QLocalSocket
 
+from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.agents.tasks.task_service import TaskService
 from browser.browser_window import BrowserWindow
 from browser.look.layout_format import LAYOUT_EXAMPLE, export_layout, parse_layout
 from browser.look.layout_preferences import LayoutPreferences, preferences_from_config
 from browser.look.layout_review import LayoutReviewDialog
-from services.task_policy import TaskPermissionError
-from services.task_service import TaskService
-from ui.task_dialog import TaskDialog
 
 
 class PortableLayoutTests(unittest.TestCase):

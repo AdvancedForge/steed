@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import QApplication
 
 from browser import incognito, webengine
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.tasks.task_policy import task_profile_name
 from browser.config import Config
 from browser.downloads.download_dialog import choose_download_destination
 from browser.downloads.download_manager import DownloadManager
@@ -30,7 +31,6 @@ from browser.profiles.site_permissions import (
 from browser.tabs.tab_manager import ClosedTabHistory
 from browser.utils import get_profile_path, sanitize_profile_name
 from browser.webengine import browser_user_agent, configure_web_settings
-from services.task_policy import task_profile_name
 
 logger = logging.getLogger(__name__)
 
@@ -565,8 +565,8 @@ class ProfileRegistry(QObject):
         """Initialize task infrastructure only when an internal client uses it."""
         require_owner_thread(self)
         if self._tasks is None:
-            from services.task_service import TaskService
-            from ui.task_approval import TaskApprovalQueue
+            from browser.agents.approvals.task_approval import TaskApprovalQueue
+            from browser.agents.tasks.task_service import TaskService
 
             self._tasks = TaskService(
                 self.config.config_dir / "tasks.sqlite",
@@ -576,14 +576,14 @@ class ProfileRegistry(QObject):
                 connections=self.app_connections,
             )
             self.app_connections.task_service = self._tasks
-            from browser import access_levels
+            from browser.agents.access import access_levels
 
             # YOLO, chosen (and confirmed) before: on again from the start.
             self._tasks.auto_approve_requests = (
                 access_levels.agent_mode(self.config) == "yolo"
             )
             self.task_approvals = TaskApprovalQueue(self, self._tasks)
-            from ui.handoff_prompt import HandoffPrompt
+            from browser.agents.pages.handoff_prompt import HandoffPrompt
 
             self.handoff_prompt = HandoffPrompt(self, self._tasks)
             self._tasks.failed.connect(lambda _: self.end_agent_access())

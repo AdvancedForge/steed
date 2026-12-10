@@ -5,8 +5,8 @@ from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, Qt, QTimer, pyqtSignal
 
+from browser.agents.tasks.task_artifacts import TaskArtifact
 from services.connector_policy import EFFECTS, connector_name
-from services.task_artifacts import TaskArtifact
 
 
 @dataclass(frozen=True)

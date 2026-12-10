@@ -329,7 +329,7 @@ class PanelInstructionTests(unittest.TestCase):
     def test_restarted_panel_remains_reusable_without_resurrecting_recipient(self):
         self.setup_panel()
         self.service.close()
-        from services.task_service import TaskService
+        from browser.agents.tasks.task_service import TaskService
 
         restarted = TaskService(
             self.config.config_dir / "tasks.sqlite", profiles=self.registry

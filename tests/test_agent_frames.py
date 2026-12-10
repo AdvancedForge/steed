@@ -4,7 +4,7 @@ import unittest
 
 import test_page_inspection as page_fixture
 
-from services.page_inspector import PageInspectionError
+from browser.agents.pages.page_inspector import PageInspectionError
 
 FRAME = """<!doctype html><title>Embedded</title><body style='margin:0'>
 <h2>Embedded checkout</h2>

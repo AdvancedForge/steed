@@ -22,6 +22,7 @@ from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer
 
 from browser import paths
 from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.pages.tab_reading import PAGE_RULE
 from browser.agents.providers.agent_provider import (
     AgentProvider,
     signin_problem,
@@ -30,7 +31,6 @@ from browser.agents.providers.agent_provider import (
     usage,
     wrong_call,
 )
-from services.tab_reading import PAGE_RULE
 
 PROTOCOL_VERSION = 1
 LINE_LIMIT = 1024 * 1024

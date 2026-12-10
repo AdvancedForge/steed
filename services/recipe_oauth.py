@@ -6,10 +6,10 @@ import threading
 import time
 from urllib.parse import urlencode
 
+from browser.agents.tasks.task_workspace import unique_object
 from services.app_accounts import AccountError
 from services.app_oauth import desktop_authorization
 from services.recipe_http import RecipeHttp, check_cancelled
-from services.task_workspace import unique_object
 
 
 def opaque(value, maximum=8192):
