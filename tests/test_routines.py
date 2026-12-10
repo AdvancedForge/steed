@@ -16,8 +16,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser.automation import routines
 from browser.automation.routines import check, describe, last_due
 from browser.automation.routines_dialog import RoutineEditor
-from browser.browser_window import BrowserWindow
 from browser.desktop.desktop_notify import DesktopNotifier
+from browser.window.browser_window import BrowserWindow
 
 
 class Inbox(BaseHTTPRequestHandler):

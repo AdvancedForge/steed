@@ -54,7 +54,7 @@ from browser.agents.connectors.connector_recipes import (
 from browser.agents.connectors.recipe_review import RecipeReviewDialog
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 from browser.agents.workers.worker_approval import WorkerApprovalDialog
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 @asynccontextmanager

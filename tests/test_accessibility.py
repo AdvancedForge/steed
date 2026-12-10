@@ -22,10 +22,10 @@ from PyQt6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.menus.shortcuts import commands
 from browser.settings.settings_dialog import SECTIONS
 from browser.surfaces.management_pages import PAGES
+from browser.window.browser_window import BrowserWindow
 
 AUDIT = (repo.FIXTURES / "accessibility_audit.js").read_text(encoding="utf-8")
 
@@ -528,7 +528,7 @@ class AccessibilityTests(unittest.TestCase):
         # too: 150% is 15 points (20 px), as Steed's pages are 150% of 10.
         from PyQt6.QtGui import QFontInfo
 
-        from ui.tips import TipBubble
+        from browser.window.tips import TipBubble
 
         window = self.window
         field = window.address_bar.address_input

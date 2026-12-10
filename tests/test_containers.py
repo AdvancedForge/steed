@@ -18,9 +18,9 @@ from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tabs.tab_manager as tab_manager
-from browser.browser_window import BrowserWindow
 from browser.profiles import containers
 from browser.tabs.tab_manager import TabState, _parse_states
+from browser.window.browser_window import BrowserWindow
 
 
 class Pages(BaseHTTPRequestHandler):

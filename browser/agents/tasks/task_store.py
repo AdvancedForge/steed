@@ -68,7 +68,7 @@ class TaskGrant:
     status: str
     created_at: str
     expires_at: str
-    # "private", "profile" or "tabs" (services/chat_grants): a chat holds
+    # "private", "profile" or "tabs" (browser/agents/access/chat_grants): a chat holds
     # several grants at once, each of one kind.
     kind: str = "private"
     # The grant this request widens (same kind, same sites), or "".
@@ -330,7 +330,7 @@ class TaskStore:
         return self.get(task_id)
 
     def request_grant(self, task_id, scope, *, kind=None, widens="") -> TaskGrant:
-        """A pending grant of a kind (services/chat_grants; by default from
+        """A pending grant of a kind (browser/agents/access/chat_grants; by default from
         its profile), or one widening the approved grant widens (same kind,
         same sites)."""
         if self.get(task_id).status not in ACTIVE_STATUSES:

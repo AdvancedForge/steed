@@ -295,7 +295,7 @@ class PrivateComputerTests(unittest.TestCase):
     def test_more_for_the_same_sites_widens_after_review_and_other_sites_stay_apart(
         self,
     ):
-        # Round 15 (services/chat_grants): a changed scope used to replace the
+        # Round 15 (browser/agents/access/chat_grants): a changed scope used to replace the
         # grant and close its pages. More for the same sites now widens it in
         # place once reviewed (its pages go on); other sites get a grant of
         # their own; revoking or expiry ends only that grant's pages.

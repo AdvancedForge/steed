@@ -371,7 +371,7 @@ class AgentSidebar(QDockWidget):
         self.surface.command.connect(self._on_command)
         self.surface.reloading.connect(self._reload_context)
         # Its inner edge: a grip to drag, or to reach with Tab and the arrow
-        # keys (ui/sidebar_grip), beside the page; none while it is a tab.
+        # keys (browser/agents/chat/sidebar_grip), beside the page; none while it is a tab.
         from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
         from browser.agents.chat.sidebar_grip import SidebarGrip
@@ -388,7 +388,7 @@ class AgentSidebar(QDockWidget):
         self.service.changed.connect(self.refresh)
         opened = getattr(self.service, "page_opened", None)
         if opened is not None:
-            # Show the agent's pages as tabs as it works (ui/agent_pages).
+            # Show the agent's pages as tabs as it works (browser/agents/chat/agent_pages).
             opened.connect(self._agent_page_opened, Qt.ConnectionType.QueuedConnection)
         if self.providers is not None:
             self.providers.changed.connect(self.refresh)
@@ -419,7 +419,7 @@ class AgentSidebar(QDockWidget):
 
     def show_access(self, task_id=None):
         """What this chat's agent may do now, each grant in plain words with
-        its time left, pages and memory, and Revoke (ui/chat_access); the
+        its time left, pages and memory, and Revoke (browser/agents/access/chat_access); the
         chat goes on whatever is revoked."""
         from browser.agents.access.chat_access import ChatAccessDialog
 
@@ -442,7 +442,7 @@ class AgentSidebar(QDockWidget):
 
     def watch_page(self, session_id):
         """A chat line's Show the page: the agent's page in a private window,
-        as a tab here (ui/agent_pages), or its tab in front."""
+        as a tab here (browser/agents/chat/agent_pages), or its tab in front."""
         from browser.agents.chat import agent_pages
 
         task_id = self._task_id
@@ -1538,7 +1538,7 @@ class AgentSidebar(QDockWidget):
             self._cursor = page["cursor"]
             if not page["has_more"]:
                 break
-        # Each of its grants, in plain words (ui/chat_access): "Codex may
+        # Each of its grants, in plain words (browser/agents/access/chat_access): "Codex may
         # read wikipedia.org in a private window · 10 min left".
         from browser.agents.access.chat_access import access_entries
 
@@ -2138,7 +2138,7 @@ class AgentSidebar(QDockWidget):
                 and self.service._sessions.get(session) == task_id
             ):
                 # Round 15: its page, still open, as a tab you watch
-                # (ui/agent_pages); "watching": it is one already.
+                # (browser/agents/chat/agent_pages); "watching": it is one already.
                 note["watch"] = session
                 note["watching"] = agent_pages.shown(session) is not None
             notes.append(note)

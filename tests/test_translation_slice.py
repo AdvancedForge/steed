@@ -41,7 +41,7 @@ class CanadianFrenchTests(unittest.TestCase):
         self.home.stop()
 
     def window(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.resize(1000, 700)

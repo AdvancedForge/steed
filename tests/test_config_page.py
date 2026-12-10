@@ -259,7 +259,7 @@ def _dynamic():
 class DescriptionTests(unittest.TestCase):
     def test_every_config_key_the_code_reads_has_a_row(self):
         # A setting added to the code without a row on steed:config would be
-        # invisible there and to agents: name it in browser/config_settings.
+        # invisible there and to agents: name it in browser/settings/config_settings.
         keys, dynamic = config_reads()
         known = _dynamic()
         missing = sorted(key for key in keys if key not in config_settings.BY_KEY)

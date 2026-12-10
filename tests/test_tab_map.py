@@ -12,8 +12,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, pyqtSignal
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.menus.command_palette import menu_commands
+from browser.window.browser_window import BrowserWindow
 
 PAGES = [
     ("Lisbon travel guide - Lonely Planet", "https://www.lonelyplanet.com/lisbon"),

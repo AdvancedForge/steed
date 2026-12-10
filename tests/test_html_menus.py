@@ -20,9 +20,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.browser_window import BrowserWindow
 from browser.downloads.download_dialog import choose_download_destination
 from browser.privacy.adblock_dialog import AdBlockDialog
+from browser.window.browser_window import BrowserWindow
 
 
 def selector(attribute, value):

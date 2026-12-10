@@ -94,7 +94,7 @@ class WindowTests(unittest.TestCase):
         keep_directory(self.directory)
         self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
         self.home.start()
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.window = BrowserWindow()
         self.window.show()

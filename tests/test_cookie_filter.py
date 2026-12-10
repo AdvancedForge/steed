@@ -251,7 +251,7 @@ class WindowStressTests(unittest.TestCase):
 
         from PyQt6.QtCore import QCoreApplication, QEvent
 
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         port = self.server.server_port
         for round_ in range(6):

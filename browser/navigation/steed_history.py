@@ -79,7 +79,7 @@ def step(tab, direction, shows=None, start=None):
     index of the next website, or of a Steed page that shows there (shows:
     whether it can, now); empty places between are passed over. None when
     there is nowhere to go. start: the place a Back or Forward not gone yet
-    leads to (it waits for the tab's empty page: ui/page_sleep), counted
+    leads to (it waits for the tab's empty page: browser/engine/page_sleep), counted
     from instead of where the tab is."""
     history = tab.history()
     index, count = history.currentItemIndex(), history.count()

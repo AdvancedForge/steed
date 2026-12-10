@@ -145,7 +145,7 @@ class TranslationGuardTests(unittest.TestCase):
         self.home.stop()
 
     def test_every_menu_item_is_marked(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.show()
@@ -345,7 +345,7 @@ class TranslationGuardTests(unittest.TestCase):
         from PyQt6.QtTest import QTest
         from PyQt6.QtWebEngineCore import QWebEnginePage
 
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.show()
@@ -459,7 +459,7 @@ class TranslationGuardTests(unittest.TestCase):
     def test_history_bookmarks_and_downloads_are_marked(self):
         # Steed's own pages people open most (Ctrl+H, Ctrl+Shift+O, Ctrl+J)
         # were English in every language: every word they show is marked.
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.show()
@@ -497,7 +497,7 @@ class TranslationGuardTests(unittest.TestCase):
         # Import, Keyboard shortcuts and Search keywords stayed English in
         # French (w18 walks): every word they show is marked now, their
         # page's own (dialog.html, dialog.js) too.
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.page_and_script("dialog")
         window = BrowserWindow()
@@ -568,7 +568,7 @@ class TranslationGuardTests(unittest.TestCase):
         # New Tab (built in Python, Steed's most seen page) said "Search or
         # enter a web address", Customize and its choices in English in
         # every language: every word is marked now, in each of its looks.
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         self.windows.append(window)
@@ -598,7 +598,7 @@ class TranslationGuardTests(unittest.TestCase):
         # marked now, as each button shows it.
         from PyQt6.QtWidgets import QLineEdit, QWidget
 
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.show()
@@ -650,7 +650,7 @@ class TranslationGuardTests(unittest.TestCase):
             "_update_zoom",
         }
         self.assertEqual(
-            self.unwrapped(ROOT / "browser/browser_window.py", functions), []
+            self.unwrapped(ROOT / "browser/window/browser_window.py", functions), []
         )
         # Bookmarks and history → Tabs from other devices (sync).
         self.assertEqual(
@@ -671,7 +671,7 @@ class TranslationGuardTests(unittest.TestCase):
         # What Steed sends Settings is marked too: choices, notes, badges,
         # what a profile can't do. Shown in the made-up language, every word
         # on the page is bracketed but names (an agent's, a profile's).
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         window.show()
@@ -718,7 +718,7 @@ class TranslationGuardTests(unittest.TestCase):
         # "Confidentialité et sécurité" wrapped to two lines in Settings'
         # section list (w18 walks): the list grows to its longest name, in
         # every language, and keeps its width as the current one turns bold.
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         for language in ("fr-CA", i18n.PSEUDO_LONG):
             i18n.use(language)
@@ -801,7 +801,7 @@ class TranslationGuardTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QApplication
 
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         i18n.use(i18n.PSEUDO_RTL)
         QApplication.setLayoutDirection(Qt.LayoutDirection.RightToLeft)

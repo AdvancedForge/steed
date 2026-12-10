@@ -13,9 +13,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.reading import page_translation
 from browser.surfaces.prompts import MessageBox
+from browser.window.browser_window import BrowserWindow
 
 PAGE = (
     b"<title>page</title><p id=a>Hello there friend</p><ul><li>Second line</li></ul>"

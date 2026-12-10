@@ -1,5 +1,7 @@
 # Default connector implementation handoff
 
+*Paths are as they were then; see [architecture](../architecture.md#project-structure) for where the code is now.*
+
 **Status — October 4, 2026:** the connector starter branch at `ccf2c4a` is
 integrated into main, with catalogue/setup corrections. This document preserves
 the initial assignment; [SETUP.md](../../connectors/SETUP.md) is the current shipped-service guide.

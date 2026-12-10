@@ -12,9 +12,9 @@ import nacl.utils
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.passwords import passkeys
 from browser.passwords import password_checkup as checkup
+from browser.window.browser_window import BrowserWindow
 
 
 class FakeKeys:

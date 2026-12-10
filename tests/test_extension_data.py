@@ -1,5 +1,5 @@
 """Bookmarks, history and recently closed tabs as extensions see them
-(browser/extension_data): Steed's list as Chrome's tree, its events, and
+(browser/extensions/extension_data): Steed's list as Chrome's tree, its events, and
 moves, renames and refusals as Chrome makes them."""
 
 import copy

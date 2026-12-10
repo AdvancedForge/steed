@@ -18,9 +18,9 @@ from qt_test_support import keep_directory
 
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.profiles.profile_manager import ProfileManager
+from browser.window.browser_window import BrowserWindow
 
 
 class TaskProfileTests(unittest.TestCase):

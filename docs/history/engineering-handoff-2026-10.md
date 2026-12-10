@@ -1,5 +1,7 @@
 # Engineering handoff — October 25, 2026
 
+*Paths are as they were then; see [architecture](../architecture.md#project-structure) for where the code is now.*
+
 ## Start here
 
 **Website editor coverage — latest increment.** `page_inspection.js` now emits

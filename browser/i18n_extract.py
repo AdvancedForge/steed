@@ -13,8 +13,7 @@ data folder with --data-dir) with every text Steed shows, ready for any PO
 editor, or brings one you have up to date with Steed's texts, keeping your
 translations. Settings → Language lists it at once.
 
-Marked text: tr(), trn(), N_(), tr_html() and tr_attr() in Python (browser/,
-ui/, services/),
+Marked text: tr(), trn(), N_(), tr_html() and tr_attr() in Python (browser/),
 data-i18n elements and data-i18n-attrs attributes in Steed's pages
 (browser/web/*.html, browser/assets/*.html), steedT() and steedT.n() in their scripts.
 Each entry says which files use it (no line numbers, so moving code never

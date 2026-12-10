@@ -7,7 +7,7 @@ import test_task_profiles as profiles
 from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtWidgets import QDialog
 
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class AgentAccessUITests(unittest.TestCase):

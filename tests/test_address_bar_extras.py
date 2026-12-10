@@ -9,9 +9,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.history.browsing_history import HistoryEntry
 from browser.navigation import search_keywords
+from browser.window.browser_window import BrowserWindow
 
 
 class Config(dict):

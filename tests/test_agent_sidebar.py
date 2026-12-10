@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QLabel
 
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.providers.codex_provider import CodexProvider
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class AgentSidebarTests(unittest.TestCase):
@@ -48,7 +48,7 @@ class AgentSidebarTests(unittest.TestCase):
     def test_no_agent_hints_where_agents_are_off(self):
         # Incognito showed "Start a chat" over "Agent chats are off", and
         # tips about @ and Ask agent (the walk after round 20).
-        from ui import tips
+        from browser.window import tips
 
         window, sidebar = self.sidebar()
         window.toggle_incognito()
@@ -937,7 +937,7 @@ class AgentSidebarTests(unittest.TestCase):
                 "browser.agents.chat.agent_sidebar.AgentSidebar",
                 side_effect=RuntimeError("fixture"),
             ),
-            patch("browser.browser_window.QMessageBox.warning"),
+            patch("browser.window.browser_window.QMessageBox.warning"),
         ):
             window.agent_sidebar_action.trigger()
         self.assertIsNone(window.agent_sidebar)

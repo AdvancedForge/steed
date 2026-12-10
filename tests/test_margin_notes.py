@@ -20,8 +20,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_ask_agent import FakeSidebar, Request
 
 from browser import webengine
-from browser.browser_window import EXPLAIN_SELECTION, BrowserWindow
 from browser.reading import margin_notes
+from browser.window.browser_window import EXPLAIN_SELECTION, BrowserWindow
 
 # A narrow column with room beside it, under a policy that allows no style
 # or script of the page's own: the note brings its own.

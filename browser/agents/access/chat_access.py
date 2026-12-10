@@ -1,6 +1,6 @@
 """One chat's access, in one compact view (round 15).
 
-A chat holds several grants at once (services/chat_grants). Here each is one
+A chat holds several grants at once (browser/agents/access/chat_grants). Here each is one
 plain line ("Codex may read wikipedia.org in a private window"), with its time
 left, the pages it keeps open and the memory they use, and Revoke beside it:
 revoking one ends it and its pages, and leaves the others. Reached from the

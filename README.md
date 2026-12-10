@@ -91,10 +91,10 @@ is one.
 
 | Folder | What is in it |
 | --- | --- |
-| `browser/` | The browser: windows, tabs, profiles, storage, passwords, extensions |
-| `ui/` | Dialogs, widgets and Steed's own pages (`browser/web/`) |
-| `services/` | Agent tasks, permissions, providers, app connections, workers |
-| `connectors/`, `examples/` | App connection recipes and examples |
+| `browser/` | All of Steed, a folder per feature (`tabs/`, `profiles/`, `passwords/`, …) |
+| `browser/agents/` | Agent tasks, permissions, providers, app connections, workers |
+| `browser/web/` | Steed's own pages |
+| `examples/` | Example connector recipes, layouts and data panels |
 | `tests/` | `unittest` suites and smoke scripts |
 | `docs/` | Documentation, screenshots and older notes |
 

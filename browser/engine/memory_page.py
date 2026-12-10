@@ -80,7 +80,7 @@ class MemoryPage(QWidget):
         QTimer.singleShot(0, self.publish)
 
     def windows(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         return [
             widget

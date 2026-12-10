@@ -15,9 +15,9 @@ from PyQt6.QtWebEngineCore import QWebEngineProfile, qWebEngineChromiumVersion
 from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.navigation.mouse_gestures import MouseGestures
 from browser.webengine import browser_user_agent, user_agent_mismatch
+from browser.window.browser_window import BrowserWindow
 
 
 def page(title):
@@ -367,7 +367,8 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         answer = QMessageBox.StandardButton.No
         with (
             patch(
-                "browser.browser_window.QMessageBox.question", return_value=answer
+                "browser.window.browser_window.QMessageBox.question",
+                return_value=answer,
             ) as asked,
             patch.object(manager, "use_global_cookies") as used,
         ):

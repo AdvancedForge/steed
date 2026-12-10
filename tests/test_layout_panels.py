@@ -10,7 +10,6 @@ from PyQt6 import sip
 from PyQt6.QtGui import QAction
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
-from browser.browser_window import BrowserWindow
 from browser.look.layout_components import PANEL_ACTIONS
 from browser.look.layout_format import (
     LAYOUT_EXAMPLE,
@@ -20,6 +19,7 @@ from browser.look.layout_format import (
 )
 from browser.look.layout_panel import QuickActionsPanel
 from browser.look.layout_preferences import LayoutPreferences
+from browser.window.browser_window import BrowserWindow
 
 
 class PanelFormatTests(unittest.TestCase):

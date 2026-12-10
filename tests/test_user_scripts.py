@@ -12,8 +12,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.custom.user_scripts import PREFIX, clean, matches, parse_sites
+from browser.window.browser_window import BrowserWindow
 
 PAGE = b"<title>site</title><p>text</p><script>window.pageReady = true</script>"
 

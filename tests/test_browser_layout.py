@@ -15,7 +15,6 @@ import test_html_settings as html
 import test_task_profiles as profiles
 from PyQt6.QtCore import Qt
 
-from browser.browser_window import BrowserWindow
 from browser.look.layout_preferences import (
     MENU_ITEMS,
     MENU_LABELS,
@@ -24,6 +23,7 @@ from browser.look.layout_preferences import (
     TOOLBAR_ORDER,
     LayoutPreferences,
 )
+from browser.window.browser_window import BrowserWindow
 
 
 class BrowserLayoutTests(unittest.TestCase):
@@ -158,7 +158,7 @@ class BrowserLayoutTests(unittest.TestCase):
         # person something stays a few seconds; progress and "Ready" wait.
         from unittest.mock import patch
 
-        from browser import browser_window
+        from browser.window import browser_window
 
         window = self.window()
         window.show()

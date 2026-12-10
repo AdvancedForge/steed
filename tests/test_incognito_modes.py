@@ -14,12 +14,12 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import incognito
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.menus import shortcuts
 from browser.profiles.profile_manager import PRIVATE_NAME
 from browser.settings import config_settings
 from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
+from browser.window.browser_window import BrowserWindow
 
 
 def keys(action):
@@ -196,7 +196,7 @@ class IncognitoModeTests(unittest.TestCase):
         made = registry.private_profile
         self.assertIsNotNone(made)
         with patch(
-            "browser.browser_window.QMessageBox.confirm",
+            "browser.window.browser_window.QMessageBox.confirm",
             return_value=True,
         ) as asked:
             self.window.forget_private_action.trigger()
@@ -213,7 +213,7 @@ class IncognitoModeTests(unittest.TestCase):
         old = registry.private_profile
         folder = Path(old.persistentStoragePath()).parent
         with patch(
-            "browser.browser_window.QMessageBox.confirm",
+            "browser.window.browser_window.QMessageBox.confirm",
             return_value=True,
         ):
             self.window.forget_private_action.trigger()
@@ -242,7 +242,7 @@ class IncognitoModeTests(unittest.TestCase):
         private.clear_browsing_data(0, ["history"], said.append)
         self.assertIn("Forget private profile", said[0])
         with patch(
-            "browser.browser_window.QMessageBox.confirm",
+            "browser.window.browser_window.QMessageBox.confirm",
             return_value=True,
         ):
             self.window.forget_private_action.trigger()
@@ -287,9 +287,9 @@ class IncognitoModeTests(unittest.TestCase):
         private = self.window._pop_out_profile_named(PRIVATE_NAME)
         with (
             patch(
-                "browser.browser_window.QMessageBox.confirm", return_value=False
+                "browser.window.browser_window.QMessageBox.confirm", return_value=False
             ) as asked,
-            patch("browser.browser_window.QMessageBox.question", return_value=0),
+            patch("browser.window.browser_window.QMessageBox.question", return_value=0),
         ):
             self.window.forget_private_action.trigger()
         self.assertEqual(asked.call_args.args[3], "Forget")
@@ -297,7 +297,7 @@ class IncognitoModeTests(unittest.TestCase):
         private.close()
         notes = []
         self.window.status_bar.showMessage = lambda text, *_: notes.append(text)
-        with patch("browser.browser_window.QMessageBox.confirm") as asked:
+        with patch("browser.window.browser_window.QMessageBox.confirm") as asked:
             self.assertTrue(self.window.forget_private_profile())
         asked.assert_not_called()  # No window of it to close.
         self.assertEqual(
@@ -391,7 +391,9 @@ class IncognitoModeTests(unittest.TestCase):
         notes, theirs = [], []
         self.window.status_bar.showMessage = lambda text, *_: notes.append(text)
         private.status_bar.showMessage = lambda text, *_: theirs.append(text)
-        with patch("browser.browser_window.QMessageBox.confirm", return_value=True):
+        with patch(
+            "browser.window.browser_window.QMessageBox.confirm", return_value=True
+        ):
             private.forget_private_action.trigger()
         self.assertTrue(private._closing)
         self.assertEqual(

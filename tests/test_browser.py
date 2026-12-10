@@ -23,7 +23,6 @@ from PyQt6.QtWidgets import QDialog, QFileDialog
 from qt_test_support import application, keep_directory
 
 from browser import paths
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.privacy.ad_blocker import FilterEngine
 from browser.profiles.cookie_dialog import CookieDialog
@@ -35,6 +34,7 @@ from browser.tabs.tab_manager import TabManager, TabState
 from browser.tabs.tab_strip import TabStrip
 from browser.utils import load_json, sanitize_profile_name, save_json
 from browser.webengine import Permission as QWebEnginePermission
+from browser.window.browser_window import BrowserWindow
 from main import configure_chromium_flags
 
 
@@ -1011,7 +1011,7 @@ class BrowserTests(unittest.TestCase):
         self.wait_for(lambda: any(loaded))
         shown = "getComputedStyle(document.querySelector('.advert')).display"
         # Past the second look a page gets once it has loaded.
-        from browser.browser_window import COSMETIC_AGAIN_MS
+        from browser.window.browser_window import COSMETIC_AGAIN_MS
 
         QTest.qWait(COSMETIC_AGAIN_MS + 800)
         self.assertNotEqual(self.javascript(shown), "none")
@@ -1931,7 +1931,7 @@ class BrowserTests(unittest.TestCase):
     def test_media_picker_construction_failure_cancels_request(self):
         request = Mock()
         with patch(
-            "browser.browser_window.DesktopMediaDialog",
+            "browser.window.browser_window.DesktopMediaDialog",
             side_effect=RuntimeError("no picker"),
         ):
             with self.assertRaisesRegex(RuntimeError, "no picker"):

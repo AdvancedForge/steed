@@ -545,7 +545,7 @@ class WindowTests(unittest.TestCase):
         self.folder.mkdir()
         self.home = patch("pathlib.Path.home", return_value=root)
         self.home.start()
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.window = BrowserWindow()
         self.registry = self.window.profile_manager.registry

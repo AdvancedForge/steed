@@ -83,7 +83,7 @@ class KeywordSearchBar(QFrame):
         webengine.run_script(tab.page(), script, answered, world=webengine.STEED_WORLD)
 
     def offer(self, tab, name, query):
-        from browser.browser_window import search_engine_name
+        from browser.window.browser_window import search_engine_name
 
         self.tab, self.url, self.query = tab, QUrl(tab.url()), query
         self.label.setText(f"{name} found no match for “{query}”.")

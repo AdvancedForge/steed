@@ -16,33 +16,42 @@ steed/                      (the repository)
 ├── requirements.txt        The engine (PyQt6, Qt WebEngine)
 ├── requirements-dev.txt    Plus the lint and format tool
 ├── requirements/           Optional extras: mcp, apps, dictation, worker wheels
-├── browser/                The browser itself
-│   ├── browser_window.py   Main window: tabs, profiles, menus, permissions
-│   ├── profile_manager.py  Profiles and the shared engine registry
-│   ├── tab_manager.py      Tab save/restore, closed tabs, tab groups
+├── browser/                All of Steed: one package, a folder per feature
+│   ├── window/             Main window (browser_window.py): tabs, profiles, menus, permissions
+│   ├── profiles/           Profiles and the shared engine registry (profile_manager.py),
+│   │                       containers, cookies, site settings, website permissions
+│   ├── tabs/               Tab strip, save/restore and closed tabs (tab_manager.py), groups
+│   ├── navigation/         Address bar, search, find, error and crash pages
+│   ├── passwords/          Encrypted vault, filling, checkup, passkeys
+│   ├── privacy/            Request filtering (ad_blocker.py; adblock_stand_ins.py: what
+│   │                       $redirect serves; scriptlets.py: ##+js), cookie banners, HTTPS-first
+│   ├── extensions/         Chrome extensions: install, bridge, rules, shim, data
+│   ├── engine/, look/, menus/, surfaces/, settings/, newtab/, bookmarks/,
+│   │   history/, reading/, page_tools/, downloads/, dictation/, desktop/,
+│   │   watches/, automation/, custom/
+│   │                       The other features, a folder each (its __init__.py says what)
+│   ├── agents/             Everything agents do: tasks/ (the task service and its
+│   │                       permissions), access/, approvals/, providers/ (Codex,
+│   │                       Claude Code, ACP), gateway/, chat/, pages/, proposals/,
+│   │                       connectors/ (app connections; recipes/ holds the packaged
+│   │                       recipes), panels/, workers/
+│   ├── web/                HTML, CSS and scripts of Steed's own pages (steed:…)
+│   ├── assets/             Start page, icon and fonts
+│   ├── data/, locale/      Vendored scripts and rules; translations
 │   ├── webengine.py        Engine settings; the one place engine details live
 │   ├── config.py           Settings (~/.custom_browser/config.json)
-│   ├── password_*.py       Encrypted vault, filling, checkup; passkeys.py
-│   ├── cookie_*.py         Cookie viewing, sharing between profiles, snapshots
-│   ├── extension*.py       Chrome extensions: install, bridge, rules, shim, data
-│   ├── ad_blocker.py       Request filtering (adblock_stand_ins.py: what $redirect serves; scriptlets.py: ##+js); download_manager.py, privacy.py, …
+│   ├── paths.py            Where Steed's own files are in the checkout
 │   └── build_codecs.py, upgrade_engine.py, install_launcher.py,
 │       setup_translation.py, install_worker_bundle.py
 │                           Helper commands: .venv/bin/python -m browser.<name>
-├── ui/                     Windows, dialogs and widgets; browser/web/ holds the HTML,
-│                           CSS and scripts of Steed's own pages (steed:…)
-├── services/               Agent tasks and their permissions, the agent gateway
-│                           and providers (Codex, Claude Code, ACP), app
-│                           connections, workers, routines, watches, dictation
-├── connectors/             Packaged app connection recipes and their fixtures
-├── examples/               Example connector recipes and data panels
+├── examples/               Example connector recipes, layouts and data panels
 ├── tests/                  unittest suites (test_*.py), smoke scripts, fixtures
 └── docs/                   This documentation, screenshots, release plan, history
 ```
 
-`browser/`, `ui/` and `services/` are packages imported from the repository
-root (`from browser import config`, `from browser.navigation.address_bar import …`). Each
-module starts with a docstring saying what it is for.
+`browser/` is the one package, imported from the repository root (`from browser
+import config`, `from browser.navigation.address_bar import …`). Each folder's
+`__init__.py` and each module start with a docstring saying what it is for.
 
 The smoke and profile-restart files are runnable scripts rather than unittest modules, so
 `unittest discover` does not collect them; run them directly as shown below.
@@ -275,7 +284,7 @@ started, with its page already there, counts as done: its spinner stops and
 it may freeze or unload, since what is left is a part of the page that never
 finishes; Qt WebEngine signals no new load in such a tab, so a page asked for
 in it shows loading again until it settles in turn; `LOAD_SETTLE_MS` and
-`_settle_load` in `browser/browser_window.py`), and tabs you mark with
+`_settle_load` in `browser/window/browser_window.py`), and tabs you mark with
 **Keep this tab loaded** (tab right-click menu, beside Mute while tabs freeze
 or unload within the hour, else under More; a marked frozen tab wakes at
 once; the mark is saved with the session; a frozen or unloaded tab's hover card

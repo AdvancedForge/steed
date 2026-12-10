@@ -180,7 +180,7 @@ class Notifications(QObject):
         return self.desktop.notify(summary, body, on_click=on_click, replaces=replaces)
 
     def _window(self):
-        from browser.browser_window import last_used_window
+        from browser.window.browser_window import last_used_window
 
         return last_used_window(self.registry)
 

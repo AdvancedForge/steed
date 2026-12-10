@@ -20,9 +20,9 @@ from PyQt6.QtWidgets import QApplication
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from browser import webengine  # noqa: E402
-from browser.browser_window import BrowserWindow  # noqa: E402
 from browser.config import Config  # noqa: E402
 from browser.webengine import prepare_engine_environment  # noqa: E402
+from browser.window.browser_window import BrowserWindow  # noqa: E402
 
 
 def run(data, phase, site, profiles, restore):

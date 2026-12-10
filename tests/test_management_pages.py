@@ -1411,7 +1411,7 @@ class ManagementPageTests(unittest.TestCase):
         self.assertEqual(window.settings_dialog._section, "privacy")
 
     def test_restored_tabs_show_what_they_showed_two_of_a_page_too(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = self.window()
         window._open_management("history")  # Ctrl+H: a tab of its own.

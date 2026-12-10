@@ -487,11 +487,11 @@ class BrowserTab(webengine.View):
     """Represents a single browser tab."""
 
     # The empty page under one of Steed's own pages, let go while that page is
-    # shown (ui/page_sleep.release_under): never seen, it kept a view's drawing
+    # shown (browser/engine/page_sleep.release_under): never seen, it kept a view's drawing
     # and a page process of its own.
     page_released = False
     # Its empty page is loading again before the tab goes where it was sent
-    # (ui/page_sleep.keep_under); where it was sent waits (after_waking),
+    # (browser/engine/page_sleep.keep_under); where it was sent waits (after_waking),
     # and a Back or Forward waiting so, the place it goes to (waiting_place).
     waking = False
     after_waking = None
@@ -610,7 +610,8 @@ class BrowserTab(webengine.View):
         # view: their name, not "about:blank".
         agent_page = getattr(self, "agent_page", None)
         if agent_page is not None and not sip.isdeleted(agent_page):
-            return agent_page.page_title()  # An agent's page (ui/agent_pages).
+            # An agent's page (browser/agents/chat/agent_pages).
+            return agent_page.page_title()
         if getattr(self, "workspace_name", None):
             from browser.surfaces.management_pages import page_title
 
@@ -2301,7 +2302,7 @@ class BrowserWindow(QMainWindow):
         self.take_back_button.setProperty("primary", True)
         self.take_back_button.clicked.connect(self._take_back_current_tab)
         # What the chat may do besides this tab, each grant with Revoke
-        # (ui/chat_access).
+        # (browser/agents/access/chat_access).
         self.access_button = QPushButton("What it may do")
         self.access_button.setToolTip(
             "Everything this chat's agent may do now, with Revoke on each"
@@ -2384,7 +2385,7 @@ class BrowserWindow(QMainWindow):
         self.status_bar = QStatusBar()
         self.setStatusBar(self.status_bar)
         # With the status bar hidden, its messages show briefly over the page.
-        from ui.status_overlay import StatusOverlay
+        from browser.window.status_overlay import StatusOverlay
 
         self.status_overlay = StatusOverlay(self)
         self.status_bar.messageChanged.connect(self.status_overlay.show_message)
@@ -4436,7 +4437,7 @@ class BrowserWindow(QMainWindow):
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return None
-        from ui import tips
+        from browser.window import tips
 
         # The agent tip teaches this ("choose Ask Agent"): used, it has
         # nothing left to say, so it neither shows now nor later.
@@ -4947,7 +4948,7 @@ class BrowserWindow(QMainWindow):
 
     def _toggle_agent_sidebar(self, visible):
         if visible:
-            from ui import tips
+            from browser.window import tips
 
             QTimer.singleShot(
                 800,
@@ -7027,7 +7028,7 @@ class BrowserWindow(QMainWindow):
         held = self.focusWidget()
         had_keyboard = held is not None and tab.isAncestorOf(held)
         profile_name = self.profile_manager.current_profile_name
-        # An agent's page (ui/agent_pages) is its own, not one of your tabs.
+        # An agent's page (browser/agents/chat/agent_pages) is its own, not one of your tabs.
         remember = remember and getattr(tab, "agent_page", None) is None
         if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
@@ -7777,7 +7778,7 @@ class BrowserWindow(QMainWindow):
 
     def _show_tab_agent_access(self):
         """The banner's What it may do: the access of the chat using the tab
-        in front, in its compact view (ui/chat_access)."""
+        in front, in its compact view (browser/agents/access/chat_access)."""
         service = self._live_tasks
         tab = self.tabs[self.current_tab_index] if self.tabs else None
         session = (
@@ -7850,7 +7851,7 @@ class BrowserWindow(QMainWindow):
         if getattr(tab, "agent_page", None) is not None and not url_text.startswith(
             "@"
         ):
-            # An agent's page is its own (ui/agent_pages): where you go
+            # An agent's page is its own (browser/agents/chat/agent_pages): where you go
             # opens in a tab of yours.
             tab = self._new_tab(url="about:blank", return_tab=True)
         # Typed and gone: the keyboard moves to the page once it commits.
@@ -11074,7 +11075,7 @@ class BrowserWindow(QMainWindow):
     def clear_site_data(self, host, ask=True):
         """Everything one site stores (asking first, with how much), in the
         profile's containers too, as Firefox clears a site in every
-        container (ui/container_tabs.clear_site)."""
+        container (browser/profiles/container_tabs.clear_site)."""
         from browser.i18n import number
         from browser.privacy import privacy
         from browser.profiles import container_tabs, site_data
@@ -11362,7 +11363,7 @@ class BrowserWindow(QMainWindow):
 
     def _cover_errors(self, tab):
         """Keep the engine's own error page from showing in tab before
-        Steed's (ui/error_page.cover), in the page's colour as it is now."""
+        Steed's (browser/navigation/error_page.cover), in the page's colour as it is now."""
         from browser.navigation import error_page
 
         style = self.profile_manager.registry.page_style
@@ -11473,7 +11474,7 @@ class BrowserWindow(QMainWindow):
         if ok and getattr(self, "_lumen", False):
             self._read_theme_color(tab)
         if ok and tab is self._current_browser_tab():
-            from ui import tips
+            from browser.window import tips
 
             if page_name(tab.url()) == "newtab":
                 # Only while that New Tab is still the page in front.
@@ -11596,7 +11597,7 @@ class BrowserWindow(QMainWindow):
             self.tab_manager.save_groups()
         for index, tab in enumerate(self.tabs):
             if getattr(tab, "agent_page", None) is not None:
-                continue  # An agent's page (ui/agent_pages): never restored.
+                continue  # An agent's page (browser/agents/chat/agent_pages): never restored.
             group = tab.group
             url = tab.url().toString() or tab.page().requestedUrl().toString()
             if getattr(tab, "agent_panel", False):
@@ -12125,7 +12126,7 @@ class BrowserWindow(QMainWindow):
         from browser.engine import page_sleep
 
         if (
-            # Steed's own pages unload as web tabs do (ui/page_sleep).
+            # Steed's own pages unload as web tabs do (browser/engine/page_sleep).
             (getattr(tab, "workspace_name", None) and not page_sleep.can_sleep(tab))
             or getattr(tab, "agent_panel", False)
             or getattr(tab, "keep_loaded", False)
@@ -12548,7 +12549,7 @@ class BrowserWindow(QMainWindow):
         ("Sir Michael…"): once, a tip offers them down the side, where
         titles fit, or groups (everyday review, r11: nothing offered either
         at ten tabs). Not now, or a choice, and it never comes back."""
-        from ui import tips
+        from browser.window import tips
 
         bar = self.tab_bar
         if self._closing or bar.vertical or not bar.isVisible():
@@ -13022,7 +13023,7 @@ class BrowserWindow(QMainWindow):
         if sip.isdeleted(self) or getattr(self, "_closing", True) or new is None:
             return
         if new is self.address_bar.address_input:
-            from ui import tips
+            from browser.window import tips
 
             tips.offer(self, "address", self.address_bar)
         split = getattr(self, "split_tab", None)
@@ -14886,7 +14887,7 @@ class BrowserWindow(QMainWindow):
         self.glass_action.setChecked(value["glass"])
         self.compact_action.setChecked(value["compact"])
         if getattr(self, "compact", None) is None:
-            from ui.compact_mode import CompactChrome
+            from browser.window.compact_mode import CompactChrome
 
             self.compact = CompactChrome(self)
         if self.compact.active != value["compact"]:

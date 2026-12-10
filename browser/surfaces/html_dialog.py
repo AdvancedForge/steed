@@ -774,7 +774,7 @@ class HtmlDialog(QDialog):
             if tone in ("neutral", "danger", "quiet"):
                 node["tone"] = tone
         elif isinstance(widget, QLabel) and widget.property("picture"):
-            # A small picture of something in use (an empty page's: ui/terms),
+            # A small picture of something in use (an empty page's: browser/surfaces/terms),
             # drawn by the page from its own fixed pictures, by name.
             node.update(
                 kind="picture",

@@ -322,7 +322,7 @@ class WindowTests(unittest.TestCase):
     def test_a_tip_goes_when_a_steed_page_takes_new_tabs_place(self):
         # The address bar's tip stayed over History opened from New Tab.
         from browser.newtab.start_pages import page_name
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         blank = window._new_tab(return_tab=True)
@@ -341,7 +341,7 @@ class WindowTests(unittest.TestCase):
         from PyQt6.QtCore import QPoint, QRect
 
         from browser.newtab.start_pages import page_name
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         blank = window._new_tab(return_tab=True)

@@ -13,8 +13,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.privacy.link_cleaning import clean_link
+from browser.window.browser_window import BrowserWindow
 
 
 class Pages(BaseHTTPRequestHandler):

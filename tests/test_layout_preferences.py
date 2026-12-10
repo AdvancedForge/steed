@@ -20,7 +20,6 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser.browser_window import BrowserWindow, reorder_menus
 from browser.config import Config
 from browser.look.layout_preferences import (
     LAYOUT_VERSION,
@@ -36,6 +35,7 @@ from browser.look.layout_preferences import (
 )
 from browser.navigation.address_bar import AddressBar
 from browser.tabs.tab_strip import TabStrip
+from browser.window.browser_window import BrowserWindow, reorder_menus
 
 
 class LayoutPreferenceStorageTests(unittest.TestCase):

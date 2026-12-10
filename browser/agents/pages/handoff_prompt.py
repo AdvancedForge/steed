@@ -145,7 +145,7 @@ class HandoffPrompt(QObject):
         dialog.refresh_state()
         reveal = getattr(dialog, "reveal", None)
         if reveal is not None:
-            # The page is a tab you watch (ui/agent_pages): that tab, in front.
+            # The page is a tab you watch (browser/agents/chat/agent_pages): that tab, in front.
             reveal()
             return dialog.window()
         dialog.show()

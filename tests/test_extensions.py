@@ -24,10 +24,10 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.extensions import extension_build as eb
 from browser.extensions import extensions as ext
 from browser.extensions.extensions import Extensions, crx_zip, inspect, store_id
+from browser.window.browser_window import BrowserWindow
 
 STORE_ID = "abcdefghijklmnopabcdefghijklmnop"
 MANIFEST = {
@@ -1109,8 +1109,8 @@ class NewProfileTests(WindowBase):
             self.wait(lambda c=child: sip.isdeleted(c) or not c.isVisible())
         # Profile → New Profile in New Window (Ctrl+Alt+N), which asks
         # nothing, brings them in (round 21: copies came listed as its own).
-        from browser import browser_window
         from browser.extensions import extensions_from
+        from browser.window import browser_window
 
         with patch.object(
             browser_window.QInputDialog, "getText", return_value=("Quick", True)

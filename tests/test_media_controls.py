@@ -16,8 +16,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.page_tools import media_controls
+from browser.window.browser_window import BrowserWindow
 
 
 def tone():
@@ -216,7 +216,7 @@ class MediaTests(unittest.TestCase):
         # Everyday review, round 12: a "Paused" pill stayed in the toolbar
         # for a video stopped long before. Paused a while, or in a tab behind
         # the one shown, it is the play icon alone, as Chrome's media button.
-        from browser.browser_window import MEDIA_PAUSED_QUIET
+        from browser.window.browser_window import MEDIA_PAUSED_QUIET
 
         tab = self.playing_tab()
         bar = self.window.address_bar
@@ -252,7 +252,7 @@ class MediaTests(unittest.TestCase):
         from PyQt6.QtGui import QEnterEvent
         from PyQt6.QtWidgets import QApplication
 
-        from browser.browser_window import MEDIA_PAUSED_QUIET
+        from browser.window.browser_window import MEDIA_PAUSED_QUIET
 
         tab = self.playing_tab()
         bar = self.window.address_bar

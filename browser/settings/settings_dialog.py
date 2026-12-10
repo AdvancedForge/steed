@@ -1628,7 +1628,7 @@ def _created(name, here, look, extensions, source=""):
     return fill(sentence, name=name, n=n, source=source)
 
 
-# Amounts' words as Agent activity's lists give them (services/agent_activity:
+# Amounts' words as Agent activity's lists give them (browser/agents/providers/agent_activity:
 # "Never", "$2.50 (yours)", "250k tokens"), in the language Steed is shown in.
 NEVER, OTHER = N_("Never"), N_("Other amount…")
 YOURS = re.compile(r"(?P<amount>.+) \(yours\)")

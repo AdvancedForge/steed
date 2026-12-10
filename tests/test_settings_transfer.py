@@ -26,7 +26,7 @@ class TransferTests(unittest.TestCase):
         self.root = Path(self.directory.name)
         self.home = patch("pathlib.Path.home", return_value=self.root)
         self.home.start()
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.window = BrowserWindow()
         self.registry = self.window.profile_manager.registry
@@ -185,7 +185,7 @@ class TransferTests(unittest.TestCase):
             patch(
                 "browser.settings.settings_transfer_dialog.ImportSettingsDialog"
             ) as dialog,
-            patch("browser.browser_window.QMessageBox.warning") as warned,
+            patch("browser.window.browser_window.QMessageBox.warning") as warned,
         ):
             self.assertIsNone(self.window.import_settings(str(path)))
         warned.assert_called_once()

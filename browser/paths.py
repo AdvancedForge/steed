@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # The folders that hold Steed's Python, from ROOT: translation extraction and
 # the tests that read every module walk these.
-PACKAGES = ("browser", "ui", "services")
+PACKAGES = ("browser",)
 LAUNCHER = ROOT / "steed"
 AGENT_MCP = ROOT / "agent_mcp.py"
 WEB = ROOT / "browser/web"

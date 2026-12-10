@@ -13,7 +13,7 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 TALL = (
     b"<title>tall</title><style>body{margin:0}div{height:3000px;width:600px;"

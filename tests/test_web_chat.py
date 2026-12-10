@@ -8,7 +8,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from browser.agents.chat.web_chat import WebChatPromptDialog
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class WebChatTests(unittest.TestCase):
@@ -138,7 +138,7 @@ class WebChatTests(unittest.TestCase):
         view = self.chat(window)
         self.assertIs(window.tabs[window.current_tab_index], view)
         with patch(
-            "browser.browser_window.QMessageBox.information",
+            "browser.window.browser_window.QMessageBox.information",
             side_effect=AssertionError("Not a chat website"),
         ):
             window._dock_web_chat()

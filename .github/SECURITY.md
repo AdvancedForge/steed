@@ -11,5 +11,5 @@ public issue for it. Include what you found, how to reproduce it, and the commit
 you tested.
 
 Areas that matter most: the password vault, agent permissions and the agent
-gateway (`services/`), extension handling, and anything that lets a web page
+gateway (`browser/agents/`), extension handling, and anything that lets a web page
 reach Steed's own pages or settings.

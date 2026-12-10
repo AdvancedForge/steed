@@ -3,7 +3,8 @@
 What each round of work changed, newest first, as written at the time. For
 where things stand now, see the [roadmap](../../ROADMAP.md); for how things
 work, the [documentation](../README.md). Links and file names are as they were
-then: modules now live in `browser/`, and the documentation in `docs/`.
+then; see the [architecture](../architecture.md#project-structure) for where the
+code is now.
 
 ## Rounds since October 25, 2026
 

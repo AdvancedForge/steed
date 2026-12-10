@@ -386,7 +386,7 @@ def run_phase(phase, tabs, out):
     results["platform"] = app.platformName()
     results["versions"] = webengine.versions()
     results["flags"] = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
-    from browser.browser_window import BrowserWindow
+    from browser.window.browser_window import BrowserWindow
 
     window = BrowserWindow()
     window.resize(*WINDOW_SIZE)

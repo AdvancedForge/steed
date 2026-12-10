@@ -7,7 +7,7 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import QUrl
 
 from browser.agents.pages.page_inspector import PageInspectionError
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 HTML = """<html><title>Semantics fixture</title><body>
 <h1>Semantics</h1>

@@ -25,8 +25,8 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import i18n, webengine
-from browser.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
+from browser.window.browser_window import BrowserWindow
 
 ROOT = repo.ROOT
 
@@ -252,7 +252,7 @@ import json, os, signal, sys, time
 sys.path[:0] = [{tests!r}, {root!r}]
 from qt_test_support import application
 app = application()
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
 
 def wait(predicate, seconds=60):
@@ -296,7 +296,7 @@ import json, os, signal, sys, time
 sys.path[:0] = [{tests!r}, {root!r}]
 from qt_test_support import application
 app = application()
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
 
 def wait(predicate, seconds=60):
@@ -352,7 +352,7 @@ app = application()
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, pyqtSlot
 from browser.engine import qt_cleanup; from browser import webengine
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
 
 went = []

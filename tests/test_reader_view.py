@@ -13,8 +13,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.reading.reader_view import MIN_ARTICLE, article
+from browser.window.browser_window import BrowserWindow
 
 PARAGRAPH = (
     "Steed keeps the reading calm. This sentence is long enough to count as "

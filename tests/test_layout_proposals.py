@@ -14,10 +14,10 @@ from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from browser.browser_window import BrowserWindow
 from browser.look.layout_format import LAYOUT_EXAMPLE, export_layout, parse_layout
 from browser.look.layout_preferences import LayoutPreferences, preferences_from_config
 from browser.look.layout_review import LayoutReviewDialog
+from browser.window.browser_window import BrowserWindow
 
 
 class PortableLayoutTests(unittest.TestCase):

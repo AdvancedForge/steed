@@ -12,7 +12,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QRect, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.tabs.tab_manager as tab_manager
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 def urls(window):
@@ -417,7 +417,8 @@ class ProfileSessionTests(unittest.TestCase):
     def test_a_windows_profile_notes_go_when_it_switches_again(self):
         window = self.window
         with patch(
-            "browser.browser_window.QInputDialog.getText", return_value=("Work", True)
+            "browser.window.browser_window.QInputDialog.getText",
+            return_value=("Work", True),
         ):
             window._new_profile_window()
         work = window._child_windows[-1]

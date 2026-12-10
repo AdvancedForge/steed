@@ -36,7 +36,8 @@ from browser.incognito import SEARCH_NAME, is_private
 
 ROOT, BAR, OTHER = "0", "1", "2"
 PERMANENT = {ROOT: "", BAR: "Bookmarks bar", OTHER: "Other bookmarks"}
-FOLDER_STEP = " / "  # As in Steed's bookmark folders (ui/bookmarks_dialog).
+# As in Steed's bookmark folders (browser/bookmarks/bookmarks_dialog).
+FOLDER_STEP = " / "
 APIS = ("bookmarks", "history", "sessions")
 HISTORY_RESULTS = 100
 SESSION_RESULTS = 25

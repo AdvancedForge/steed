@@ -24,7 +24,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import browser.newtab.newtab_photo as photos
 from browser import webengine
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 def jpeg():

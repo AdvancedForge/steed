@@ -2291,7 +2291,7 @@ class QtBrowserBackend(QObject):
 
     def attach_view(self, session_id, parent=None, *, trusted=False):
         """A view of the session's page, input shielded. trusted: you asked to
-        watch it (ui/agent_pages), which needs no attach in the agent's grant."""
+        watch it (browser/agents/chat/agent_pages), which needs no attach in the agent's grant."""
         session = self._session(session_id)
         if session.borrowed_view is not None:
             return session.borrowed_view

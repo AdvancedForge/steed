@@ -15,12 +15,12 @@ from PyQt6.QtNetwork import QLocalSocket
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import main
-from browser.browser_window import BrowserWindow
 from browser.desktop.single_instance import (
     InstanceServer,
     launch_urls,
     request_existing,
 )
+from browser.window.browser_window import BrowserWindow
 
 ROOT = repo.ROOT
 CLIENT = """

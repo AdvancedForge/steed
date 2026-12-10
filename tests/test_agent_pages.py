@@ -1,4 +1,4 @@
-"""An agent's own pages in private windows, as tabs you watch (ui/agent_pages)."""
+"""An agent's own pages in private windows, as tabs you watch (browser/agents/chat/agent_pages)."""
 
 import unittest
 
@@ -166,7 +166,7 @@ class AgentPagesTests(unittest.TestCase):
         self.assertEqual(agent_pages.most(config), agent_pages.MOST_DEFAULT)
 
     def test_a_page_in_your_profile_is_a_watchable_tab_of_that_profile_only(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window, _ = self.window()
         task = self.task()

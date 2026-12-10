@@ -134,7 +134,7 @@ class KeyringWindowTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.directory = tempfile.TemporaryDirectory()
         keep_directory(self.directory)

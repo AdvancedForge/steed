@@ -19,7 +19,7 @@ from browser.agents.tasks.file_library import CHUNK_BYTES, FileLibrary, read_imp
 from browser.agents.tasks.file_library_ui import FileLibraryDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class FileLibraryTests(unittest.TestCase):

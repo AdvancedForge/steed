@@ -12,9 +12,9 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.menus import shortcuts
 from browser.menus.shortcuts_dialog import ShortcutsDialog
+from browser.window.browser_window import BrowserWindow
 
 
 def keys(window, name):

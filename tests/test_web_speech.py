@@ -13,8 +13,8 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_dictation import FAKE_WORKER, FakeRecorder, spoken
 
-from browser.browser_window import BrowserWindow
 from browser.dictation import dictation, web_speech
+from browser.window.browser_window import BrowserWindow
 
 PAGE = """<title>Speech</title><script>
 window.log = [];

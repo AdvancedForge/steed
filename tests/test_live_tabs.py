@@ -14,7 +14,7 @@ from browser.agents.gateway.agent_tools import json_value
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_client import TaskClient
 from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 HTML = """<html><title>Live fixture</title><body>
 <h1>Current live document</h1><input id="field" aria-label="Message" value="PRIVATE_VALUE">
@@ -851,7 +851,7 @@ class LiveTabsTests(unittest.TestCase):
         # the page it covered a site's header (Wikipedia's Donate: walk,
         # round 10). A small pill over the foot of the page, in the middle,
         # with Take Back, as Claude in Chrome shows it.
-        from browser.browser_window import LIVE_BAR_WIDTH
+        from browser.window.browser_window import LIVE_BAR_WIDTH
 
         window, view = self.window()
         area = window.tab_container

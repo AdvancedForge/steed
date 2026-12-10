@@ -12,7 +12,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.agents.approvals.creation_review import CreationReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 PAGE = {
     "name": "prices",

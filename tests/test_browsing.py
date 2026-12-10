@@ -13,7 +13,7 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class Page(BaseHTTPRequestHandler):
@@ -366,7 +366,7 @@ class EndlessLoadTests(unittest.TestCase):
         from browser.engine import memory_modes
 
         window = self.window
-        with patch("browser.browser_window.LOAD_SETTLE_MS", 600):
+        with patch("browser.window.browser_window.LOAD_SETTLE_MS", 600):
             tab = window._new_tab(url=self.origin + "/", return_tab=True)
             self.wait(lambda: tab.title() == "Endless")
             window._new_tab(url="about:blank")  # It goes to the background.
@@ -394,7 +394,7 @@ class EndlessLoadTests(unittest.TestCase):
 
     def test_a_long_load_settles_in_the_window_its_tab_moved_to(self):
         window = self.window
-        with patch("browser.browser_window.LOAD_SETTLE_MS", 600):
+        with patch("browser.window.browser_window.LOAD_SETTLE_MS", 600):
             tab = window._new_tab(url=self.origin + "/moved", return_tab=True)
             window._new_tab(url="about:blank")
             self.wait(lambda: tab.title() == "Endless")

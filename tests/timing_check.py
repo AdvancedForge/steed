@@ -78,9 +78,9 @@ def run_round(home: Path, restored: bool, load_all: bool) -> dict:
 
     import main
     from browser import webengine
-    from browser.browser_window import BrowserWindow
     from browser.config import Config
     from browser.engine import memory_modes
+    from browser.window.browser_window import BrowserWindow
 
     class HideWatch(QObject):
         """Notes when the window leaves the screen, before cleanup finishes."""

@@ -11,10 +11,10 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.tabs import session_history
 from browser.tabs.session_history import SessionHistory, describe
 from browser.tabs.tab_manager import TabState
+from browser.window.browser_window import BrowserWindow
 
 
 def state(url, title=""):

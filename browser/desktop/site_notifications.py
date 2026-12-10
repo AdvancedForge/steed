@@ -56,7 +56,7 @@ def _origin(url):
 
 
 def _windows():
-    from browser.browser_window import BrowserWindow
+    from browser.window.browser_window import BrowserWindow
 
     return [
         window

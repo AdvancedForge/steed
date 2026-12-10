@@ -97,7 +97,7 @@ class PersonalityPageTests(unittest.TestCase):
     def test_a_preset_sets_the_look_at_once_and_one_undo_puts_it_back(self):
         # The design review's magical idea: one control that sets dozens of
         # values, live, with one undo; each value stays changeable.
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         self.windows.append(window)

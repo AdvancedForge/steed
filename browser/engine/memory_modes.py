@@ -705,8 +705,8 @@ def _open_pages():
     from PyQt6.QtWidgets import QApplication
 
     from browser import webengine
-    from browser.browser_window import BrowserWindow
     from browser.profiles import cookie_snapshot
+    from browser.window.browser_window import BrowserWindow
 
     pages = list(webengine.hidden_pages())
     for widget in QApplication.allWidgets():

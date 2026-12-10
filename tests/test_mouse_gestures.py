@@ -10,8 +10,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
 from PyQt6.QtGui import QMouseEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import browser_window as bw
 from browser.navigation.mouse_gestures import directions
+from browser.window import browser_window as bw
 
 
 class DirectionTests(unittest.TestCase):

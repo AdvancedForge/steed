@@ -10,8 +10,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from qt_test_support import application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.custom import packs
+from browser.window.browser_window import BrowserWindow
 
 AUTOMATION = {
     "name": "Kettle check",

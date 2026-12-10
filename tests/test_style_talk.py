@@ -105,7 +105,7 @@ class StyleTalkPageTests(unittest.TestCase):
         return found[0]
 
     def open_style(self):
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         window = BrowserWindow()
         self.windows.append(window)

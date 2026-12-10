@@ -306,7 +306,7 @@ msgstr ""
 msgid "Use the arrow keys to select a bookmark, then Enter to open. Middle-click or Ctrl+click opens one in a new tab. Drag one onto a folder to move it. Right-click one for more."
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/browser_window.py browser/downloads/download_dialog.py browser/surfaces/management_pages.py
+#: browser/bookmarks/bookmarks_dialog.py browser/downloads/download_dialog.py browser/surfaces/management_pages.py browser/window/browser_window.py
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -449,414 +449,6 @@ msgstr ""
 #: browser/bookmarks/import_dialog.py browser/web/settings.html
 msgid "Import"
 msgstr "Importer"
-
-#: browser/browser_window.py browser/webengine.py
-msgid "Inspect"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "No spelling suggestions"
-msgstr ""
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Zoom"
-msgstr "Zoom"
-
-#: browser/browser_window.py
-msgid "Skill: {name}"
-msgstr "Compétence : {name}"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Manage skills…"
-msgstr "Gérer les compétences…"
-
-#: browser/browser_window.py
-msgid "Run automation: {name}"
-msgstr "Lancer l'automatisation : {name}"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "No automations yet"
-msgstr "Aucune automatisation pour l'instant"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Manage automations…"
-msgstr "Gérer les automatisations…"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "No commands yet: add a user script set to run when you choose it"
-msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer quand vous le choisissez"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Manage commands…"
-msgstr "Gérer les commandes…"
-
-#: browser/browser_window.py browser/navigation/address_bar.py
-msgid "Search {engine} for “{words}”"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Open link in incognito window"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Open link in private profile window"
-msgstr ""
-
-#: browser/browser_window.py browser/menus/commands.py browser/webengine.py
-msgid "Save page as…"
-msgstr "Enregistrer la page sous…"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Print…"
-msgstr "Imprimer…"
-
-#: browser/browser_window.py browser/webengine.py
-msgid "Select all"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Help me write…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "About selection"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "About this link"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "About this page"
-msgstr ""
-
-#: browser/browser_window.py browser/navigation/error_page.py
-msgid "Ask agent"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Opens your agent's chat with this attached, for your question"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Explain"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Define"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Translate into {language}"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Find more like this"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Fill this form"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Fill a form on this page"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Extract this"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Compare with other tabs…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Run automation"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Watch this…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Watch this page…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Steed checks the part you selected in the background and tells you when it changes"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Steed checks this page in the background and tells you when it changes"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "The private profile keeps nothing now."
-msgstr ""
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Forget private profile"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Close the private profile's window and forget its sign-ins, history and site data now?"
-msgid_plural "Close the private profile's {n} windows and forget its sign-ins, history and site data now?"
-msgstr[0] ""
-msgstr[1] ""
-
-#: browser/browser_window.py
-msgid "Forget"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "The private profile is forgotten: its next window starts empty."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "The private profile is forgotten."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{profile} (this window's profile)"
-msgstr "{profile} (profil de cette fenêtre)"
-
-#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
-msgid "Incognito"
-msgstr "Navigation privée"
-
-#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
-msgid "Private profile"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Manage extensions stops using any of them."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "The page could not be printed."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Printing “{title}”…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Sent “{title}” to {printer}."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "The page could not be printed: {reason}"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "the print command could not be read"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "“{name}” could not be saved."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Check that its folder exists and is yours."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Saved “{name}”"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "In {folder}. Click to show it in its folder."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Turn off local agent access"
-msgstr "Désactiver l'accès local des agents"
-
-#: browser/browser_window.py
-msgid "No extensions in the private profile"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Incognito windows have no extensions"
-msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
-
-#: browser/browser_window.py browser/extensions/extensions_dialog.py browser/web/settings.html
-msgid "Bring in extensions from your profiles…"
-msgstr ""
-
-#: browser/browser_window.py browser/extensions/extensions_dialog.py
-msgid "from {profile}"
-msgstr ""
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Pin to toolbar"
-msgstr "Épingler à la barre d'outils"
-
-#: browser/browser_window.py
-msgid "No extensions in {profile}: each profile has its own"
-msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Manage extensions…"
-msgstr "Gérer les extensions…"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Browse Chrome Web Store"
-msgstr "Parcourir le Chrome Web Store"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Add from Chrome Web Store link…"
-msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
-
-#: browser/browser_window.py browser/menus/commands.py browser/navigation/address_bar.py
-msgid "Extensions"
-msgstr "Extensions"
-
-#: browser/browser_window.py
-msgid "Frames allowed their cookies"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Reset zoom ({percent}%)"
-msgstr "Réinitialiser le zoom ({percent} %)"
-
-#: browser/browser_window.py
-msgid "{site} asks to use its cookies here"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data? You will be signed out of it."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Clear site data"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Cleared {site} ({size}), in {n} container too."
-msgid_plural "Cleared {site} ({size}), in {n} containers too."
-msgstr[0] ""
-msgstr[1] ""
-
-#: browser/browser_window.py
-msgid "Cleared {site} ({size})."
-msgstr ""
-
-#: browser/browser_window.py
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] "{name} ({n} onglet)"
-msgstr[1] "{name} ({n} onglets)"
-
-#: browser/browser_window.py
-msgid "Your own colour…"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Group colour"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Your own colour, as #rrggbb:"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Choose a colour like #336699."
-msgstr ""
-
-#: browser/browser_window.py browser/menus/commands.py browser/newtab/start_pages.py
-msgid "New tab"
-msgstr "Nouvel onglet"
-
-#: browser/browser_window.py
-msgid "{title} and {n} more"
-msgid_plural "{title} and {n} more"
-msgstr[0] "{title} et {n} autre"
-msgstr[1] "{title} et {n} autres"
-
-#: browser/browser_window.py
-msgid "switched to {profile}"
-msgstr "passée à {profile}"
-
-#: browser/browser_window.py
-msgid "its window switched profile"
-msgstr "sa fenêtre a changé de profil"
-
-#: browser/browser_window.py
-msgid "from your last session"
-msgstr "de votre dernière session"
-
-#: browser/browser_window.py
-msgid "closed {time}"
-msgstr "fermée à {time}"
-
-#: browser/browser_window.py
-msgid "No closed windows"
-msgstr "Aucune fenêtre fermée"
-
-#: browser/browser_window.py
-msgid "Not in the private profile"
-msgstr ""
-
-#: browser/browser_window.py
-msgid "Not in incognito"
-msgstr "Pas en navigation privée"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "New workspace…"
-msgstr "Nouvel espace de travail…"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Rename this workspace…"
-msgstr "Renommer cet espace de travail…"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Agents in this workspace"
-msgstr "Agents dans cet espace de travail"
-
-#: browser/browser_window.py
-msgid "As my settings say"
-msgstr "Selon mes paramètres"
-
-#: browser/browser_window.py
-msgid "Ask me about everything"
-msgstr "Me demander pour tout"
-
-#: browser/browser_window.py
-msgid "Not allowed"
-msgstr "Interdits"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Keep this tab in every workspace"
-msgstr "Garder cet onglet dans tous les espaces de travail"
-
-#: browser/browser_window.py browser/menus/commands.py
-msgid "Delete this workspace…"
-msgstr "Supprimer cet espace de travail…"
-
-#: browser/browser_window.py
-msgid "No saved groups (right-click a group → Save and close group)"
-msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
-
-#: browser/browser_window.py browser/web/settings.js
-msgid "Delete"
-msgstr "Supprimer"
-
-#: browser/browser_window.py
-msgid "Top sites stay off. Customize on New Tab turns them on."
-msgstr ""
 
 #: browser/desktop/default_browser.py
 msgid "Steed is now your default browser."
@@ -1098,6 +690,14 @@ msgstr ""
 msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
 msgstr ""
 
+#: browser/extensions/extensions_dialog.py browser/window/browser_window.py browser/web/settings.html
+msgid "Bring in extensions from your profiles…"
+msgstr ""
+
+#: browser/extensions/extensions_dialog.py browser/window/browser_window.py
+msgid "from {profile}"
+msgstr ""
+
 #: browser/extensions/extensions_dialog.py
 msgid "Nothing brought into the private profile yet."
 msgstr ""
@@ -1322,6 +922,10 @@ msgstr "Signets et historique"
 msgid "Agents"
 msgstr "Agents"
 
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Print…"
+msgstr "Imprimer…"
+
 #: browser/menus/commands.py browser/web/agents.html
 msgid "Settings…"
 msgstr "Paramètres…"
@@ -1353,6 +957,26 @@ msgstr "Scripts et styles personnels…"
 #: browser/menus/commands.py
 msgid "Clear browsing data…"
 msgstr "Effacer les données de navigation…"
+
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/window/browser_window.py
+msgid "Extensions"
+msgstr "Extensions"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Manage extensions…"
+msgstr "Gérer les extensions…"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Browse Chrome Web Store"
+msgstr "Parcourir le Chrome Web Store"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Add from Chrome Web Store link…"
+msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Pin to toolbar"
+msgstr "Épingler à la barre d'outils"
 
 #: browser/menus/commands.py browser/web/settings.html
 msgid "Dictation"
@@ -1470,6 +1094,10 @@ msgstr "Passer en navigation privée et en revenir"
 msgid "Switch to private profile and back"
 msgstr ""
 
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Forget private profile"
+msgstr ""
+
 #: browser/menus/commands.py
 msgid "Quick switch"
 msgstr "Changement rapide"
@@ -1481,6 +1109,10 @@ msgstr "Ouvrir un profil dans une nouvelle fenêtre"
 #: browser/menus/commands.py
 msgid "New profile in new window…"
 msgstr "Nouveau profil dans une nouvelle fenêtre…"
+
+#: browser/menus/commands.py browser/newtab/start_pages.py browser/window/browser_window.py
+msgid "New tab"
+msgstr "Nouvel onglet"
 
 #: browser/menus/commands.py browser/web/settings.js
 msgid "New window"
@@ -1574,6 +1206,26 @@ msgstr "Gérer les conteneurs…"
 msgid "Switch workspace…"
 msgstr "Changer d'espace de travail…"
 
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "New workspace…"
+msgstr "Nouvel espace de travail…"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Rename this workspace…"
+msgstr "Renommer cet espace de travail…"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Agents in this workspace"
+msgstr "Agents dans cet espace de travail"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Keep this tab in every workspace"
+msgstr "Garder cet onglet dans tous les espaces de travail"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Delete this workspace…"
+msgstr "Supprimer cet espace de travail…"
+
 #: browser/menus/commands.py
 msgid "Organize tabs with agent…"
 msgstr "Organiser les onglets avec l'agent…"
@@ -1654,6 +1306,10 @@ msgstr "Rechercher dans la page…"
 msgid "Command palette…"
 msgstr "Palette de commandes…"
 
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Zoom"
+msgstr "Zoom"
+
 #: browser/menus/commands.py browser/web/menu.js
 msgid "Zoom in"
 msgstr "Zoom avant"
@@ -1705,6 +1361,10 @@ msgstr "Afficher la barre des signets dans le Nouvel onglet seulement"
 #: browser/menus/commands.py
 msgid "Never show bookmarks bar"
 msgstr "Ne jamais afficher la barre des signets"
+
+#: browser/menus/commands.py browser/webengine.py browser/window/browser_window.py
+msgid "Save page as…"
+msgstr "Enregistrer la page sous…"
 
 #: browser/menus/commands.py
 msgid "Take screenshot"
@@ -1761,6 +1421,14 @@ msgstr "Ensembles…"
 #: browser/menus/commands.py
 msgid "Your commands"
 msgstr "Vos commandes"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "No commands yet: add a user script set to run when you choose it"
+msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer quand vous le choisissez"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Manage commands…"
+msgstr "Gérer les commandes…"
 
 #: browser/menus/commands.py
 msgid "Keyboard navigation"
@@ -1978,6 +1646,14 @@ msgstr "Surveillances…"
 msgid "Automations"
 msgstr "Automatisations"
 
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "No automations yet"
+msgstr "Aucune automatisation pour l'instant"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Manage automations…"
+msgstr "Gérer les automatisations…"
+
 #: browser/menus/commands.py browser/surfaces/management_pages.py browser/web/agents.html browser/web/settings.html
 msgid "Agent activity"
 msgstr "Activité des agents"
@@ -2009,6 +1685,10 @@ msgstr "Agents dans un onglet"
 #: browser/menus/commands.py browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Skills"
 msgstr "Compétences"
+
+#: browser/menus/commands.py browser/window/browser_window.py
+msgid "Manage skills…"
+msgstr "Gérer les compétences…"
 
 #: browser/menus/commands.py browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Agent dashboards"
@@ -2322,6 +2002,14 @@ msgstr ""
 msgid "Container: {name}"
 msgstr ""
 
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/browser_window.py
+msgid "Private profile"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py browser/window/browser_window.py
+msgid "Incognito"
+msgstr "Navigation privée"
+
 #: browser/navigation/address_bar.py
 msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
 msgstr ""
@@ -2348,6 +2036,10 @@ msgstr ""
 
 #: browser/navigation/address_bar.py
 msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/window/browser_window.py
+msgid "Search {engine} for “{words}”"
 msgstr ""
 
 #: browser/navigation/address_bar.py
@@ -2504,6 +2196,10 @@ msgstr ""
 
 #: browser/navigation/error_page.py
 msgid "Search for it"
+msgstr ""
+
+#: browser/navigation/error_page.py browser/window/browser_window.py
+msgid "Ask agent"
 msgstr ""
 
 #: browser/navigation/error_page.py
@@ -4359,6 +4055,10 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
+#: browser/webengine.py browser/window/browser_window.py
+msgid "Select all"
+msgstr ""
+
 #: browser/webengine.py
 msgid "Paste and match style"
 msgstr ""
@@ -4423,8 +4123,308 @@ msgstr ""
 msgid "Save media as…"
 msgstr ""
 
+#: browser/webengine.py browser/window/browser_window.py
+msgid "Inspect"
+msgstr ""
+
 #: browser/webengine.py
 msgid "Exit full screen"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "No spelling suggestions"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Skill: {name}"
+msgstr "Compétence : {name}"
+
+#: browser/window/browser_window.py
+msgid "Run automation: {name}"
+msgstr "Lancer l'automatisation : {name}"
+
+#: browser/window/browser_window.py
+msgid "Open link in incognito window"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Open link in private profile window"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Help me write…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "About selection"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "About this link"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "About this page"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Opens your agent's chat with this attached, for your question"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Explain"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Define"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Translate into {language}"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Find more like this"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Fill this form"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Fill a form on this page"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Extract this"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Compare with other tabs…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Run automation"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Watch this…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Watch this page…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Steed checks the part you selected in the background and tells you when it changes"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Steed checks this page in the background and tells you when it changes"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "The private profile keeps nothing now."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Close the private profile's window and forget its sign-ins, history and site data now?"
+msgid_plural "Close the private profile's {n} windows and forget its sign-ins, history and site data now?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/window/browser_window.py
+msgid "Forget"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "The private profile is forgotten: its next window starts empty."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "The private profile is forgotten."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{profile} (this window's profile)"
+msgstr "{profile} (profil de cette fenêtre)"
+
+#: browser/window/browser_window.py
+msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Manage extensions stops using any of them."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "The page could not be printed."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Printing “{title}”…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Sent “{title}” to {printer}."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "The page could not be printed: {reason}"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "the print command could not be read"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "“{name}” could not be saved."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Check that its folder exists and is yours."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Saved “{name}”"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "In {folder}. Click to show it in its folder."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Turn off local agent access"
+msgstr "Désactiver l'accès local des agents"
+
+#: browser/window/browser_window.py
+msgid "No extensions in the private profile"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Incognito windows have no extensions"
+msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
+
+#: browser/window/browser_window.py
+msgid "No extensions in {profile}: each profile has its own"
+msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
+
+#: browser/window/browser_window.py
+msgid "Frames allowed their cookies"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Reset zoom ({percent}%)"
+msgstr "Réinitialiser le zoom ({percent} %)"
+
+#: browser/window/browser_window.py
+msgid "{site} asks to use its cookies here"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data? You will be signed out of it."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Clear site data"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Cleared {site} ({size}), in {n} container too."
+msgid_plural "Cleared {site} ({size}), in {n} containers too."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/window/browser_window.py
+msgid "Cleared {site} ({size})."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] "{name} ({n} onglet)"
+msgstr[1] "{name} ({n} onglets)"
+
+#: browser/window/browser_window.py
+msgid "Your own colour…"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Group colour"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Your own colour, as #rrggbb:"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Choose a colour like #336699."
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "{title} and {n} more"
+msgid_plural "{title} and {n} more"
+msgstr[0] "{title} et {n} autre"
+msgstr[1] "{title} et {n} autres"
+
+#: browser/window/browser_window.py
+msgid "switched to {profile}"
+msgstr "passée à {profile}"
+
+#: browser/window/browser_window.py
+msgid "its window switched profile"
+msgstr "sa fenêtre a changé de profil"
+
+#: browser/window/browser_window.py
+msgid "from your last session"
+msgstr "de votre dernière session"
+
+#: browser/window/browser_window.py
+msgid "closed {time}"
+msgstr "fermée à {time}"
+
+#: browser/window/browser_window.py
+msgid "No closed windows"
+msgstr "Aucune fenêtre fermée"
+
+#: browser/window/browser_window.py
+msgid "Not in the private profile"
+msgstr ""
+
+#: browser/window/browser_window.py
+msgid "Not in incognito"
+msgstr "Pas en navigation privée"
+
+#: browser/window/browser_window.py
+msgid "As my settings say"
+msgstr "Selon mes paramètres"
+
+#: browser/window/browser_window.py
+msgid "Ask me about everything"
+msgstr "Me demander pour tout"
+
+#: browser/window/browser_window.py
+msgid "Not allowed"
+msgstr "Interdits"
+
+#: browser/window/browser_window.py
+msgid "No saved groups (right-click a group → Save and close group)"
+msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
+
+#: browser/window/browser_window.py browser/web/settings.js
+msgid "Delete"
+msgstr "Supprimer"
+
+#: browser/window/browser_window.py
+msgid "Top sites stay off. Customize on New Tab turns them on."
 msgstr ""
 
 #: browser/web/agents.html

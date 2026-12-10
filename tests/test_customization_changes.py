@@ -11,7 +11,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.agents.access import access_levels
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class CustomizationChangeTests(unittest.TestCase):

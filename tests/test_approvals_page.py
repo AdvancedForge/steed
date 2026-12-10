@@ -13,7 +13,7 @@ from qt_test_support import application, keep_directory
 from test_task_replay import local_zone
 
 from browser.agents.approvals.task_dialog import TaskDialog
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class ApprovalsPageTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class ApprovalsPageTests(unittest.TestCase):
             patch.object(
                 type(registry), "tasks", new_callable=PropertyMock, side_effect=refused
             ),
-            patch("browser.browser_window.QMessageBox.warning") as warned,
+            patch("browser.window.browser_window.QMessageBox.warning") as warned,
         ):
             self.window._toggle_agent_sidebar(True)
             self.window._set_agent_access(True)

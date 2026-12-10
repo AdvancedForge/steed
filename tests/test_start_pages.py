@@ -9,11 +9,11 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.newtab.news_feed import feed_items
 from browser.newtab.start_pages import NEW_TAB, WELCOME, clean_settings, image_data
 from browser.utils import save_json
+from browser.window.browser_window import BrowserWindow
 
 
 class StartPageTests(unittest.TestCase):

@@ -13,7 +13,7 @@ from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.panels.panel_images import decode_image
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_workspace import TaskWorkspace
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 def png(width=80, height=50, color=0xFFEEDD):

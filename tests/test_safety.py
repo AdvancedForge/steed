@@ -11,9 +11,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.downloads import download_manager
 from browser.privacy import safe_browsing
+from browser.window.browser_window import BrowserWindow
 
 
 class ListTests(unittest.TestCase):

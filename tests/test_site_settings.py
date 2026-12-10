@@ -13,8 +13,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.profiles.site_settings import SiteSettings, site_key
+from browser.window.browser_window import BrowserWindow
 
 PAGE = b"<title>static</title><script>document.title = 'scripted'</script>"
 # A page whose script comes from another host (localhost), as trackers do.

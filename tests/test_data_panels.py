@@ -20,9 +20,9 @@ from browser.agents.panels.data_panel_format import (
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from browser.browser_window import BrowserWindow
 from browser.look.layout_format import export_layout
 from browser.look.layout_preferences import preferences_from_config
+from browser.window.browser_window import BrowserWindow
 
 
 class PanelFormatTests(unittest.TestCase):

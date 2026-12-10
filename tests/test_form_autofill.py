@@ -13,7 +13,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 # Synthetic values only: a Luhn-valid test number, made-up names and places.
 CARD = "4111111111111111"

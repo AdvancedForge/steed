@@ -14,9 +14,9 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
-from browser.browser_window import BrowserWindow
 from browser.look import lumen
 from browser.webengine import UI_FONT
+from browser.window.browser_window import BrowserWindow
 
 
 def solid_icon(color):

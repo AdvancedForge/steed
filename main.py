@@ -9,7 +9,6 @@ import sys
 from PyQt6.QtCore import QCoreApplication, QLockFile, Qt
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.desktop.single_instance import (
     InstanceServer,
@@ -17,6 +16,7 @@ from browser.desktop.single_instance import (
     request_existing,
 )
 from browser.webengine import prepare_engine_environment
+from browser.window.browser_window import BrowserWindow
 
 
 def configure_chromium_flags(thin_scrollbars: bool = True) -> None:

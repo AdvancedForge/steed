@@ -459,7 +459,7 @@ class LiveGrant:
                 self._ended = reason
 
     def widen(self, scope):
-        """Approved again with more for the same sites (services/chat_grants):
+        """Approved again with more for the same sites (browser/agents/access/chat_grants):
         its pages go on under the wider scope, with fresh time and budgets.
         The sites, profile and network reach stay as they were (the page's
         own guards read them when it opened)."""

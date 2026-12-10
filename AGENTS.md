@@ -4,15 +4,17 @@
 
 Steed is a Linux desktop browser using Python 3.10+, PyQt6, and Qt WebEngine.
 `main.py` starts the app; `agent_mcp.py` is the MCP adapter agents launch (its
-path is in their saved settings, so it stays at the root). The browser core
-lives in `browser/`: `browser_window.py` coordinates windows and
-`profile_manager.py` owns shared engine profiles; history, cookies, downloads,
-filtering, passwords and extensions have separate modules. Widgets, dialogs and
-Steed's own pages (`browser/web/`) live in `ui/`; agent tasks, permissions and
-providers in `services/`. Regression tests, smoke scripts and fixtures (such as
-`tests/fixtures/codec_test.html`) live in `tests/`. `steed` and
-`browser/install_launcher.py` provide executable and desktop launchers. Helper
-commands run as `.venv/bin/python -m browser.<name>`.
+path is in their saved settings, so it stays at the root). Everything else is
+one package, `browser/`, with a folder per feature: `window/browser_window.py`
+coordinates windows, `profiles/profile_manager.py` owns shared engine
+profiles, and tabs, history, downloads, privacy, passwords, extensions and the
+rest each have their own folder. `browser/agents/` holds agent tasks,
+permissions, providers and app connections. Foundation modules (`config.py`,
+`webengine.py`, `i18n.py`, `paths.py`) and helper commands sit at the top of
+`browser/`, and Steed's own pages in `browser/web/`. Regression tests, smoke
+scripts and fixtures (such as `tests/fixtures/codec_test.html`) live in
+`tests/`. `steed` and `browser/install_launcher.py` provide executable and
+desktop launchers. Helper commands run as `.venv/bin/python -m browser.<name>`.
 
 Keep README.md brief. Detailed instructions go in `docs/` (one file per topic,
 listed in `docs/README.md`); where things stand and planned work go in

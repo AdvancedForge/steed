@@ -12,9 +12,9 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import _TAB_DRAGS, BrowserWindow
 from browser.newtab.start_pages import profile_title
 from browser.tabs import tab_manager
+from browser.window.browser_window import _TAB_DRAGS, BrowserWindow
 
 
 class TabWindowTests(unittest.TestCase):
@@ -62,7 +62,8 @@ class TabWindowTests(unittest.TestCase):
         root = self.root()
         before = root.profile_manager.current_profile_name
         with patch(
-            "browser.browser_window.QInputDialog.getText", return_value=("Work", True)
+            "browser.window.browser_window.QInputDialog.getText",
+            return_value=("Work", True),
         ):
             root._new_profile_window()
         child = root._child_windows[-1]
@@ -121,7 +122,8 @@ class TabWindowTests(unittest.TestCase):
         root._new_tab(url="https://work.example/doc")
         self.settle()
         with patch(
-            "browser.browser_window.QInputDialog.getText", return_value=("Trip", True)
+            "browser.window.browser_window.QInputDialog.getText",
+            return_value=("Trip", True),
         ):
             root.new_workspace()
         self.assertEqual(root.workspace, "Trip")
@@ -137,12 +139,14 @@ class TabWindowTests(unittest.TestCase):
         self.assertIn("Trip", names)
         # Many workspaces: type to find one.
         with patch(
-            "browser.browser_window.QInputDialog.getItem", return_value=("Trip", True)
+            "browser.window.browser_window.QInputDialog.getItem",
+            return_value=("Trip", True),
         ):
             root.choose_workspace()
         self.assertIn("https://flights.example/", self.urls(root))
         with patch(
-            "browser.browser_window.QInputDialog.getItem", return_value=("Taxes", True)
+            "browser.window.browser_window.QInputDialog.getItem",
+            return_value=("Taxes", True),
         ):
             root.choose_workspace()  # A new name makes a workspace.
         self.assertEqual(root.workspace, "Taxes")
@@ -162,7 +166,8 @@ class TabWindowTests(unittest.TestCase):
         store = root._workspaces()
         store.toggle_everywhere("https://mail.example/")
         with patch(
-            "browser.browser_window.QInputDialog.getText", return_value=("Work", True)
+            "browser.window.browser_window.QInputDialog.getText",
+            return_value=("Work", True),
         ):
             root.new_workspace()
         self.assertTrue(root.address_bar.workspace_btn.isVisible())

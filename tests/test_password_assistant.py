@@ -13,8 +13,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.passwords.password_vault import VaultError
+from browser.window.browser_window import BrowserWindow
 
 LOGIN = b"""<title>Sign in</title><form method=post action=/home>
 <input id=user name=username autocomplete=username>

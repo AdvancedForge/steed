@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QTimer, pyqtSignal
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 PAGE = (
     "<title>Mail</title><textarea id=t>hello wrold, see you tomorow</textarea>"

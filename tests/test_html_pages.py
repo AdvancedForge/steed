@@ -11,9 +11,9 @@ from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMessageBox
 
-from browser.browser_window import BrowserWindow
 from browser.look.page_style import DEFAULTS
 from browser.newtab.start_pages import image_data
+from browser.window.browser_window import BrowserWindow
 
 
 class HtmlPageTests(unittest.TestCase):

@@ -10,8 +10,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.reading.read_aloud import ReadAloud, chunks
+from browser.window.browser_window import BrowserWindow
 
 ARTICLE = (
     "<title>Tides</title><article><h1>Tides</h1>"

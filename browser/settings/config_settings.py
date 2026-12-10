@@ -205,7 +205,7 @@ def _ui_languages():
 
 
 def _clear_kinds():
-    from browser.browser_window import BrowserWindow
+    from browser.window.browser_window import BrowserWindow
 
     return list(BrowserWindow.CLEAR_KINDS.items())
 

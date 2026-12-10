@@ -21,8 +21,8 @@ from PyQt6.QtWidgets import QApplication, QLineEdit
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
-from browser.browser_window import BrowserWindow
 from browser.dictation import dictation
+from browser.window.browser_window import BrowserWindow
 
 FAKE_WORKER = repo.FIXTURES / "fake_dictation_worker.py"
 

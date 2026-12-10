@@ -23,9 +23,9 @@ from test_extensions import (
     write_extension,
 )
 
-from browser.browser_window import BrowserWindow
 from browser.extensions import extension_copies, extensions_from
 from browser.extensions import extensions as ext
+from browser.window.browser_window import BrowserWindow
 
 
 def write_marker(folder: Path, name="Marker") -> Path:

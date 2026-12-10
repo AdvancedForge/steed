@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QScrollArea
 
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class TaskApprovalTests(unittest.TestCase):

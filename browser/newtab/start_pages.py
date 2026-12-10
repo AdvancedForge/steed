@@ -1117,7 +1117,7 @@ class StartPages(QObject):
 
     def set_bookmarks(self, profile, bookmarks):
         """The whole list in this order, ids kept: extensions' changes
-        (browser/extension_data). Refuses what Steed would not keep."""
+        (browser/extensions/extension_data). Refuses what Steed would not keep."""
         state = self.state(profile)
         kept, ids, urls = [], set(), set()
         for item in bookmarks:

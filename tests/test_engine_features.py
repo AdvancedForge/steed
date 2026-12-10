@@ -10,8 +10,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import build_codecs
-from browser.browser_window import BrowserWindow
 from browser.engine import engine_features
+from browser.window.browser_window import BrowserWindow
 
 
 def by_name(features):

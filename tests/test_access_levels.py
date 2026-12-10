@@ -15,7 +15,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.agents.access import access_levels
 from browser.agents.tasks.agent_errors import AgentRequestError
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class Weather(BaseHTTPRequestHandler):

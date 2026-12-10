@@ -154,7 +154,7 @@ class WatchesPageTests(unittest.TestCase):
         self.home = patch("pathlib.Path.home", return_value=self.stand.root)
         self.home.start()
         self.addCleanup(self.home.stop)
-        from browser.browser_window import BrowserWindow
+        from browser.window.browser_window import BrowserWindow
 
         self.window = BrowserWindow()
         self.window.show()

@@ -10,7 +10,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
 from browser.agents.gateway.agent_setup import AGENT_PROMPT, launch_config
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 
 class AgentSetupTests(unittest.TestCase):
@@ -175,7 +175,7 @@ class AgentSetupTests(unittest.TestCase):
             patch.object(
                 self.registry, "set_agent_access", side_effect=OSError("fixture")
             ),
-            patch("browser.browser_window.QMessageBox.warning") as warning,
+            patch("browser.window.browser_window.QMessageBox.warning") as warning,
         ):
             window.agent_setup_dialog.enable.click()
         warning.assert_called_once()

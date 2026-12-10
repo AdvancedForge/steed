@@ -1,7 +1,7 @@
 """A page's text by its sections, and the places in it that mention some words.
 
 Pages read for agents come as Markdown where the page has an article
-(ui/reader_engines: "## Sleep patterns"), so their headings say where each
+(browser/reading/reader_engines: "## Sleep patterns"), so their headings say where each
 part of the page is. An agent given only part of a long page (a page sent
 with a message, a first read) gets a map of the rest: each section with where
 it starts (the offset browser.read_tab reads on from) and its size, so it can

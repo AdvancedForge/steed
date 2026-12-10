@@ -10,10 +10,10 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.tabs.tab_manager import GROUP_COLORS, TabManager
 from browser.tabs.tab_strip import GROUP_COLORS as AUTOMATIC
 from browser.tabs.tab_strip import group_palette
+from browser.window.browser_window import BrowserWindow
 
 
 class PaletteTests(unittest.TestCase):

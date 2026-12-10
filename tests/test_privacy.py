@@ -12,8 +12,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.browser_window import BrowserWindow
 from browser.privacy import privacy
+from browser.window.browser_window import BrowserWindow
 
 
 class Config(dict):

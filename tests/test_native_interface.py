@@ -10,9 +10,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
 from browser.surfaces.interface_mode import native, set_native
+from browser.window.browser_window import BrowserWindow
 
 
 class NativeInterfaceTests(unittest.TestCase):

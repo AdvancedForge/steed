@@ -18,7 +18,7 @@ from browser.agents.access import access_levels
 from browser.agents.approvals.tab_read_review import TabReadReviewDialog
 from browser.agents.tasks.agent_errors import AgentRequestError
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 # A long article whose answer is near its end, past the first part.
 LONG = (

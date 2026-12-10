@@ -1,4 +1,4 @@
-"""Several narrow grants in one chat (services/chat_grants), with real pages."""
+"""Several narrow grants in one chat (browser/agents/access/chat_grants), with real pages."""
 
 import unittest
 

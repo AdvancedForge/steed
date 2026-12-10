@@ -17,9 +17,9 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.surfaces.prompts import MessageBox as QMessageBox
+from browser.window.browser_window import BrowserWindow
 
 
 class TaskServiceTests(unittest.TestCase):

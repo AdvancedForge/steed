@@ -14,8 +14,8 @@ from PyQt6.QtWidgets import QLabel
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
-from browser.browser_window import BrowserWindow
 from browser.newtab.start_pages import WORKSPACES, customize_panel, welcome_steps
+from browser.window.browser_window import BrowserWindow
 
 
 class PieceTests(unittest.TestCase):
@@ -255,7 +255,7 @@ class TipTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_a_tip_shows_once_one_at_a_time(self):
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window._new_tab(url="about:blank")
@@ -357,7 +357,7 @@ class TipTests(unittest.TestCase):
         # reading. It is a bar above the page as well, covering nothing.
         from PyQt6.QtCore import QPoint, QRect
 
-        from browser.browser_window import DICTATION_TIP_AFTER
+        from browser.window.browser_window import DICTATION_TIP_AFTER
 
         window = self.window
 
@@ -389,7 +389,7 @@ class TipTests(unittest.TestCase):
         # covered its buttons.
         from PyQt6.QtCore import QRect
 
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window._new_tab(url="about:blank")  # Not Welcome, where the tour talks.
@@ -415,7 +415,7 @@ class TipTests(unittest.TestCase):
         # stayed where it was (walk, round 19): a tip follows the page area.
         from PyQt6.QtCore import QRect, Qt
 
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window._new_tab(url="about:blank")
@@ -444,7 +444,7 @@ class TipTests(unittest.TestCase):
     def test_asking_the_agent_retires_the_tip_that_teaches_it(self):
         # The tip ("select text…, choose Ask Agent") popped up right after
         # the person had just done exactly that.
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window.config.set("tips_seen", [])
@@ -456,7 +456,7 @@ class TipTests(unittest.TestCase):
         self.assertFalse(tip is not None and getattr(tip, "key", "") == "agent")
 
     def test_a_page_tip_shows_only_on_its_page(self):
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         tab = window._new_tab(url="steed:newtab", return_tab=True)
@@ -475,7 +475,7 @@ class TipTests(unittest.TestCase):
     def test_new_tabs_tip_goes_as_you_move_on_not_once_the_page_loads(self):
         # The tip stayed over Wikipedia while it loaded: it went only when
         # the next page had finished loading.
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window.config.set("tips_seen", [])
@@ -630,7 +630,7 @@ class TipTests(unittest.TestCase):
         self.assertNotIn('<span class="profile">Global', page)
 
     def test_tips_fade_in_whole_say_where_and_sit_clear(self):
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         window._new_tab(url="about:blank")  # Not over the Welcome tour.
@@ -688,7 +688,7 @@ class TipTests(unittest.TestCase):
         self.assertTrue(window.config.get("welcome_completed"))
 
     def test_no_tips_over_the_welcome_tour_or_in_tests(self):
-        from ui import tips
+        from browser.window import tips
 
         window = self.window
         tab = window._new_tab(url="steed:welcome", return_tab=True)

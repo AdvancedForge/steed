@@ -2,7 +2,7 @@
 
 Qt 6.11 never reports an icon again for a page that was ever unloaded (its
 lifecycle state Discarded): the empty page under one of Steed's own pages is
-let go while that page shows (ui/page_sleep.release_under), and Memory saver
+let go while that page shows (browser/engine/page_sleep.release_under), and Memory saver
 unloads background tabs. A website then opened in such a tab (YouTube typed
 into the Settings tab) showed a plain globe in its tab, in History and on New
 Tab (everyday and ai reviews, round 13). For those tabs Steed asks the page

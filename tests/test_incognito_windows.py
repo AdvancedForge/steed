@@ -14,8 +14,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QTimer, QUrl
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.downloads.download_manager import DownloadManager
+from browser.window.browser_window import BrowserWindow
 
 
 class Site(BaseHTTPRequestHandler):

@@ -12,7 +12,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.bookmarks.reading_list import ReadingList
-from browser.browser_window import BrowserWindow
+from browser.window.browser_window import BrowserWindow
 
 TEXT = "A long and calm paragraph of article text that keeps going for a while. " * 3
 ARTICLE = (

@@ -12,10 +12,10 @@ from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QDialog
 
-from browser.browser_window import BrowserWindow
 from browser.config import DEFAULT_SEARCH_ENGINE
 from browser.profiles.profile_manager import PRIVATE_NAME
 from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
+from browser.window.browser_window import BrowserWindow
 
 
 def has_keyboard(field):
@@ -2342,7 +2342,7 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertIn("Tabs, layout and spacing are the same in every profile", card)
         self.assertIn("New Tab's photo", card)
         # Profile → New Profile in New Window (Ctrl+Alt+N) starts alike too.
-        from browser import browser_window
+        from browser.window import browser_window
 
         with patch.object(
             browser_window.QInputDialog, "getText", return_value=("Quick", True)

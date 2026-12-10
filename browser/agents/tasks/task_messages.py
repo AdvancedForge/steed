@@ -53,7 +53,7 @@ PAGE_BLOCK = re.compile(
     r"automation|Earlier conversation)[:\]]|\Z)",
     re.MULTILINE | re.DOTALL,
 )
-# How ui/page_text.trimmed says a page was cut short.
+# How browser/reading/page_text.trimmed says a page was cut short.
 PART_SENT = re.compile(
     r"\(Only part of this page was sent: its first ([\d,]+) of ([\d,]+)"
 )

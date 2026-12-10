@@ -128,7 +128,7 @@ class TaskService(QObject):
     # refusal code; "" when it was done): a chat's runaway guard counts them.
     call_answered = pyqtSignal(str, str, str)
     # A chat's agent opened a page of its own (task id, session id), in a
-    # private window or your profile: ui/agent_pages may show it as a tab.
+    # private window or your profile: browser/agents/chat/agent_pages may show it as a tab.
     page_opened = pyqtSignal(str, str)
 
     def __init__(
@@ -177,7 +177,7 @@ class TaskService(QObject):
         self._clock = clock
         self._sessions = {}
         # Each chat's live grants: its tabs' and its private window's, side
-        # by side (services/chat_grants).
+        # by side (browser/agents/access/chat_grants).
         self._grants = ChatGrants()
         # (task, action) -> the grant it last used, when several would do.
         self._chosen = {}
@@ -2050,7 +2050,7 @@ class TaskService(QObject):
 
     def _request_grant(self, task_id, scope, *, kind=None):
         """kind: "tabs" from Give tab control (live_tabs); else Steed says,
-        from the scope's profile (services/chat_grants)."""
+        from the scope's profile (browser/agents/access/chat_grants)."""
         self._active(task_id)
         scope = TaskScope.parse(scope)
         kind = kind or grant_slot(scope.profile)
@@ -2580,7 +2580,7 @@ class TaskService(QObject):
         """Check and count an action under the chat's grant for it: the one
         a page (session_id) works under, a named one (grant_id), the latest of
         a kind (slot: the tabs you handed over), else the narrowest grant that
-        allows it (services/chat_grants)."""
+        allows it (browser/agents/access/chat_grants)."""
         self._usable()
         self._active(task_id)
         if session_id is not None:
@@ -2772,7 +2772,7 @@ class TaskService(QObject):
             raise
         self._sessions[snapshot.session_id] = task_id
         self.changed.emit()
-        # A page of its own (private, or in your profile): ui/agent_pages may
+        # A page of its own (private, or in your profile): browser/agents/chat/agent_pages may
         # show it as a tab you watch.
         self.page_opened.emit(task_id, snapshot.session_id)
         if url is not None:
@@ -2782,7 +2782,7 @@ class TaskService(QObject):
     def watch_view(self, task_id, session_id):
         """Trusted UI, never an agent command: a view of one of a chat's own
         pages, in a private window or in your signed-in profile, for you to
-        watch as a tab (ui/agent_pages), read-only until you take over.
+        watch as a tab (browser/agents/chat/agent_pages), read-only until you take over.
         Showing it gives the agent nothing: the page stays where it is (a
         private window, with none of your sign-ins, or your own profile).
         Tabs you handed over are already yours to see."""
@@ -3623,7 +3623,7 @@ class TaskService(QObject):
     def _watch(self, task_id, session_id):
         shown = self._watchers.get(session_id)
         if getattr(shown, "reveal", None) is not None:
-            # Its page is a tab you watch (ui/agent_pages): that tab, in front.
+            # Its page is a tab you watch (browser/agents/chat/agent_pages): that tab, in front.
             self._owned(task_id, session_id, allow_user=True)
             self._authorize(task_id, "attach", session_id=session_id)
             shown.reveal()

@@ -17,11 +17,11 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import incognito
-from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.profiles.profile_manager import PRIVATE_NAME
 from browser.tabs.tab_manager import last_open_profiles
 from browser.utils import sanitize_profile_name
+from browser.window.browser_window import BrowserWindow
 
 
 class Site(BaseHTTPRequestHandler):

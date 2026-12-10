@@ -14,9 +14,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser.browser_window import BrowserWindow
 from browser.extensions import extension_build
 from browser.extensions.extension_rules import Rule, url_filter
+from browser.window.browser_window import BrowserWindow
 
 
 def request(url, kind="image", initiator="site.test", method="get", page=""):
