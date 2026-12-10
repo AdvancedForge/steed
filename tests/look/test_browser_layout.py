@@ -158,7 +158,7 @@ class BrowserLayoutTests(unittest.TestCase):
         # person something stays a few seconds; progress and "Ready" wait.
         from unittest.mock import patch
 
-        from browser.window import browser_window
+        from browser.window import page_events_part
 
         window = self.window()
         window.show()
@@ -168,8 +168,10 @@ class BrowserLayoutTests(unittest.TestCase):
         window._on_load_progress(tab, 0)
         window._on_load_progress(tab, 40)
         self.assertEqual(window.status_bar.currentMessage(), said)
-        later = browser_window.monotonic() + browser_window.STATUS_TELL_MS / 1000 + 1
-        with patch.object(browser_window, "monotonic", return_value=later):
+        later = (
+            page_events_part.monotonic() + page_events_part.STATUS_TELL_MS / 1000 + 1
+        )
+        with patch.object(page_events_part, "monotonic", return_value=later):
             window._on_load_progress(tab, 60)
         self.assertEqual(window.status_bar.currentMessage(), "Loading… 60%")
         # Progress never holds up progress.
