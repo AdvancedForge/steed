@@ -8,6 +8,27 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Steed's code in feature folders — December 10, 2026.** The code moved from
+three flat folders (browser/ with 88 modules, ui/ with 153, services/ with 129)
+into one package, browser/, with a folder per feature: window, tabs,
+navigation, profiles, privacy, passwords, extensions, New Tab, reading and the
+rest, and browser/agents/ with folders for chat, providers, tasks, access,
+pages, proposals, approvals, connectors, panels and workers. Tests mirror it
+under tests/<area>/. Moves only, in ten batches: no behaviour changed, every
+file kept its history, and each batch ran the same 3,723 tests, all the smokes
+and the same French.
+- *Paths in one place*: browser/paths.py names every file Steed ships (its
+  pages, fonts, icon, data, agent_mcp.py, the launcher), with a test that each
+  exists; tests find the checkout through tests/repo.py.
+- *What stays*: main.py, agent_mcp.py and ./steed at the root; the helper
+  commands (python -m browser.install_launcher and the rest); your data in
+  ~/.custom_browser/. The menu icon moved, so run python -m
+  browser.install_launcher once.
+- *Found on the way*: smoke_codex_provider expected three things changed on
+  purpose since (the style page in start-page capabilities, a grant request
+  waiting for the answer, a dropped chat ending "interrupted").
+- *Next*: splitting browser_window.py (15,912 lines) into parts.
+
 **Incognito your way, extensions across profiles — December 8, 2026.** Round 20
 built the user's design for incognito and extensions, and round 21 the shared
 profile they agreed to for Steed's own pages; the result was walked in the
