@@ -541,10 +541,10 @@ class FeatureTests(unittest.TestCase):
         page.site_compatibility = SiteCompatibilityInterceptor(self.config)
         page.site_compatibility.last_main_method = b"GET"
         target = QUrl("https://accounts.google.com/signin?continue=fixture")
-        with patch("browser.window.browser_window.QTimer.singleShot") as timer:
+        with patch("browser.window.tab.QTimer.singleShot") as timer:
             accepted = BrowserPage.navigation_allowed(page, target, "redirect", True)
         self.assertFalse(accepted)
-        with patch("browser.window.browser_window.sip.isdeleted", return_value=False):
+        with patch("browser.window.tab.sip.isdeleted", return_value=False):
             timer.call_args.args[1]()
         page.setUrl.assert_called_once_with(target)
 
@@ -555,7 +555,7 @@ class FeatureTests(unittest.TestCase):
         for method, is_main_frame in ((b"POST", True), (b"GET", False)):
             with self.subTest(method=method, is_main_frame=is_main_frame):
                 page.site_compatibility.last_main_method = method
-                with patch("browser.window.browser_window.QTimer.singleShot") as timer:
+                with patch("browser.window.tab.QTimer.singleShot") as timer:
                     accepted = BrowserPage.acceptNavigationRequest(
                         page,
                         target,

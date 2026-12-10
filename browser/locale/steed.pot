@@ -4277,16 +4277,12 @@ msgstr ""
 msgid "Save media as…"
 msgstr ""
 
-#: browser/webengine.py browser/window/browser_window.py
+#: browser/webengine.py browser/window/tab.py
 msgid "Inspect"
 msgstr ""
 
 #: browser/webengine.py
 msgid "Exit full screen"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "No spelling suggestions"
 msgstr ""
 
 #: browser/window/browser_window.py
@@ -4603,6 +4599,10 @@ msgstr ""
 
 #: browser/window/browser_window.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
+#: browser/window/tab.py
+msgid "No spelling suggestions"
 msgstr ""
 
 #: browser/web/agents.html
