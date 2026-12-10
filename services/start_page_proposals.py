@@ -3,10 +3,10 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
 from browser.start_page_format import parse_page, state_digest
-from services.command_broker import require_owner_thread
 from services.task_policy import TaskPermissionError
 
 PAGE_SCHEMA = """

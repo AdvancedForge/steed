@@ -205,7 +205,7 @@ class ConnectorAccessTests(unittest.TestCase):
         self.assertEqual(self.request()[1].status, "approved")
 
     def test_user_switches_are_not_exposed_to_agents(self):
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
         from services.task_client import CLIENT_COMMANDS
 
         self.assertNotIn("app.set_access", CLIENT_COMMANDS)

@@ -13,8 +13,8 @@ from unittest.mock import patch
 
 from qt_test_support import WAIT_SECONDS, application
 
-from services import agent_models
-from services.agent_models import (
+from browser.agents.providers import agent_models
+from browser.agents.providers.agent_models import (
     CodexModelList,
     add_own,
     choose,

@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from agent_mcp import create_server, read_browser_discovery
-from services.agent_tools import REQUEST_LIMIT
+from browser.agents.gateway.agent_tools import REQUEST_LIMIT
 
 # Agents often think for minutes between calls; an expired session cancels
 # its task, so only long silence ends one. Four sessions bound abandoned ones.

@@ -86,7 +86,7 @@ def application():
         updates.PYPI = "http://127.0.0.1:9/{name}"
         # Which coding agents are installed here never decides a test (and
         # tests never start the person's own Claude Code or Codex).
-        import services.agent_once as agent_once
+        import browser.agents.providers.agent_once as agent_once
 
         agent_once.installed_agents = lambda: []
         updates.PROJECT = Path("/nonexistent-steed-checkout")

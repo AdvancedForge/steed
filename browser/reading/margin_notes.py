@@ -374,7 +374,7 @@ class MarginNotes(QObject):
     def ask(self, tab, words, question, label):
         """Answer beside the words when this page can show a note; False
         (nothing asked) when the answer belongs in the sidebar."""
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         window = self.window
         if not answers_beside(window.config) or not window.asks_with_page(tab):

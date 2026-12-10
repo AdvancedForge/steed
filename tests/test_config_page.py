@@ -207,11 +207,11 @@ def config_reads():
 # from: each of those keys needs a row too.
 def _dynamic():
     from browser import access_levels
+    from browser.agents.providers import agent_activity
     from browser.engine import memory_modes
     from browser.newtab import welcome_questions
     from browser.passwords import passwords_page
     from browser.settings.settings_dialog import DEFAULTS
-    from services import agent_activity
 
     every = list(config_settings.BY_KEY)
     return {
@@ -225,11 +225,11 @@ def _dynamic():
         "browser.engine.memory_modes:_stored_mode": list(memory_modes.OPTIMIZATIONS),
         "browser.engine.memory_modes:apply_mode": list(memory_modes.OPTIMIZATIONS),
         "browser.engine.memory_modes:set_value": list(memory_modes.OPTIMIZATIONS),
-        "services.agent_activity:set_spending": list(
+        "browser.agents.providers.agent_activity:set_spending": list(
             agent_activity.SPENDING_KEYS.values()
         ),
         # Its callers name the section: agent_models, agent_model_extra…
-        "services.agent_models:_section": [
+        "browser.agents.providers.agent_models:_section": [
             "agent_models",
             "agent_model_extra",
             "agent_model_lists",

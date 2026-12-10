@@ -8,7 +8,7 @@ second question; Settings → Agents → Quick jobs picks another ("watch_agent"
 "" for the sidebar's).
 """
 
-from services import agent_once, local_models
+from browser.agents.providers import agent_once, local_models
 
 
 def choose(config, key):

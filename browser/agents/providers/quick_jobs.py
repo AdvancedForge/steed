@@ -5,7 +5,7 @@ watch's check, a short question about a page, whether a chat message needs
 the agent, and Style by talking each ask one question and want a JSON answer
 of a known shape (a small JSON schema, below). Each job's
 prompt says the shape; a model on this computer is asked for it too
-(services.local_models), and an answer that doesn't fit makes way for your
+(browser.agents.providers.local_models), and an answer that doesn't fit makes way for your
 sidebar agent (AgentOnce). A model on this computer gets a smaller prompt
 (fewer pages, shorter lines), as small models often read only 4,096 tokens.
 

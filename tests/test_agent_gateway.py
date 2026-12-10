@@ -10,9 +10,9 @@ from unittest.mock import patch
 import test_task_services as fixtures
 from PyQt6.QtNetwork import QLocalSocket
 
-from services.agent_gateway import AgentGateway
-from services.agent_tools import REQUEST_LIMIT
-from services.conversation_health import connection_state
+from browser.agents.chat.conversation_health import connection_state
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.gateway.agent_tools import REQUEST_LIMIT
 from services.task_store import ACTIVE_STATUSES
 
 
@@ -308,7 +308,8 @@ class AgentGatewayTests(unittest.TestCase):
                 binding = self.gateway.bind_task(task.task_id)
                 if mode == "expired":
                     with patch(
-                        "services.agent_gateway.time.monotonic", return_value=10**12
+                        "browser.agents.gateway.agent_gateway.time.monotonic",
+                        return_value=10**12,
                     ):
                         self.bound_connection(binding, accepted=False)
                 elif mode == "revoked":
@@ -572,7 +573,7 @@ class AgentGatewayTests(unittest.TestCase):
         self.assertEqual(self.service.store.get(task).status, "cancelled")
 
     def test_disconnect_retains_interrupted_reply_and_blocks_sending(self):
-        patcher = patch("services.agent_gateway.RESUME_GRACE_MS", 50)
+        patcher = patch("browser.agents.gateway.agent_gateway.RESUME_GRACE_MS", 50)
         patcher.start()
         self.addCleanup(patcher.stop)
         socket = self.connect()
@@ -722,7 +723,7 @@ class AgentGatewayTests(unittest.TestCase):
 
     def test_disconnect_cancels_only_owned_task_and_disposes_its_page(self):
         # Disconnected tasks are cancelled once the resume grace period ends.
-        patcher = patch("services.agent_gateway.RESUME_GRACE_MS", 50)
+        patcher = patch("browser.agents.gateway.agent_gateway.RESUME_GRACE_MS", 50)
         patcher.start()
         self.addCleanup(patcher.stop)
         first, second = self.connect(), self.connect()
@@ -768,7 +769,7 @@ class AgentGatewayTests(unittest.TestCase):
 
     def test_disconnect_discards_queued_operation_before_side_effect(self):
         # Disconnected tasks are cancelled once the resume grace period ends.
-        patcher = patch("services.agent_gateway.RESUME_GRACE_MS", 50)
+        patcher = patch("browser.agents.gateway.agent_gateway.RESUME_GRACE_MS", 50)
         patcher.start()
         self.addCleanup(patcher.stop)
         socket = self.connect()

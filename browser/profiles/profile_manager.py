@@ -10,6 +10,7 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication
 
 from browser import incognito, webengine
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.config import Config
 from browser.downloads.download_dialog import choose_download_destination
 from browser.downloads.download_manager import DownloadManager
@@ -29,7 +30,6 @@ from browser.profiles.site_permissions import (
 from browser.tabs.tab_manager import ClosedTabHistory
 from browser.utils import get_profile_path, sanitize_profile_name
 from browser.webengine import browser_user_agent, configure_web_settings
-from services.command_broker import require_owner_thread
 from services.task_policy import task_profile_name
 
 logger = logging.getLogger(__name__)
@@ -157,9 +157,9 @@ class ProfileRegistry(QObject):
 
         self.updates = updates.Updates(config, self, project=updates.PROJECT)
         # Outside agents start Steed's adapter through a launcher that always
-        # points at where Steed is now (services/mcp_launcher.py).
+        # points at where Steed is now (browser/agents/gateway/mcp_launcher.py).
         try:
-            from services import mcp_launcher
+            from browser.agents.gateway import mcp_launcher
 
             mcp_launcher.write(config.config_dir)
         except OSError:
@@ -671,7 +671,7 @@ class ProfileRegistry(QObject):
     def agent_providers(self):
         require_owner_thread(self)
         if self._agent_providers is None:
-            from services.agent_providers import AgentProviders
+            from browser.agents.providers.agent_providers import AgentProviders
 
             self._agent_providers = AgentProviders(self, self)
         return self._agent_providers
@@ -727,7 +727,7 @@ class ProfileRegistry(QObject):
         require_owner_thread(self)
         if enabled:
             if self.agent_gateway is None:
-                from services.agent_gateway import AgentGateway
+                from browser.agents.gateway.agent_gateway import AgentGateway
 
                 self.agent_gateway = AgentGateway(
                     self.tasks, self.config.config_dir, self, outside=outside
@@ -944,7 +944,7 @@ class ProfileRegistry(QObject):
             when="start",
             frames=True,
         )
-        from services import webmcp
+        from browser.agents.gateway import webmcp
 
         # Tools sites offer to agents (WebMCP), as Chrome is adding.
         webengine.add_profile_script(

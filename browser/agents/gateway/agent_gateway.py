@@ -11,15 +11,15 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QTimer
 from PyQt6.QtNetwork import QLocalServer
 
-from browser.utils import save_json
-from services.agent_errors import AgentRequestError
-from services.agent_tools import (
+from browser.agents.gateway.agent_tools import (
     REQUEST_LIMIT,
     RESPONSE_LIMIT,
     TOOLS_BY_NAME,
     json_value,
 )
-from services.command_broker import require_owner_thread
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.utils import save_json
+from services.agent_errors import AgentRequestError
 from services.task_store import ACTIVE_STATUSES
 
 # A disconnected client may resume its task for five minutes.

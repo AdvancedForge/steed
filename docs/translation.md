@@ -225,7 +225,7 @@ built from pieces), `memory.js` (24, the same), `style.js` (18),
 `passwords.js` (16) and the rest about 60; their HTML: Style (about 130
 texts), Reader (40), the config page (24, English by design), Apps, User
 scripts and Access (about 55). The agent sidebar's Python
-(`ui/agent_sidebar.py`, about 200) and the Watches page's parts in other
+(`browser/agents/chat/agent_sidebar.py`, about 200) and the Watches page's parts in other
 modules (`browser/watches/keep_checking.py`, `background_watches.how_it_looks`, which
 agents read too) are the next most seen. Translating is
 then about 50,000 words per language, plus review. Right to left: Steed's

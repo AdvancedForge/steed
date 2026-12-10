@@ -15,11 +15,11 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.providers.claude_code_provider import ClaudeCodeProvider
+from browser.agents.providers.codex_provider import CodexProvider
 from browser.incognito import is_private
 from browser.utils import save_json
-from services.claude_code_provider import ClaudeCodeProvider
-from services.codex_provider import CodexProvider
-from services.command_broker import require_owner_thread
 from services.task_messages import (
     MESSAGE_BYTES,
     TASK_BYTES,
@@ -289,7 +289,7 @@ class AgentProviders(QObject):
 
     def acp_agents(self):
         """ACP agents set up in Agents → ACP Agents (config "acp_agents")."""
-        from services.acp_provider import clean_agent
+        from browser.agents.providers.acp_provider import clean_agent
 
         config = getattr(self.registry, "config", None)
         found = []
@@ -308,7 +308,7 @@ class AgentProviders(QObject):
         )
         if entry is None:
             return None
-        from services.acp_provider import AcpProvider
+        from browser.agents.providers.acp_provider import AcpProvider
 
         return lambda parent: AcpProvider(
             parent, name=entry["name"], command=entry["command"]
@@ -316,7 +316,7 @@ class AgentProviders(QObject):
 
     def models(self):
         """Models Steed runs itself, set up in Agents → Models (config "models")."""
-        from services.model_assistant import clean_model
+        from browser.agents.providers.model_assistant import clean_model
 
         config = getattr(self.registry, "config", None)
         found = []
@@ -333,7 +333,7 @@ class AgentProviders(QObject):
         entry = next((m for m in self.models() if "model:" + m["name"] == agent), None)
         if entry is None:
             return None
-        from services.model_assistant import ModelAssistant
+        from browser.agents.providers.model_assistant import ModelAssistant
 
         return lambda parent: ModelAssistant(parent, entry=entry)
 
@@ -376,7 +376,7 @@ class AgentProviders(QObject):
     def website_chats(self):
         """Chatbot websites you added (config "website_chats"): opened in the
         sidebar, signed in as you; they reach Steed only through the relay."""
-        from services.website_chats import clean_website_chat
+        from browser.agents.chat.website_chats import clean_website_chat
 
         config = getattr(self.registry, "config", None)
         found = []
@@ -455,7 +455,7 @@ class AgentProviders(QObject):
                 "agent": "codex",
                 **model,
             }
-        from services.claude_sessions import find_session
+        from browser.agents.providers.claude_sessions import find_session
 
         found = find_session(saved["session_id"])
         if found is None or found["cwd"] != saved.get("cwd"):
@@ -497,7 +497,7 @@ class AgentProviders(QObject):
             raise ValueError("Choose a supported agent")
         name = self.agent_label(agent)
         if continues is None and resume is not None:
-            from services.claude_sessions import find_session
+            from browser.agents.providers.claude_sessions import find_session
 
             session = find_session(resume) if agent == "claude" else None
             if session is None:
@@ -505,7 +505,7 @@ class AgentProviders(QObject):
         if session is not None and model is None:
             # A conversation carried on runs the model it ran before, else
             # the one you chose for its agent (not the agent's own default).
-            from services.agent_models import chosen
+            from browser.agents.providers.agent_models import chosen
 
             model = session.get("model") if "model" in session else None
             if "model" not in session:
@@ -567,15 +567,18 @@ class AgentProviders(QObject):
                     == "on"
                 )
             if hasattr(driver, "tool_set"):
-                from services.claude_code_provider import chosen_tools
+                from browser.agents.providers.claude_code_provider import chosen_tools
 
                 driver.tool_set = chosen_tools(getattr(self.registry, "config", None))
             if hasattr(driver, "extras"):
-                from services.codex_provider import chosen_extras
+                from browser.agents.providers.codex_provider import chosen_extras
 
                 driver.extras = chosen_extras(getattr(self.registry, "config", None))
             if hasattr(driver, "effort"):
-                from services.agent_provider import chat_effort, short_replies
+                from browser.agents.providers.agent_provider import (
+                    chat_effort,
+                    short_replies,
+                )
 
                 driver.effort = chat_effort(getattr(self.registry, "config", None))
                 driver.short_replies = short_replies(
@@ -689,7 +692,7 @@ class AgentProviders(QObject):
         agent's own default). Kept with its saved conversation, so the chat
         carries on with it after Steed closes."""
         require_owner_thread(self)
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         chat = self.chats.get(task_id)
         if chat is None:
@@ -764,7 +767,7 @@ class AgentProviders(QObject):
     def _new_chat_choice(self):
         """(agent, model) a new chat starts with: the agent chosen for new
         chats (else the first set up) and the model chosen for it."""
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = getattr(self.registry, "config", None)
         choices = [key for key, _ in self.agent_choices()]
@@ -1433,7 +1436,7 @@ class AgentProviders(QObject):
     def _check_chat_cost(self, task_id):
         """Past the amount you asked to be asked at (Agent activity): the
         chat waits, whatever you send it, until you say to keep going."""
-        from services.agent_activity import chat_cost, chat_cost_ask
+        from browser.agents.providers.agent_activity import chat_cost, chat_cost_ask
 
         chat = self.chats.get(task_id)
         limit = chat_cost_ask(getattr(self.registry, "config", None))
@@ -1470,7 +1473,7 @@ class AgentProviders(QObject):
         """Once a day: say so when today's reported cost passes the limit."""
         from datetime import date
 
-        from services.agent_activity import cost_alert, cost_on
+        from browser.agents.providers.agent_activity import cost_alert, cost_on
 
         limit = cost_alert(getattr(self.registry, "config", None))
         today = date.today()
@@ -1489,7 +1492,7 @@ class AgentProviders(QObject):
         config = getattr(self.registry, "config", None)
         if config is None or not hasattr(config, "set"):
             return
-        from services.agent_models import remember_list
+        from browser.agents.providers.agent_models import remember_list
 
         remember_list(config, agent, models, current)
         self.changed.emit()

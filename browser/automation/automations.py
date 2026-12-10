@@ -852,7 +852,7 @@ class Automations(QObject):
         self._advance(last)
 
     def _ask(self, instruction, last, then=None):
-        from services.agent_once import AgentOnce, agent_command
+        from browser.agents.providers.agent_once import AgentOnce, agent_command
 
         command = agent_command(self.registry.config)
         if command is None:

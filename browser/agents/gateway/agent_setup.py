@@ -35,7 +35,7 @@ def launch_config(config_dir, *, executable=None, repository=None):
 
     The command is Steed's own launcher in its config folder, rewritten at
     each start, so the copied settings survive moving Steed."""
-    from services import mcp_launcher
+    from browser.agents.gateway import mcp_launcher
 
     launcher = mcp_launcher.write(
         config_dir, executable=executable, repository=repository

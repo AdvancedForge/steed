@@ -15,9 +15,9 @@ import test_task_services as fixtures
 
 from agent_mcp import BrowserConnection
 from browser import access_levels
-from services.agent_bridge import AgentBridge, clean_base, read_endpoint
-from services.agent_gateway import AgentGateway
-from services.agent_http import create_http_app
+from browser.agents.gateway.agent_bridge import AgentBridge, clean_base, read_endpoint
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.gateway.agent_http import create_http_app
 
 SECRET = "s" * 43
 

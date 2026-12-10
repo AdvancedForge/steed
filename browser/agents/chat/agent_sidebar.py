@@ -8,9 +8,23 @@ from PyQt6 import sip
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDockWidget
 
-from browser.menus.menu_layout import AGENT_PLACES
-from browser.surfaces.html_surface import HtmlSurface
-from services.agent_activity import (
+from browser.agents.chat.agent_request import AgentRequestDialog
+from browser.agents.chat.conversation_health import (
+    connection_state,
+    delivery_label,
+    latest_failure,
+)
+
+# Settings → Agents → New chats chooses what new chats start with: the agent
+# (NEW_CHAT_AGENT), its model (OTHER_MODEL asks for any), the page you're on
+# (PAGE_OFFERS), and more.
+from browser.agents.chat.new_chat_settings import (
+    NEW_CHAT_AGENT,
+    OTHER_MODEL,
+    PAGE_OFFER,
+    PAGE_OFFERS,
+)
+from browser.agents.providers.agent_activity import (
     CHAT_COST_ASK,
     LONG_CHAT_TOKENS,
     billed_words,
@@ -21,27 +35,13 @@ from services.agent_activity import (
     usage_line,
     usage_parts,
 )
-from services.agent_provider import plain_tool_names
-from services.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
-from services.conversation_health import (
-    connection_state,
-    delivery_label,
-    latest_failure,
-)
+from browser.agents.providers.agent_provider import plain_tool_names
+from browser.agents.providers.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
+from browser.menus.menu_layout import AGENT_PLACES
+from browser.surfaces.html_surface import HtmlSurface
 from services.page_inspector import PageInspectionError
 from services.task_messages import MESSAGE_BYTES
 from services.task_store import ACTIVE_STATUSES
-from ui.agent_request import AgentRequestDialog
-
-# Settings → Agents → New chats chooses what new chats start with: the agent
-# (NEW_CHAT_AGENT), its model (OTHER_MODEL asks for any), the page you're on
-# (PAGE_OFFERS), and more.
-from ui.new_chat_settings import (
-    NEW_CHAT_AGENT,
-    OTHER_MODEL,
-    PAGE_OFFER,
-    PAGE_OFFERS,
-)
 from ui.task_dialog import TaskDialog
 
 _ERRORS = (sqlite3.Error, OSError, RuntimeError, ValueError)
@@ -374,7 +374,7 @@ class AgentSidebar(QDockWidget):
         # keys (ui/sidebar_grip), beside the page; none while it is a tab.
         from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-        from ui.sidebar_grip import SidebarGrip
+        from browser.agents.chat.sidebar_grip import SidebarGrip
 
         holder = QWidget(self)
         row = QHBoxLayout(holder)
@@ -443,7 +443,7 @@ class AgentSidebar(QDockWidget):
     def watch_page(self, session_id):
         """A chat line's Show the page: the agent's page in a private window,
         as a tab here (ui/agent_pages), or its tab in front."""
-        from ui import agent_pages
+        from browser.agents.chat import agent_pages
 
         task_id = self._task_id
         if (
@@ -463,7 +463,7 @@ class AgentSidebar(QDockWidget):
     def _agent_page_opened(self, task_id, session_id):
         """Its agent opened a private window: with "Show them as tabs as it
         works" it joins its group here, behind the tab you are on."""
-        from ui import agent_pages
+        from browser.agents.chat import agent_pages
 
         if (
             self._detached
@@ -636,7 +636,7 @@ class AgentSidebar(QDockWidget):
 
     def _profile(self):
         """The profile of this sidebar's window (None outside one)."""
-        from services.agent_providers import chat_profile_of
+        from browser.agents.providers.agent_providers import chat_profile_of
 
         return chat_profile_of(self)
 
@@ -660,7 +660,7 @@ class AgentSidebar(QDockWidget):
 
     def _model_options(self, agent, name):
         """[(id, label)] for this agent's model choice, and Other model…"""
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = self._config()
         if config is None:
@@ -674,7 +674,7 @@ class AgentSidebar(QDockWidget):
     def _model_hints(self, agent):
         """{model: what it is for} (fast, cheap, most capable…) where Steed
         knows it."""
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = self._config()
         return agent_models.hints(config, agent) if config is not None else {}
@@ -682,7 +682,7 @@ class AgentSidebar(QDockWidget):
     def set_model(self, model):
         """A model for new chats with this agent, remembered for next time;
         Other model… asks for any model name."""
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = self._config()
         if config is None:
@@ -724,7 +724,7 @@ class AgentSidebar(QDockWidget):
             config.set(NEW_CHAT_AGENT, agent)
             self._saved_agent = agent
         if agent != self._new_agent:
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             self._agent_picked = True
             self._new_agent = agent
@@ -763,7 +763,7 @@ class AgentSidebar(QDockWidget):
         agent = self._switching
         if agent is None:
             return {}
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = self._config()
         model = agent_models.chosen(config, agent) if config is not None else None
@@ -779,7 +779,7 @@ class AgentSidebar(QDockWidget):
             if key != OTHER_MODEL
         ]
         if model and model not in {key for key, _ in found}:
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             config = self._config()
             if config is not None and model == agent_models.default_model(
@@ -1010,7 +1010,7 @@ class AgentSidebar(QDockWidget):
 
     def _list_codex_models(self, choices):
         """Ask Codex for its models (once a day, in the background)."""
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         config = self._config()
         if (
@@ -1283,7 +1283,7 @@ class AgentSidebar(QDockWidget):
         saved = config.get(NEW_CHAT_AGENT) if config is not None else None
         if saved in dict(choices) and saved != self._saved_agent:
             # The agent you chose for new chats, here or in another window.
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             self._saved_agent = saved
             self._agent_picked = True
@@ -1294,7 +1294,7 @@ class AgentSidebar(QDockWidget):
             # Until you pick one, new chats use the first: a model you added,
             # else Codex.
             if self._new_agent != choices[0][0]:
-                from services import agent_models
+                from browser.agents.providers import agent_models
 
                 config = self._config()
                 self._new_agent = choices[0][0]
@@ -1306,7 +1306,7 @@ class AgentSidebar(QDockWidget):
         if choices:
             # Your remembered model for the agent new chats start with (chosen
             # here, under Start, or in Settings → Agents → New chats).
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             config = self._config()
             if config is not None:
@@ -1977,8 +1977,11 @@ class AgentSidebar(QDockWidget):
         the same thing (the runaway guard): what it kept asking for. And one
         under a reply you stopped, which otherwise looked finished, cut off
         mid-word (round 18, ai)."""
-        from services.agent_providers import RUNAWAY_EVENT, STOPPED_EVENT
-        from services.conversation_health import runaway_line
+        from browser.agents.chat.conversation_health import runaway_line
+        from browser.agents.providers.agent_providers import (
+            RUNAWAY_EVENT,
+            STOPPED_EVENT,
+        )
 
         events = self.service.store.recent_events(
             task_id, limit=20, kinds=(RUNAWAY_EVENT, STOPPED_EVENT)
@@ -2012,7 +2015,10 @@ class AgentSidebar(QDockWidget):
         """Once, where the chat passed the size you chose (250k tokens until
         you choose): a quiet line that long tasks read it all again at each
         step, with New chat beside it. Never a limit or a question."""
-        from services.agent_activity import long_chat_note, long_chat_passed
+        from browser.agents.providers.agent_activity import (
+            long_chat_note,
+            long_chat_passed,
+        )
 
         tokens = long_chat_note(self._config())
         try:
@@ -2077,7 +2083,7 @@ class AgentSidebar(QDockWidget):
         # said so only afterwards): "is reading … in a private window…"
         # while its reply is under way, "read …" once it has.
         working = self._reply_under_way(task_id)
-        from ui import agent_pages
+        from browser.agents.chat import agent_pages
 
         offered = agent_pages.show_choice(self._config()) != "off"
         notes = []
@@ -2191,7 +2197,7 @@ class AgentSidebar(QDockWidget):
         )
         if model:
             # As the model list names it ("GPT-6.1 Terra"), where it does.
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             config = self._config()
             named = (
@@ -2458,7 +2464,7 @@ class AgentSidebar(QDockWidget):
         if self._recovery_dialog is not None:
             self._recovery_dialog.raise_()
             return
-        from ui.conversation_recovery import ConversationRecoveryDialog
+        from browser.agents.chat.conversation_recovery import ConversationRecoveryDialog
 
         dialog = ConversationRecoveryDialog(self)
         self._recovery_dialog = dialog
@@ -2536,7 +2542,7 @@ class AgentSidebar(QDockWidget):
         if agent is None or agent not in dict(self._agent_choices()):
             agent = self._new_agent
         elif agent != self._new_agent:
-            from services import agent_models
+            from browser.agents.providers import agent_models
 
             model = agent_models.chosen(self._config(), agent)
         if agent.startswith("web:"):
@@ -2699,7 +2705,7 @@ class AgentSidebar(QDockWidget):
         """Pick a saved Claude Code session and go on with it here."""
         if self._private or self.providers is None or not self.state.get("available"):
             return
-        from ui.agent_sessions import ClaudeSessionsDialog
+        from browser.agents.chat.agent_sessions import ClaudeSessionsDialog
 
         dialog = ClaudeSessionsDialog(self.providers, self.browser_window)
         dialog.started.connect(
@@ -2749,14 +2755,14 @@ class AgentSidebar(QDockWidget):
         return dict(self._agent_choices()).get(self.chat_agent(self._task_id))
 
     def add_assistant(self):
-        from ui.add_assistant import AddAssistantDialog
+        from browser.agents.chat.add_assistant import AddAssistantDialog
 
         dialog = AddAssistantDialog(self.browser_window)
         dialog.chosen.connect(self._assistant_chosen)
         self._show_agent_dialog(dialog)
 
     def _assistant_chosen(self, kind, detail):
-        from ui.agent_sessions import ModelsDialog
+        from browser.agents.chat.agent_sessions import ModelsDialog
 
         config = self.browser_window.config
         if kind == "local":
@@ -2775,7 +2781,7 @@ class AgentSidebar(QDockWidget):
             self.browser_window._open_bridge()
 
     def manage_models(self):
-        from ui.agent_sessions import ModelsDialog
+        from browser.agents.chat.agent_sessions import ModelsDialog
 
         self._show_agent_dialog(
             ModelsDialog(self.browser_window.config, self.browser_window)
@@ -2784,7 +2790,7 @@ class AgentSidebar(QDockWidget):
     def choose_coding_agent(self):
         """Codex or Claude Code for new chats, whichever is here: asked only
         when both are (or neither); another agent is a link in that dialog."""
-        from ui.coding_agent import CodingAgentDialog
+        from browser.agents.chat.coding_agent import CodingAgentDialog
 
         installed = [
             (key, name)
@@ -2801,7 +2807,7 @@ class AgentSidebar(QDockWidget):
         return dialog
 
     def manage_acp_agents(self):
-        from ui.agent_sessions import AcpAgentsDialog
+        from browser.agents.chat.agent_sessions import AcpAgentsDialog
 
         self._show_agent_dialog(
             AcpAgentsDialog(self.browser_window.config, self.browser_window)
@@ -2880,7 +2886,7 @@ class AgentSidebar(QDockWidget):
         (it reads a month of the journal; turns ending say so sooner)."""
         from datetime import date
 
-        from services.agent_activity import spent_words
+        from browser.agents.providers.agent_activity import spent_words
 
         if self._private:
             return {}
@@ -2914,7 +2920,7 @@ class AgentSidebar(QDockWidget):
     def set_page_offer(self, value):
         """How the page you are on comes to the message box (Settings →
         Agents → New chats chooses it; PAGE_OFFERS)."""
-        from ui import new_chat_settings
+        from browser.agents.chat import new_chat_settings
 
         config = self._config()
         if config is not None and value in dict(PAGE_OFFERS):

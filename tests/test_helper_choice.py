@@ -8,8 +8,8 @@ from unittest.mock import patch
 import repo
 import test_writing_help as fixture
 
-from services import agent_once
-from ui.assistant_choice import ensure
+from browser.agents.providers import agent_once
+from browser.agents.providers.assistant_choice import ensure
 
 MODELS = [
     {"name": "Home model", "base_url": "http://127.0.0.1:9/v1", "model": "a"},
@@ -131,7 +131,7 @@ class QuickJobUsageTests(unittest.TestCase):
 
     def test_a_quick_job_says_what_it_used_and_whose_plan(self):
 
-        from services import agent_activity
+        from browser.agents.providers import agent_activity
 
         fake = str(repo.FIXTURES / "fake_json_agent.py")
         for kind, said in (
@@ -152,7 +152,9 @@ class QuickJobUsageTests(unittest.TestCase):
                 once.name = once.title = agent_once.NAMES[kind]
                 once.used.connect(reports.append)
                 once.answered.connect(answers.append)
-                with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+                with patch(
+                    "browser.agents.providers.claude_code_provider.OTHER_BACKENDS", ()
+                ):
                     self.wait(lambda answers=answers: answers)
                 self.assertEqual(answers, ["GROUPS"])
                 self.assertTrue(

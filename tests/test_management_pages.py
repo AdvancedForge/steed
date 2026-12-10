@@ -1941,7 +1941,7 @@ class ManagementPageTests(unittest.TestCase):
         )
 
     def test_html_agent_secret_answer_is_not_published(self):
-        from ui.agent_request import AgentRequestDialog
+        from browser.agents.chat.agent_request import AgentRequestDialog
 
         window = self.window()
         answers = []
@@ -1977,7 +1977,7 @@ class ManagementPageTests(unittest.TestCase):
     def test_enter_in_an_agents_question_sends_the_answer(self):
         # Enter in the answer field did nothing: "Send answer" wasn't the
         # dialog's main button.
-        from ui.agent_request import AgentRequestDialog
+        from browser.agents.chat.agent_request import AgentRequestDialog
 
         window = self.window()
         answers = []

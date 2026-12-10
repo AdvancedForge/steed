@@ -859,12 +859,12 @@ class HtmlMenuTests(unittest.TestCase):
         host.reject()
 
     def test_maintained_settings_controllers_render_in_html_hosts(self):
+        from browser.agents.gateway.agent_setup import AgentSetupDialog
         from browser.bookmarks.bookmarks_dialog import BookmarksDialog
         from browser.downloads.download_dialog import DownloadDialog
         from browser.newtab.start_page_dialog import StartPageDialog
         from browser.profiles.cookie_dialog import CookieDialog
         from browser.tabs.group_dialog import GroupDialog
-        from ui.agent_setup import AgentSetupDialog
         from ui.app_connections import AppConnectionsDialog
         from ui.file_library import FileLibraryDialog
         from ui.task_dialog import TaskDialog
@@ -2308,8 +2308,8 @@ class HtmlMenuTests(unittest.TestCase):
         # Round 9 (ai): typing in Then made "Start without asking me first"
         # appear, moving the Watch button under the pointer. It is there,
         # greyed, from the start.
+        from browser.agents.providers import agent_once
         from browser.watches.watch_dialog import WatchDialog
-        from services import agent_once
 
         window = self.window()
         with patch.object(agent_once, "agent_commands", return_value={}):

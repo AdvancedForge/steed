@@ -5,7 +5,7 @@ from concurrent.futures import Future
 
 from PyQt6.QtCore import QObject, QTimer
 
-from services.command_broker import require_owner_thread
+from browser.agents.gateway.command_broker import require_owner_thread
 from services.local_worker import MAX_RPC, MAX_WORKERS, WALL_SECONDS, run_worker
 from services.worker_bundle import BundleError, environment, require_installed
 

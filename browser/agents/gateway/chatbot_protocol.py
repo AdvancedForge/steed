@@ -5,7 +5,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from services.agent_tools import REQUEST_LIMIT, TOOLS
+from browser.agents.gateway.agent_tools import REQUEST_LIMIT, TOOLS
 
 PROTOCOL_VERSION = 1
 MAX_CALLS = 4

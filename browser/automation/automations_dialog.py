@@ -334,7 +334,7 @@ class AutomationEditor(HtmlSettingsDialog):
         self.refresh_steps()
 
     def write_for_me(self):
-        from ui.assistant_choice import ensure
+        from browser.agents.providers.assistant_choice import ensure
 
         description = self.describe.text().strip()
         if not description:
@@ -345,7 +345,7 @@ class AutomationEditor(HtmlSettingsDialog):
     def _write(self, description, command):
         from PyQt6 import sip
 
-        from services.agent_once import AgentOnce, agent_name
+        from browser.agents.providers.agent_once import AgentOnce, agent_name
 
         if sip.isdeleted(self):
             return

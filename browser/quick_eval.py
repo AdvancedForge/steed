@@ -8,7 +8,7 @@
 
 Each task (tests/fixtures/quick_jobs/<job>.json: made-up pages, titles and
 tabs, never real browsing data) is asked with the prompt Steed itself sends
-(services.quick_jobs.JOBS), its answer read as Steed reads it and scored
+(browser.agents.providers.quick_jobs.JOBS), its answer read as Steed reads it and scored
 against the expected answer. The report gives each job's accuracy, how often
 the answer had the job's JSON shape, the time each question took and the
 tokens the assistant reported. --json keeps every task's result (and, with
@@ -35,7 +35,7 @@ PROVIDERS = ("local", "claude", "codex", "command")
 def load_tasks(folder=TASKS, jobs=None):
     """{job: [task]} from <folder>/<job>.json files ({"job", "tasks": [{"id",
     "input", "expected"}]}), checked against the jobs Steed has."""
-    from services.quick_jobs import JOBS
+    from browser.agents.providers.quick_jobs import JOBS
 
     found = {}
     for path in sorted(Path(folder).glob("*.json")):
@@ -74,7 +74,7 @@ class LocalAsker(Asker):
     small = True
 
     def __init__(self, base_url, model, timeout=120, structured=True):
-        from services import local_models
+        from browser.agents.providers import local_models
 
         self.entry = local_models.entry(
             local_models.key(local_models.clean_endpoint(base_url), model)
@@ -87,7 +87,7 @@ class LocalAsker(Asker):
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def ask(self, prompt, schema):
-        from services import local_models
+        from browser.agents.providers import local_models
 
         body = local_models.chat_body(self.entry, prompt, schema, self.structured)
         try:
@@ -117,7 +117,7 @@ class AgentAsker(Asker):
     no tools, skills, MCP servers or memory; nothing saved)."""
 
     def __init__(self, kind, model=None, timeout=180):
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         command = agent_once.agent_commands()[kind]
         if model:
@@ -132,7 +132,7 @@ class AgentAsker(Asker):
         self.timeout = timeout
 
     def ask(self, prompt, schema):
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         done = subprocess.run(
             self.command,
@@ -179,7 +179,7 @@ class CommandAsker(Asker):
 def run(asker, tasks, repeat=1, small=None, keep_replies=False, progress=None):
     """Every task asked repeat times: [{job, id, score, in_shape, seconds,
     input_tokens, output_tokens, error?, answer, reply?}]."""
-    from services.quick_jobs import JOBS, fits
+    from browser.agents.providers.quick_jobs import JOBS, fits
 
     small = asker.small if small is None else small
     results = []
@@ -272,7 +272,7 @@ def report(name, table, small):
 
 def asker_for(options):
     if options.provider == "local":
-        from services import local_models
+        from browser.agents.providers import local_models
 
         base_url, model = options.base_url, options.model
         if not base_url:

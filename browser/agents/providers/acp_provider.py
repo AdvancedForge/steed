@@ -21,7 +21,8 @@ from pathlib import Path
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer
 
 from browser import paths
-from services.agent_provider import (
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.providers.agent_provider import (
     AgentProvider,
     signin_problem,
     steed_answer,
@@ -29,7 +30,6 @@ from services.agent_provider import (
     usage,
     wrong_call,
 )
-from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
 
 PROTOCOL_VERSION = 1
@@ -215,7 +215,7 @@ class AcpProvider(AgentProvider):
         models = result.get("models") if isinstance(result, dict) else None
         current = None
         if isinstance(models, dict):
-            from services.agent_models import valid
+            from browser.agents.providers.agent_models import valid
 
             current = models.get("currentModelId")
             self.available_models = [

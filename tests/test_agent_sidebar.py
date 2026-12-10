@@ -11,8 +11,8 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel
 
+from browser.agents.providers.codex_provider import CodexProvider
 from browser.browser_window import BrowserWindow
-from services.codex_provider import CodexProvider
 from ui.task_dialog import TaskDialog
 
 
@@ -79,8 +79,8 @@ class AgentSidebarTests(unittest.TestCase):
     def test_a_coding_agent_from_welcome_sets_up_the_sidebar_in_plain_words(self):
         from PyQt6.QtCore import QUrl
 
-        from ui.agent_sessions import AcpAgentsDialog
-        from ui.coding_agent import CodingAgentDialog
+        from browser.agents.chat.agent_sessions import AcpAgentsDialog
+        from browser.agents.chat.coding_agent import CodingAgentDialog
 
         window, sidebar = self.sidebar()
         welcome = window._new_tab(url="steed:welcome", return_tab=True)
@@ -127,8 +127,8 @@ class AgentSidebarTests(unittest.TestCase):
     def test_each_agents_model_is_chosen_here_and_remembered(self):
         from unittest.mock import patch
 
-        from services import agent_models
-        from ui.agent_sidebar import OTHER_MODEL
+        from browser.agents.chat.agent_sidebar import OTHER_MODEL
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.sidebar()
         with patch.object(
@@ -187,7 +187,7 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(sidebar._new_model, "gpt-6.2-astra")
 
     def test_the_running_model_is_named_as_the_model_list_names_it(self):
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.sidebar()
         self.connect_task(sidebar)
@@ -215,7 +215,7 @@ class AgentSidebarTests(unittest.TestCase):
     def test_a_chat_back_on_its_default_shows_the_default_once(self):
         # Codex and ACP agents go back to their default by its name: the
         # chip shows the default's entry, not the name again beside it.
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.sidebar()
         self.connect_task(sidebar)
@@ -240,12 +240,12 @@ class AgentSidebarTests(unittest.TestCase):
         )
 
     def test_the_agent_for_new_chats_is_remembered_after_a_restart(self):
+        from browser.agents.providers import agent_models
         from browser.config import Config
-        from services import agent_models
 
         choices = [("codex", "Codex"), ("claude", "Claude Code")]
         with patch(
-            "services.agent_providers.AgentProviders.agent_choices",
+            "browser.agents.providers.agent_providers.AgentProviders.agent_choices",
             return_value=choices,
         ):
             _, sidebar = self.sidebar()
@@ -933,7 +933,10 @@ class AgentSidebarTests(unittest.TestCase):
         window = BrowserWindow()
         self.windows.append(window)
         with (
-            patch("ui.agent_sidebar.AgentSidebar", side_effect=RuntimeError("fixture")),
+            patch(
+                "browser.agents.chat.agent_sidebar.AgentSidebar",
+                side_effect=RuntimeError("fixture"),
+            ),
             patch("browser.browser_window.QMessageBox.warning"),
         ):
             window.agent_sidebar_action.trigger()

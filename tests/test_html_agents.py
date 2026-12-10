@@ -469,7 +469,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.service.messages.post_user(task, "Plan a trip")
         sidebar.refresh()
         self.input(sidebar, "And a hotel?")
-        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 50):
+        with patch("browser.agents.chat.agent_sidebar.PAGE_KEEP_MS", 50):
             sidebar.hide()
             self.wait_for(lambda: sidebar.surface.asleep)
         self.assertFalse(sidebar.surface.ready)
@@ -483,7 +483,7 @@ class HtmlAgentTests(unittest.TestCase):
         )
         # Shown again within the minute, nothing is freed; nor with memory
         # settings that keep the palette loaded (Preload and keep).
-        with patch("ui.agent_sidebar.PAGE_KEEP_MS", 300):
+        with patch("browser.agents.chat.agent_sidebar.PAGE_KEEP_MS", 300):
             sidebar.hide()
             sidebar.show()
             for _ in range(5):
@@ -492,7 +492,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertFalse(sidebar.surface.asleep)
         window = sidebar.browser_window
         with (
-            patch("ui.agent_sidebar.PAGE_KEEP_MS", 50),
+            patch("browser.agents.chat.agent_sidebar.PAGE_KEEP_MS", 50),
             patch.dict(window._memory, {"palette_keep_seconds": -1}),
         ):
             sidebar.hide()
@@ -1175,7 +1175,7 @@ class HtmlAgentTests(unittest.TestCase):
         # Round 9 (ai): right after choosing Codex, while Steed asked whether
         # to carry the conversation over, the chip beside it still said
         # "Sonnet", Claude Code's model.
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.loaded()
         providers = window.profile_manager.registry.agent_providers
@@ -2420,7 +2420,9 @@ class HtmlAgentTests(unittest.TestCase):
             "detail": "Today: Claude Code $0.74 (688k tokens), Codex 276k tokens "
             "on your ChatGPT plan.",
         }
-        with patch("services.agent_activity.spent_words", return_value=words):
+        with patch(
+            "browser.agents.providers.agent_activity.spent_words", return_value=words
+        ):
             sidebar._spent_cache = None
             sidebar._publish()
         self.wait_for(lambda: self.value(sidebar, "!$('spent').hidden"))
@@ -2436,7 +2438,9 @@ class HtmlAgentTests(unittest.TestCase):
             self.value(sidebar, "getComputedStyle($('spent')).whiteSpace"), "pre-line"
         )
         # Worked out again only now and then (it reads a month of records).
-        with patch("services.agent_activity.spent_words", return_value={}) as again:
+        with patch(
+            "browser.agents.providers.agent_activity.spent_words", return_value={}
+        ) as again:
             sidebar._publish()
         again.assert_not_called()
 
@@ -2798,7 +2802,9 @@ class HtmlAgentTests(unittest.TestCase):
         def starting(*args, **kwargs):
             return {"state": "connecting", "label": "Connecting", "tone": "neutral"}
 
-        with patch("ui.agent_sidebar.connection_state", side_effect=starting):
+        with patch(
+            "browser.agents.chat.agent_sidebar.connection_state", side_effect=starting
+        ):
             sidebar.refresh()
             self.wait_for(
                 lambda: self.value(
@@ -3304,7 +3310,7 @@ class HtmlAgentTests(unittest.TestCase):
         # Walk r10a: the start-a-chat model menu read "GPT-6.1 Terra
         # (default) · Efficient mod…". The closed box has the model's name;
         # what each is for shows in the open list, and on hover.
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.loaded()
         agent_models.remember_list(
@@ -3384,7 +3390,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertTrue(self.value(sidebar, line))
 
     def test_models_say_what_they_are_for(self):
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, sidebar = self.loaded()
         # Each choice with what it is for (shown in the open list, and on

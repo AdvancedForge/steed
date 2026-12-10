@@ -13,9 +13,9 @@ from PyQt6.QtCore import QObject, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from browser import webengine
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.navigation.navigation_service import NavigationService
 from browser.profiles.permission_service import PermissionService
-from services.command_broker import require_owner_thread
 from services.engine_capabilities import qt_engine_capabilities
 from services.form_submission import SubmissionTicket, journal_origin
 from services.host_addresses import HostAddresses
@@ -453,7 +453,7 @@ class QtBrowserBackend(QObject):
                 from browser.webengine import configure_web_settings
 
                 configure_web_settings(profile.settings())
-                from services import webmcp
+                from browser.agents.gateway import webmcp
 
                 webengine.add_profile_script(
                     profile,
@@ -606,7 +606,7 @@ class QtBrowserBackend(QObject):
 
     def page_tools(self, session_id):
         """Future: the tools the session's page registered (WebMCP)."""
-        from services.webmcp import clean_tools
+        from browser.agents.gateway.webmcp import clean_tools
 
         session = self._session(session_id)
         if session.mode != "live":
@@ -629,7 +629,7 @@ class QtBrowserBackend(QObject):
     def call_page_tool(self, session_id, name, arguments):
         """Future: run one of the page's tools; its result as text, or an
         error. The page's own code runs it, as when a person uses the site."""
-        from services.webmcp import RESULT_LIMIT
+        from browser.agents.gateway.webmcp import RESULT_LIMIT
 
         session = self._session(session_id)
         if session.mode != "live":

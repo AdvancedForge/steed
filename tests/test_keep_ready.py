@@ -10,8 +10,8 @@ from unittest.mock import patch
 import test_agent_providers as fixture
 import test_html_settings as settings
 
-from services import agent_providers
-from ui import new_chat_settings
+from browser.agents.chat import new_chat_settings
+from browser.agents.providers import agent_providers
 
 
 class Config(dict):

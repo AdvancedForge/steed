@@ -7,8 +7,8 @@ and model new chats start with, what Claude Code and Codex bring to them, the
 page you're on, and when an unused agent stops.
 """
 
+from browser.agents.providers import agent_models
 from browser.i18n import N_, fill, tr
-from services import agent_models
 
 # The agent new chats start with, as you last chose it (here, in the sidebar
 # or another window).
@@ -53,7 +53,11 @@ def page_offer(config):
 def rest_state(config):
     """Stop unused agents: the minutes chosen, and the choices (with one set
     in config.json, "(yours)")."""
-    from services.agent_providers import REST_CHOICES, REST_DEFAULT, rest_minutes
+    from browser.agents.providers.agent_providers import (
+        REST_CHOICES,
+        REST_DEFAULT,
+        rest_minutes,
+    )
 
     minutes = rest_minutes(config)
     shown = sorted({*REST_CHOICES, minutes} - {0}) + [0]
@@ -81,7 +85,7 @@ def rest_state(config):
 def keep_ready_state(config, providers):
     """Keep one chat ready: on or off, and what it costs in memory (what the
     one ready now holds, when one is)."""
-    from services.agent_providers import (
+    from browser.agents.providers.agent_providers import (
         READY_MB,
         READY_ROOM_MB,
         keep_ready,
@@ -142,7 +146,7 @@ def keep_ready_state(config, providers):
 
 def claude_tools_state(config):
     """What Claude Code brings to new chats: TOOL_SETS, or your own list."""
-    from services.claude_code_provider import TOOL_SETS, chosen_tools
+    from browser.agents.providers.claude_code_provider import TOOL_SETS, chosen_tools
 
     chosen = chosen_tools(config)
     offered = [[value, tr(label)] for value, label in TOOL_SETS]
@@ -155,7 +159,7 @@ def claude_tools_state(config):
 
 def codex_extras_state(config):
     """What Codex brings to new chats besides its tools (EXTRAS)."""
-    from services.codex_provider import EXTRAS, chosen_extras
+    from browser.agents.providers.codex_provider import EXTRAS, chosen_extras
 
     return {
         "value": chosen_extras(config),
@@ -199,7 +203,7 @@ def state(config, providers):
 
 
 def agent_pages_state(config):
-    from ui import agent_pages
+    from browser.agents.chat import agent_pages
 
     return {
         "value": agent_pages.show_choice(config),
@@ -208,7 +212,7 @@ def agent_pages_state(config):
 
 
 def agent_pages_most_state(config):
-    from ui import agent_pages
+    from browser.agents.chat import agent_pages
 
     return agent_pages.most_state(config)
 
@@ -216,13 +220,13 @@ def agent_pages_most_state(config):
 def own_claude_tools(config, parent):
     """Claude Code tool names you type (None when cancelled); ValueError for
     names it doesn't use."""
-    from browser.surfaces.prompts import InputDialog
-    from services.claude_code_provider import (
+    from browser.agents.providers.claude_code_provider import (
         BROWSING_TOOLS,
         MOST_TOOLS,
         TOOL_NAME_RULE,
         chosen_tools,
     )
+    from browser.surfaces.prompts import InputDialog
 
     now = chosen_tools(config)
     typed, ok = InputDialog.getText(
@@ -280,7 +284,10 @@ def choose(config, providers, key, value, parent=None):
         else:
             raise ValueError("Choose one of the offered models.")
     elif key == "claude_tools":
-        from services.claude_code_provider import CLAUDE_TOOLS, TOOL_SETS
+        from browser.agents.providers.claude_code_provider import (
+            CLAUDE_TOOLS,
+            TOOL_SETS,
+        )
 
         if value in dict(TOOL_SETS):
             config.set(CLAUDE_TOOLS, value)
@@ -291,7 +298,7 @@ def choose(config, providers, key, value, parent=None):
         elif value != "own":
             raise ValueError("Choose what Claude Code brings.")
     elif key == "codex_extras":
-        from services.codex_provider import CODEX_EXTRAS, EXTRAS
+        from browser.agents.providers.codex_provider import CODEX_EXTRAS, EXTRAS
 
         if value not in dict(EXTRAS):
             raise ValueError("Choose what Codex brings.")
@@ -301,20 +308,20 @@ def choose(config, providers, key, value, parent=None):
             raise ValueError("Choose how the page you're on is offered.")
         config.set(PAGE_OFFER, value)
     elif key == "agent_pages":
-        from ui import agent_pages
+        from browser.agents.chat import agent_pages
 
         if value not in dict(agent_pages.SHOW_CHOICES):
             raise ValueError("Choose how the agent's pages come to you.")
         config.set("agent_pages", value)
     elif key == "agent_pages_most":
-        from ui import agent_pages
+        from browser.agents.chat import agent_pages
 
         offered = {c for c, _ in agent_pages.most_state(config)["choices"]}
         if value not in offered:
             raise ValueError("Choose how many of its pages show at once.")
         config.set("agent_pages_most", int(value))
     elif key == "rest_minutes":
-        from services.agent_providers import REST_CHOICES, REST_MINUTES
+        from browser.agents.providers.agent_providers import REST_CHOICES, REST_MINUTES
 
         try:
             minutes = int(value)

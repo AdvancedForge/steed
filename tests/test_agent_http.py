@@ -11,8 +11,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from agent_mcp import BrowserConnection
-from services.agent_http import create_http_app, publish_endpoint
-from services.agent_tools import REQUEST_LIMIT
+from browser.agents.gateway.agent_http import create_http_app, publish_endpoint
+from browser.agents.gateway.agent_tools import REQUEST_LIMIT
 
 
 @unittest.skipUnless(importlib.util.find_spec("mcp"), "Optional MCP SDK not installed")
@@ -297,7 +297,7 @@ class AgentHTTPTests(unittest.IsolatedAsyncioTestCase):
         import inspect
 
         import agent_mcp
-        from services.agent_http import IDLE_TIMEOUT, serve_http
+        from browser.agents.gateway.agent_http import IDLE_TIMEOUT, serve_http
 
         self.assertEqual(IDLE_TIMEOUT, 1800)
         for function in (create_http_app, serve_http):
@@ -321,7 +321,8 @@ class AgentHTTPTests(unittest.IsolatedAsyncioTestCase):
                 ["agent_mcp.py", "--transport", "http", "--idle-timeout", "600"],
             ),
             patch(
-                "services.agent_http.serve_http", new=Mock(return_value=None)
+                "browser.agents.gateway.agent_http.serve_http",
+                new=Mock(return_value=None),
             ) as served,
             patch("asyncio.run"),
         ):

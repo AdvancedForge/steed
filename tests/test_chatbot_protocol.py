@@ -3,7 +3,12 @@
 import json
 import unittest
 
-from services.chatbot_protocol import RELAY_TOOLS, RelayError, catalogue, parse_response
+from browser.agents.gateway.chatbot_protocol import (
+    RELAY_TOOLS,
+    RelayError,
+    catalogue,
+    parse_response,
+)
 from services.task_client import CLIENT_COMMANDS
 
 

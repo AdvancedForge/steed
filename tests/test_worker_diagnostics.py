@@ -11,7 +11,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 
-from services.agent_tools import TOOLS_BY_NAME
+from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 from services.local_worker import WorkerOutcome
 from services.task_service import TaskService
 from ui.task_dialog import TaskDialog

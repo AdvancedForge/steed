@@ -14,10 +14,10 @@ import test_task_services as fixtures
 from PyQt6.QtCore import QProcess
 from PyQt6.QtWidgets import QLabel
 
-from services.agent_gateway import AgentGateway
-from services.agent_providers import AgentProviders
-from services.codex_provider import CodexProvider
-from ui.agent_sidebar import AgentSidebar
+from browser.agents.chat.agent_sidebar import AgentSidebar
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.providers.agent_providers import AgentProviders
+from browser.agents.providers.codex_provider import CodexProvider
 
 
 class AgentProviderTests(unittest.TestCase):
@@ -615,7 +615,7 @@ class AgentProviderTests(unittest.TestCase):
         # goals (2,975) and image making (2,548), none of which a browser chat
         # uses. Launch overrides only: the person's config files stay as
         # they are.
-        from services.codex_provider import chosen_extras
+        from browser.agents.providers.codex_provider import chosen_extras
 
         lean = self.launched(CodexProvider, True)
         for override in (
@@ -659,7 +659,7 @@ class AgentProviderTests(unittest.TestCase):
 
     def test_codex_thinks_and_answers_as_you_chose(self):
         # Round 13: Settings → Agents → Chats; Codex's own setting until then.
-        from services.agent_provider import SHORT_REPLIES
+        from browser.agents.providers.agent_provider import SHORT_REPLIES
 
         plain = self.launched(CodexProvider, True)
         self.assertFalse(any("model_reasoning_effort" in a for a in plain))
@@ -886,7 +886,7 @@ class AgentProviderTests(unittest.TestCase):
             self.assertIsNone(self.manager.quiet(task))  # It just spoke.
             self.sidebar.refresh()
             self.assertIsNone(self.sidebar.state["quiet"])
-            with patch("services.agent_providers.QUIET_SECONDS", 0):
+            with patch("browser.agents.providers.agent_providers.QUIET_SECONDS", 0):
                 self.assertIsNotNone(self.manager.quiet(task))
                 self.sidebar.refresh()
                 quiet = self.sidebar.state["quiet"]
@@ -918,7 +918,7 @@ class AgentProviderTests(unittest.TestCase):
         self.send("Hello?")
         self.wait_for(lambda: self.manager.chats[task]["current"] is not None)
         # Codex never took the turn: nothing to stop, so Retry says so.
-        with patch("services.agent_providers.QUIET_SECONDS", 0):
+        with patch("browser.agents.providers.agent_providers.QUIET_SECONDS", 0):
             self.sidebar.refresh()
             self.assertIsNotNone(self.sidebar.state["quiet"])
             self.sidebar._on_command(
@@ -938,7 +938,11 @@ class AgentProviderTests(unittest.TestCase):
         # as a reply "under way" and the journal never got it.
         from datetime import date
 
-        from services.agent_activity import chat_total, summarize, task_line
+        from browser.agents.providers.agent_activity import (
+            chat_total,
+            summarize,
+            task_line,
+        )
 
         task = self.chat("late-usage")
         self.send("Find the price")
@@ -985,7 +989,7 @@ class AgentProviderTests(unittest.TestCase):
         self.assertEqual(self.manager.chats[task]["requests"], {})
 
     def test_an_agents_own_web_search_is_asked_in_plain_words(self):
-        from ui.agent_request import AgentRequestDialog
+        from browser.agents.chat.agent_request import AgentRequestDialog
 
         answered = []
         payload = {
@@ -1418,7 +1422,8 @@ class AgentProviderTests(unittest.TestCase):
         from unittest.mock import patch
 
         with patch(
-            "services.agent_providers.importlib.util.find_spec", return_value=None
+            "browser.agents.providers.agent_providers.importlib.util.find_spec",
+            return_value=None,
         ):
             with self.assertRaises(RuntimeError):
                 self.manager.new_chat()

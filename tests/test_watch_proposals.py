@@ -6,7 +6,7 @@ import unittest
 import test_task_profiles as profiles
 from PyQt6.QtWidgets import QPushButton
 
-from services.agent_tools import TOOLS
+from browser.agents.gateway.agent_tools import TOOLS
 from services.task_policy import TaskPermissionError
 from ui.watch_review import WatchReviewDialog
 

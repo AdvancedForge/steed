@@ -66,7 +66,7 @@ all                 33     79.4%     97.0%       0      1.10    3.20         455
 ```
 
 - **accuracy**: the mean score, 0 to 1 a task (below).
-- **in shape**: answers that were JSON of the job's shape (services.quick_jobs
+- **in shape**: answers that were JSON of the job's shape (browser.agents.providers.quick_jobs
   schemas). In Steed, an answer from a model of yours that isn't goes to your
   sidebar agent instead (unless you chose otherwise), so this is roughly how
   often that happens.
@@ -91,10 +91,10 @@ downloads a model.
 | `style_request` | a request, and Style's values now | the changes asked for, and those that may also change | the share of the changes asked for that it makes, less 0.25 for each other setting it changes; when nothing should change, 1 for no change |
 
 Each job's prompt, how its answer is read and its score are in
-`services/quick_jobs.py` (`JOBS`); the prompts are the ones Steed sends
+`browser/agents/providers/quick_jobs.py` (`JOBS`); the prompts are the ones Steed sends
 (`browser/history/history_find.py`, `browser/history/history_topics.py`, `browser/tabs/tab_organizer.py`,
 `browser/watches/watches.py`, `browser/look/style_talk.py` for a look,
-`services/quick_jobs.py` for page questions and whether a message needs the
+`browser/agents/providers/quick_jobs.py` for page questions and whether a message needs the
 agent). The two newer jobs are below.
 
 ## Does a message need the agent? (`needs_agent`)

@@ -11,11 +11,11 @@ from unittest.mock import patch
 import repo
 import test_task_services as fixtures
 
-from services.agent_gateway import AgentGateway
-from services.agent_providers import AgentProviders
-from services.claude_code_provider import ClaudeCodeProvider
+from browser.agents.chat.agent_sidebar import AgentSidebar
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.providers.agent_providers import AgentProviders
+from browser.agents.providers.claude_code_provider import ClaudeCodeProvider
 from services.task_store import ACTIVE_STATUSES
-from ui.agent_sidebar import AgentSidebar
 
 
 class ClaudeCodeProviderTests(unittest.TestCase):
@@ -119,7 +119,10 @@ class ClaudeCodeProviderTests(unittest.TestCase):
     def test_chats_bring_the_claude_code_tools_a_browser_chat_needs(self):
         from PyQt6.QtCore import QProcess
 
-        from services.claude_code_provider import chosen_tools, tool_arguments
+        from browser.agents.providers.claude_code_provider import (
+            chosen_tools,
+            tool_arguments,
+        )
 
         environments = []
 
@@ -205,7 +208,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         # answer less well: each agent's own setting unless you choose.
         from PyQt6.QtCore import QProcess
 
-        from services.agent_provider import SHORT_REPLIES
+        from browser.agents.providers.agent_provider import SHORT_REPLIES
 
         def launched(effort, short):
             driver = ClaudeCodeProvider(command=["claude"])
@@ -354,7 +357,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         # nothing on who pays. Claude Code's init says where its credential
         # came from: none (signed in with claude.ai, a Claude plan), or an
         # API key. Only the kind is kept, never the key or the account.
-        from services.claude_code_provider import claude_billing
+        from browser.agents.providers.claude_code_provider import claude_billing
 
         for init, environment, billing in (
             ({"apiKeySource": "none"}, (), "claude_plan"),
@@ -370,7 +373,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         ):
             with self.subTest(init=init, environment=environment):
                 self.assertEqual(claude_billing(init, environment), billing)
-        with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+        with patch("browser.agents.providers.claude_code_provider.OTHER_BACKENDS", ()):
             task = self.chat(mode="plan")
             self.service.send_message(task, "Count me")
             self.agent_texts(task)
@@ -533,7 +536,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
                 )
         # The guide says to write only for the person.
         import agent_mcp
-        from services.claude_code_provider import INSTRUCTIONS
+        from browser.agents.providers.claude_code_provider import INSTRUCTIONS
 
         self.assertIn("write only for them", agent_mcp.CHAT_INSTRUCTIONS)
         self.assertIn("no notes to yourself", INSTRUCTIONS)
@@ -712,7 +715,7 @@ class ClaudeCodeProviderTests(unittest.TestCase):
         self.assertEqual(self.sidebar.state["note"], "")
 
     def test_a_tools_note_never_carries_a_technical_dump(self):
-        from services.agent_provider import tools_note
+        from browser.agents.providers.agent_provider import tools_note
 
         note = tools_note(
             "Codex", 'tool failed: {"type":"object","properties":{"x":{}}}\nmore'

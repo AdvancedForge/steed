@@ -13,6 +13,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QBuffer, QIODevice, QObject, QUrl, pyqtSignal
 
 from browser import paths, webengine
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.bookmarks.bookmark_format import (
     MAX_BOOKMARKS,
     bookmark_name,
@@ -25,7 +26,6 @@ from browser.incognito import PRIVATE_NAME, is_private
 from browser.look.page_style import BROWSER_COLOURS, BROWSER_COLOURS_LABEL, ROOT_CSS
 from browser.newtab.page_api import PageApi, api_endpoint
 from browser.utils import load_json, save_json
-from services.command_broker import require_owner_thread
 
 # The choice controls every Steed page shares (docs/design-system.md#choices).
 CONTROLS_CSS = ROOT_CSS.with_name("controls.css")
@@ -1460,7 +1460,7 @@ class StartPages(QObject):
     def assistant_ready(self) -> bool:
         """An assistant is set up: a model, a coding agent installed here, an
         ACP agent or a chatbot website (without starting the agent service)."""
-        from services.agent_once import helper_choices
+        from browser.agents.providers.agent_once import helper_choices
 
         config = self.registry.config
         return bool(

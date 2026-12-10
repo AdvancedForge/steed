@@ -5,7 +5,7 @@ import unittest
 
 import test_page_inspection as fixtures
 
-from services.agent_tools import json_value
+from browser.agents.gateway.agent_tools import json_value
 from services.page_inspector import PageSnapshot
 
 HTML = """<html><title>Compact fixture</title><body>
@@ -431,7 +431,7 @@ class CompactSnapshotTests(unittest.TestCase):
         self.assertIn("1 places mention it", found["more"]["text"])
 
     def test_the_schema_offers_both(self):
-        from services.agent_tools import TOOLS_BY_NAME
+        from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 
         schema = TOOLS_BY_NAME["steed_page_inspect"].input_schema
         self.assertEqual(

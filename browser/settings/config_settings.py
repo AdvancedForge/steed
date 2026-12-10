@@ -217,7 +217,7 @@ def _built_in_keywords():
 
 
 def _rest_minutes():
-    from services.agent_providers import REST_CHOICES
+    from browser.agents.providers.agent_providers import REST_CHOICES
 
     return [(m, f"{m} minutes" if m else "Until the chat ends") for m in REST_CHOICES]
 
@@ -445,10 +445,10 @@ SETTINGS = (
       low=0, high=10_000_000, agents=True),
     S("chat_effort", "choice", "",
       "How hard new Claude Code and Codex chats think; empty: as each agent is set.",
-      choices=_module_choices("services.agent_provider", "EFFORTS"), agents=True),
+      choices=_module_choices("browser.agents.providers.agent_provider", "EFFORTS"), agents=True),
     S("chat_replies", "choice", "",
       "How long new Claude Code and Codex chats answer; empty: as each agent writes them.",
-      choices=_module_choices("services.agent_provider", "REPLIES"), agents=True),
+      choices=_module_choices("browser.agents.providers.agent_provider", "REPLIES"), agents=True),
     S("watch_agent", "text", "",
       "The assistant quick jobs use; empty: your sidebar agent; local:<model>@<address>: a model of yours.",
       fixed=True),
@@ -461,10 +461,10 @@ SETTINGS = (
       fixed=True),
     S("quick_job_fallback", "choice", "agent",
       "When a model of yours gives an answer that doesn't fit: your sidebar agent answers, or it says so.",
-      choices=_module_choices("services.local_models", "FALLBACKS"), agents=True),
+      choices=_module_choices("browser.agents.providers.local_models", "FALLBACKS"), agents=True),
     S("quick_job_effort", "choice", "",
       "How hard quick jobs think; empty: as each agent is set.",
-      choices=_module_choices("services.agent_once", "EFFORTS"), agents=True),
+      choices=_module_choices("browser.agents.providers.agent_once", "EFFORTS"), agents=True),
     S("selection_answers", "choice", "margin",
       "Where Explain, Define and Translate answer: beside the words on the page, or in the sidebar.",
       choices=_module_choices("browser.reading.margin_notes", "WHERE")),
@@ -496,10 +496,10 @@ SETTINGS = (
       page="agents", agents=True),
     S("agent_page_offer", "choice", "offer",
       "How the page you're on comes to a message for your agent.",
-      choices=_module_choices("ui.agent_sidebar", "PAGE_OFFERS"), page="agents"),
+      choices=_module_choices("browser.agents.chat.agent_sidebar", "PAGE_OFFERS"), page="agents"),
     S("agent_pages", "choice", "offer",
       "An agent's pages in its private windows: offered in the chat, shown as tabs as it works, or not.",
-      choices=_module_choices("ui.agent_pages", "SHOW_CHOICES"), agents=True),
+      choices=_module_choices("browser.agents.chat.agent_pages", "SHOW_CHOICES"), agents=True),
     S("agent_pages_most", "int", 3,
       "How many of a chat's pages show as tabs at once; the oldest makes room.",
       low=1, high=10, agents=True),
@@ -516,7 +516,7 @@ SETTINGS = (
       page="agents", agents=True),
     S("codex_extras", "choice", "browsing",
       "What Codex brings to new chats besides its tools; browsing leaves out skills, goals and image making.",
-      choices=_module_choices("services.codex_provider", "EXTRAS"), page="agents",
+      choices=_module_choices("browser.agents.providers.codex_provider", "EXTRAS"), page="agents",
       agents=True),
     S("agent_models", "object", {}, "The model each agent uses.", page="agents"),
     S("acp_agents", "object", [], "Other agents (ACP) you added: name and command.",

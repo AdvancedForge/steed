@@ -16,9 +16,9 @@ import repo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.agents.providers import agent_once
 from browser.browser_window import BrowserWindow
 from browser.watches import watches
-from services import agent_once
 
 AGENT = [
     sys.executable,
@@ -185,7 +185,7 @@ class WatchTests(unittest.TestCase):
         # whose plan (not reported here: Codex says that only in a chat).
         from datetime import date
 
-        from services import agent_activity
+        from browser.agents.providers import agent_activity
 
         agent_activity._REPORTED.clear()
         fake = [

@@ -22,8 +22,8 @@ from PyQt6.QtCore import QByteArray, QProcess, QTimer, QUrl
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
 from browser import paths
-from services.agent_provider import AgentProvider, usage
-from services.command_broker import require_owner_thread
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.providers.agent_provider import AgentProvider, usage
 from services.tab_reading import PAGE_RULE
 
 PROTOCOL_VERSION = "2025-06-18"
@@ -117,7 +117,7 @@ INSTRUCTIONS = (
 
 def tool_command(name):
     """steed_page_click → page.click (the reverse of agent_tools.tool)."""
-    from services.agent_tools import TOOLS_BY_NAME
+    from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 
     tool = TOOLS_BY_NAME.get(name)
     return tool.command if tool is not None else None

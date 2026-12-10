@@ -5,8 +5,8 @@ import unittest
 import test_live_tabs as fixtures
 from PyQt6.QtCore import QCoreApplication, QEvent
 
+from browser.agents.chat import agent_pages
 from services.task_policy import TaskPermissionError
-from ui import agent_pages
 
 
 class AgentPagesTests(unittest.TestCase):
@@ -141,7 +141,7 @@ class AgentPagesTests(unittest.TestCase):
         self.command("page.inspect", task_id=task, session_id=session)
 
     def test_settings_offer_the_choices_and_your_own_number(self):
-        from ui import new_chat_settings
+        from browser.agents.chat import new_chat_settings
 
         config = self.service.profiles.config
         state = new_chat_settings.state(config, None)

@@ -175,7 +175,7 @@ class StyleTalk(QObject):
     # ----- Asking -----------------------------------------------------
 
     def ask(self, request, all_profiles=False):
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         request = " ".join(str(request or "").split())
         if not request:
@@ -212,7 +212,7 @@ class StyleTalk(QObject):
         self._changed()
 
     def _used(self, report):
-        from services.agent_activity import once_words
+        from browser.agents.providers.agent_activity import once_words
 
         self.used = once_words(report)
 

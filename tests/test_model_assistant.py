@@ -9,11 +9,15 @@ from types import SimpleNamespace
 
 import test_task_services as fixtures
 
-import services.model_assistant as model_assistant
-from services.agent_gateway import AgentGateway
-from services.agent_providers import AgentProviders
-from services.model_assistant import BROWSING_TOOLS, clean_model, tool_command
-from ui.agent_sidebar import AgentSidebar
+import browser.agents.providers.model_assistant as model_assistant
+from browser.agents.chat.agent_sidebar import AgentSidebar
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.providers.agent_providers import AgentProviders
+from browser.agents.providers.model_assistant import (
+    BROWSING_TOOLS,
+    clean_model,
+    tool_command,
+)
 
 KEY = "synthetic-test-key"
 
@@ -182,7 +186,7 @@ class CleanModelTests(unittest.TestCase):
                 clean_model(self.entry(**change))
 
     def test_browsing_tools_are_real_steed_tools(self):
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
 
         commands = {tool.command for tool in TOOLS}
         self.assertLessEqual(BROWSING_TOOLS, commands)
@@ -391,7 +395,7 @@ class ModelsDialogTests(unittest.TestCase):
         cls.app = application()
 
     def test_adding_keeps_the_key_out_of_settings(self):
-        from ui.agent_sessions import ModelsDialog
+        from browser.agents.chat.agent_sessions import ModelsDialog
 
         config = Config()
         dialog = ModelsDialog(config)
@@ -410,14 +414,16 @@ class ModelsDialogTests(unittest.TestCase):
         )
         dialog.model.setEditText("gpt-test")
         dialog.key.setText(KEY)
-        with unittest.mock.patch("ui.agent_sessions.save_key") as save:
+        with unittest.mock.patch("browser.agents.chat.agent_sessions.save_key") as save:
             dialog.add()
         save.assert_called_once_with("gpt-test", KEY)
         self.assertNotIn(KEY, json.dumps(config.values))
         self.assertEqual(config.get("models")[1]["key"], "keyring")
         self.assertEqual(dialog.key.text(), "")
         dialog.table.setCurrentCell(1, 0)
-        with unittest.mock.patch("ui.agent_sessions.forget_key") as forget:
+        with unittest.mock.patch(
+            "browser.agents.chat.agent_sessions.forget_key"
+        ) as forget:
             dialog.remove()
         forget.assert_called_once_with("gpt-test")
         self.assertEqual(len(config.get("models")), 1)
@@ -446,7 +452,7 @@ class AgentOnceTests(unittest.TestCase):
         }
 
     def test_an_added_model_is_asked_first_unless_another_is_chosen(self):
-        from services.agent_once import agent_command, agent_name
+        from browser.agents.providers.agent_once import agent_command, agent_name
 
         config = Config({"models": [self.entry]})
         with unittest.mock.patch("shutil.which", return_value="/usr/bin/claude"):
@@ -462,7 +468,7 @@ class AgentOnceTests(unittest.TestCase):
     def test_a_model_answers_one_question_without_tools(self):
         from qt_test_support import WAIT_SECONDS
 
-        from services.agent_once import AgentOnce
+        from browser.agents.providers.agent_once import AgentOnce
 
         answers, failures = [], []
         once = AgentOnce(clean_model(self.entry), "Is this a change?")

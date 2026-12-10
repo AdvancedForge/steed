@@ -5,7 +5,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-from services import agent_activity as activity
+from browser.agents.providers import agent_activity as activity
 from services.task_store import TaskStore
 
 
@@ -217,7 +217,7 @@ class ActivityTests(unittest.TestCase):
         from PyQt6.QtCore import QObject, pyqtSignal
         from qt_test_support import application
 
-        from ui.activity_page import ActivityDialog
+        from browser.agents.chat.activity_page import ActivityDialog
 
         application()
 
@@ -280,7 +280,7 @@ class ActivityTests(unittest.TestCase):
         from PyQt6.QtCore import QObject, pyqtSignal
         from qt_test_support import application
 
-        from ui.activity_page import ActivityDialog
+        from browser.agents.chat.activity_page import ActivityDialog
 
         application()
         now = time.time()
@@ -405,9 +405,12 @@ class ActivityTests(unittest.TestCase):
         )
 
     def test_steeds_tool_names_read_as_plain_words(self):
-        from services.agent_provider import PLAIN_WORDS, plain_tool_names
-        from services.claude_code_provider import INSTRUCTIONS as CLAUDE
-        from services.codex_provider import INSTRUCTIONS as CODEX
+        from browser.agents.providers.agent_provider import (
+            PLAIN_WORDS,
+            plain_tool_names,
+        )
+        from browser.agents.providers.claude_code_provider import INSTRUCTIONS as CLAUDE
+        from browser.agents.providers.codex_provider import INSTRUCTIONS as CODEX
 
         self.assertEqual(
             plain_tool_names(
@@ -421,7 +424,7 @@ class ActivityTests(unittest.TestCase):
         )
         # By its full name in a chat, with the connection's name (round 13:
         # the same in every chat).
-        from services.claude_code_provider import CHAT_SERVER
+        from browser.agents.providers.claude_code_provider import CHAT_SERVER
 
         self.assertEqual(
             plain_tool_names(f"Via `mcp__{CHAT_SERVER}__steed_page_inspect`."),

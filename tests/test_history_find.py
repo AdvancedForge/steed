@@ -73,8 +73,11 @@ class FindDialogTests(unittest.TestCase):
         )
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",
@@ -111,8 +114,11 @@ class FindDialogTests(unittest.TestCase):
             )
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",
@@ -141,11 +147,11 @@ class FindDialogTests(unittest.TestCase):
         config.set("new_chat_agent", "codex")  # and your sidebar agent.
         with (
             patch(
-                "services.agent_once.installed_agents",
+                "browser.agents.providers.agent_once.installed_agents",
                 return_value=["claude", "codex"],
             ),
             patch(
-                "services.agent_once.shutil.which",
+                "browser.agents.providers.agent_once.shutil.which",
                 side_effect=lambda name: "/bin/" + name,
             ),
         ):
@@ -206,8 +212,11 @@ class FindDialogTests(unittest.TestCase):
         )
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",
@@ -243,8 +252,11 @@ class FindDialogTests(unittest.TestCase):
         )
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",

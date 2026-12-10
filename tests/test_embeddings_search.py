@@ -184,7 +184,10 @@ class FindByMeaningTests(unittest.TestCase):
         self.window.config.set("find_page_with", "embeddings")
         shown = []
         with (
-            patch("ui.assistant_choice.ensure", side_effect=AssertionError),
+            patch(
+                "browser.agents.providers.assistant_choice.ensure",
+                side_effect=AssertionError,
+            ),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",

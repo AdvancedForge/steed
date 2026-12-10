@@ -22,9 +22,9 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services.acp_provider import clean_agent
-from services.claude_sessions import list_sessions
-from services.model_assistant import clean_model, forget_key, save_key
+from browser.agents.providers.acp_provider import clean_agent
+from browser.agents.providers.claude_sessions import list_sessions
+from browser.agents.providers.model_assistant import clean_model, forget_key, save_key
 
 
 def _when(stamp):

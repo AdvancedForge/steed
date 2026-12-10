@@ -61,9 +61,10 @@ class PathsTests(unittest.TestCase):
             self.assertTrue(path.is_file(), path)
 
     def test_the_checkout_is_found_through_paths(self):
+        from browser.agents.gateway import mcp_launcher
         from browser.dictation import dictation
         from browser.watches import background_watches
-        from services import bundled_recipes, mcp_launcher, worker_bundle
+        from services import bundled_recipes, worker_bundle
 
         self.assertEqual(background_watches.project(), paths.ROOT)
         self.assertEqual(bundled_recipes.BundledRecipes().directory, paths.RECIPES)

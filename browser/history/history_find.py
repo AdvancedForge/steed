@@ -119,7 +119,7 @@ def content_words(description):
 def parse_matches(reply, count):
     """Page indexes from the reply ({"pages": [...]} or a bare list), best
     first, checked."""
-    from services.quick_jobs import json_answer
+    from browser.agents.providers.quick_jobs import json_answer
 
     try:
         data = json_answer(reply)
@@ -153,7 +153,7 @@ def page_text(memory, url, words=400):
 class FindInHistoryDialog(HtmlSettingsDialog):
     def __init__(self, window, command, parent=None):
         super().__init__(parent or window)
-        from services.agent_once import agent_name
+        from browser.agents.providers.agent_once import agent_name
 
         self.browser = window
         self.config = window.config
@@ -278,7 +278,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
     def _add_assistants(self, command):
         """One choice per assistant that can help; the index of the helper
         in use (the one command runs), or -1."""
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         choices = agent_once.helper_choices(self.config)
         sidebar = agent_once.sidebar_helper(self.config)
@@ -312,8 +312,8 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         if chosen.startswith("assistant:"):
             # The one you pick does Steed's quick jobs from now on (as in
             # Settings → Agents → Quick jobs).
-            from services import agent_once
-            from ui.assistant_choice import choose
+            from browser.agents.providers import agent_once
+            from browser.agents.providers.assistant_choice import choose
 
             choose(self.config, chosen.removeprefix("assistant:"))
             self.command = agent_once.agent_command(self.config)
@@ -398,9 +398,9 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         return [(r["title"], r["url"], r["visited"]) for r in found]
 
     def search(self):
-        from services.agent_once import AgentOnce
-        from services.local_models import is_local
-        from services.quick_jobs import FIND_SCHEMA
+        from browser.agents.providers.agent_once import AgentOnce
+        from browser.agents.providers.local_models import is_local
+        from browser.agents.providers.quick_jobs import FIND_SCHEMA
 
         description = " ".join(self.description.text().split())
         if not description:
@@ -437,7 +437,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.asking.fell_back.connect(self.status.setText)
 
     def _used(self, report):
-        from services.agent_activity import once_words
+        from browser.agents.providers.agent_activity import once_words
 
         self.used.setText(once_words(report))
         self.used.show()

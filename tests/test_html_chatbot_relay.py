@@ -8,7 +8,7 @@ import test_html_menus as html
 import test_web_chat as chats
 from test_chatbot_protocol import call, response
 
-from ui.chatbot_relay import ChatbotRelayDialog
+from browser.agents.gateway.chatbot_relay_ui import ChatbotRelayDialog
 
 
 class HtmlChatbotRelayTests(unittest.TestCase):

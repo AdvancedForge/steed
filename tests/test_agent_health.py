@@ -6,7 +6,7 @@ import unittest
 import test_agent_gateway as gateway
 import test_html_agents as html
 
-from ui.agent_sidebar import AgentSidebar
+from browser.agents.chat.agent_sidebar import AgentSidebar
 
 
 class AgentHealthTests(unittest.TestCase):

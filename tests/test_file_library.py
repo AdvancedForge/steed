@@ -344,7 +344,7 @@ class FileLibraryTests(unittest.TestCase):
             self.library.search("", content=True)
         with self.assertRaises(ValueError):
             self.library.search("x", content=1)
-        from services.agent_tools import TOOLS_BY_NAME
+        from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 
         tool = TOOLS_BY_NAME["steed_library_search"]
         tool.validate({"query": "x", "content": True, "order": "recent"})

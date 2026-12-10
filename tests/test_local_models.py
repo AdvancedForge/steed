@@ -17,7 +17,7 @@ import test_html_settings as settings
 import test_task_services as fixtures
 from qt_test_support import WAIT_SECONDS, application
 
-from services import agent_activity, agent_once, local_models
+from browser.agents.providers import agent_activity, agent_once, local_models
 
 FAKE_AGENT = str(repo.FIXTURES / "fake_json_agent.py")
 SCHEMA = {
@@ -255,7 +255,7 @@ class LocalModelTests(unittest.TestCase):
         once.answered.connect(answers.append)
         once.fell_back.connect(notes.append)
         once.failed.connect(failures.append)
-        with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+        with patch("browser.agents.providers.claude_code_provider.OTHER_BACKENDS", ()):
             self.wait(lambda: answers or failures)
         self.assertEqual(answers, ['{"pages": [3]}'])
         self.assertEqual(
@@ -292,7 +292,7 @@ class LocalModelTests(unittest.TestCase):
         )
         once.answered.connect(answers.append)
         once.fell_back.connect(notes.append)
-        with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+        with patch("browser.agents.providers.claude_code_provider.OTHER_BACKENDS", ()):
             self.wait(lambda: answers)
         self.assertEqual(answers, ['{"pages": [1]}'])
         self.assertEqual(
@@ -414,7 +414,7 @@ class QuickJobSettingsTests(unittest.TestCase):
 
 class AnswerShapeTests(unittest.TestCase):
     def test_answers_are_read_and_checked_against_the_jobs_shape(self):
-        from services.quick_jobs import fits, json_answer
+        from browser.agents.providers.quick_jobs import fits, json_answer
 
         self.assertEqual(json_answer('Sure: {"pages": [1]} done'), {"pages": [1]})
         self.assertEqual(json_answer('```json\n{"pages": []}\n```'), {"pages": []})

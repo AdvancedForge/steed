@@ -9,8 +9,8 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
+from browser.agents.gateway.agent_setup import AGENT_PROMPT, launch_config
 from browser.browser_window import BrowserWindow
-from ui.agent_setup import AGENT_PROMPT, launch_config
 
 
 class AgentSetupTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class AgentSetupTests(unittest.TestCase):
         import subprocess
         import sys
 
-        from services import mcp_launcher
+        from browser.agents.gateway import mcp_launcher
 
         root = Path(self.directory.name) / "launch"
         repository = root / "steed"
@@ -156,7 +156,7 @@ class AgentSetupTests(unittest.TestCase):
 
     def test_missing_sdk_shows_only_a_one_time_install_command(self):
         window = self.window()
-        with patch("ui.agent_setup.find_spec", return_value=None):
+        with patch("browser.agents.gateway.agent_setup.find_spec", return_value=None):
             window._open_agent_setup()
         from PyQt6.QtWidgets import QPlainTextEdit
 

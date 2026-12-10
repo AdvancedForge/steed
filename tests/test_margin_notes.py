@@ -108,8 +108,11 @@ class MarginNoteTests(unittest.TestCase):
         self.home.start()
         FakeAgent.made = []
         self.agents = [
-            patch("services.agent_once.agent_command", return_value=["claude"]),
-            patch("services.agent_once.AgentOnce", FakeAgent),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeAgent),
         ]
         for agent in self.agents:
             agent.start()
@@ -331,13 +334,15 @@ class MarginNoteTests(unittest.TestCase):
         self.assertEqual(len(self.sidebar.drafts), 2)
         self.window.config.set(margin_notes.SETTING, "margin")
         # No assistant to ask: the sidebar, which says how to add one.
-        with patch("services.agent_once.agent_command", return_value=None):
+        with patch(
+            "browser.agents.providers.agent_once.agent_command", return_value=None
+        ):
             self.explain()
         self.assertEqual(len(self.sidebar.drafts), 3)
         self.assertEqual(FakeAgent.made, [])
 
     def test_a_kept_note_is_in_the_chat_and_goes_with_the_next_message(self):
-        from ui.agent_sidebar import AgentSidebar
+        from browser.agents.chat.agent_sidebar import AgentSidebar
 
         service = self.window.profile_manager.registry.tasks
         future = service.broker.submit("task.create", objective="A chat")

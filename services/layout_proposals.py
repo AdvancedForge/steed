@@ -4,8 +4,8 @@ import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.look.layout_format import parse_layout
-from services.command_broker import require_owner_thread
 from services.task_policy import TaskPermissionError
 
 LAYOUT_SCHEMA = """

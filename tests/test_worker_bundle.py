@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from browser import install_worker_bundle
+from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
 from services import worker_bundle as bundle
-from services.agent_tools import TOOLS_BY_NAME
 from services.local_worker import run_worker
 from services.worker_diagnostics import DOCUMENT_PROBE
 

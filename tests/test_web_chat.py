@@ -7,8 +7,8 @@ import test_task_profiles as fixtures
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QApplication, QLabel
 
+from browser.agents.chat.web_chat import WebChatPromptDialog
 from browser.browser_window import BrowserWindow
-from ui.web_chat import WebChatPromptDialog
 
 
 class WebChatTests(unittest.TestCase):
@@ -178,7 +178,7 @@ class WebChatTests(unittest.TestCase):
     def test_the_website_chats_menu_opens_them_in_the_chat_sidebar(self):
         from unittest.mock import patch as patched
 
-        from services.website_chats import WEB_CHATS
+        from browser.agents.chat.website_chats import WEB_CHATS
 
         window = self.window()
         agents = window._layout_menus["agents"]

@@ -10,8 +10,8 @@ from unittest.mock import patch
 import test_task_services as fixtures
 from test_chatbot_protocol import call, response
 
-from services.chatbot_protocol import RelayError
-from services.chatbot_relay import ChatbotRelay
+from browser.agents.gateway.chatbot_protocol import RelayError
+from browser.agents.gateway.chatbot_relay import ChatbotRelay
 
 
 class ChatbotRelayTests(unittest.TestCase):

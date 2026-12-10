@@ -11,9 +11,9 @@ from unittest.mock import patch
 import test_task_services as fixtures
 from qt_test_support import WAIT_SECONDS, application
 
-from services.agent_providers import AgentProviders
-from services.website_chats import clean_website_chat
-from ui.add_assistant import AddAssistantDialog
+from browser.agents.chat.add_assistant import AddAssistantDialog
+from browser.agents.chat.website_chats import clean_website_chat
+from browser.agents.providers.agent_providers import AgentProviders
 
 
 class Config(dict):
@@ -129,7 +129,7 @@ class GalleryTests(unittest.TestCase):
         dialog.use.click()
         self.assertEqual(chosen, [("coding", None)])
         # Plain words: no protocol names.
-        from ui.add_assistant import CARDS, SITUATIONS
+        from browser.agents.chat.add_assistant import CARDS, SITUATIONS
 
         words = " ".join(t for _, t, w in SITUATIONS for t in (t, w))
         words += " ".join(text for _, _, text in CARDS)
@@ -142,7 +142,9 @@ class GalleryTests(unittest.TestCase):
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
         address = f"http://127.0.0.1:{server.server_port}/v1"
-        with patch("ui.add_assistant.LOCAL_SERVERS", (("Ollama", address),)):
+        with patch(
+            "browser.agents.chat.add_assistant.LOCAL_SERVERS", (("Ollama", address),)
+        ):
             dialog = AddAssistantDialog()
         self.addCleanup(dialog.deleteLater)
         fixtures.TaskServiceTests.wait_for(self, lambda: dialog.found, WAIT_SECONDS)

@@ -128,8 +128,11 @@ class RunSkillTests(unittest.TestCase):
         editor = SkillEditor(self.window)
         editor.describe.setText("recipes into a shopping list")
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
         ):
             editor.write_for_me()
             self.wait(lambda: editor.ask.toPlainText())

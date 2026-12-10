@@ -13,9 +13,9 @@ from uuid import uuid4
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
 from browser import paths
-from browser.i18n import N_
-from services.agent_activity import plan_name, remember_billing
-from services.agent_provider import (
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.providers.agent_activity import plan_name, remember_billing
+from browser.agents.providers.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
     SHORT_REPLIES,
@@ -27,8 +27,8 @@ from services.agent_provider import (
     usage,
     wrong_call,
 )
-from services.codex_provider import NO_OWN_SEARCH, runtime_name
-from services.command_broker import require_owner_thread
+from browser.agents.providers.codex_provider import NO_OWN_SEARCH, runtime_name
+from browser.i18n import N_
 from services.tab_reading import PAGE_RULE
 
 LINE_LIMIT = 1024 * 1024

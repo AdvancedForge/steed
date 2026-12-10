@@ -11,8 +11,13 @@ import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from browser.agents.gateway.agent_tools import (
+    REQUEST_LIMIT,
+    RESPONSE_LIMIT,
+    TOOLS,
+    TOOLS_BY_NAME,
+)
 from browser.config import data_dir
-from services.agent_tools import REQUEST_LIMIT, RESPONSE_LIMIT, TOOLS, TOOLS_BY_NAME
 
 # What Steed's own chats are told through this connection (outside agents
 # get the full guide in create_server). Short on purpose: Claude Code puts it
@@ -714,13 +719,13 @@ def main():
         parser.error("Managed task bindings require stdio")
     try:
         if args.transport == "bridge":
-            from services.agent_http import serve_bridge
+            from browser.agents.gateway.agent_http import serve_bridge
 
             asyncio.run(
                 serve_bridge(args.discovery, args.http_discovery, args.idle_timeout)
             )
         elif args.transport == "http":
-            from services.agent_http import serve_http
+            from browser.agents.gateway.agent_http import serve_http
 
             asyncio.run(
                 serve_http(

@@ -1246,7 +1246,7 @@ data) is about 1,450 characters, against about 7,000 for outside agents (Claude
 Code used to cut that one at about 4,100, and Codex adds it to every Steed
 tool's description it looks up); Claude Code's and Codex's own instructions
 from Steed are about 1,350 and 1,650 (`CHAT_BASICS` in
-`services/agent_provider.py`, with the page rule said once, shortly), and
+`browser/agents/providers/agent_provider.py`, with the page rule said once, shortly), and
 `browser.read_tab`'s description, in every Claude Code request, about 800. Each tool's description says what it needs.
 Codex is also told how its own code calls Steed's tools in that chat
 (`tools.mcp__steed_…__steed_browser_read_tab({request_id, url, offset})`):

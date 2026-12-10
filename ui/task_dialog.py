@@ -98,7 +98,7 @@ def task_name(task, opener=None):
     started on this computer's clock: "How long do horses live? · Claude
     Code · 1 Dec 23:24" (round 10 listed three "Claude Code conversation"
     rows and nothing else)."""
-    from ui.agent_sidebar import chat_choice
+    from browser.agents.chat.agent_sidebar import chat_choice
 
     choice = chat_choice(task, False, opener)
     parts = [choice["title"][:120]]

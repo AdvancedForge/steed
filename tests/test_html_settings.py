@@ -1601,13 +1601,13 @@ class HtmlSettingsTests(unittest.TestCase):
         self.assertEqual(opened.call_args.kwargs["url"], "steed:access")
 
     def test_quick_jobs_use_your_sidebar_agent_unless_you_pick_another(self):
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         with (
             patch.object(agent_once, "installed_agents", lambda: ["codex", "claude"]),
             patch("shutil.which", return_value="/usr/bin/agent"),
             # No model on this computer (test_local_models has those).
-            patch("services.local_models.SERVERS", ()),
+            patch("browser.agents.providers.local_models.SERVERS", ()),
         ):
             window, dialog = self.loaded(section="agents")
             window.config.set("new_chat_agent", "claude")  # Chosen in Welcome.
@@ -1660,7 +1660,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # Round 14 (both design reviews): the agent sidebar's "Settings and
         # tools" read like a debug console. What a new chat starts with has
         # its one home here: Agents → New chats.
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         window, dialog = self.loaded(section="agents")
         providers = window.profile_manager.registry.agent_providers
@@ -1769,7 +1769,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # The amount a chat may reach before Steed asks was a small link
         # under each chat; the day's alert was on Agent activity. Settings →
         # Agents → Spending shows and sets both, as Agent activity does.
-        from ui.activity_page import ActivityDialog
+        from browser.agents.chat.activity_page import ActivityDialog
 
         window, dialog = self.loaded(section="agents")
         self.assertEqual(self.value(dialog, "$('chat_cost_ask').value"), "0")
@@ -1991,7 +1991,7 @@ class HtmlSettingsTests(unittest.TestCase):
             "[...document.querySelectorAll('#web-chat-sites .directory-item')]"
             ".map(b => [b.querySelector('strong').textContent, b.dataset.url])"
         )
-        from services.website_chats import WEB_CHATS
+        from browser.agents.chat.website_chats import WEB_CHATS
 
         self.wait_for(
             lambda: self.value(dialog, sites) == [list(i) for i in WEB_CHATS.items()]

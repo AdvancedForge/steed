@@ -49,7 +49,7 @@ class DataDirTests(unittest.TestCase):
         self.assertEqual(unchanged, ["steed", "https://example.org"])
 
     def test_agents_using_its_launcher_reach_that_steed(self):
-        from services import mcp_launcher
+        from browser.agents.gateway import mcp_launcher
 
         mcp_launcher.write(self.folder.name, executable="/usr/bin/python3")
         usual = (Path(self.folder.name) / mcp_launcher.NAME).read_text()

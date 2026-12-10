@@ -10,7 +10,7 @@ import test_task_watch as watch
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from services.agent_tools import TOOLS
+from browser.agents.gateway.agent_tools import TOOLS
 from services.page_inspector import PageInspectionError
 from services.task_client import CLIENT_COMMANDS
 from services.task_policy import TaskPermissionError

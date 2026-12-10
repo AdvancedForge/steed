@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
+from browser.agents.gateway.command_broker import require_owner_thread
 from services.app_accounts import AccountError, AccountStore
 from services.bundled_recipes import BundledRecipes
-from services.command_broker import require_owner_thread
 from services.connector_policy import connector_name
 from services.connector_recipes import RecipeError, RecipeStore
 from services.connectors import ConnectorRegistry

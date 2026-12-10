@@ -3,7 +3,7 @@
 import json
 import time
 
-from services.agent_tools import TOOLS
+from browser.agents.gateway.agent_tools import TOOLS
 from services.task_store import ACTIVE_STATUSES
 
 _COMMANDS = {tool.command for tool in TOOLS}

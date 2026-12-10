@@ -21,12 +21,12 @@ from PyQt6.QtWidgets import QApplication, QDialog
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
+from browser.agents.chat.agent_sidebar import AgentSidebar
 from browser.browser_window import BrowserWindow
 from browser.surfaces import html_surface
 from browser.surfaces.html_surface import _LocalPage
 from browser.surfaces.prompts import MessageBox
 from browser.tabs.compare_tabs import SUMMARISE, CompareDialog
-from ui.agent_sidebar import AgentSidebar
 
 
 class TwoChatsWaiting:

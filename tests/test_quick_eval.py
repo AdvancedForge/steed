@@ -20,8 +20,8 @@ from unittest.mock import patch
 import repo
 
 from browser import quick_eval
-from services import agent_once, local_models
-from services.quick_jobs import JOBS, accepts, fits
+from browser.agents.providers import agent_once, local_models
+from browser.agents.providers.quick_jobs import JOBS, accepts, fits
 
 FIXTURES = repo.FIXTURES
 HARD = FIXTURES / "quick_jobs_hard"
@@ -216,7 +216,9 @@ class QuickEvalTests(unittest.TestCase):
         with patch.object(agent_once, "agent_commands", lambda: found):
             asker = quick_eval.AgentAsker("claude")
             tasks = {"find_page": self.tasks["find_page"][:1]}
-            with patch("services.claude_code_provider.OTHER_BACKENDS", ()):
+            with patch(
+                "browser.agents.providers.claude_code_provider.OTHER_BACKENDS", ()
+            ):
                 [result] = quick_eval.run(asker, tasks, keep_replies=True)
         self.assertEqual(result["score"], 1.0)  # The heat pump article.
         self.assertEqual((result["input_tokens"], result["output_tokens"]), (4003, 40))
@@ -351,10 +353,14 @@ class HardSetTests(unittest.TestCase):
                     self.assertLess(JOBS[job].score(answer, task["expected"]), 1.0)
 
     def test_a_small_model_is_sent_all_it_needs(self):
+        from browser.agents.providers.quick_jobs import (
+            QUESTION_CHARS,
+            _when,
+            question_prompt,
+        )
         from browser.history import history_find, history_topics
         from browser.tabs import tab_organizer
         from browser.watches.watches import SMALL_JUDGE_CHARS
-        from services.quick_jobs import QUESTION_CHARS, _when, question_prompt
 
         for task in self.tasks["find_page"]:
             with self.subTest(job="find_page", task=task["id"]):

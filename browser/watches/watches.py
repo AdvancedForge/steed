@@ -21,9 +21,9 @@ from uuid import uuid4
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
+from browser.agents.providers.agent_once import AgentOnce, agent_command
 from browser.incognito import is_private
 from browser.utils import load_json, save_json
-from services.agent_once import AgentOnce, agent_command
 
 INTERVALS = {"15m": 900, "hourly": 3600, "6h": 6 * 3600, "daily": 24 * 3600}
 # What happens to a "then" action: start it from the notification (ask) or
@@ -537,8 +537,8 @@ class WatchService(QObject):
         return agent_command(self.registry.config)
 
     def _ask_agent(self, watch, before, after):
-        from services.local_models import is_local
-        from services.quick_jobs import WATCH_SCHEMA
+        from browser.agents.providers.local_models import is_local
+        from browser.agents.providers.quick_jobs import WATCH_SCHEMA
 
         agent = self.agent()
         prompt = judge_prompt(
@@ -614,7 +614,7 @@ def _any_change(instruction):
 
 def _judged(reply):
     """The JSON answer of a watch's check ({"notify", "summary"}), or None."""
-    from services.quick_jobs import json_answer
+    from browser.agents.providers.quick_jobs import json_answer
 
     try:
         value = json_answer(reply)

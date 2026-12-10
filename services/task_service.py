@@ -16,6 +16,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QCoreApplication, QObject, Qt, QThread, QTimer, pyqtSignal
 
+from browser.agents.gateway.command_broker import CommandBroker, require_owner_thread
 from services.agent_errors import AgentRequestError
 from services.app_plans import AppPlans
 from services.browser_backend import BrowserBackend, QtBrowserBackend, navigation_url
@@ -29,7 +30,6 @@ from services.chat_grants import (
     site_key,
     widened,
 )
-from services.command_broker import CommandBroker, require_owner_thread
 from services.connector_access import ConnectorAccess
 from services.connector_policy import destination_name
 from services.connector_reviews import ConnectorReviews

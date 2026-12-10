@@ -283,7 +283,7 @@ class TabMap(QWidget):
                 color = GROUP_COLORS[(hue + 1) % len(GROUP_COLORS)]
                 hue += 1
             shown.append({**item, "color": color})
-        from services.agent_once import agent_command, agent_name
+        from browser.agents.providers.agent_once import agent_command, agent_name
 
         command = agent_command(window.config) if self.agents_here() else None
         self.surface.publish(
@@ -441,7 +441,11 @@ class TabMap(QWidget):
         """Ask your agent to name groups for the tabs in no group."""
         if self.asking is not None or not self.agents_here():
             return
-        from services.agent_once import AgentOnce, agent_command, agent_name
+        from browser.agents.providers.agent_once import (
+            AgentOnce,
+            agent_command,
+            agent_name,
+        )
 
         window = self.browser
         command = agent_command(window.config)
@@ -480,7 +484,7 @@ class TabMap(QWidget):
         self.publish()
 
     def _used(self, report):
-        from services.agent_activity import once_words
+        from browser.agents.providers.agent_activity import once_words
 
         self.used = once_words(report) if isinstance(report, dict) else ""
 

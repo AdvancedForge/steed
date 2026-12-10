@@ -54,8 +54,11 @@ class TopicDialogTests(unittest.TestCase):
         self.window.history.record("https://flights.example/lis", "Flights to Lisbon")
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",

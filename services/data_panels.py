@@ -7,6 +7,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.data_panel_format import (
     form_values,
     parse_panel,
@@ -14,7 +15,6 @@ from browser.data_panel_format import (
     widget_content,
 )
 from browser.incognito import is_private
-from services.command_broker import require_owner_thread
 from services.task_artifacts import artifact_input
 from services.task_messages import MESSAGE_BYTES
 from services.task_policy import TaskPermissionError

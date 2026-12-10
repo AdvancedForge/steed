@@ -77,8 +77,11 @@ class WritingHelpTests(unittest.TestCase):
     def test_rewrite_is_shown_then_inserted_and_secrets_are_refused(self):
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", FakeOnce),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeOnce),
             patch.object(
                 BrowserWindow,
                 "_present_dialog",

@@ -95,7 +95,7 @@ def prompt(instruction, text, title):
 class WritingHelpDialog(HtmlSettingsDialog):
     def __init__(self, window, tab, field, command, parent=None):
         super().__init__(parent or window)
-        from services.agent_once import agent_name
+        from browser.agents.providers.agent_once import agent_name
 
         self.browser, self.tab, self.field, self.command = window, tab, field, command
         self.asking = None
@@ -150,7 +150,7 @@ class WritingHelpDialog(HtmlSettingsDialog):
         self.finished.connect(lambda _: self.asking and self.asking.stop())
 
     def ask(self, instruction):
-        from services.agent_once import AgentOnce
+        from browser.agents.providers.agent_once import AgentOnce
 
         instruction = instruction.strip()
         if not instruction:

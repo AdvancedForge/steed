@@ -136,8 +136,11 @@ class StyleTalkPageTests(unittest.TestCase):
             }
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["claude"]),
-            patch("services.agent_once.AgentOnce", FakeAgent),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeAgent),
         ):
             window, page = self.open_style()
             styles = window.profile_manager.registry.page_style
@@ -207,8 +210,11 @@ class StyleTalkPageTests(unittest.TestCase):
             {"summary": "Airy", "style": {"personality": {"airiness": 90}}}
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["claude"]),
-            patch("services.agent_once.AgentOnce", FakeAgent),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeAgent),
         ):
             window, page = self.open_style()
             styles = window.profile_manager.registry.page_style
@@ -242,8 +248,11 @@ class StyleTalkPageTests(unittest.TestCase):
             }
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["claude"]),
-            patch("services.agent_once.AgentOnce", FakeAgent),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeAgent),
         ):
             window, page = self.open_style()
             self.describe(page, "airy, same corners")
@@ -271,8 +280,11 @@ class StyleTalkPageTests(unittest.TestCase):
             }
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["claude"]),
-            patch("services.agent_once.AgentOnce", FakeAgent),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeAgent),
         ):
             window, page = self.open_style()
             styles = window.profile_manager.registry.page_style
@@ -287,7 +299,9 @@ class StyleTalkPageTests(unittest.TestCase):
         self.assertIs(window.config.get("safe_browsing", True), True)
 
     def test_with_no_agent_to_ask_it_says_where_to_add_one(self):
-        with patch("services.agent_once.agent_command", return_value=None):
+        with patch(
+            "browser.agents.providers.agent_once.agent_command", return_value=None
+        ):
             window, page = self.open_style()
             self.describe(page, "calmer")
             self.wait_for(lambda: page.talk.state == "failed")

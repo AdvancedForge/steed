@@ -4,7 +4,7 @@ import time
 from concurrent.futures import Future
 from dataclasses import asdict, dataclass, field, is_dataclass
 
-from services.command_broker import CommandBroker
+from browser.agents.gateway.command_broker import CommandBroker
 
 CLIENT_COMMANDS = frozenset(
     {

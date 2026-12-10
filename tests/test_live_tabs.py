@@ -10,8 +10,8 @@ from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, QUrl
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
+from browser.agents.gateway.agent_tools import json_value
 from browser.browser_window import BrowserWindow
-from services.agent_tools import json_value
 from services.page_inspector import PageInspectionError
 from services.task_client import TaskClient
 from services.task_policy import TaskPermissionError, TaskScope
@@ -905,8 +905,8 @@ class LiveTabsTests(unittest.TestCase):
 
     def test_the_palette_gives_and_takes_back_the_tab_in_front(self):
         # Walk r10a: ">give tab" in the command palette found nothing.
+        from browser.agents.chat.agent_sidebar import AgentSidebar
         from browser.menus.command_palette import menu_commands
-        from ui.agent_sidebar import AgentSidebar
 
         window, view = self.window()
 
@@ -1285,8 +1285,8 @@ class LiveTabsTests(unittest.TestCase):
 
         from PyQt6.QtNetwork import QLocalSocket
 
-        from services.agent_gateway import AgentGateway
-        from services.agent_providers import PASSING_REFUSALS
+        from browser.agents.gateway.agent_gateway import AgentGateway
+        from browser.agents.providers.agent_providers import PASSING_REFUSALS
 
         window, _ = self.window()
         task, _, _ = self.share(window)
@@ -1382,7 +1382,7 @@ class LiveTabsTests(unittest.TestCase):
 
     def test_the_chat_says_why_a_tab_you_handed_over_is_yours_again(self):
         # Round 8 (everyday): the banner vanished without a word.
-        from services.conversation_health import latest_failure
+        from browser.agents.chat.conversation_health import latest_failure
 
         def said(task):
             card = latest_failure(self.service.store, task)

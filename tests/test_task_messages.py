@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import test_task_store as fixtures
 
-from services.agent_tools import RESPONSE_LIMIT
+from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
 from services.task_messages import MESSAGE_BYTES, TASK_MESSAGES, TaskMessages
 from services.task_store import TaskStore
 

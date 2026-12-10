@@ -15,10 +15,10 @@ from datetime import datetime, timezone
 
 from PyQt6.QtCore import QUrl
 
+from browser.agents.gateway.command_broker import require_owner_thread
 from browser.data_panel_format import stable_id
 from browser.incognito import is_private
 from browser.watches.watches import INTERVAL_LABELS, INTERVALS
-from services.command_broker import require_owner_thread
 from services.task_policy import TaskPermissionError
 
 WATCH_SCHEMA = """

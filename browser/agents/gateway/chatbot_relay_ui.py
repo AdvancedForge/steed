@@ -18,12 +18,12 @@ from PyQt6.QtWidgets import (
 )
 
 from browser import webengine
+from browser.agents.chat.web_chat import FOCUS_COMPOSER
+from browser.agents.gateway.chatbot_protocol import RelayError, encode
+from browser.agents.gateway.chatbot_relay import ChatbotRelay
 from browser.incognito import is_private
 from browser.newtab.start_pages import profile_title
 from browser.surfaces.html_dialog import HtmlSettingsDialog
-from services.chatbot_protocol import RelayError, encode
-from services.chatbot_relay import ChatbotRelay
-from ui.web_chat import FOCUS_COMPOSER
 
 
 class ChatbotRelayDialog(HtmlSettingsDialog):

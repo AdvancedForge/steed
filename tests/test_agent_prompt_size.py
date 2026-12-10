@@ -8,8 +8,8 @@ import json
 import unittest
 
 import agent_mcp
-from services import acp_provider, claude_code_provider, codex_provider
-from services.agent_tools import TOOLS
+from browser.agents.gateway.agent_tools import TOOLS
+from browser.agents.providers import acp_provider, claude_code_provider, codex_provider
 
 # Characters, before and after round 9: the connection's guide for Steed's
 # own chats 7,092 (Claude Code cut it at about 4,100) -> about 1,200; Claude
@@ -172,7 +172,7 @@ class AgentPromptSizeTests(unittest.TestCase):
         # it, as Steed's own answers do (so no note in the chat).
         from mcp import types
 
-        from services.agent_provider import steed_answer, wrong_call
+        from browser.agents.providers.agent_provider import steed_answer, wrong_call
 
         server = agent_mcp.create_server("/nonexistent", binding_file="/nonexistent")
         handler = server.request_handlers[types.CallToolRequest]

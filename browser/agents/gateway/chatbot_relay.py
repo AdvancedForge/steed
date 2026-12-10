@@ -7,13 +7,8 @@ from secrets import token_hex
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from services.agent_errors import (
-    AgentRequestError,
-    operation_guidance,
-    refusal_guidance,
-)
-from services.agent_tools import json_value
-from services.chatbot_protocol import (
+from browser.agents.gateway.agent_tools import json_value
+from browser.agents.gateway.chatbot_protocol import (
     MAX_EXCHANGES,
     OUTBOUND_LIMIT,
     PROTOCOL_VERSION,
@@ -24,7 +19,12 @@ from services.chatbot_protocol import (
     encode,
     parse_response,
 )
-from services.command_broker import require_owner_thread
+from browser.agents.gateway.command_broker import require_owner_thread
+from services.agent_errors import (
+    AgentRequestError,
+    operation_guidance,
+    refusal_guidance,
+)
 from services.task_policy import TaskPermissionError
 from services.task_store import ACTIVE_STATUSES
 

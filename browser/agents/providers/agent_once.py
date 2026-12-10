@@ -3,7 +3,7 @@
 For small judgments that need no browser access and no conversation: does
 this page change match what was asked (watches), how should these tabs be
 grouped (tab organizer). Any assistant works: a model you added (asked over its
-chat API, with no tools), a model on this computer (services.local_models),
+chat API, with no tools), a model on this computer (browser.agents.providers.local_models),
 else Claude Code (`claude -p`) or Codex (`codex exec`), whichever is
 installed. The "watch_agent" setting picks one ("claude", "codex",
 "model:<name>" or "local:<model>@<address>"). Only the prompt is sent; the
@@ -26,8 +26,8 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
+from browser.agents.providers import local_models
 from browser.i18n import N_
-from services import local_models
 
 TIMEOUT_MS = 120000
 # A model of yours that hasn't answered by then makes way for your sidebar
@@ -86,7 +86,7 @@ def read_reply(kind, raw):
     """(the answer, what it used) from a quick job's output: Claude Code's
     stream-json lines ("claude"), Codex's --json events ("codex"), or text as
     it came (another command, or an older one), with no usage (None)."""
-    from services.agent_provider import count, usage
+    from browser.agents.providers.agent_provider import count, usage
 
     events = []
     for line in raw.splitlines():
@@ -123,7 +123,7 @@ def read_reply(kind, raw):
             None,
         )
         if report is not None and init is not None:
-            from services.claude_code_provider import claude_billing
+            from browser.agents.providers.claude_code_provider import claude_billing
 
             billing = claude_billing(init, os.environ.keys())
             report.update(billed("Claude Code", billing))
@@ -150,7 +150,7 @@ def read_reply(kind, raw):
         if report is not None:
             # Codex says what its use comes out of only in a chat
             # (account/read): as it last said it there, else not reported.
-            from services.agent_activity import known_billing
+            from browser.agents.providers.agent_activity import known_billing
 
             report.update(known_billing("Codex"))
         return "\n\n".join(said), report
@@ -160,7 +160,7 @@ def read_reply(kind, raw):
 def billed(agent, billing):
     """A quick job's billing as its agent said it, with the plan's name its
     chats last reported for that kind; {} when it didn't say."""
-    from services.agent_activity import known_billing
+    from browser.agents.providers.agent_activity import known_billing
 
     if not billing:
         return {}
@@ -215,7 +215,7 @@ def helper_folder():
 
 
 def _models(config):
-    from services.model_assistant import clean_model
+    from browser.agents.providers.model_assistant import clean_model
 
     found = []
     for entry in (config.get("models", []) if config is not None else []) or []:
@@ -279,7 +279,7 @@ EFFORTS = (
     ("low", N_("Briefly (low effort, costs less)")),
     ("medium", N_("Medium effort")),
     ("high", N_("Hard (high effort, costs more)")),
-)  # As services.agent_provider.EFFORTS (for chats).
+)  # As browser.agents.providers.agent_provider.EFFORTS (for chats).
 
 
 def quick_effort(config):
@@ -308,7 +308,7 @@ def _in_order(commands):
 def with_model(config, agent, command):
     """The command with the model you chose for this agent in Steed (its own
     default otherwise)."""
-    from services.agent_models import chosen
+    from browser.agents.providers.agent_models import chosen
 
     model = chosen(config, agent) if config is not None else None
     if not model:
@@ -451,7 +451,7 @@ class AgentOnce(QObject):
         self.timer.start()
 
     def _ask_model(self, entry, prompt, structured=True):
-        from services.model_assistant import api_key
+        from browser.agents.providers.model_assistant import api_key
 
         try:
             key = api_key(entry)
@@ -511,7 +511,7 @@ class AgentOnce(QObject):
                 )
                 return
             if self.instead is not None and self.schema is not None:
-                from services.quick_jobs import fits
+                from browser.agents.providers.quick_jobs import fits
 
                 if not fits(text, self.schema):
                     self._fall_back(f"{self.title} gave an answer Steed couldn't use")
@@ -520,7 +520,7 @@ class AgentOnce(QObject):
             self.timer.stop()
             spent = local_models.usage_of(value) if entry.get("local") else None
             if spent is not None:
-                from services.agent_provider import usage
+                from browser.agents.providers.agent_provider import usage
 
                 report = usage(*spent)
                 if report is not None:

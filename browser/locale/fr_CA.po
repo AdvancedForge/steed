@@ -38,6 +38,178 @@ msgstr "Lire ne demande rien, vos onglets ouverts non plus; les boutons, formula
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; les mots de passe enregistrés ne sont jamais remis."
 
+#: browser/agents/chat/agent_pages.py
+msgid "Offer them in the chat"
+msgstr "Les proposer dans la conversation"
+
+#: browser/agents/chat/agent_pages.py
+msgid "Show them as tabs as it works"
+msgstr "Les afficher en onglets pendant qu'il travaille"
+
+#: browser/agents/chat/agent_pages.py
+msgid "Don't offer them"
+msgstr "Ne pas les proposer"
+
+#: browser/agents/chat/agent_pages.py
+msgid "One at a time"
+msgstr "Une à la fois"
+
+#: browser/agents/chat/agent_pages.py
+msgid "Up to {n}"
+msgstr "Jusqu'à {n}"
+
+#: browser/agents/chat/agent_pages.py browser/agents/chat/new_chat_settings.py
+msgid "{choice} (default)"
+msgstr "{choice} (par défaut)"
+
+#: browser/agents/chat/agent_pages.py browser/agents/chat/new_chat_settings.py
+msgid "{choice} (yours)"
+msgstr "{choice} (le vôtre)"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Offer to add it"
+msgstr "Proposer de l'ajouter"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Add it to my message"
+msgstr "L'ajouter à mon message"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Don't offer it"
+msgstr "Ne pas la proposer"
+
+#: browser/agents/chat/new_chat_settings.py browser/settings/settings_dialog.py browser/web/settings.html
+msgid "Never"
+msgstr "Jamais"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "After an hour"
+msgstr "Après une heure"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "After {n} minutes"
+msgstr "Après {n} minutes"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Unused, it stops after {n} minutes; the next reply starts another."
+msgstr "Inutilisée, elle s'arrête après {n} minutes; la prochaine réponse en démarre une autre."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "It waits until Steed closes (Stop unused agents: Never)."
+msgstr "Elle attend jusqu'à la fermeture de Steed (Arrêter les agents inutilisés : Jamais)."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "One chat is ready, holding {mb} MB of memory."
+msgstr "Une conversation est prête et occupe {mb} Mo de mémoire."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Ready after your next reply, when there is room; it holds about {mb} MB."
+msgstr "Prête après votre prochaine réponse, quand il y a de la place; elle occupe environ {mb} Mo."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "There is room when fewer than two chats are going and {gb} GB of memory is free."
+msgstr "Il y a de la place quand moins de deux conversations sont en cours et que {gb} Go de mémoire sont libres."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "A chat waits, connected, so the next one starts at once; it holds about {mb} MB."
+msgstr "Une conversation attend, connectée, pour que la prochaine démarre tout de suite; elle occupe environ {mb} Mo."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "After a reply, one chat starts out of sight with the agent and model above, so your next new chat (Ask agent on another page) answers without a 1-3 second wait to connect. Unused, it stops like any chat."
+msgstr "Après une réponse, une conversation démarre hors de vue avec l'agent et le modèle ci-dessus, pour que votre prochaine nouvelle conversation (Demander à l'agent sur une autre page) réponde sans attendre 1 à 3 secondes la connexion. Inutilisée, elle s'arrête comme toute conversation."
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Yours: {names}"
+msgstr "La vôtre : {names}"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Your own list…"
+msgstr "Votre propre liste…"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Other model…"
+msgstr "Autre modèle…"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Claude Code's default"
+msgstr "Modèle par défaut de Claude Code"
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "{name}'s default"
+msgstr "Modèle par défaut de {name}"
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Drag to make the agent sidebar wider or narrower"
+msgstr ""
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Agent sidebar width"
+msgstr ""
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "the largest: careful and slower, uses the most"
+msgstr "le plus grand : soigneux et plus lent, consomme le plus"
+
+#: browser/agents/providers/agent_models.py
+msgid "careful and slower, uses more"
+msgstr "soigneux et plus lent, consomme davantage"
+
+#: browser/agents/providers/agent_models.py
+msgid "fast, for everyday questions"
+msgstr "rapide, pour les questions de tous les jours"
+
+#: browser/agents/providers/agent_models.py
+msgid "fast and light, uses the least"
+msgstr "rapide et léger, consomme le moins"
+
+#: browser/agents/providers/agent_models.py
+msgid "quick and light"
+msgstr "vif et léger"
+
+#: browser/agents/providers/agent_models.py
+msgid "balanced between fast and careful"
+msgstr "équilibré entre rapidité et soin"
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "As each agent is set"
+msgstr "Selon le réglage de chaque agent"
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Briefly (low effort, costs less)"
+msgstr "Brièvement (faible effort, coûte moins)"
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Medium effort"
+msgstr "Effort moyen"
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Hard (high effort, costs more)"
+msgstr "À fond (effort élevé, coûte plus)"
+
+#: browser/agents/providers/agent_provider.py
+msgid "As each agent writes them"
+msgstr "Comme chaque agent les rédige"
+
+#: browser/agents/providers/agent_provider.py
+msgid "Short (a few sentences, costs less)"
+msgstr "Courtes (quelques phrases, coûte moins)"
+
+#: browser/agents/providers/claude_code_provider.py browser/agents/providers/codex_provider.py
+msgid "What a browser chat needs (costs less)"
+msgstr "Ce dont une conversation de navigateur a besoin (coûte moins)"
+
+#: browser/agents/providers/claude_code_provider.py
+msgid "All of Claude Code's (skills, subagents, your MCP servers)"
+msgstr "Tout ce qu'a Claude Code (compétences, sous-agents, vos serveurs MCP)"
+
+#: browser/agents/providers/codex_provider.py
+msgid "All of Codex's (skills, goals, image making, plugin tips)"
+msgstr "Tout ce qu'a Codex (compétences, objectifs, création d'images, suggestions de modules)"
+
 #: browser/bookmarks/bookmarks_dialog.py
 msgid "Other bookmarks"
 msgstr ""
@@ -3737,10 +3909,6 @@ msgid_plural "Created {name} and opened it in a new window, bringing in {source}
 msgstr[0] "{name} créé en y apportant l'extension de {source} et ouvert dans une nouvelle fenêtre."
 msgstr[1] "{name} créé en y apportant les {n} extensions de {source} et ouvert dans une nouvelle fenêtre."
 
-#: browser/settings/settings_dialog.py ui/new_chat_settings.py browser/web/settings.html
-msgid "Never"
-msgstr "Jamais"
-
 #: browser/settings/settings_dialog.py
 msgid "Other amount…"
 msgstr "Autre montant…"
@@ -4258,174 +4426,6 @@ msgstr ""
 #: browser/webengine.py
 msgid "Exit full screen"
 msgstr ""
-
-#: ui/agent_pages.py
-msgid "Offer them in the chat"
-msgstr "Les proposer dans la conversation"
-
-#: ui/agent_pages.py
-msgid "Show them as tabs as it works"
-msgstr "Les afficher en onglets pendant qu'il travaille"
-
-#: ui/agent_pages.py
-msgid "Don't offer them"
-msgstr "Ne pas les proposer"
-
-#: ui/agent_pages.py
-msgid "One at a time"
-msgstr "Une à la fois"
-
-#: ui/agent_pages.py
-msgid "Up to {n}"
-msgstr "Jusqu'à {n}"
-
-#: ui/agent_pages.py ui/new_chat_settings.py
-msgid "{choice} (default)"
-msgstr "{choice} (par défaut)"
-
-#: ui/agent_pages.py ui/new_chat_settings.py
-msgid "{choice} (yours)"
-msgstr "{choice} (le vôtre)"
-
-#: ui/new_chat_settings.py
-msgid "Offer to add it"
-msgstr "Proposer de l'ajouter"
-
-#: ui/new_chat_settings.py
-msgid "Add it to my message"
-msgstr "L'ajouter à mon message"
-
-#: ui/new_chat_settings.py
-msgid "Don't offer it"
-msgstr "Ne pas la proposer"
-
-#: ui/new_chat_settings.py
-msgid "After an hour"
-msgstr "Après une heure"
-
-#: ui/new_chat_settings.py
-msgid "After {n} minutes"
-msgstr "Après {n} minutes"
-
-#: ui/new_chat_settings.py
-msgid "Unused, it stops after {n} minutes; the next reply starts another."
-msgstr "Inutilisée, elle s'arrête après {n} minutes; la prochaine réponse en démarre une autre."
-
-#: ui/new_chat_settings.py
-msgid "It waits until Steed closes (Stop unused agents: Never)."
-msgstr "Elle attend jusqu'à la fermeture de Steed (Arrêter les agents inutilisés : Jamais)."
-
-#: ui/new_chat_settings.py
-msgid "One chat is ready, holding {mb} MB of memory."
-msgstr "Une conversation est prête et occupe {mb} Mo de mémoire."
-
-#: ui/new_chat_settings.py
-msgid "Ready after your next reply, when there is room; it holds about {mb} MB."
-msgstr "Prête après votre prochaine réponse, quand il y a de la place; elle occupe environ {mb} Mo."
-
-#: ui/new_chat_settings.py
-msgid "There is room when fewer than two chats are going and {gb} GB of memory is free."
-msgstr "Il y a de la place quand moins de deux conversations sont en cours et que {gb} Go de mémoire sont libres."
-
-#: ui/new_chat_settings.py
-msgid "A chat waits, connected, so the next one starts at once; it holds about {mb} MB."
-msgstr "Une conversation attend, connectée, pour que la prochaine démarre tout de suite; elle occupe environ {mb} Mo."
-
-#: ui/new_chat_settings.py
-msgid "After a reply, one chat starts out of sight with the agent and model above, so your next new chat (Ask agent on another page) answers without a 1-3 second wait to connect. Unused, it stops like any chat."
-msgstr "Après une réponse, une conversation démarre hors de vue avec l'agent et le modèle ci-dessus, pour que votre prochaine nouvelle conversation (Demander à l'agent sur une autre page) réponde sans attendre 1 à 3 secondes la connexion. Inutilisée, elle s'arrête comme toute conversation."
-
-#: ui/new_chat_settings.py
-msgid "Yours: {names}"
-msgstr "La vôtre : {names}"
-
-#: ui/new_chat_settings.py
-msgid "Your own list…"
-msgstr "Votre propre liste…"
-
-#: ui/new_chat_settings.py
-msgid "Other model…"
-msgstr "Autre modèle…"
-
-#: ui/new_chat_settings.py
-msgid "Claude Code's default"
-msgstr "Modèle par défaut de Claude Code"
-
-#: ui/new_chat_settings.py
-msgid "{name}'s default"
-msgstr "Modèle par défaut de {name}"
-
-#: ui/sidebar_grip.py
-msgid "Drag to make the agent sidebar wider or narrower"
-msgstr ""
-
-#: ui/sidebar_grip.py
-msgid "Agent sidebar width"
-msgstr ""
-
-#: ui/sidebar_grip.py
-msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
-msgstr ""
-
-#: services/agent_models.py
-msgid "the largest: careful and slower, uses the most"
-msgstr "le plus grand : soigneux et plus lent, consomme le plus"
-
-#: services/agent_models.py
-msgid "careful and slower, uses more"
-msgstr "soigneux et plus lent, consomme davantage"
-
-#: services/agent_models.py
-msgid "fast, for everyday questions"
-msgstr "rapide, pour les questions de tous les jours"
-
-#: services/agent_models.py
-msgid "fast and light, uses the least"
-msgstr "rapide et léger, consomme le moins"
-
-#: services/agent_models.py
-msgid "quick and light"
-msgstr "vif et léger"
-
-#: services/agent_models.py
-msgid "balanced between fast and careful"
-msgstr "équilibré entre rapidité et soin"
-
-#: services/agent_once.py services/agent_provider.py
-msgid "As each agent is set"
-msgstr "Selon le réglage de chaque agent"
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Briefly (low effort, costs less)"
-msgstr "Brièvement (faible effort, coûte moins)"
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Medium effort"
-msgstr "Effort moyen"
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Hard (high effort, costs more)"
-msgstr "À fond (effort élevé, coûte plus)"
-
-#: services/agent_provider.py
-msgid "As each agent writes them"
-msgstr "Comme chaque agent les rédige"
-
-#: services/agent_provider.py
-msgid "Short (a few sentences, costs less)"
-msgstr "Courtes (quelques phrases, coûte moins)"
-
-#: services/claude_code_provider.py services/codex_provider.py
-msgid "What a browser chat needs (costs less)"
-msgstr "Ce dont une conversation de navigateur a besoin (coûte moins)"
-
-#: services/claude_code_provider.py
-msgid "All of Claude Code's (skills, subagents, your MCP servers)"
-msgstr "Tout ce qu'a Claude Code (compétences, sous-agents, vos serveurs MCP)"
-
-#: services/codex_provider.py
-msgid "All of Codex's (skills, goals, image making, plugin tips)"
-msgstr "Tout ce qu'a Codex (compétences, objectifs, création d'images, suggestions de modules)"
 
 #: browser/web/agents.html
 msgid "Steed · Agents"

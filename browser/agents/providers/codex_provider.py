@@ -13,9 +13,10 @@ from uuid import uuid4
 from PyQt6.QtCore import QProcess, QTimer, pyqtSignal
 
 from browser import paths
-from browser.i18n import N_
-from services.agent_activity import plan_name, remember_billing
-from services.agent_provider import (
+from browser.agents.gateway.agent_tools import TOOLS
+from browser.agents.gateway.command_broker import require_owner_thread
+from browser.agents.providers.agent_activity import plan_name, remember_billing
+from browser.agents.providers.agent_provider import (
     CHAT_BASICS,
     PLAIN_WORDS,
     SHORT_REPLIES,
@@ -27,8 +28,7 @@ from services.agent_provider import (
     usage,
     wrong_call,
 )
-from services.agent_tools import TOOLS
-from services.command_broker import require_owner_thread
+from browser.i18n import N_
 from services.tab_reading import PAGE_RULE
 
 # What Codex is told about Steed (its developer instructions).

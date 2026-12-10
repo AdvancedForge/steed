@@ -11,8 +11,8 @@ import test_html_agents as agents
 import test_html_menus as menus
 from PyQt6.QtWidgets import QApplication
 
-from services.codex_provider import CodexProvider
-from ui.conversation_recovery import recent_context
+from browser.agents.chat.conversation_recovery import recent_context
+from browser.agents.providers.codex_provider import CodexProvider
 
 
 class ConversationRecoveryTests(unittest.TestCase):

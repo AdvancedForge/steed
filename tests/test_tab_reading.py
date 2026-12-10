@@ -195,7 +195,7 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(refused.exception.code, "no_web_page")
 
     def test_a_long_page_comes_in_parts_and_reads_on_without_asking_again(self):
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
         from services.tab_reading import TEXT_LIMIT
 
         # Most articles in one read (each read is a round trip to the agent,
@@ -376,13 +376,13 @@ class TabReadingTests(unittest.TestCase):
         self.assertEqual(receipt["state"], "awaiting_approval")
 
     def test_agents_read_on_and_say_what_is_not_from_the_page(self):
-        from services import (
+        from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
+        from browser.agents.providers import (
             acp_provider,
             claude_code_provider,
             codex_provider,
             model_assistant,
         )
-        from services.agent_tools import TOOLS_BY_NAME
         from services.tab_reading import PAGE_RULE
 
         for module in (
@@ -424,7 +424,7 @@ class TabReadingTests(unittest.TestCase):
         self.assertIn("say plainly that part is not from the page", tool.description)
 
     def test_the_tool_is_offered_to_agents(self):
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
 
         names = {tool.name for tool in TOOLS}
         self.assertIn("steed_browser_read_tab", names)

@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from services.agent_once import AgentOnce, agent_command, agent_name
+from browser.agents.providers.agent_once import AgentOnce, agent_command, agent_name
 
 MAX_TABS = 120
 MAX_GROUPS = 12
@@ -70,7 +70,7 @@ def parse_plan(reply, count):
     """{"groups": [(name, [index…])], "duplicates": [index…]} with 0-based
     indexes into the tabs, or None when the reply holds no usable plan. Each
     tab ends up in at most one group; nothing outside the list is accepted."""
-    from services.quick_jobs import json_answer
+    from browser.agents.providers.quick_jobs import json_answer
 
     try:
         raw = json_answer(reply)
@@ -197,8 +197,8 @@ class OrganizeDialog(QDialog):
         layout.addLayout(buttons)
         self.asking = None
         if command:
-            from services.local_models import is_local
-            from services.quick_jobs import PLAN_SCHEMA
+            from browser.agents.providers.local_models import is_local
+            from browser.agents.providers.quick_jobs import PLAN_SCHEMA
 
             self.asking = AgentOnce(
                 command,
@@ -217,7 +217,7 @@ class OrganizeDialog(QDialog):
         self.finished.connect(lambda _: self.asking and self.asking.stop())
 
     def _used(self, report):
-        from services.agent_activity import once_words
+        from browser.agents.providers.agent_activity import once_words
 
         self.used.setText(once_words(report))
         self.used.show()

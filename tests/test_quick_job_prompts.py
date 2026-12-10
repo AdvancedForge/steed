@@ -11,11 +11,11 @@ from unittest.mock import patch
 
 import test_writing_help as fixture
 
+from browser.agents.providers import local_models, quick_jobs
 from browser.history.history_find import find_prompt, parse_matches
 from browser.history.history_topics import parse_topics, topics_prompt
 from browser.tabs.tab_organizer import organize_prompt, parse_plan
 from browser.watches import watches
-from services import local_models, quick_jobs
 
 NOW = time.mktime((2026, 11, 20, 12, 0, 0, 0, 0, -1))
 LOCAL = local_models.entry("local:qwen3:4b@http://127.0.0.1:11434/v1")
@@ -226,8 +226,10 @@ class QuickJobDialogTests(unittest.TestCase):
         self.window.history.record("https://news.example/heat-pumps", "Heat pumps")
         shown = []
         with (
-            patch("services.agent_once.agent_command", return_value=LOCAL),
-            patch("services.agent_once.AgentOnce", Once),
+            patch(
+                "browser.agents.providers.agent_once.agent_command", return_value=LOCAL
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",

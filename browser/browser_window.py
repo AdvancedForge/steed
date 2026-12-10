@@ -1777,7 +1777,7 @@ class BrowserWindow(QMainWindow):
         agents_tab_action.triggered.connect(lambda: self._open_agent_tab())
         agents_menu.addAction(agents_tab_action)
         web_chats_menu = self.web_chats_menu = agents_menu.addMenu("Website chats")
-        from services.website_chats import WEB_CHATS
+        from browser.agents.chat.website_chats import WEB_CHATS
 
         for label, url in WEB_CHATS.items():
             action = yours(web_chats_menu.addAction(label))  # Their own names.
@@ -3802,7 +3802,7 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.is_private():
             self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
             return
-        from ui.assistant_choice import ensure
+        from browser.agents.providers.assistant_choice import ensure
 
         def chosen(command):
             if self._closing:
@@ -3821,8 +3821,8 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.is_private():
             self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
             return
+        from browser.agents.providers.assistant_choice import ensure
         from browser.history.history_find import FindInHistoryDialog
-        from ui.assistant_choice import ensure
 
         if self.config.get("find_page_with", "assistant") == "embeddings":
             self._present_dialog(FindInHistoryDialog(self, None), modal=False)
@@ -3840,7 +3840,7 @@ class BrowserWindow(QMainWindow):
 
     def help_me_write(self, tab):
         """Your assistant rewrites the focused text field, shown first."""
-        from ui.assistant_choice import ensure
+        from browser.agents.providers.assistant_choice import ensure
 
         ensure(
             self,
@@ -4121,10 +4121,10 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from browser.agents.providers.assistant_choice import ensure
                     from browser.desktop.notifications import show_toast
                     from browser.watches.background_watches import mode
                     from browser.watches.watches import INTERVAL_LABELS
-                    from ui.assistant_choice import ensure
 
                     every = INTERVAL_LABELS.get(watch["every"], "").lower()
                     asked = watch["instruction"]
@@ -4966,7 +4966,7 @@ class BrowserWindow(QMainWindow):
                 "Your agent chats moved from their tab to the sidebar.", 5000
             )
         if self.agent_sidebar is None and visible:
-            from ui.agent_sidebar import AgentSidebar
+            from browser.agents.chat.agent_sidebar import AgentSidebar
 
             try:
                 self.agent_sidebar = AgentSidebar(
@@ -5300,7 +5300,7 @@ class BrowserWindow(QMainWindow):
         if bridge is None:
             from PyQt6.QtCore import QCoreApplication
 
-            from services.agent_bridge import AgentBridge
+            from browser.agents.gateway.agent_bridge import AgentBridge
 
             bridge = registry.agent_bridge_link = AgentBridge(registry, registry)
             QCoreApplication.instance().aboutToQuit.connect(bridge.stop)
@@ -5317,7 +5317,7 @@ class BrowserWindow(QMainWindow):
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return
-        from ui.bridge_dialog import BridgeDialog
+        from browser.agents.gateway.bridge_dialog import BridgeDialog
 
         dialog = BridgeDialog(self.agent_bridge(), self)
         present = getattr(self, "_present_dialog", None)
@@ -5328,7 +5328,7 @@ class BrowserWindow(QMainWindow):
 
     def _choose_website_assistant(self):
         """Add a chatbot website as an assistant, and open it in the sidebar."""
-        from services.website_chats import WEB_CHATS, clean_website_chat
+        from browser.agents.chat.website_chats import WEB_CHATS, clean_website_chat
 
         other = "Another chat website…"
         choice, ok = QInputDialog.getItem(
@@ -5384,7 +5384,7 @@ class BrowserWindow(QMainWindow):
         own tab was in front, the tab you used before it takes its place,
         not the first tab (round 9: opening ChatGPT pulled the window back
         to it)."""
-        from ui.web_chat import WebChatDock
+        from browser.agents.chat.web_chat import WebChatDock
 
         if not self.tabs:
             return
@@ -5425,7 +5425,7 @@ class BrowserWindow(QMainWindow):
         self._switch_tab(self.tabs.index(keep))
 
     def _choose_web_chat(self):
-        from services.website_chats import WEB_CHATS
+        from browser.agents.chat.website_chats import WEB_CHATS
 
         hosts = {QUrl(url).host() for url in WEB_CHATS.values()}
         choices = [
@@ -5455,14 +5455,14 @@ class BrowserWindow(QMainWindow):
             self._share_web_chat(choices[labels.index(label)])
 
     def _share_web_chat(self, view):
-        from ui.web_chat import WebChatPromptDialog
+        from browser.agents.chat.web_chat import WebChatPromptDialog
 
         dialog = WebChatPromptDialog(self, view)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.show()
 
     def _open_chatbot_relay(self, target=None):
-        from ui.chatbot_relay import ChatbotRelayDialog
+        from browser.agents.gateway.chatbot_relay_ui import ChatbotRelayDialog
 
         if self.chatbot_relay_dialog is None:
             dialog = ChatbotRelayDialog(self, target)
@@ -7344,7 +7344,7 @@ class BrowserWindow(QMainWindow):
         if getattr(cur, "agent_panel", False):
             self.address_bar.set_url("steed:agents")
         elif getattr(cur, "agent_page", None) is not None:
-            from ui import agent_pages
+            from browser.agents.chat import agent_pages
 
             agent_pages.update_tab(cur.agent_page)
         elif cur.workspace_name:
@@ -13992,7 +13992,7 @@ class BrowserWindow(QMainWindow):
         if len(tabs) < 2:
             self.status_bar.showMessage("Open a few web pages to organize.", 5000)
             return
-        from ui.assistant_choice import ensure
+        from browser.agents.providers.assistant_choice import ensure
 
         # Quick jobs use your sidebar agent (Settings → Agents → Quick jobs).
         ensure(
@@ -15113,7 +15113,7 @@ class BrowserWindow(QMainWindow):
         watches and automations that use an agent, and offers to pause the
         others too (also: already answered, in Settings' own question); on
         resumes what it paused."""
-        from services import agent_switch
+        from browser.agents.providers import agent_switch
 
         registry = self.profile_manager.registry
         if on:

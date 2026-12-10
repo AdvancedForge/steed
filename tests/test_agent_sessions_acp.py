@@ -12,11 +12,11 @@ from types import SimpleNamespace
 import repo
 import test_task_services as fixtures
 
-import services.claude_sessions as sessions
-from services.agent_gateway import AgentGateway
-from services.agent_providers import AgentProviders
-from services.claude_code_provider import ClaudeCodeProvider
-from ui.agent_sidebar import AgentSidebar
+import browser.agents.providers.claude_sessions as sessions
+from browser.agents.chat.agent_sidebar import AgentSidebar
+from browser.agents.gateway.agent_gateway import AgentGateway
+from browser.agents.providers.agent_providers import AgentProviders
+from browser.agents.providers.claude_code_provider import ClaudeCodeProvider
 
 FIXTURES = repo.FIXTURES
 FIRST = "11111111-2222-3333-4444-555555555555"
@@ -383,7 +383,7 @@ class ChatTests(unittest.TestCase):
         )
 
     def test_acp_models_are_listed_and_the_chosen_one_is_used(self):
-        from services import agent_models
+        from browser.agents.providers import agent_models
 
         task = self.acp_chat("models")
         # Reported for the next chat's choice (its default once, as the
@@ -504,7 +504,7 @@ class ChatTests(unittest.TestCase):
             self.assertIn(expected, status)
 
     def test_an_error_that_only_mentions_authentication_is_not_a_sign_in(self):
-        from services.agent_provider import signin_problem
+        from browser.agents.providers.agent_provider import signin_problem
 
         task = self.acp_chat("prompt-error")
         self.service.send_message(task, "Hello")

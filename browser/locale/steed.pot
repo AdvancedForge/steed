@@ -35,6 +35,189 @@ msgstr ""
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr ""
 
+#: browser/agents/chat/agent_pages.py
+msgid "Offer them in the chat"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py
+msgid "Show them as tabs as it works"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py
+msgid "Don't offer them"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py
+msgid "One at a time"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py
+#, python-brace-format
+msgid "Up to {n}"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "{choice} (default)"
+msgstr ""
+
+#: browser/agents/chat/agent_pages.py browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "{choice} (yours)"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Offer to add it"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Add it to my message"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Don't offer it"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py browser/settings/settings_dialog.py browser/web/settings.html
+msgid "Never"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "After an hour"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "After {n} minutes"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "Unused, it stops after {n} minutes; the next reply starts another."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "It waits until Steed closes (Stop unused agents: Never)."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "One chat is ready, holding {mb} MB of memory."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "Ready after your next reply, when there is room; it holds about {mb} MB."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "There is room when fewer than two chats are going and {gb} GB of memory is free."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "A chat waits, connected, so the next one starts at once; it holds about {mb} MB."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "After a reply, one chat starts out of sight with the agent and model above, so your next new chat (Ask agent on another page) answers without a 1-3 second wait to connect. Unused, it stops like any chat."
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "Yours: {names}"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Your own list…"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Other model…"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+msgid "Claude Code's default"
+msgstr ""
+
+#: browser/agents/chat/new_chat_settings.py
+#, python-brace-format
+msgid "{name}'s default"
+msgstr ""
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Drag to make the agent sidebar wider or narrower"
+msgstr ""
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Agent sidebar width"
+msgstr ""
+
+#: browser/agents/chat/sidebar_grip.py
+msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "the largest: careful and slower, uses the most"
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "careful and slower, uses more"
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "fast, for everyday questions"
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "fast and light, uses the least"
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "quick and light"
+msgstr ""
+
+#: browser/agents/providers/agent_models.py
+msgid "balanced between fast and careful"
+msgstr ""
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "As each agent is set"
+msgstr ""
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Briefly (low effort, costs less)"
+msgstr ""
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Medium effort"
+msgstr ""
+
+#: browser/agents/providers/agent_once.py browser/agents/providers/agent_provider.py
+msgid "Hard (high effort, costs more)"
+msgstr ""
+
+#: browser/agents/providers/agent_provider.py
+msgid "As each agent writes them"
+msgstr ""
+
+#: browser/agents/providers/agent_provider.py
+msgid "Short (a few sentences, costs less)"
+msgstr ""
+
+#: browser/agents/providers/claude_code_provider.py browser/agents/providers/codex_provider.py
+msgid "What a browser chat needs (costs less)"
+msgstr ""
+
+#: browser/agents/providers/claude_code_provider.py
+msgid "All of Claude Code's (skills, subagents, your MCP servers)"
+msgstr ""
+
+#: browser/agents/providers/codex_provider.py
+msgid "All of Codex's (skills, goals, image making, plugin tips)"
+msgstr ""
+
 #: browser/bookmarks/bookmarks_dialog.py
 msgid "Other bookmarks"
 msgstr ""
@@ -3878,10 +4061,6 @@ msgid_plural "Created {name} and opened it in a new window, bringing in {source}
 msgstr[0] ""
 msgstr[1] ""
 
-#: browser/settings/settings_dialog.py ui/new_chat_settings.py browser/web/settings.html
-msgid "Never"
-msgstr ""
-
 #: browser/settings/settings_dialog.py
 msgid "Other amount…"
 msgstr ""
@@ -4424,185 +4603,6 @@ msgstr ""
 
 #: browser/webengine.py
 msgid "Exit full screen"
-msgstr ""
-
-#: ui/agent_pages.py
-msgid "Offer them in the chat"
-msgstr ""
-
-#: ui/agent_pages.py
-msgid "Show them as tabs as it works"
-msgstr ""
-
-#: ui/agent_pages.py
-msgid "Don't offer them"
-msgstr ""
-
-#: ui/agent_pages.py
-msgid "One at a time"
-msgstr ""
-
-#: ui/agent_pages.py
-#, python-brace-format
-msgid "Up to {n}"
-msgstr ""
-
-#: ui/agent_pages.py ui/new_chat_settings.py
-#, python-brace-format
-msgid "{choice} (default)"
-msgstr ""
-
-#: ui/agent_pages.py ui/new_chat_settings.py
-#, python-brace-format
-msgid "{choice} (yours)"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Offer to add it"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Add it to my message"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Don't offer it"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "After an hour"
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "After {n} minutes"
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "Unused, it stops after {n} minutes; the next reply starts another."
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "It waits until Steed closes (Stop unused agents: Never)."
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "One chat is ready, holding {mb} MB of memory."
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "Ready after your next reply, when there is room; it holds about {mb} MB."
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "There is room when fewer than two chats are going and {gb} GB of memory is free."
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "A chat waits, connected, so the next one starts at once; it holds about {mb} MB."
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "After a reply, one chat starts out of sight with the agent and model above, so your next new chat (Ask agent on another page) answers without a 1-3 second wait to connect. Unused, it stops like any chat."
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "Yours: {names}"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Your own list…"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Other model…"
-msgstr ""
-
-#: ui/new_chat_settings.py
-msgid "Claude Code's default"
-msgstr ""
-
-#: ui/new_chat_settings.py
-#, python-brace-format
-msgid "{name}'s default"
-msgstr ""
-
-#: ui/sidebar_grip.py
-msgid "Drag to make the agent sidebar wider or narrower"
-msgstr ""
-
-#: ui/sidebar_grip.py
-msgid "Agent sidebar width"
-msgstr ""
-
-#: ui/sidebar_grip.py
-msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
-msgstr ""
-
-#: services/agent_models.py
-msgid "the largest: careful and slower, uses the most"
-msgstr ""
-
-#: services/agent_models.py
-msgid "careful and slower, uses more"
-msgstr ""
-
-#: services/agent_models.py
-msgid "fast, for everyday questions"
-msgstr ""
-
-#: services/agent_models.py
-msgid "fast and light, uses the least"
-msgstr ""
-
-#: services/agent_models.py
-msgid "quick and light"
-msgstr ""
-
-#: services/agent_models.py
-msgid "balanced between fast and careful"
-msgstr ""
-
-#: services/agent_once.py services/agent_provider.py
-msgid "As each agent is set"
-msgstr ""
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Briefly (low effort, costs less)"
-msgstr ""
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Medium effort"
-msgstr ""
-
-#: services/agent_once.py services/agent_provider.py
-msgid "Hard (high effort, costs more)"
-msgstr ""
-
-#: services/agent_provider.py
-msgid "As each agent writes them"
-msgstr ""
-
-#: services/agent_provider.py
-msgid "Short (a few sentences, costs less)"
-msgstr ""
-
-#: services/claude_code_provider.py services/codex_provider.py
-msgid "What a browser chat needs (costs less)"
-msgstr ""
-
-#: services/claude_code_provider.py
-msgid "All of Claude Code's (skills, subagents, your MCP servers)"
-msgstr ""
-
-#: services/codex_provider.py
-msgid "All of Codex's (skills, goals, image making, plugin tips)"
 msgstr ""
 
 #: browser/web/agents.html

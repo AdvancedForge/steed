@@ -855,7 +855,7 @@ def controller(window, name, source_tab=None):
 
         return TaskDialog(registry.tasks, window)
     if name == "activity":
-        from ui.activity_page import ActivityDialog
+        from browser.agents.chat.activity_page import ActivityDialog
 
         return ActivityDialog(
             registry.tasks, window, config=window.config, registry=registry
@@ -881,7 +881,7 @@ def controller(window, name, source_tab=None):
             profile=profile,
         )
     if name == "agent-setup":
-        from ui.agent_setup import AgentSetupDialog
+        from browser.agents.gateway.agent_setup import AgentSetupDialog
 
         result = AgentSetupDialog(registry, window)
         result.enable_requested.connect(lambda: window._set_agent_access(True))

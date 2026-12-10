@@ -441,8 +441,11 @@ class TabMapTests(unittest.TestCase):
         window._set_tab_group_existing(window.tabs.index(self.pages[5]), "Daily")
         FakeOnce.asked.clear()
         with (
-            patch("services.agent_once.AgentOnce", FakeOnce),
-            patch("services.agent_once.agent_command", return_value=["claude", "-p"]),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeOnce),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["claude", "-p"],
+            ),
         ):
             tab_map = self.opened()
             self.assertTrue(

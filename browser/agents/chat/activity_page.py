@@ -17,8 +17,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.surfaces.html_dialog import HtmlSettingsDialog
-from services.agent_activity import (
+from browser.agents.providers.agent_activity import (
     COST_MOST,
     OTHER_AMOUNT,
     agents_line,
@@ -31,6 +30,7 @@ from services.agent_activity import (
     task_line,
     totals_line,
 )
+from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 
 def day_name(day: date, today: date):

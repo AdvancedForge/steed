@@ -367,7 +367,10 @@ class WindowTests(unittest.TestCase):
     def test_describe_it_opens_without_an_assistant(self):
         shown = []
         with (
-            patch("ui.assistant_choice.ensure", lambda window, then: then(None)),
+            patch(
+                "browser.agents.providers.assistant_choice.ensure",
+                lambda window, then: then(None),
+            ),
             patch.object(
                 fixture.BrowserWindow,
                 "_present_dialog",

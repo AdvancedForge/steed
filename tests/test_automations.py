@@ -145,7 +145,7 @@ class RunTests(unittest.TestCase):
         # run keeps what the agent reported, and Agent activity's row says it.
         from datetime import date
 
-        from services import agent_activity
+        from browser.agents.providers import agent_activity
 
         class Used(fixture.FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
@@ -176,8 +176,11 @@ class RunTests(unittest.TestCase):
             }
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Used),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Used),
         ):
             service.run(item["id"], start="Kettle")
             self.wait(lambda: self.outcomes)
@@ -200,8 +203,11 @@ class RunTests(unittest.TestCase):
             }
         )
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", fixture.FakeOnce),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", fixture.FakeOnce),
         ):
             service.run(item["id"])
             self.wait(lambda: self.outcomes)
@@ -225,8 +231,11 @@ class RunTests(unittest.TestCase):
         # A run that had started stops at the first step that needs an agent.
         tasks.set_agents_paused(False)
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", fixture.FakeOnce),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", fixture.FakeOnce),
         ):
             service.run(item["id"])
             tasks.set_agents_paused(True)
@@ -497,8 +506,11 @@ class RunTests(unittest.TestCase):
             return real_start(timer) if ms is None else real_start(timer, ms)
 
         with (
-            patch("services.agent_once.agent_command", return_value=["fake"]),
-            patch("services.agent_once.AgentOnce", Says),
+            patch(
+                "browser.agents.providers.agent_once.agent_command",
+                return_value=["fake"],
+            ),
+            patch("browser.agents.providers.agent_once.AgentOnce", Says),
             patch.object(QTimer, "start", quick),
         ):
             service.run(item["id"], start="Kettle, 12 pounds")

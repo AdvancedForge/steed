@@ -75,7 +75,7 @@ def topics_prompt(pages, small=False):
 def parse_topics(reply, count):
     """[(topic, [page indexes])] from the assistant's reply ({"topics": [...]}
     or a bare list), checked."""
-    from services.quick_jobs import json_answer
+    from browser.agents.providers.quick_jobs import json_answer
 
     try:
         data = json_answer(reply)
@@ -108,7 +108,7 @@ def parse_topics(reply, count):
 class HistoryTopicsDialog(HtmlSettingsDialog):
     def __init__(self, window, command, parent=None):
         super().__init__(parent or window)
-        from services.agent_once import AgentOnce, agent_name
+        from browser.agents.providers.agent_once import AgentOnce, agent_name
 
         self.browser = window
         self.pages = recent_pages(window.history.entries() if window.history else [])
@@ -145,8 +145,8 @@ class HistoryTopicsDialog(HtmlSettingsDialog):
         layout.addLayout(row)
         self.asking = None
         if self.pages:
-            from services.local_models import is_local
-            from services.quick_jobs import TOPICS_SCHEMA
+            from browser.agents.providers.local_models import is_local
+            from browser.agents.providers.quick_jobs import TOPICS_SCHEMA
 
             self.asking = AgentOnce(
                 command,

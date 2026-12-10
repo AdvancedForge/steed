@@ -16,7 +16,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 from qt_test_support import keep_directory
 
-from services.agent_tools import RESPONSE_LIMIT
+from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
 from services.page_inspector import INSPECTION_WORLD, PageInspectionError, PageSnapshot
 from services.task_policy import TaskPermissionError
 from services.task_service import TaskService
@@ -556,7 +556,7 @@ class PageInspectionTests(unittest.TestCase):
         checked.assert_called_once_with(
             session_id, snapshot.snapshot_id, link.target_id
         )
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
 
         tool = next(t for t in TOOLS if t.command == "page.navigate")
         self.assertEqual(tool.input_schema["required"], ["session_id", "target_id"])

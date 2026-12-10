@@ -7,8 +7,8 @@ from PyQt6 import sip
 from PyQt6.QtCore import QTimer
 
 from browser import webengine
+from browser.agents.gateway.command_broker import require_owner_thread
 from services.chat_grants import TABS
-from services.command_broker import require_owner_thread
 from services.page_inspector import PageInspectionError
 from services.task_policy import (
     MAX_SHARED_TABS,

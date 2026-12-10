@@ -262,7 +262,7 @@ BILLING = {
     "openai_api": "your OpenAI API account",
     "claude_plan": "your Claude plan",
     "anthropic_api": "your Anthropic API key",
-    # A quick job a model of yours answered (services.local_models).
+    # A quick job a model of yours answered (browser.agents.providers.local_models).
     "local": "this computer",
     "own_server": "your own server",
 }

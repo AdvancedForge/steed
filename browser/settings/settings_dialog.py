@@ -7,6 +7,15 @@ from secrets import token_hex
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QDialog, QVBoxLayout
 
+from browser.agents.chat.website_chats import WEB_CHATS
+from browser.agents.providers.agent_activity import (
+    COST_MOST,
+    OTHER_AMOUNT,
+    long_chat_choices,
+    set_long_chat_note,
+    set_spending,
+    spending,
+)
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private, offered
@@ -17,15 +26,6 @@ from browser.newtab.start_pages import SCOPE_EVERY, SCOPE_THIS
 from browser.surfaces.html_surface import HtmlSurface
 from browser.utils import sanitize_profile_name
 from browser.webengine import user_agent_mismatch
-from services.agent_activity import (
-    COST_MOST,
-    OTHER_AMOUNT,
-    long_chat_choices,
-    set_long_chat_note,
-    set_spending,
-    spending,
-)
-from services.website_chats import WEB_CHATS
 
 DEFAULTS = {
     "home_page": "steed:newtab",
@@ -383,7 +383,7 @@ class SettingsDialog(QDialog):
         question offers to pause them too)."""
         if self.manager is None or not self._draft["agent_features"]:
             return {"paused": 0, "others": []}
-        from services import agent_switch
+        from browser.agents.providers import agent_switch
 
         try:
             agent, others = agent_switch.running(self.manager.registry)
@@ -466,7 +466,7 @@ class SettingsDialog(QDialog):
         self.refresh()
 
     def _chat_choices(self):
-        from services import agent_provider
+        from browser.agents.providers import agent_provider
 
         return {
             "chat_effort": {
@@ -484,7 +484,7 @@ class SettingsDialog(QDialog):
         return getattr(registry, "agent_providers", None)
 
     def _new_chats(self):
-        from ui import new_chat_settings
+        from browser.agents.chat import new_chat_settings
 
         try:
             return new_chat_settings.state(self.config, self._providers())
@@ -495,7 +495,7 @@ class SettingsDialog(QDialog):
         """One of Agents → New chats; the agent sidebars show it at once."""
         from PyQt6.QtWidgets import QApplication
 
-        from ui import new_chat_settings
+        from browser.agents.chat import new_chat_settings
 
         new_chat_settings.choose(
             self.config, self._providers(), key, value, parent=self.browser
@@ -507,7 +507,7 @@ class SettingsDialog(QDialog):
                 publish()
 
     def _quick_effort(self):
-        from services import agent_once
+        from browser.agents.providers import agent_once
 
         return {
             "value": agent_once.quick_effort(self.config),
@@ -515,7 +515,7 @@ class SettingsDialog(QDialog):
         }
 
     def _quick_jobs(self):
-        from services import agent_once, local_models
+        from browser.agents.providers import agent_once, local_models
 
         choices = agent_once.quick_job_choices(self.config)
         choices.append((local_models.OWN, tr("Your own endpoint…")))
@@ -529,7 +529,7 @@ class SettingsDialog(QDialog):
     def _look_for_models(self):
         """Look for models on this computer (Ollama, LM Studio, llama.cpp's
         server, vLLM on their default ports) for Quick jobs to offer."""
-        from services import local_models
+        from browser.agents.providers import local_models
 
         if self._closed or (self._finder is not None and not self._finder.finished):
             return
@@ -544,7 +544,7 @@ class SettingsDialog(QDialog):
         one doesn't fit, and what Steed found when it looked."""
         from urllib.parse import urlsplit
 
-        from services import agent_once, local_models
+        from browser.agents.providers import agent_once, local_models
 
         picked = local_models.parse_key(chosen)
         sidebar = agent_once.sidebar_command(self.config)
@@ -1389,7 +1389,7 @@ class SettingsDialog(QDialog):
                 self._set_spending(command["kind"], command["value"])
                 self._notice = tr("Saved.")
             elif action in ("chat_effort", "chat_replies"):
-                from services import agent_provider
+                from browser.agents.providers import agent_provider
 
                 effort = action == "chat_effort"
                 offered = agent_provider.EFFORTS if effort else agent_provider.REPLIES
@@ -1406,21 +1406,21 @@ class SettingsDialog(QDialog):
                 self._set_new_chats(command["key"], command["value"])
                 self._notice = tr("Saved. New chats start with it.")
             elif action == "quick_effort":
-                from services import agent_once
+                from browser.agents.providers import agent_once
 
                 if command["value"] not in dict(agent_once.EFFORTS):
                     raise ValueError(tr("Choose how hard quick jobs think."))
                 self.config.set("quick_job_effort", command["value"])
                 self._notice = tr("Saved.")
             elif action == "quick_jobs":
-                from services import agent_once
+                from browser.agents.providers import agent_once
 
                 if not isinstance(command["value"], str):
                     raise ValueError(tr("Choose an assistant."))
                 agent_once.choose_quick_jobs(self.config, command["value"])
                 self._notice = tr("Saved.")
             elif action == "quick_local":
-                from services import local_models
+                from browser.agents.providers import local_models
 
                 if command["value"] == "look":
                     self._look_for_models()
@@ -1432,7 +1432,7 @@ class SettingsDialog(QDialog):
                 else:
                     raise ValueError(tr("Choose a model of yours."))
             elif action == "quick_fallback":
-                from services import local_models
+                from browser.agents.providers import local_models
 
                 if command["value"] not in dict(local_models.FALLBACKS):
                     raise ValueError(

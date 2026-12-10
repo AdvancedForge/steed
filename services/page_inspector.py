@@ -11,7 +11,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
 from browser import webengine
-from services.command_broker import require_owner_thread
+from browser.agents.gateway.command_broker import require_owner_thread
 from services.injection_check import agent_instructions
 
 INSPECTION_SCRIPT = Path(__file__).with_name("page_inspection.js").read_text()

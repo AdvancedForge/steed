@@ -170,7 +170,7 @@ class ProposalTests(unittest.TestCase):
         )
 
     def test_tools_are_published_to_agents(self):
-        from services.agent_tools import TOOLS
+        from browser.agents.gateway.agent_tools import TOOLS
 
         names = {tool.command for tool in TOOLS}
         for name in (
