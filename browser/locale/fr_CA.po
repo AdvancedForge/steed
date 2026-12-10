@@ -4250,42 +4250,6 @@ msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Ma
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "The page could not be printed."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Printing “{title}”…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Sent “{title}” to {printer}."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "The page could not be printed: {reason}"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "the print command could not be read"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "“{name}” could not be saved."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Check that its folder exists and is yours."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Saved “{name}”"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "In {folder}. Click to show it in its folder."
-msgstr ""
-
-#: browser/window/browser_window.py
 msgid "Turn off local agent access"
 msgstr "Désactiver l'accès local des agents"
 
@@ -4401,6 +4365,42 @@ msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
 
 #: browser/window/newtab_part.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "The page could not be printed."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "Printing “{title}”…"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "Sent “{title}” to {printer}."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "The page could not be printed: {reason}"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "the print command could not be read"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "“{name}” could not be saved."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "Check that its folder exists and is yours."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "Saved “{name}”"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "In {folder}. Click to show it in its folder."
 msgstr ""
 
 #: browser/window/sites_part.py

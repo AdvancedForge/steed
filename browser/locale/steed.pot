@@ -4409,48 +4409,6 @@ msgid "{profile} brings in {source}'s extensions: {names}, each its own copy. Ma
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "The page could not be printed."
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "Printing “{title}”…"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "Sent “{title}” to {printer}."
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "The page could not be printed: {reason}"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "the print command could not be read"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "“{name}” could not be saved."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Check that its folder exists and is yours."
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "Saved “{name}”"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "In {folder}. Click to show it in its folder."
-msgstr ""
-
-#: browser/window/browser_window.py
 msgid "Turn off local agent access"
 msgstr ""
 
@@ -4575,6 +4533,48 @@ msgstr ""
 
 #: browser/window/newtab_part.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "The page could not be printed."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "Printing “{title}”…"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "Sent “{title}” to {printer}."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "The page could not be printed: {reason}"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "the print command could not be read"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "“{name}” could not be saved."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+msgid "Check that its folder exists and is yours."
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "Saved “{name}”"
+msgstr ""
+
+#: browser/window/page_tools_part.py
+#, python-brace-format
+msgid "In {folder}. Click to show it in its folder."
 msgstr ""
 
 #: browser/window/sites_part.py
