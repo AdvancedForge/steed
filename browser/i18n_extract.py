@@ -26,10 +26,13 @@ import ast
 import sys
 from pathlib import Path
 
-from browser import i18n
+from browser import i18n, paths
 
-ROOT = Path(__file__).resolve().parents[1]
-PYTHON = ("browser", "ui", "services")
+ROOT = paths.ROOT
+PYTHON = paths.PACKAGES
+# Steed's pages and their scripts, from ROOT (collect() takes another root).
+WEB = paths.WEB.relative_to(paths.ROOT)
+ASSETS = paths.ASSETS.relative_to(paths.ROOT)
 FUNCTIONS = {"tr": 1, "N_": 1, "trn": 2, "tr_html": 1, "tr_attr": 1}
 
 
@@ -97,14 +100,12 @@ def collect(root=ROOT):
                 continue
             for context, text, plural in _python(path):
                 add(context, text, plural, path.relative_to(root).as_posix())
-    pages = sorted((root / "ui" / "web").glob("*.html")) + sorted(
-        (root / "ui" / "assets").glob("*.html")
-    )
+    pages = sorted((root / WEB).glob("*.html")) + sorted((root / ASSETS).glob("*.html"))
     for path in pages:
         source = path.read_text(encoding="utf-8")
         for context, text in i18n.marked_texts(source):
             add(context, text, None, path.relative_to(root).as_posix())
-    for path in sorted((root / "ui" / "web").glob("*.js")):
+    for path in sorted((root / WEB).glob("*.js")):
         source = path.read_text(encoding="utf-8")
         for text, plural in i18n.script_texts(source):
             add(None, text, plural, path.relative_to(root).as_posix())

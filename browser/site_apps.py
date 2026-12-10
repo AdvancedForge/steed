@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QUrl
 
-from browser import default_browser
+from browser import default_browser, paths
 
 APP_PREFIX = "app:"
 MAX_APPS = 100
@@ -76,7 +76,7 @@ class SiteApps:
     def _write_entry(self, app):
         from browser.install_launcher import desktop_entry
 
-        project = Path(__file__).resolve().parents[1]
+        project = paths.ROOT
         base = desktop_entry(project)
         argument = "--app=" + app["url"]
         # Desktop-entry Exec escaping: quote, escape \\ " ` $ and double %.

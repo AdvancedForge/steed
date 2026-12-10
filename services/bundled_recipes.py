@@ -6,6 +6,7 @@ import stat
 from dataclasses import dataclass
 from pathlib import Path
 
+from browser import paths
 from services.connector_recipes import (
     MAX_RECIPE_BYTES,
     ConnectorRecipe,
@@ -24,11 +25,7 @@ class BundledRecipe:
 
 class BundledRecipes:
     def __init__(self, directory=None):
-        self.directory = (
-            Path(directory)
-            if directory is not None
-            else Path(__file__).resolve().parents[1] / "connectors" / "recipes"
-        )
+        self.directory = Path(directory) if directory is not None else paths.RECIPES
 
     def read(self, slug):
         if not isinstance(slug, str) or not re.fullmatch(

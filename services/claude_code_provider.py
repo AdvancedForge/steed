@@ -12,6 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer, pyqtSignal
 
+from browser import paths
 from browser.i18n import N_
 from services.agent_activity import plan_name, remember_billing
 from services.agent_provider import (
@@ -271,7 +272,7 @@ class ClaudeCodeProvider(AgentProvider):
             "type": "stdio",
             "command": sys.executable,
             "args": [
-                str(Path(__file__).resolve().parents[1] / "agent_mcp.py"),
+                str(paths.AGENT_MCP),
                 "--discovery",
                 str(discovery),
                 "--task-binding-file",

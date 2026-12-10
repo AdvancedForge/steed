@@ -16,9 +16,10 @@ as are rules for every site ("##+js(…)" with no site), as uBlock Origin does.
 import json
 import re
 from functools import lru_cache
-from pathlib import Path
 
-LIBRARY = Path(__file__).resolve().parent / "data" / "scriptlets.js"
+from browser import paths
+
+LIBRARY = paths.DATA / "scriptlets.js"
 # "example.com##+js(name, args…)" and its exception "example.com#@#+js(…)".
 MARKERS = (("##+js(", False), ("#@#+js(", True))
 # An exception "#@#+js()" turns every scriptlet off on its sites.

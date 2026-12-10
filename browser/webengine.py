@@ -27,7 +27,6 @@ import os
 import re
 import time
 import weakref
-from pathlib import Path
 
 from PyQt6 import QtWebEngineCore, sip
 from PyQt6.QtCore import (
@@ -54,6 +53,7 @@ from PyQt6.QtWebEngineCore import (
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 
+from browser import paths
 from browser.i18n import N_, tr
 
 Profile = QWebEngineProfile
@@ -647,7 +647,7 @@ GOOGLE_LOGIN_USER_AGENT = (
 ENGINE_ENVIRONMENT = {"LIBVA_MESSAGING_LEVEL": "1", "force_s3tc_enable": "true"}
 
 
-FONTS = Path(__file__).resolve().parents[1] / "ui" / "assets" / "fonts"
+FONTS = paths.FONTS
 UI_FONT = "Mona Sans"
 
 

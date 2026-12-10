@@ -21,11 +21,11 @@ page says so and offers Go back.
 """
 
 import json
-from pathlib import Path
 from urllib.parse import quote
 
 from PyQt6.QtCore import QUrl
 
+from browser import paths
 from browser.i18n import N_, direction, fill, language, tr
 
 # A line from the error page's script to Steed (BrowserPage.console_message).
@@ -300,7 +300,7 @@ def icon(kind: str) -> str:
     return ICONS.get(kind) or ICONS["site"]
 
 
-ASSETS = Path(__file__).parent / "web"
+ASSETS = paths.WEB
 
 
 def script(page: dict, token: str, *, dark: bool, css: str, effects: str) -> str:

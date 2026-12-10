@@ -10,9 +10,11 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-REPOSITORY = Path(__file__).resolve().parent.parent
+from browser import paths
+
+REPOSITORY = paths.ROOT
 BUNDLE_ROOT = REPOSITORY / ".worker-bundles"
-LOCK_PATH = REPOSITORY / "browser" / "worker_bundle.lock.json"
+LOCK_PATH = paths.WORKER_LOCK
 MAX_EXPANDED = 96 * 1024 * 1024
 MAX_FILES = 5000
 

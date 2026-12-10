@@ -20,6 +20,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QProcess, QProcessEnvironment, QTimer
 
+from browser import paths
 from services.agent_provider import (
     AgentProvider,
     signin_problem,
@@ -148,7 +149,7 @@ class AcpProvider(AgentProvider):
             "name": "steed",
             "command": sys.executable,
             "args": [
-                str(Path(__file__).resolve().parents[1] / "agent_mcp.py"),
+                str(paths.AGENT_MCP),
                 "--discovery",
                 str(discovery),
                 "--task-binding-file",

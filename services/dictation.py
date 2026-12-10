@@ -27,6 +27,8 @@ from PyQt6.QtCore import (
     pyqtSignal,
 )
 
+from browser import paths
+
 ENGINES = ("local", "online", "off")
 MODELS_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
 # key -> label, what it is good at, archive, download size (MB), loader, language
@@ -248,7 +250,7 @@ class LocalEngine(QObject):
 
     result = pyqtSignal(int, str)  # request id, text
     failed = pyqtSignal(str)
-    WORKER = Path(__file__).resolve().parents[1] / "browser" / "dictation_worker.py"
+    WORKER = paths.DICTATION_WORKER
 
     def __init__(self, parent=None):
         super().__init__(parent)

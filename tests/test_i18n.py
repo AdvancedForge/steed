@@ -345,11 +345,12 @@ class TranslationTests(unittest.TestCase):
         from browser import i18n_extract
 
         root = Path(self.directory.name) / "repo"
-        (root / "ui" / "web").mkdir(parents=True)
-        (root / "ui" / "assets").mkdir()
-        (root / "browser").mkdir()
-        (root / "services").mkdir()
-        (root / "ui" / "menus.py").write_text(
+        web = root / i18n_extract.WEB
+        web.mkdir(parents=True)
+        (root / i18n_extract.ASSETS).mkdir(parents=True)
+        for folder in i18n_extract.PYTHON:
+            (root / folder).mkdir(exist_ok=True)
+        (root / "browser" / "menus.py").write_text(
             "from browser.i18n import N_, tr, trn\n"
             "TABLE = {'a': N_('New tab')}\n"
             "tr('Back', context='welcome')\n"
@@ -357,11 +358,11 @@ class TranslationTests(unittest.TestCase):
             "tr(name)  # Not a text: not collected.\n",
             encoding="utf-8",
         )
-        (root / "ui" / "web" / "page.html").write_text(
+        (web / "page.html").write_text(
             '<h2 data-i18n>Find in   page…</h2><input data-i18n-attrs="title" title="Reload">',
             encoding="utf-8",
         )
-        (root / "ui" / "web" / "page.js").write_text(
+        (web / "page.js").write_text(
             "steedT('New tab'); steedT.n('{n} tab', '{n} tabs', 3);", encoding="utf-8"
         )
         entries = i18n_extract.collect(root)
@@ -376,7 +377,8 @@ class TranslationTests(unittest.TestCase):
             ],
         )
         self.assertEqual(
-            entries[(None, "New tab")]["files"], ["ui/menus.py", "ui/web/page.js"]
+            entries[(None, "New tab")]["files"],
+            ["browser/menus.py", (i18n_extract.WEB / "page.js").as_posix()],
         )
         template = i18n_extract.template(entries)
         self.assertIn('msgctxt "welcome"\nmsgid "Back"', template)

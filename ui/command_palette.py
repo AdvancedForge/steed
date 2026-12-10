@@ -9,7 +9,6 @@ your agent, as in the address bar.
 import re
 from functools import cache
 from html.parser import HTMLParser
-from pathlib import Path
 from secrets import token_hex
 
 from PyQt6 import sip
@@ -22,7 +21,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser import webengine
+from browser import paths, webengine
 from browser.i18n import ENGLISH, fill, language, tr, trn
 from browser.incognito import is_private
 from browser.shortcuts import shown
@@ -135,7 +134,7 @@ def keywords(command):
     return KEYWORDS.get(command) or KEYWORDS.get(by_label(command), "")
 
 
-SETTINGS_PAGE = Path(__file__).resolve().parent / "web" / "settings.html"
+SETTINGS_PAGE = paths.WEB / "settings.html"
 
 
 class _SettingsIndex(HTMLParser):

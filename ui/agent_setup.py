@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
+from browser import paths
 from ui.html_dialog import HtmlSettingsDialog
 
 AGENT_PROMPT = (
@@ -104,7 +105,7 @@ class AgentSetupDialog(HtmlSettingsDialog):
         self.config.setVisible(False)
         self.show_config.toggled.connect(self.config.setVisible)
         if find_spec("mcp") is None:
-            repository = Path(__file__).resolve().parents[1]
+            repository = paths.ROOT
             install = QPlainTextEdit()
             install.setReadOnly(True)
             install.setMaximumHeight(70)

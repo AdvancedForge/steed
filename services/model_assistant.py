@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 from PyQt6.QtCore import QByteArray, QProcess, QTimer, QUrl
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
+from browser import paths
 from services.agent_provider import AgentProvider, usage
 from services.command_broker import require_owner_thread
 from services.tab_reading import PAGE_RULE
@@ -331,7 +332,7 @@ class ModelAssistant(AgentProvider):
         self.process.setWorkingDirectory(str(Path(binding_file).parent))
         command = self.tools_command or [
             sys.executable,
-            str(Path(__file__).resolve().parents[1] / "agent_mcp.py"),
+            str(paths.AGENT_MCP),
         ]
         self.process.setProgram(command[0])
         self.process.setArguments(

@@ -2,10 +2,10 @@
 
 import re
 from copy import deepcopy
-from pathlib import Path
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
+from browser import paths
 from browser.i18n import N_
 from browser.incognito import PRIVATE_NAME, is_private
 
@@ -215,7 +215,7 @@ CHROME_FIELDS = {
     "menu": "Menus",
     "card": "Tab hover card",
 }
-ROOT_CSS = Path(__file__).resolve().parents[1] / "ui" / "web" / "root.css"
+ROOT_CSS = paths.WEB / "root.css"
 COLOR_FIELDS = {
     "bg": "Page background",
     "surface": "Cards and menus",

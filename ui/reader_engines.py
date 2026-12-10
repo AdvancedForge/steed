@@ -17,13 +17,13 @@ references, an epigraph); Defuddle found the article on all of them.
 """
 
 from functools import lru_cache
-from pathlib import Path
 
+from browser import paths
 from ui.reader_view import EXTRACT, FOOTNOTES, PAGE_SPACING
 
 READER_ENGINES = ("defuddle", "readability", "steed")
 AGENT_PAGE_TEXT = ("article", "page")
-DATA = Path(__file__).resolve().parents[1] / "browser" / "data"
+DATA = paths.DATA
 MIN_ARTICLE = 400
 
 TO_BLOCKS = (

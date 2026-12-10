@@ -5,10 +5,12 @@ import argparse
 import os
 from pathlib import Path
 
+from browser import paths
+
 
 def icon(project: Path) -> str:
     """Steed's own icon when the checkout has it, else the generic one."""
-    found = project / "ui" / "assets" / "steed.svg"
+    found = project / paths.ASSETS.relative_to(paths.ROOT) / "steed.svg"
     text = str(found)
     if found.is_file() and not any(c in text for c in "\n\r"):
         return text

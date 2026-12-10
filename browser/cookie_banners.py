@@ -25,7 +25,7 @@ from urllib.parse import urlsplit
 from PyQt6 import sip
 from PyQt6.QtCore import QTimer
 
-from browser import webengine
+from browser import paths, webengine
 
 PREFIX = "\x01steedconsent "
 TOKEN = secrets.token_hex(16)
@@ -33,7 +33,7 @@ WORLD = 230  # A world of its own: not Steed's (1) nor an extension's (2-201).
 SCRIPT_NAME = "steed-consent"
 MODES = ("reject", "accept", "leave")
 AGENT_MODES = ("same", *MODES)
-DATA = Path(__file__).parent / "data"
+DATA = paths.DATA
 MAX_RULES_FILE = 4 * 1024 * 1024
 MAX_MESSAGE = 64 * 1024
 CONFIG = {

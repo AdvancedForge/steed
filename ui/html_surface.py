@@ -3,7 +3,6 @@
 import json
 import re
 from html import escape
-from pathlib import Path
 from secrets import token_hex
 
 from PyQt6 import sip
@@ -29,7 +28,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser import webengine
+from browser import paths, webengine
 from browser.config import Config
 
 # Whether you typed into the page since it loaded, and the fields you typed
@@ -464,7 +463,7 @@ class HtmlSurface(QWidget):
         self.retry.hide()
         self.close_button.hide()
         self.slow.start(SLOW_MS)
-        assets = Path(__file__).parent / "web"
+        assets = paths.WEB
         library = QFile(":/qtwebchannel/qwebchannel.js")
         if not library.open(QIODevice.OpenModeFlag.ReadOnly):
             self._failed()

@@ -28,6 +28,8 @@ from urllib.parse import urlsplit
 
 from PyQt6.QtCore import QObject, QProcess, QTimer, pyqtSignal
 
+from browser import paths
+
 EXPIRY_HOURS = 8
 START_SECONDS = 45
 METHODS = {
@@ -161,7 +163,7 @@ class AgentBridge(QObject):
         self.server.setProgram(sys.executable)
         self.server.setArguments(
             [
-                str(Path(__file__).resolve().parents[1] / "agent_mcp.py"),
+                str(paths.AGENT_MCP),
                 "--transport",
                 "bridge",
                 "--discovery",

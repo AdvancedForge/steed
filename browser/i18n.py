@@ -26,6 +26,8 @@ import logging
 import re
 from pathlib import Path
 
+from browser import paths
+
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 TEMPLATE = LOCALE_DIR / "steed.pot"
 # config.json's "language": your desktop's language, or a language code.
@@ -585,7 +587,7 @@ def html_attributes():
     return f'lang="{html.escape(language())}" dir="{direction()}"'
 
 
-RUNTIME = Path(__file__).resolve().parents[1] / "ui" / "web" / "i18n.js"
+RUNTIME = paths.WEB / "i18n.js"
 
 
 def page_script(source, nonce):

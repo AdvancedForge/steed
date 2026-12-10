@@ -18,7 +18,9 @@ from pathlib import Path
 from PyQt6.QtCore import QObject, QProcess, QTimer, QUrl, pyqtSignal
 from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 
-PROJECT = Path(__file__).resolve().parent.parent
+from browser import paths
+
+PROJECT = paths.ROOT
 ENGINE_PACKAGE = "PyQt6-WebEngine-Qt6"
 PYPI = "https://pypi.org/pypi/{name}/json"
 DAY = 24 * 3600

@@ -12,6 +12,8 @@ import shlex
 import sys
 from pathlib import Path
 
+from browser import paths
+
 NAME = "steed-mcp"
 
 
@@ -28,7 +30,7 @@ def text(executable, repository, discovery=None):
 
 def write(config_dir, *, executable=None, repository=None):
     """The launcher's path, (re)written if it changed; never reads secrets."""
-    repository = repository or Path(__file__).resolve().parents[1]
+    repository = repository or paths.ROOT
     path = Path(config_dir) / NAME
     from browser.config import own_data_dir
 

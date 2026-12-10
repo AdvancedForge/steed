@@ -12,6 +12,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from browser import paths
 from browser.i18n import tr
 
 ENTRY = "steed.desktop"
@@ -38,7 +39,7 @@ def ensure_entry(project: Path | None = None) -> Path:
     """Write (or update) Steed's desktop entry; its path."""
     from browser.install_launcher import desktop_entry
 
-    project = project or Path(__file__).resolve().parents[1]
+    project = project or paths.ROOT
     path = entry_path()
     contents = desktop_entry(project)
     try:

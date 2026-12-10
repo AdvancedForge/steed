@@ -17,6 +17,8 @@ import re
 from pathlib import Path
 from urllib.parse import unquote, unquote_plus, urlsplit, urlunsplit
 
+from browser import paths
+
 # Parameters that only identify a campaign, click or sharer, never the page.
 TRACKING = frozenset(
     {
@@ -52,7 +54,7 @@ TRACKING = frozenset(
 )
 TRACKING_PREFIXES = ("utm_", "pk_", "mtm_", "hsa_", "__hs", "ga_")
 RULE_SETS = ("steed", "clearurls", "file")
-CLEARURLS = Path(__file__).with_name("data") / "clearurls.json"
+CLEARURLS = paths.DATA / "clearurls.json"
 MAX_RULES_FILE = 4 * 1024 * 1024
 _loaded = {}  # path -> (mtime, providers)
 

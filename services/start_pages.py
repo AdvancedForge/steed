@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QBuffer, QIODevice, QObject, QUrl, pyqtSignal
 
-from browser import webengine
+from browser import paths, webengine
 from browser.bookmark_format import (
     MAX_BOOKMARKS,
     bookmark_name,
@@ -1245,9 +1245,7 @@ class StartPages(QObject):
             look=personality.named(look.get("personality") or {}),
             looks=welcome_look_styles(colors, dark),
         )
-        css = (
-            Path(__file__).resolve().parents[1] / "ui" / "assets" / "start_page.css"
-        ).read_text(encoding="utf-8")
+        css = (paths.ASSETS / "start_page.css").read_text(encoding="utf-8")
         css += root_css + PAGES_CSS + ONBOARD_CSS
         theme = "dark" if styles.dark(profile) else "light"
         private_note = (
@@ -1260,12 +1258,7 @@ class StartPages(QObject):
         if private:
             profile_help = ""  # Said in full beside it.
         template = Template(
-            (
-                Path(__file__).resolve().parents[1]
-                / "ui"
-                / "assets"
-                / "start_page.html"
-            ).read_text(encoding="utf-8")
+            (paths.ASSETS / "start_page.html").read_text(encoding="utf-8")
         )
         from ui.lumen import contrast, level
 

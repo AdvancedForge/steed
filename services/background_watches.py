@@ -27,6 +27,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from browser import paths
+
 KEY = "watch_background"
 ASKED = "watch_background_asked"
 CHOICES = (
@@ -54,7 +56,7 @@ def mode(config):
 
 
 def project():
-    return Path(__file__).resolve().parents[1]
+    return paths.ROOT
 
 
 def _usual(config_dir):
