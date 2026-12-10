@@ -1931,7 +1931,7 @@ class BrowserTests(unittest.TestCase):
     def test_media_picker_construction_failure_cancels_request(self):
         request = Mock()
         with patch(
-            "browser.window.browser_window.DesktopMediaDialog",
+            "browser.window.sites_part.DesktopMediaDialog",
             side_effect=RuntimeError("no picker"),
         ):
             with self.assertRaisesRegex(RuntimeError, "no picker"):

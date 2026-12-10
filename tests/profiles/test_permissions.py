@@ -57,7 +57,7 @@ class PermissionTests(unittest.TestCase):
                 page.reset_mock()
                 self.window._ask_permission.return_value = allowed
                 with patch(
-                    "browser.window.browser_window.sip.isdeleted", return_value=False
+                    "browser.window.sites_part.sip.isdeleted", return_value=False
                 ):
                     BrowserWindow._resolve_feature_permission(
                         self.window, page, self.origin, feature
@@ -161,7 +161,7 @@ class PermissionTests(unittest.TestCase):
     def test_page_deleted_during_prompt_receives_no_response(self):
         page = Mock()
         with patch(
-            "browser.window.browser_window.sip.isdeleted", side_effect=[False, True]
+            "browser.window.sites_part.sip.isdeleted", side_effect=[False, True]
         ):
             BrowserWindow._resolve_feature_permission(
                 self.window, page, self.origin, QWebEnginePage.Feature.Notifications

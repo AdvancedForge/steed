@@ -4455,30 +4455,6 @@ msgid "Turn off local agent access"
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "Frames allowed their cookies"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "Reset zoom ({percent}%)"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "{site} asks to use its cookies here"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
-msgstr ""
-
-#: browser/window/browser_window.py
 #, python-brace-format
 msgid "{name} ({n} tab)"
 msgid_plural "{name} ({n} tabs)"
@@ -4599,6 +4575,30 @@ msgstr ""
 
 #: browser/window/newtab_part.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
+msgstr ""
+
+#: browser/window/sites_part.py
+msgid "Frames allowed their cookies"
+msgstr ""
+
+#: browser/window/sites_part.py
+#, python-brace-format
+msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
+msgstr ""
+
+#: browser/window/sites_part.py
+#, python-brace-format
+msgid "Reset zoom ({percent}%)"
+msgstr ""
+
+#: browser/window/sites_part.py
+#, python-brace-format
+msgid "{site} asks to use its cookies here"
+msgstr ""
+
+#: browser/window/sites_part.py
+#, python-brace-format
+msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
 msgstr ""
 
 #: browser/window/tab.py
