@@ -285,6 +285,8 @@ class QtNameTests(WindowTests):
 
         from PyQt6.QtWidgets import QWidget
 
+        from browser.window.browser_window import BrowserWindow
+
         hidden = []
         for path in repo.python_files():
             module = importlib.import_module(repo.module_name(path))
@@ -295,6 +297,10 @@ class QtNameTests(WindowTests):
                     if isinstance(node, ast.ClassDef)
                     else None
                 )
+                if inspect.isclass(found) and found in BrowserWindow.__mro__:
+                    # A part of the window (browser/window/*_part.py): its
+                    # attributes are the window's.
+                    found = BrowserWindow
                 if not (inspect.isclass(found) and issubclass(found, QWidget)):
                     continue
                 qt = next(
