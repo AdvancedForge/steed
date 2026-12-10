@@ -690,11 +690,11 @@ msgstr ""
 msgid "Extensions brought into the private profile from your profiles, each its own copy. Nothing is installed here."
 msgstr ""
 
-#: browser/extensions/extensions_dialog.py browser/window/browser_window.py browser/web/settings.html
+#: browser/extensions/extensions_dialog.py browser/window/extensions_part.py browser/web/settings.html
 msgid "Bring in extensions from your profiles…"
 msgstr ""
 
-#: browser/extensions/extensions_dialog.py browser/window/browser_window.py
+#: browser/extensions/extensions_dialog.py browser/window/extensions_part.py
 msgid "from {profile}"
 msgstr ""
 
@@ -958,23 +958,23 @@ msgstr "Scripts et styles personnels…"
 msgid "Clear browsing data…"
 msgstr "Effacer les données de navigation…"
 
-#: browser/menus/commands.py browser/navigation/address_bar.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/window/extensions_part.py
 msgid "Extensions"
 msgstr "Extensions"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/extensions_part.py
 msgid "Manage extensions…"
 msgstr "Gérer les extensions…"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/extensions_part.py
 msgid "Browse Chrome Web Store"
 msgstr "Parcourir le Chrome Web Store"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/extensions_part.py
 msgid "Add from Chrome Web Store link…"
 msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/extensions_part.py
 msgid "Pin to toolbar"
 msgstr "Épingler à la barre d'outils"
 
@@ -4290,18 +4290,6 @@ msgid "Turn off local agent access"
 msgstr "Désactiver l'accès local des agents"
 
 #: browser/window/browser_window.py
-msgid "No extensions in the private profile"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Incognito windows have no extensions"
-msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
-
-#: browser/window/browser_window.py
-msgid "No extensions in {profile}: each profile has its own"
-msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
-
-#: browser/window/browser_window.py
 msgid "Frames allowed their cookies"
 msgstr ""
 
@@ -4422,6 +4410,18 @@ msgstr[1] ""
 #: browser/window/clearing_part.py
 msgid "Cleared {site} ({size})."
 msgstr ""
+
+#: browser/window/extensions_part.py
+msgid "No extensions in the private profile"
+msgstr ""
+
+#: browser/window/extensions_part.py
+msgid "Incognito windows have no extensions"
+msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
+
+#: browser/window/extensions_part.py
+msgid "No extensions in {profile}: each profile has its own"
+msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
 
 #: browser/window/tab.py
 msgid "No spelling suggestions"

@@ -649,8 +649,10 @@ class TranslationGuardTests(unittest.TestCase):
             "_profile_menu_showing",
             "_update_zoom",
         }
+        # The window's methods: browser_window.py and its parts.
+        window = sorted((ROOT / "browser/window").glob("*.py"))
         self.assertEqual(
-            self.unwrapped(ROOT / "browser/window/browser_window.py", functions), []
+            [line for path in window for line in self.unwrapped(path, functions)], []
         )
         # Bookmarks and history → Tabs from other devices (sync).
         self.assertEqual(
