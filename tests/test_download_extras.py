@@ -12,8 +12,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from browser.download_manager import DownloadRecord
-from ui.download_dialog import reveal_file
+from browser.downloads.download_dialog import reveal_file
+from browser.downloads.download_manager import DownloadRecord
 
 BODY = bytes(range(256)) * 400  # 100 KB
 
@@ -268,7 +268,8 @@ class DownloadExtrasTests(unittest.TestCase):
         with (
             patch("PyQt6.QtDBus.QDBusInterface.isValid", return_value=False),
             patch(
-                "ui.download_dialog.QDesktopServices.openUrl", return_value=True
+                "browser.downloads.download_dialog.QDesktopServices.openUrl",
+                return_value=True,
             ) as opened,
         ):
             self.assertTrue(reveal_file(path))
@@ -343,7 +344,7 @@ class PrivateDownloadTests(unittest.TestCase):
     def test_incognito_downloads_never_reach_the_history_file(self):
         import json
 
-        from browser.download_manager import DownloadManager
+        from browser.downloads.download_manager import DownloadManager
 
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -382,8 +383,8 @@ class SaveWithoutAskingTests(unittest.TestCase):
         import tempfile
         from unittest.mock import patch as patched
 
-        from browser import download_manager
-        from ui.download_dialog import choose_download_destination
+        from browser.downloads import download_manager
+        from browser.downloads.download_dialog import choose_download_destination
 
         class Config(dict):
             pass
@@ -400,7 +401,7 @@ class SaveWithoutAskingTests(unittest.TestCase):
                     str(Path(folder) / "manual (2).pdf"),
                 )
                 with patched(
-                    "ui.download_dialog.QFileDialog.getSaveFileName",
+                    "browser.downloads.download_dialog.QFileDialog.getSaveFileName",
                     return_value=("/chosen/manual.pdf", ""),
                 ) as asked:
                     chosen = choose_download_destination(

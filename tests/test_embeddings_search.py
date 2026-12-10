@@ -14,8 +14,8 @@ from unittest.mock import patch
 import test_writing_help as fixture
 from qt_test_support import application
 
-from services import embeddings
-from services.embeddings import Embedder, VectorCache, cosine_rank
+from browser.history import embeddings
+from browser.history.embeddings import Embedder, VectorCache, cosine_rank
 
 DIMENSIONS = 64
 
@@ -190,7 +190,7 @@ class FindByMeaningTests(unittest.TestCase):
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),
-            patch("services.embeddings.api_key", return_value=""),
+            patch("browser.history.embeddings.api_key", return_value=""),
         ):
             self.window.find_in_history()
             dialog = shown[0]
@@ -209,7 +209,7 @@ class FindByMeaningTests(unittest.TestCase):
         self.assertIn("Heat pumps for old houses — energy.example", sent)
 
     def test_choosing_the_assistant_hides_the_service_fields(self):
-        from ui.history_find import FindInHistoryDialog
+        from browser.history.history_find import FindInHistoryDialog
 
         dialog = FindInHistoryDialog(self.window, ["fake"])
         dialog.find_with.setCurrentIndex(dialog.find_with.findData("embeddings"))

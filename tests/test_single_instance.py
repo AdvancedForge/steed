@@ -16,13 +16,17 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 import main
 from browser.browser_window import BrowserWindow
-from browser.single_instance import InstanceServer, launch_urls, request_existing
+from browser.desktop.single_instance import (
+    InstanceServer,
+    launch_urls,
+    request_existing,
+)
 
 ROOT = repo.ROOT
 CLIENT = """
 import sys
 from PyQt6.QtCore import QCoreApplication
-from browser.single_instance import request_existing
+from browser.desktop.single_instance import request_existing
 app = QCoreApplication([])
 sys.exit(0 if request_existing(sys.argv[1], sys.argv[2:]) else 3)
 """

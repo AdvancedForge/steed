@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from services import dictation
+from browser.dictation import dictation
 
 ENGINE_LABELS = {
     "local": "On this computer (private, works offline)",

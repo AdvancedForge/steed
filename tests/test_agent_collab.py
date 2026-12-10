@@ -14,11 +14,11 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_ask_agent import FakeSidebar
 
 from browser.browser_window import BrowserWindow
+from browser.desktop.desktop_notify import DesktopNotifier
 from services import agent_once
 from services.watches import then_prompt
 from ui.agent_sidebar import AgentSidebar
 from ui.compare_tabs import COMPARE, CompareDialog
-from ui.desktop_notify import DesktopNotifier
 from ui.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
 
 ORGANIZER = [

@@ -12,9 +12,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from services import page_memory
-from services.page_memory import PageMemory
-from ui.read_search_dialog import ReadSearchDialog, agent_message
+from browser.history import page_memory
+from browser.history.page_memory import PageMemory
+from browser.history.read_search_dialog import ReadSearchDialog, agent_message
 
 
 class StoreTests(unittest.TestCase):

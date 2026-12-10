@@ -35,6 +35,257 @@ msgstr ""
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr ""
 
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Other bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Bookmark added"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Edit bookmark"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Save bookmark"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Folder (optional)"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Choose a folder, or type a name for a new one"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py browser/downloads/download_dialog.py ui/web/passwords.html
+msgid "Name"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/search_keywords_dialog.py
+msgid "Address"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py services/start_pages.py
+msgid "Folder"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/extensions_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
+msgid "Remove"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Done"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Could not remove bookmark"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Could not save bookmark"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/management_pages.py services/start_pages.py ui/web/settings.html ui/web/palette.js
+msgid "Bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Search names, addresses and folders"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Search bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Press Enter to open the first matching bookmark."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Folders"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Bookmark folders"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Drag a bookmark onto a folder to move it there."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "No bookmarks yet"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Press Ctrl+D on a page to keep it here."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Import bookmarks…"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Use the arrow keys to select a bookmark, then Enter to open. Middle-click or Ctrl+click opens one in a new tab. Drag one onto a folder to move it. Right-click one for more."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py browser/browser_window.py browser/downloads/download_dialog.py ui/management_pages.py
+msgid "Open"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Add…"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/management_pages.py
+msgid "Edit…"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/web/settings.html
+msgid "Import…"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Export HTML…"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py ui/extensions_from_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
+msgid "Close"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Profile unavailable; reopen Bookmarks in the current profile."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "All bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "{shown} of {n} bookmark"
+msgid_plural "{shown} of {n} bookmarks"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "{shown} of {n} bookmark in this profile"
+msgid_plural "{shown} of {n} bookmarks in this profile"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Could not move the bookmark: {error}"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Moved “{bookmark}” to {folder}."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/management_pages.py ui/web/dialog.html
+msgid "Open in new tab"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Open in new window"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Move to folder"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py ui/management_pages.py
+msgid "Copy address"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Could not open this bookmark; reopen Bookmarks in the current profile."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Could not remove bookmark: {error}"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Import bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Import failed; existing bookmarks were kept. {error}"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Imported {added} bookmarks; kept {duplicates} existing/duplicate links; skipped {skipped} invalid links."
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+msgid "Export all profile bookmarks"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr ""
+
+#: browser/bookmarks/bookmarks_dialog.py
+#, python-brace-format
+msgid "Exported all {count} profile bookmarks."
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py ui/web/settings.html
+msgid "Import from another browser"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+#, python-brace-format
+msgid "Steed reads a copy of the other browser's files, so it can stay open and nothing in it changes. Imports go into this profile ({profile})."
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+#, python-brace-format
+msgid "{browser} — {profile}"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "Bookmarks (duplicates are skipped)"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "History (the latest 10,000 pages)"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "Open tabs, as a saved group (Firefox)"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "Passwords: export them from the other browser as a file, import it on Steed's Passwords page, then delete the file."
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "No Chrome, Chromium, Brave, Edge, Vivaldi or Firefox profiles were found on this computer. You can still import a bookmarks file you exported from any browser."
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py services/start_pages.py
+msgid "Import a bookmarks file…"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py
+msgid "Open passwords"
+msgstr ""
+
+#: browser/bookmarks/import_dialog.py ui/web/settings.html
+msgid "Import"
+msgstr ""
+
 #: browser/browser_window.py browser/webengine.py
 msgid "Inspect"
 msgstr ""
@@ -461,10 +712,6 @@ msgstr ""
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr ""
 
-#: browser/browser_window.py ui/bookmarks_dialog.py ui/download_dialog.py ui/management_pages.py
-msgid "Open"
-msgstr ""
-
 #: browser/browser_window.py ui/web/settings.js
 msgid "Delete"
 msgstr ""
@@ -489,16 +736,170 @@ msgstr ""
 msgid "Shopping"
 msgstr ""
 
-#: browser/default_browser.py
+#: browser/desktop/default_browser.py
 msgid "Steed is now your default browser."
 msgstr ""
 
-#: browser/default_browser.py
+#: browser/desktop/default_browser.py
 msgid "Steed now opens web links and pages from other apps."
 msgstr ""
 
-#: browser/default_browser.py
+#: browser/desktop/default_browser.py
 msgid "Your desktop did not accept the change. Choose Steed in your system settings under Default applications."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Save download"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+#, python-brace-format
+msgid "{n} byte"
+msgid_plural "{n} bytes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/downloads/download_dialog.py ui/address_bar.py ui/commands.py ui/web/settings.html
+msgid "Profile"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Progress"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/management_pages.py
+msgid "Status"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Destination"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Problem"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Show in folder"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/management_pages.py
+msgid "Pause"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/management_pages.py
+msgid "Resume"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/web/passwords.html ui/web/settings.html
+msgid "Cancel"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/web/agents.html
+msgid "Retry"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Copy path"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Add to library…"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Requested"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "In progress"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Completed"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Cancelled"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Interrupted"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/address_bar.py ui/management_pages.py ui/web/settings.html
+msgid "Downloads"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Search filenames, profiles and destinations"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Search downloads"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Nothing downloaded yet"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Files you download appear here."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Open Downloads folder"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+#, python-brace-format
+msgid "{done} of {total}"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+#, python-brace-format
+msgid "{done} (size unknown)"
+msgstr ""
+
+#: browser/downloads/download_dialog.py ui/address_bar.py ui/management_pages.py
+msgid "Paused"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Download"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Only failed or cancelled web downloads from a profile that is open can be tried again."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "The completed file is not available."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Add to library"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Downloads from incognito and private profile windows are not added to the library."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Create a folder in the agent File Library first."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Copy into library folder:"
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+#, python-brace-format
+msgid "Copied to {path}."
+msgstr ""
+
+#: browser/downloads/download_dialog.py
+msgid "Agents can use it once that folder's access is turned on."
 msgstr ""
 
 #: browser/extensions_from.py
@@ -508,6 +909,10 @@ msgstr ""
 #: browser/extensions_from.py
 #, python-brace-format
 msgid "{names} and {last}"
+msgstr ""
+
+#: browser/page_tools/devtools.py
+msgid "This Steed page can't be inspected; developer tools work on websites, New Tab and Welcome."
 msgstr ""
 
 #: browser/search_keywords.py
@@ -743,10 +1148,6 @@ msgstr ""
 msgid "Reset page zoom"
 msgstr ""
 
-#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py ui/web/settings.html
-msgid "Downloads"
-msgstr ""
-
 #: ui/address_bar.py
 msgid "Media controls"
 msgstr ""
@@ -761,10 +1162,6 @@ msgstr ""
 
 #: ui/address_bar.py
 msgid "Container"
-msgstr ""
-
-#: ui/address_bar.py ui/commands.py ui/download_dialog.py ui/web/settings.html
-msgid "Profile"
 msgstr ""
 
 #: ui/address_bar.py ui/html_menu.py ui/web/menu.html
@@ -829,10 +1226,6 @@ msgstr ""
 #: ui/address_bar.py ui/html_dialog.py services/start_pages.py
 #, python-brace-format
 msgid "Profile: {name}"
-msgstr ""
-
-#: ui/address_bar.py ui/download_dialog.py ui/management_pages.py
-msgid "Paused"
 msgstr ""
 
 #: ui/address_bar.py
@@ -954,207 +1347,6 @@ msgstr ""
 #: ui/agent_pages.py ui/new_chat_settings.py
 #, python-brace-format
 msgid "{choice} (yours)"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Other bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Bookmark added"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Edit bookmark"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Save bookmark"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Folder (optional)"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Choose a folder, or type a name for a new one"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/download_dialog.py ui/web/passwords.html
-msgid "Name"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/search_keywords_dialog.py
-msgid "Address"
-msgstr ""
-
-#: ui/bookmarks_dialog.py services/start_pages.py
-msgid "Folder"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/extensions_dialog.py ui/management_pages.py ui/search_keywords_dialog.py
-msgid "Remove"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Done"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Could not remove bookmark"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Could not save bookmark"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/management_pages.py services/start_pages.py ui/web/settings.html ui/web/palette.js
-msgid "Bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Search names, addresses and folders"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Search bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Press Enter to open the first matching bookmark."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Folders"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Bookmark folders"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Drag a bookmark onto a folder to move it there."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "No bookmarks yet"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Press Ctrl+D on a page to keep it here."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Import bookmarks…"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Use the arrow keys to select a bookmark, then Enter to open. Middle-click or Ctrl+click opens one in a new tab. Drag one onto a folder to move it. Right-click one for more."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Add…"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/management_pages.py
-msgid "Edit…"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/web/settings.html
-msgid "Import…"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Export HTML…"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/download_dialog.py ui/extensions_from_dialog.py ui/import_dialog.py ui/search_keywords_dialog.py ui/web/agents.html ui/web/dialog.html
-msgid "Close"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Profile unavailable; reopen Bookmarks in the current profile."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "All bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "{shown} of {n} bookmark"
-msgid_plural "{shown} of {n} bookmarks"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "{shown} of {n} bookmark in this profile"
-msgid_plural "{shown} of {n} bookmarks in this profile"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Could not move the bookmark: {error}"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Moved “{bookmark}” to {folder}."
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/management_pages.py ui/web/dialog.html
-msgid "Open in new tab"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Open in new window"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Move to folder"
-msgstr ""
-
-#: ui/bookmarks_dialog.py ui/management_pages.py
-msgid "Copy address"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Could not open this bookmark; reopen Bookmarks in the current profile."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Could not remove bookmark: {error}"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Import bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Import failed; existing bookmarks were kept. {error}"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Imported {added} bookmarks; kept {duplicates} existing/duplicate links; skipped {skipped} invalid links."
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-msgid "Export all profile bookmarks"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Export failed: {error}"
-msgstr ""
-
-#: ui/bookmarks_dialog.py
-#, python-brace-format
-msgid "Exported all {count} profile bookmarks."
 msgstr ""
 
 #: ui/command_palette.py
@@ -1970,152 +2162,6 @@ msgstr ""
 msgid "Each container in use gets its own copy of this profile's extensions, with its own settings and sign-ins, and its own memory. Tabs already open pick it up when they load again."
 msgstr ""
 
-#: ui/devtools.py
-msgid "This Steed page can't be inspected; developer tools work on websites, New Tab and Welcome."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Save download"
-msgstr ""
-
-#: ui/download_dialog.py
-#, python-brace-format
-msgid "{n} byte"
-msgid_plural "{n} bytes"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/download_dialog.py
-msgid "Progress"
-msgstr ""
-
-#: ui/download_dialog.py ui/management_pages.py
-msgid "Status"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Destination"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Problem"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Show in folder"
-msgstr ""
-
-#: ui/download_dialog.py ui/management_pages.py
-msgid "Pause"
-msgstr ""
-
-#: ui/download_dialog.py ui/management_pages.py
-msgid "Resume"
-msgstr ""
-
-#: ui/download_dialog.py ui/web/passwords.html ui/web/settings.html
-msgid "Cancel"
-msgstr ""
-
-#: ui/download_dialog.py ui/web/agents.html
-msgid "Retry"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Copy path"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Add to library…"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Requested"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "In progress"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Completed"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Cancelled"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Interrupted"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Search filenames, profiles and destinations"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Search downloads"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Nothing downloaded yet"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Files you download appear here."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Open Downloads folder"
-msgstr ""
-
-#: ui/download_dialog.py
-#, python-brace-format
-msgid "{done} of {total}"
-msgstr ""
-
-#: ui/download_dialog.py
-#, python-brace-format
-msgid "{done} (size unknown)"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Download"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Only failed or cancelled web downloads from a profile that is open can be tried again."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "The completed file is not available."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Add to library"
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Downloads from incognito and private profile windows are not added to the library."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Create a folder in the agent File Library first."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Copy into library folder:"
-msgstr ""
-
-#: ui/download_dialog.py
-#, python-brace-format
-msgid "Copied to {path}."
-msgstr ""
-
-#: ui/download_dialog.py
-msgid "Agents can use it once that folder's access is turned on."
-msgstr ""
-
 #: ui/error_page.py
 #, python-brace-format
 msgid "Can't find {host}"
@@ -2363,52 +2409,6 @@ msgstr ""
 
 #: ui/html_surface.py
 msgid "Settings: every Steed page, in one place"
-msgstr ""
-
-#: ui/import_dialog.py ui/web/settings.html
-msgid "Import from another browser"
-msgstr ""
-
-#: ui/import_dialog.py
-#, python-brace-format
-msgid "Steed reads a copy of the other browser's files, so it can stay open and nothing in it changes. Imports go into this profile ({profile})."
-msgstr ""
-
-#: ui/import_dialog.py
-#, python-brace-format
-msgid "{browser} — {profile}"
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "Bookmarks (duplicates are skipped)"
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "History (the latest 10,000 pages)"
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "Open tabs, as a saved group (Firefox)"
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "Passwords: export them from the other browser as a file, import it on Steed's Passwords page, then delete the file."
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "No Chrome, Chromium, Brave, Edge, Vivaldi or Firefox profiles were found on this computer. You can still import a bookmarks file you exported from any browser."
-msgstr ""
-
-#: ui/import_dialog.py services/start_pages.py
-msgid "Import a bookmarks file…"
-msgstr ""
-
-#: ui/import_dialog.py
-msgid "Open passwords"
-msgstr ""
-
-#: ui/import_dialog.py ui/web/settings.html
-msgid "Import"
 msgstr ""
 
 #: ui/management_pages.py ui/web/settings.html

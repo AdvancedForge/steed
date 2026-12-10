@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import test_writing_help as fixture
 
-from browser.browsing_history import HistoryEntry
-from ui.history_topics import parse_topics, recent_pages, topics_prompt
+from browser.history.browsing_history import HistoryEntry
+from browser.history.history_topics import parse_topics, recent_pages, topics_prompt
 
 NOW = time.time()
 

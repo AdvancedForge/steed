@@ -44,6 +44,8 @@ from browser.layout_preferences import (
     LayoutPreferences,
     preferences_from_config,
 )
+from browser.page_tools import media_controls
+from browser.page_tools.devtools import DevToolsHost, DevToolsUnavailable
 from browser.profile_manager import ProfileManager, registry_open
 from browser.shortcuts import shown as shown_keys
 from browser.shortcuts import with_keys
@@ -73,7 +75,6 @@ from services.start_pages import (
     workspace_section,
     your_page_name,
 )
-from ui import media_controls
 from ui.address_bar import AddressBar
 from ui.chrome_style import (
     bar_stylesheet,
@@ -82,7 +83,6 @@ from ui.chrome_style import (
     more_contrast,
     scrollbar_stylesheet,
 )
-from ui.devtools import DevToolsHost, DevToolsUnavailable
 from ui.find_bar import FindBar
 from ui.media_dialog import DesktopMediaDialog
 from ui.prompts import InputDialog as QInputDialog
@@ -239,7 +239,7 @@ class BrowserPage(webengine.Page):
         if window is not None and message.startswith(STORAGE_PREFIX):
             QTimer.singleShot(0, lambda: window._storage_access_asked(tab, message))
             return
-        from services.web_speech import PREFIX as SPEECH_PREFIX
+        from browser.dictation.web_speech import PREFIX as SPEECH_PREFIX
 
         if window is not None and message.startswith(SPEECH_PREFIX):
             window.web_speech.request(tab, message)
@@ -267,7 +267,7 @@ class BrowserPage(webengine.Page):
             and kind == "link"
             and url.scheme() in ("http", "https")
         ):
-            from browser.site_apps import site_key
+            from browser.desktop.site_apps import site_key
 
             home = site_key(QUrl(window.app_url))
             here = site_key(url)
@@ -2252,7 +2252,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.show_extensions(self._extensions_here())
         self._show_workspace()
         layout.addWidget(self.address_bar)
-        from ui.bookmarks_bar import BookmarksBar
+        from browser.bookmarks.bookmarks_bar import BookmarksBar
 
         self.bookmarks_bar = BookmarksBar(self.chrome_column)
         self.bookmarks_bar.opened.connect(self._open_bookmark)
@@ -3795,7 +3795,7 @@ class BrowserWindow(QMainWindow):
 
     def history_topics(self):
         """Your past week grouped into topics by your assistant, on request."""
-        from ui.history_topics import HistoryTopicsDialog
+        from browser.history.history_topics import HistoryTopicsDialog
 
         if self.profile_manager.is_private():
             self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
@@ -3819,8 +3819,8 @@ class BrowserWindow(QMainWindow):
         if self.profile_manager.is_private():
             self.status_bar.showMessage(f"Not in {self._private_place()}.", 4000)
             return
+        from browser.history.history_find import FindInHistoryDialog
         from ui.assistant_choice import ensure
-        from ui.history_find import FindInHistoryDialog
 
         if self.config.get("find_page_with", "assistant") == "embeddings":
             self._present_dialog(FindInHistoryDialog(self, None), modal=False)
@@ -3850,7 +3850,7 @@ class BrowserWindow(QMainWindow):
         )
 
     def _help_me_write_with(self, tab, command):
-        from ui.writing_help import READ_FIELD, WritingHelpDialog
+        from browser.page_tools.writing_help import READ_FIELD, WritingHelpDialog
 
         if command is None:
             self.status_bar.showMessage(
@@ -4119,10 +4119,10 @@ class BrowserWindow(QMainWindow):
                 )
 
                 def watched(watch):
+                    from browser.desktop.notifications import show_toast
                     from services.background_watches import mode
                     from services.watches import INTERVAL_LABELS
                     from ui.assistant_choice import ensure
-                    from ui.notifications import show_toast
 
                     every = INTERVAL_LABELS.get(watch["every"], "").lower()
                     asked = watch["instruction"]
@@ -4164,7 +4164,7 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         if getattr(registry, "_watch_notifier", None) is not None:
             return
-        from ui.notifications import notifications_for
+        from browser.desktop.notifications import notifications_for
 
         notifier = registry._watch_notifier = notifications_for(registry)
 
@@ -4227,7 +4227,7 @@ class BrowserWindow(QMainWindow):
             getattr(registry, "automations", None)  # Its watch triggers hear too.
             for watch, summary, _when in fires:
                 registry.watches.fired.emit({**watch, "while_closed": True}, summary)
-            from ui.notifications import settings, show_toast
+            from browser.desktop.notifications import settings, show_toast
 
             if settings(registry.config)[0] == "off":
                 return
@@ -4788,7 +4788,11 @@ class BrowserWindow(QMainWindow):
         registry = self.profile_manager.registry
         if getattr(registry, "_agent_notifier", None) is not None:
             return
-        from ui.notifications import notifications_for, plain_text, settings
+        from browser.desktop.notifications import (
+            notifications_for,
+            plain_text,
+            settings,
+        )
 
         notifier = registry._agent_notifier = notifications_for(registry)
         providers = registry.agent_providers
@@ -5697,7 +5701,7 @@ class BrowserWindow(QMainWindow):
         self.find_bar.close_find(clear_query=True)
         self.find_bar.set_page(None)
         # Notes about the profile it showed are old news now.
-        from ui.notifications import dismiss_toasts
+        from browser.desktop.notifications import dismiss_toasts
 
         dismiss_toasts(self, PROFILE_NOTE)
         # Save current tabs, then leave that profile's session: they stay in
@@ -5803,7 +5807,7 @@ class BrowserWindow(QMainWindow):
         others = self._same_profile_windows()
         if not others:
             return
-        from ui.notifications import show_toast
+        from browser.desktop.notifications import show_toast
 
         other = others[-1]
 
@@ -5930,7 +5934,7 @@ class BrowserWindow(QMainWindow):
         (power review, round 13). A click brings this window forward."""
         if window is None:
             return
-        from ui.notifications import show_toast
+        from browser.desktop.notifications import show_toast
 
         def show():
             if sip.isdeleted(self) or self._closing:
@@ -6261,7 +6265,7 @@ class BrowserWindow(QMainWindow):
 
     def install_site_app(self):
         """Tabs → Install This Site as an App…"""
-        from browser.site_apps import SiteApps
+        from browser.desktop.site_apps import SiteApps
 
         if self._closing or not self.tabs:
             return
@@ -6292,7 +6296,7 @@ class BrowserWindow(QMainWindow):
 
     def _remember_page(self, tab):
         """Keep the page's text for Search What You've Read (page_memory)."""
-        from services.page_memory import READ, excluded
+        from browser.history.page_memory import READ, excluded
 
         if (
             self._closing
@@ -6330,7 +6334,7 @@ class BrowserWindow(QMainWindow):
         webengine.run_script(tab.page(), READ, got, world=webengine.STEED_WORLD)
 
     def search_what_you_read(self):
-        from ui.read_search_dialog import ReadSearchDialog
+        from browser.history.read_search_dialog import ReadSearchDialog
 
         self._present_dialog(ReadSearchDialog(self), modal=False)
 
@@ -6364,7 +6368,7 @@ class BrowserWindow(QMainWindow):
         self._present_dialog(ShortcutsDialog(self), modal=False)
 
     def manage_site_apps(self):
-        from ui.site_apps_dialog import SiteAppsDialog
+        from browser.desktop.site_apps_dialog import SiteAppsDialog
 
         self._present_dialog(SiteAppsDialog(self), modal=False)
 
@@ -6426,7 +6430,7 @@ class BrowserWindow(QMainWindow):
             # a page while it was made (everyday walk, round 18).
             self._print_to_pdf_file(tab, printer)
             return
-        from browser import printing
+        from browser.page_tools import printing
 
         chosen = printing.way(self.config, printer)
         if chosen != "pictures":
@@ -6455,7 +6459,7 @@ class BrowserWindow(QMainWindow):
         """The page's PDF, with the paper, margins, orientation and pages
         chosen in the print dialog, to the printer through its command (lp,
         or your own); the PDF goes once the command has ended."""
-        from browser import printing
+        from browser.page_tools import printing
 
         title = tab.title() or tab.url().toString()
         name = printing.destination(printer)
@@ -6476,7 +6480,7 @@ class BrowserWindow(QMainWindow):
             # Said once, in a note: not in the status line too, whose own
             # note at the window's foot said it a second time (round 19);
             # "Printing …" there is done with now.
-            from ui.notifications import show_toast
+            from browser.desktop.notifications import show_toast
 
             if self.status_bar.currentMessage() == printing_text:
                 self.status_bar.clearMessage()
@@ -6514,7 +6518,8 @@ class BrowserWindow(QMainWindow):
         print.pdf in whatever folder Steed was started from."""
         from PyQt6.QtWidgets import QLineEdit
 
-        from browser import download_manager, printing
+        from browser.downloads import download_manager
+        from browser.page_tools import printing
 
         field = dialog.findChild(QLineEdit, "filename")  # Qt's Output file.
         if field is None:
@@ -6530,7 +6535,7 @@ class BrowserWindow(QMainWindow):
         """The page as a PDF file, with the paper, margins, orientation and
         pages chosen in the print dialog; a note says where it went (the
         status bar is hidden unless asked for)."""
-        from ui.notifications import show_toast
+        from browser.desktop.notifications import show_toast
 
         path = printer.outputFileName()
 
@@ -6546,7 +6551,7 @@ class BrowserWindow(QMainWindow):
                 return
 
             def reveal():
-                from ui.download_dialog import reveal_file
+                from browser.downloads.download_dialog import reveal_file
 
                 reveal_file(path)
 
@@ -7542,7 +7547,7 @@ class BrowserWindow(QMainWindow):
     def web_speech(self):
         """Websites' speech recognition in this window's tabs."""
         if self._web_speech is None:
-            from ui.web_speech import WebSpeech
+            from browser.dictation.web_speech_ui import WebSpeech
 
             self._web_speech = WebSpeech(self)
         return self._web_speech
@@ -7550,13 +7555,13 @@ class BrowserWindow(QMainWindow):
     @property
     def dictation(self):
         if self._dictation is None:
-            from ui.dictation import WindowDictation
+            from browser.dictation.dictation_ui import WindowDictation
 
             self._dictation = WindowDictation(self)
         return self._dictation
 
     def open_dictation_settings(self, note=""):
-        from ui.dictation_dialog import DictationDialog
+        from browser.dictation.dictation_dialog import DictationDialog
 
         dialog = self._dictation_dialog
         host = None
@@ -8809,7 +8814,7 @@ class BrowserWindow(QMainWindow):
             preview.hide()
 
     def _reading_list(self):
-        from browser.reading_list import ReadingList
+        from browser.bookmarks.reading_list import ReadingList
 
         return ReadingList(self.tab_manager.profile_dir if self.tab_manager else Path())
 
@@ -8852,7 +8857,7 @@ class BrowserWindow(QMainWindow):
         )
 
     def _open_reading_list(self):
-        from ui.reading_list_dialog import ReadingListDialog
+        from browser.bookmarks.reading_list_dialog import ReadingListDialog
 
         if self._reading_list().private:
             QMessageBox.information(
@@ -8943,7 +8948,7 @@ class BrowserWindow(QMainWindow):
 
     def take_screenshot(self, whole_page=False, copy=False, path=None):
         """Save the current tab as PNG, or copy it; the whole page or what shows."""
-        from ui import page_screenshot
+        from browser.page_tools import page_screenshot
 
         if self._closing or not self.tabs:
             return None
@@ -8955,7 +8960,7 @@ class BrowserWindow(QMainWindow):
                 return
             note = " (cut at 16,384 pixels)" if cut else ""
             if copy == "edit":
-                from ui.screenshot_editor import ScreenshotEditor
+                from browser.page_tools.screenshot_editor import ScreenshotEditor
 
                 editor = ScreenshotEditor(image, self)
                 editor.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -9100,7 +9105,7 @@ class BrowserWindow(QMainWindow):
         return player
 
     def _open_import(self):
-        from ui.import_dialog import ImportDialog
+        from browser.bookmarks.import_dialog import ImportDialog
 
         if self.profile_manager.is_private():
             QMessageBox.information(
@@ -9115,8 +9120,8 @@ class BrowserWindow(QMainWindow):
         """Bookmarks from a file (a browser's HTML export, a Chrome-family
         "Bookmarks" file or Firefox's places.sqlite) into this profile, chosen
         with the file chooser unless given; returns a summary, or None."""
-        from browser import browser_import
-        from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
+        from browser.bookmarks import browser_import
+        from browser.bookmarks.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 
         if self.profile_manager.is_private():
             QMessageBox.information(
@@ -9160,7 +9165,7 @@ class BrowserWindow(QMainWindow):
         """Bring another browser's data into this profile; returns a summary."""
         from uuid import uuid4
 
-        from browser import browser_import
+        from browser.bookmarks import browser_import
         from browser.tab_manager import TabGroup
 
         data = browser_import.read_source(
@@ -9836,7 +9841,7 @@ class BrowserWindow(QMainWindow):
 
         from PyQt6.QtGui import QAction, QDesktopServices
 
-        from ui.download_dialog import reveal_file, size
+        from browser.downloads.download_dialog import reveal_file, size
 
         manager = self.download_manager
         engine = self.profile_manager.current_profile
@@ -9867,7 +9872,7 @@ class BrowserWindow(QMainWindow):
             empty.setText("No downloads yet")
             empty.setProperty("steed_header", True)
             empty.setProperty("steed_icon", "download")
-            from browser.download_manager import download_folder
+            from browser.downloads.download_manager import download_folder
 
             empty.setProperty("steed_detail", f"Files go to {download_folder()}")
             empty.setEnabled(False)
@@ -10583,8 +10588,8 @@ class BrowserWindow(QMainWindow):
         site, and no other's, as Chrome asks "Allow ... to use cookies on
         ...?" and grants the pair. Clicking the note allows it and loads the
         page again; the site menu lists it, to take it back."""
+        from browser.desktop.notifications import dismiss_toasts, show_toast
         from browser.privacy import storage_access_asked
-        from ui.notifications import dismiss_toasts, show_toast
 
         site = storage_access_asked(message)
         if self._closing or site is None or sip.isdeleted(tab) or tab not in self.tabs:
@@ -12262,7 +12267,7 @@ class BrowserWindow(QMainWindow):
         (they showed only the empty page under it), saying why."""
         devtools = getattr(self, "devtools", None)
         if devtools is not None and devtools.steed_page_shown(tab):
-            from ui.devtools import NOT_INSPECTED
+            from browser.page_tools.devtools import NOT_INSPECTED
 
             self.status_bar.showMessage(tr(NOT_INSPECTED), 6000)
 
@@ -12300,7 +12305,7 @@ class BrowserWindow(QMainWindow):
             )
             return
         from browser.link_cleaning import clean_link
-        from ui.send_to_phone import SendToPhoneDialog
+        from browser.page_tools.send_to_phone import SendToPhoneDialog
 
         # A clean address: tracking parameters don't need to travel along.
         url = clean_link(tab.url().toString(), self.config)
@@ -15503,7 +15508,7 @@ class BrowserWindow(QMainWindow):
             if saved is None:
                 # An address that can't be kept as it is (a page of Steed's
                 # own): the full editor, where it can be changed first.
-                from ui.bookmarks_dialog import BookmarkDialog
+                from browser.bookmarks.bookmarks_dialog import BookmarkDialog
 
                 self._edit_bookmark(
                     tab.url().toString(),
@@ -15533,7 +15538,7 @@ class BrowserWindow(QMainWindow):
         """Where the bookmark bubble opens: under the address bar's star, its
         right edge with the star's, as Chrome's does; None with the address
         bar hidden (full screen, compact mode), so it opens over the page."""
-        from ui.bookmarks_dialog import BUBBLE_SIZE
+        from browser.bookmarks.bookmarks_dialog import BUBBLE_SIZE
 
         field = getattr(self.address_bar, "address_input", None)
         if field is None or not field.isVisible():
@@ -15573,7 +15578,7 @@ class BrowserWindow(QMainWindow):
         bubble=False,
         added=False,
     ):
-        from ui.bookmarks_dialog import BookmarkDialog
+        from browser.bookmarks.bookmarks_dialog import BookmarkDialog
 
         # In incognito, to the profile it came from (its bookmarks bar shows
         # them): incognito's own are never kept. Firefox keeps bookmarks made
@@ -15825,7 +15830,7 @@ class BrowserWindow(QMainWindow):
                 summary = self.import_bookmarks_file()
                 if summary:
                     # Welcome has no line of its own for it: say it here.
-                    from ui.notifications import show_toast
+                    from browser.desktop.notifications import show_toast
 
                     show_toast(
                         self,

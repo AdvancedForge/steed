@@ -1384,10 +1384,10 @@ class HtmlSettingsTests(unittest.TestCase):
         # Steed the default browser) is said in a quiet toast.
         with (
             patch(
-                "browser.default_browser.make_default",
+                "browser.desktop.default_browser.make_default",
                 return_value="Steed opens links from other apps now.",
             ),
-            patch("browser.default_browser.is_default", return_value=False),
+            patch("browser.desktop.default_browser.is_default", return_value=False),
         ):
             window, dialog = self.loaded(section="general")
             self.click(dialog, "make-default")

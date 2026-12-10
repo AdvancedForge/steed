@@ -128,7 +128,7 @@ class CrashedTabTests(unittest.TestCase):
     def test_a_site_that_refuses_steed_says_so_with_another_browser(self):
         import os
 
-        from browser import default_browser
+        from browser.desktop import default_browser
 
         apps = Path(self.directory.name) / "data" / "applications"
         apps.mkdir(parents=True)
@@ -204,7 +204,7 @@ class CrashedTabTests(unittest.TestCase):
         )
 
     def test_other_browsers_start_with_the_address_in_their_place(self):
-        from browser import default_browser
+        from browser.desktop import default_browser
 
         with patch("subprocess.Popen") as started:
             default_browser.open_in(

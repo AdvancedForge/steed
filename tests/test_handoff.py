@@ -40,7 +40,7 @@ class AdoptedTabHandoffTests(live.LiveTabsTests):
         task, _, session = self.share(window)
         window._new_tab()
         self.assertIsNot(window.tabs[window.current_tab_index], view)
-        with patch("ui.desktop_notify.DesktopNotifier") as notifier:
+        with patch("browser.desktop.desktop_notify.DesktopNotifier") as notifier:
             receipt = self.ask(
                 task, session, message="Please tick the  I'm not a robot\nbox"
             )

@@ -13,7 +13,7 @@ from uuid import uuid4
 from PyQt6.QtCore import QBuffer, QIODevice, QObject, QUrl, pyqtSignal
 
 from browser import paths, webengine
-from browser.bookmark_format import (
+from browser.bookmarks.bookmark_format import (
     MAX_BOOKMARKS,
     bookmark_name,
     export_bookmarks,

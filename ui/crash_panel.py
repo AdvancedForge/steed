@@ -61,7 +61,7 @@ class RefusedPanel(QFrame):
     plainly and opens the page in another browser in one click."""
 
     def __init__(self, window, tab, url):
-        from browser import default_browser
+        from browser.desktop import default_browser
 
         super().__init__(tab)
         self.setObjectName("RefusedPanel")
@@ -121,7 +121,7 @@ class RefusedPanel(QFrame):
         self.setGeometry(tab.rect())
 
     def open_elsewhere(self):
-        from browser import default_browser
+        from browser.desktop import default_browser
 
         browser = self.browsers[0]
         if default_browser.open_in(browser, self.url.toString()):

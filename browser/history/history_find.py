@@ -4,7 +4,7 @@ and your assistant picks it out of your history.
 Like Group into Topics, only titles, sites and dates are sent (never page
 text, never banking, health or sign-in sites, nothing from incognito), to the
 assistant you chose, and nothing is kept. Or Find with your embeddings service
-(services.embeddings): it searches by meaning and Steed ranks the pages itself.
+(browser.history.embeddings): it searches by meaning and Steed ranks the pages itself.
 """
 
 import json
@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ui.history_topics import SENSITIVE
+from browser.history.history_topics import SENSITIVE
 from ui.html_dialog import HtmlSettingsDialog, needs_selection
 
 # Words that describe a page without being in it ("that article last week").
@@ -201,7 +201,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.remember_note.setWordWrap(True)
         self.remember_note.setProperty("role", "note")
         layout.addWidget(self.remember_note)
-        from services.embeddings import settings as embedding_settings
+        from browser.history.embeddings import settings as embedding_settings
 
         service, model = embedding_settings(self.config)
         self.setup = QWidget()
@@ -364,7 +364,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
             host.publish()
 
     def save_service(self):
-        from services import embeddings
+        from browser.history import embeddings
 
         try:
             address = embeddings.check_service(self.service.text().strip())
@@ -443,7 +443,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.used.show()
 
     def _search_by_meaning(self, description):
-        from services.embeddings import Embedder
+        from browser.history.embeddings import Embedder
 
         history = getattr(self.browser, "history", None)
         memory = getattr(history, "memory", None)
@@ -471,7 +471,7 @@ class FindInHistoryDialog(HtmlSettingsDialog):
         self.embedder.embed(texts)
 
     def _ranked(self, vectors):
-        from services.embeddings import cosine_rank
+        from browser.history.embeddings import cosine_rank
 
         self.go.setEnabled(True)
         picked = [self.pages[i] for i in cosine_rank(vectors[0], vectors[1:])]

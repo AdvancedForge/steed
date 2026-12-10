@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser.site_apps import SiteApps
+from browser.desktop.site_apps import SiteApps
 from ui.html_dialog import HtmlSettingsDialog
 
 

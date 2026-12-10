@@ -96,7 +96,7 @@ class ScreenshotTests(unittest.TestCase):
         from PyQt6.QtCore import QRect
         from PyQt6.QtGui import QColor
 
-        from ui.screenshot_editor import ScreenshotEditor, apply_edit
+        from browser.page_tools.screenshot_editor import ScreenshotEditor, apply_edit
 
         image = QImage(200, 100, QImage.Format.Format_RGB32)
         image.fill(QColor("white"))
@@ -133,7 +133,7 @@ class ScreenshotTests(unittest.TestCase):
         editor.reject()
 
     def test_open_developer_tools_is_reported(self):
-        from ui import page_screenshot
+        from browser.page_tools import page_screenshot
 
         holder = self.tab.page().profile()
         tools = __import__("browser.webengine", fromlist=["Page"]).Page(

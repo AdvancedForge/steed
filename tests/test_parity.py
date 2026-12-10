@@ -17,9 +17,9 @@ from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 from PyQt6.QtWidgets import QApplication, QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import default_browser
 from browser.browser_window import BrowserWindow
-from browser.single_instance import launch_urls
+from browser.desktop import default_browser
+from browser.desktop.single_instance import launch_urls
 
 
 class LaunchTests(unittest.TestCase):
@@ -273,7 +273,7 @@ class WindowTests(unittest.TestCase):
         from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
         from PyQt6.QtWidgets import QLineEdit
 
-        from browser import download_manager
+        from browser.downloads import download_manager
 
         self.tab.setHtml(
             "<title>Cookies: a recipe</title><p>Cream the butter.",
@@ -342,7 +342,7 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_the_bookmarks_bar(self):
-        from ui.bookmarks_bar import items_of
+        from browser.bookmarks.bookmarks_bar import items_of
 
         self.assertEqual(
             items_of(
@@ -563,8 +563,8 @@ class WindowTests(unittest.TestCase):
             incognito.close()
 
     def test_a_bookmark_made_in_incognito_is_kept_in_the_profile_it_came_from(self):
+        from browser.bookmarks.bookmarks_dialog import BookmarkDialog
         from services.start_pages import profile_title
-        from ui.bookmarks_dialog import BookmarkDialog
 
         pages = self.window.profile_manager.registry.start_pages
         name = self.window.profile_manager.current_profile_name
@@ -773,7 +773,7 @@ class PrinterTests(unittest.TestCase):
     wait = WindowTests.wait
 
     def setUp(self):
-        from browser import printing
+        from browser.page_tools import printing
 
         WindowTests.setUp(self)
         self.out = Path(self.directory.name) / "printed"
@@ -861,7 +861,7 @@ class PrinterTests(unittest.TestCase):
         self.wait(lambda: not Path(argv[-1]).parent.exists())
 
     def test_the_print_systems_refusal_is_said_in_its_own_words(self):
-        from browser import printing
+        from browser.page_tools import printing
 
         failing = stand_in_printer(self.out, fail=True)
         with patch.object(printing, "LP", str(failing)):
@@ -892,7 +892,7 @@ class PrinterTests(unittest.TestCase):
     def test_pages_drawn_as_pictures_are_drawn_at_300_dpi(self):
         # Chosen (for a printer that mis-prints PDFs), or with no lp on the
         # computer: Qt WebEngine's own way, at 300 dpi rather than 1200.
-        from browser import printing
+        from browser.page_tools import printing
 
         self.window.config.set("print_with", "pictures")
         drawn = self.print_with()
@@ -910,7 +910,7 @@ class PrinterTests(unittest.TestCase):
         # keeps them on the printer's engine; its choice of sides wins too.
         from PyQt6.QtPrintSupport import QPrinter
 
-        from browser import printing
+        from browser.page_tools import printing
 
         class Engine:
             def property(self, key):

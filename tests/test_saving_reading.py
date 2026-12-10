@@ -13,7 +13,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import epub, webengine
+from browser import webengine
+from browser.bookmarks import epub
 from browser.browser_window import BrowserWindow
 from browser.reader_notes import ReaderNotes
 

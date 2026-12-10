@@ -10,14 +10,14 @@ from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog, QPushButton
 
-from browser.bookmark_format import (
+from browser.bookmarks.bookmark_format import (
     MAX_BOOKMARK_HTML_BYTES,
     MAX_BOOKMARKS,
     export_bookmarks,
     parse_bookmarks,
 )
+from browser.bookmarks.bookmarks_dialog import BookmarkDialog, BookmarksDialog
 from services.start_pages import web_url
-from ui.bookmarks_dialog import BookmarkDialog, BookmarksDialog
 
 SAMPLE = b"""<!DOCTYPE NETSCAPE-Bookmark-file-1><DL><p>
 <DT><H3>Work</H3><DL><p><DT><A HREF="https://one.example/">One &amp; two</A>
@@ -420,13 +420,13 @@ class BookmarkWorkflowTests(unittest.TestCase):
         dialog = BookmarksDialog(self.pages, "global")
         try:
             with patch(
-                "ui.bookmarks_dialog.QFileDialog.getOpenFileName",
+                "browser.bookmarks.bookmarks_dialog.QFileDialog.getOpenFileName",
                 return_value=(str(source), ""),
             ):
                 dialog.import_html()
             self.assertIn("Imported 2", dialog.status.text())
             with patch(
-                "ui.bookmarks_dialog.QFileDialog.getSaveFileName",
+                "browser.bookmarks.bookmarks_dialog.QFileDialog.getSaveFileName",
                 return_value=(str(target), ""),
             ):
                 dialog.export_html()
@@ -434,7 +434,7 @@ class BookmarkWorkflowTests(unittest.TestCase):
             before = target.read_bytes()
             with (
                 patch(
-                    "ui.bookmarks_dialog.QFileDialog.getSaveFileName",
+                    "browser.bookmarks.bookmarks_dialog.QFileDialog.getSaveFileName",
                     return_value=(str(target), ""),
                 ),
                 patch.object(
@@ -444,7 +444,8 @@ class BookmarkWorkflowTests(unittest.TestCase):
                 dialog.export_html()
             self.assertEqual(target.read_bytes(), before)
             with patch(
-                "ui.bookmarks_dialog.QFileDialog.getOpenFileName", return_value=("", "")
+                "browser.bookmarks.bookmarks_dialog.QFileDialog.getOpenFileName",
+                return_value=("", ""),
             ):
                 dialog.import_html()
             self.assertEqual(len(self.pages.state("global")["bookmarks"]), 2)
@@ -600,7 +601,9 @@ class BookmarkWorkflowTests(unittest.TestCase):
         try:
             self.assertTrue(manager.delete_profile("work"))
             self.assertTrue(manager.create_profile("work"))
-            with patch("ui.bookmarks_dialog.QMessageBox.warning") as warning:
+            with patch(
+                "browser.bookmarks.bookmarks_dialog.QMessageBox.warning"
+            ) as warning:
                 dialog.save()
             self.assertTrue(warning.called)
             self.assertEqual(self.pages.state("work")["bookmarks"], [])

@@ -1,4 +1,4 @@
-"""Agents searching what you've read (services.page_memory), with permission.
+"""Agents searching what you've read (browser.history.page_memory), with permission.
 
 reading.search asks with words; Steed answers with the matching pages you
 read (title, address, when, a snippet and some of their text). Access &

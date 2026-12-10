@@ -39,21 +39,21 @@ def settings(config):
 
 def check_service(url):
     """The service's base address (…/v1), or ValueError."""
-    from services.dictation import check_url
+    from browser.dictation.dictation import check_url
 
     found = check_url(url)
     return found.rstrip("/")
 
 
 def api_key():
-    from services import service_keys
+    from browser.dictation import service_keys
 
     return service_keys.read(KEYRING_ATTRIBUTES["purpose"])
 
 
 def set_api_key(value):
     """Keep (or with "" forget) the service's key in the keyring."""
-    from services import service_keys
+    from browser.dictation import service_keys
 
     service_keys.write(
         KEYRING_ATTRIBUTES["purpose"], "Steed embeddings service key", value

@@ -14,9 +14,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
+from browser.desktop.desktop_notify import DesktopNotifier
 from services import routines
 from services.routines import check, describe, last_due
-from ui.desktop_notify import DesktopNotifier
 from ui.routines_dialog import RoutineEditor
 
 

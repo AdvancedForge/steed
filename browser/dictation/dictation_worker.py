@@ -1,6 +1,6 @@
 """Steed's on-device speech recognizer, in its own process.
 
-Started by services.dictation so a model never makes the browser stutter. It
+Started by browser.dictation.dictation so a model never makes the browser stutter. It
 speaks JSON lines on stdin/stdout:
 
     {"op": "load", "kind": "moonshine_v2"|"whisper"|"transducer", "dir": "...",

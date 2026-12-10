@@ -122,7 +122,7 @@ class NativeInterfaceTests(unittest.TestCase):
         menu.hide()
         self.settle()
         self.assertEqual(self.surfaces(), [])
-        from ui.download_dialog import DownloadDialog
+        from browser.downloads.download_dialog import DownloadDialog
 
         dialog = DownloadDialog(self.window.download_manager, self.window)
         dialog.show()

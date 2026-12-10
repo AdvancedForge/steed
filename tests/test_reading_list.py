@@ -11,8 +11,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
+from browser.bookmarks.reading_list import ReadingList
 from browser.browser_window import BrowserWindow
-from browser.reading_list import ReadingList
 
 TEXT = "A long and calm paragraph of article text that keeps going for a while. " * 3
 ARTICLE = (
@@ -107,7 +107,7 @@ class WindowTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_save_then_read_offline_from_the_list(self):
-        from ui.reading_list_dialog import ReadingListDialog
+        from browser.bookmarks.reading_list_dialog import ReadingListDialog
 
         tab = self.window._new_tab(url=self.origin + "/story", return_tab=True)
         self.wait(lambda: tab.title() == "Story" and not tab.page().isLoading())

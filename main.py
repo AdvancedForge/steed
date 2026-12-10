@@ -11,7 +11,11 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from browser.browser_window import BrowserWindow
 from browser.config import Config
-from browser.single_instance import InstanceServer, launch_urls, request_existing
+from browser.desktop.single_instance import (
+    InstanceServer,
+    launch_urls,
+    request_existing,
+)
 from browser.webengine import prepare_engine_environment
 
 
@@ -69,7 +73,7 @@ def open_launch_request(urls) -> None:
     last = owner.parent() if owner is not None else None
     active = QApplication.activeWindow()
     target = active if active in regular else last if last in regular else regular[-1]
-    from browser.site_apps import APP_PREFIX
+    from browser.desktop.site_apps import APP_PREFIX
 
     apps = [u.removeprefix(APP_PREFIX) for u in urls if u.startswith(APP_PREFIX)]
     urls = [u for u in urls if not u.startswith(APP_PREFIX)]
@@ -168,7 +172,7 @@ def main() -> int:
 
     sweep_in_background()
 
-    from browser.site_apps import APP_PREFIX
+    from browser.desktop.site_apps import APP_PREFIX
 
     apps = [u.removeprefix(APP_PREFIX) for u in urls if u.startswith(APP_PREFIX)]
     urls = [u for u in urls if not u.startswith(APP_PREFIX)]
@@ -188,7 +192,7 @@ def main() -> int:
             window.open_site_app(app)
 
     code = app.exec()
-    from services.dictation import stop_shared
+    from browser.dictation.dictation import stop_shared
 
     stop_shared()
     # The application goes now, before Python's own end: see qt_cleanup.

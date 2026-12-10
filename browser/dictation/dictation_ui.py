@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from services import dictation
+from browser.dictation import dictation
 
 HOLD_SECONDS = 0.4
 LIVE_INTERVAL_MS = 700

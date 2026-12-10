@@ -64,7 +64,7 @@ def application():
         # Nor dangerous-site lists; and a program download is kept without
         # asking (test_safety asks).
         import services.safe_browsing as safety
-        from browser import download_manager
+        from browser.downloads import download_manager
 
         safety.BASE = "http://127.0.0.1:9/"
         safety.LISTS = {kind: safety.BASE + kind for kind in safety.LISTS}

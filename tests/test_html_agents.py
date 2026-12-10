@@ -841,7 +841,7 @@ class HtmlAgentTests(unittest.TestCase):
         self.assertFalse(sidebar.copy_message("not-a-message", ""))
 
     def test_a_note_that_a_chat_replied_goes_once_you_open_it(self):
-        from ui.notifications import show_toast
+        from browser.desktop.notifications import show_toast
 
         window, sidebar = self.loaded()
         self.connect_task(sidebar, "Codex: Plan a trip")

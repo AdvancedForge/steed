@@ -11,8 +11,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QPushButton
 from qt_test_support import application
 
-from browser.download_manager import DownloadManager, DownloadRecord
-from ui.download_dialog import DownloadDialog
+from browser.downloads.download_dialog import DownloadDialog
+from browser.downloads.download_manager import DownloadManager, DownloadRecord
 
 
 class DownloadDialogTests(unittest.TestCase):
@@ -104,8 +104,12 @@ class DownloadDialogTests(unittest.TestCase):
             b for b in self.dialog.findChildren(QPushButton) if b.text() == "Copy path"
         )
         with (
-            patch("ui.download_dialog.QApplication.clipboard") as clipboard,
-            patch("ui.download_dialog.QDesktopServices.openUrl") as open_url,
+            patch(
+                "browser.downloads.download_dialog.QApplication.clipboard"
+            ) as clipboard,
+            patch(
+                "browser.downloads.download_dialog.QDesktopServices.openUrl"
+            ) as open_url,
             patch.object(self.manager, "control") as control,
         ):
             button.click()
@@ -118,7 +122,9 @@ class DownloadDialogTests(unittest.TestCase):
     def test_copy_without_selection_or_after_record_removal_leaves_clipboard_alone(
         self,
     ):
-        with patch("ui.download_dialog.QApplication.clipboard") as clipboard:
+        with patch(
+            "browser.downloads.download_dialog.QApplication.clipboard"
+        ) as clipboard:
             self.dialog.search.setText("not present")  # Nothing chosen.
             self.dialog.perform("copy_path")
             self.dialog.search.clear()
@@ -143,10 +149,10 @@ class DownloadDialogTests(unittest.TestCase):
         self.assertIn("Add to library…", labels)
         with (
             patch(
-                "ui.download_dialog.QInputDialog.getItem",
+                "browser.downloads.download_dialog.QInputDialog.getItem",
                 return_value=("Inbox (agent access off)", True),
             ),
-            patch("ui.download_dialog.QMessageBox.information") as told,
+            patch("browser.downloads.download_dialog.QMessageBox.information") as told,
         ):
             dialog.add_to_library(self.manager.records["notes"])
         self.assertIn("Notes (2).txt", told.call_args.args[2])
@@ -166,7 +172,9 @@ class DownloadDialogTests(unittest.TestCase):
         for profile, private in (("search", set()), ("work", {"notes"})):
             record.profile = profile
             self.manager.private = private
-            with patch("ui.download_dialog.QMessageBox.warning") as warned:
+            with patch(
+                "browser.downloads.download_dialog.QMessageBox.warning"
+            ) as warned:
                 dialog.add_to_library(record)
             self.assertIn("incognito", warned.call_args.args[2])
 
@@ -175,7 +183,7 @@ class DownloadDialogTests(unittest.TestCase):
         self.assertNotIn("Add to library…", labels)
         dialog = DownloadDialog(self.manager, tasks=lambda: self.fail("not needed"))
         self.addCleanup(dialog.deleteLater)
-        with patch("ui.download_dialog.QMessageBox.warning") as warned:
+        with patch("browser.downloads.download_dialog.QMessageBox.warning") as warned:
             dialog.add_to_library(self.manager.records["budget"])
         warned.assert_called_once()
 
@@ -246,7 +254,9 @@ class DownloadButtonsTests(unittest.TestCase):
         self.dialog.refresh()
         self.assertFalse(self.dialog.table.isColumnHidden(5))
         # Double-click opens a finished file; right-click offers the same.
-        with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
+        with patch(
+            "browser.downloads.download_dialog.QDesktopServices.openUrl"
+        ) as open_url:
             self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(0, 0))
         open_url.assert_called_once()
         with patch("PyQt6.QtWidgets.QMenu.popup"):
@@ -257,7 +267,9 @@ class DownloadButtonsTests(unittest.TestCase):
         )
         # A failed download opens nothing on a double-click.
         self.select("budget")
-        with patch("ui.download_dialog.QDesktopServices.openUrl") as open_url:
+        with patch(
+            "browser.downloads.download_dialog.QDesktopServices.openUrl"
+        ) as open_url:
             self.dialog.table.itemDoubleClicked.emit(self.dialog.table.item(1, 0))
         open_url.assert_not_called()
 
@@ -274,7 +286,7 @@ class DownloadButtonsTests(unittest.TestCase):
         self.assertFalse(dialog.table.isColumnHidden(1))
 
     def test_sizes_read_like_sizes(self):
-        from ui.download_dialog import size
+        from browser.downloads.download_dialog import size
 
         self.assertEqual(
             [size(n) for n in (1, 45, 2048, 5 * 1024 * 1024 + 300_000, 3 << 30)],

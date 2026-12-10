@@ -112,14 +112,14 @@ def check_url(url):
 
 
 def api_key():
-    from services import service_keys
+    from browser.dictation import service_keys
 
     return service_keys.read(KEYRING_ATTRIBUTES["purpose"])
 
 
 def set_api_key(value):
     """Keep (or with "" forget) the service's key in the keyring."""
-    from services import service_keys
+    from browser.dictation import service_keys
 
     service_keys.write(
         KEYRING_ATTRIBUTES["purpose"], "Steed dictation service key", value

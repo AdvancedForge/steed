@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from ui.desktop_notify import DesktopNotifier
+from browser.desktop.desktop_notify import DesktopNotifier
 
 PAGE = b"""<title>Deals</title><script>
 async function notify(tag) {

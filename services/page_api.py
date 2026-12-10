@@ -316,7 +316,7 @@ class PageApi(QObject):
         title, text = one("title")[:120], one("text")[:400]
         if not title:
             raise ValueError("Give the notification a title.")
-        from ui.notifications import notifications_for
+        from browser.desktop.notifications import notifications_for
 
         notifications_for(self.pages.registry).notify(title, text)
         return {"notified": True}

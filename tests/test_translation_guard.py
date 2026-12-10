@@ -415,12 +415,12 @@ class TranslationGuardTests(unittest.TestCase):
 
     # Files whose every shown word is marked: a new one fails here.
     MARKED_FILES = (
-        "ui/import_dialog.py",
+        "browser/bookmarks/import_dialog.py",
         "ui/shortcuts_dialog.py",
         "ui/search_keywords_dialog.py",
         "ui/management_pages.py",
-        "ui/bookmarks_dialog.py",
-        "ui/download_dialog.py",
+        "browser/bookmarks/bookmarks_dialog.py",
+        "browser/downloads/download_dialog.py",
         "ui/address_bar.py",
     )
 

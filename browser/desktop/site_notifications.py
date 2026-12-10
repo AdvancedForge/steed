@@ -108,7 +108,7 @@ def _shown(registry):
 def present(registry, profile, notification, *, private=False):
     """One website notification: a note inside its window or on the
     desktop, as the settings say (incognito: only inside its window)."""
-    from ui.notifications import notifications_for
+    from browser.desktop.notifications import notifications_for
 
     origin = notification.origin()
     site = site_of(origin)
@@ -186,7 +186,7 @@ def _closed(registry, number):
 
 def _take_down(registry, what):
     if isinstance(what, int):
-        from ui.notifications import notifications_for
+        from browser.desktop.notifications import notifications_for
 
         desktop = notifications_for(registry).desktop
         if desktop is not None:

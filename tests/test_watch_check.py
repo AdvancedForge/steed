@@ -576,7 +576,7 @@ class OpenTests(unittest.TestCase):
             self.told.append((summary, body))
             return 0
 
-        told = patch("ui.notifications.Notifications.notify", notify)
+        told = patch("browser.desktop.notifications.Notifications.notify", notify)
         told.start()
         self.addCleanup(told.stop)
         self.windows = []

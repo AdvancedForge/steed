@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
 )
 
-from browser import browser_import
+from browser.bookmarks import browser_import
 from browser.i18n import fill, tr
 from ui.html_dialog import HtmlSettingsDialog
 

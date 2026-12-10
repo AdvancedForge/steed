@@ -28,19 +28,19 @@ def settings(config):
 
 def check_service(url):
     """The service's base address (…/v1), or ValueError."""
-    from services.dictation import check_url
+    from browser.dictation.dictation import check_url
 
     return check_url(url).rstrip("/")
 
 
 def api_key():
-    from services import service_keys
+    from browser.dictation import service_keys
 
     return service_keys.read(KEY_PURPOSE)
 
 
 def set_api_key(value):
-    from services import service_keys
+    from browser.dictation import service_keys
 
     service_keys.write(KEY_PURPOSE, "Steed speech service key", value)
 

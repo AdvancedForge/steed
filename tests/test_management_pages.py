@@ -269,7 +269,9 @@ class ManagementPageTests(unittest.TestCase):
 
         window = self.window()
         now = time.time()
-        with patch("browser.browsing_history.time.time", return_value=now - 86400):
+        with patch(
+            "browser.history.browsing_history.time.time", return_value=now - 86400
+        ):
             window.history.record("https://shop.example/kettle", "Kettle")
         window.history.record("https://news.example/today", "Today's news")
         window.history.record("https://shop.example/toaster", "Toaster")
@@ -1134,11 +1136,12 @@ class ManagementPageTests(unittest.TestCase):
             self.value(host, "!!document.querySelector('.table-paging:not([hidden])')")
         )
         with patch(
-            "ui.download_dialog.QDesktopServices.openUrl", return_value=True
+            "browser.downloads.download_dialog.QDesktopServices.openUrl",
+            return_value=True,
         ) as opened:
             self.value(host, state + ".querySelector('button').click(); true")
             self.wait_for(lambda: opened.called)
-        from browser import download_manager
+        from browser.downloads import download_manager
 
         self.assertEqual(
             opened.call_args.args[0].toLocalFile(),

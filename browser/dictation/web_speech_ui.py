@@ -1,6 +1,6 @@
 """A website's speech recognition session in one of this window's tabs.
 
-The page's script (services.web_speech) asks; this records with the default
+The page's script (browser.dictation.web_speech) asks; this records with the default
 microphone after the site's microphone permission, transcribes with the
 dictation engine, and answers with the standard events: start, audiostart,
 soundstart/speechstart when you speak, interim and final results, speechend,
@@ -15,8 +15,8 @@ from types import SimpleNamespace
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
-from services import dictation, web_speech
-from ui import dictation as window_dictation
+from browser.dictation import dictation, web_speech
+from browser.dictation import dictation_ui as window_dictation
 
 VOICE_LEVEL = 0.04  # Peak level that counts as speaking.
 PAUSE_SECONDS = 1.0  # A pause this long ends a phrase.

@@ -11,11 +11,12 @@ from PyQt6.QtWidgets import QApplication
 
 from browser import incognito, webengine
 from browser.ad_blocker import AdBlocker
-from browser.browsing_history import BrowsingHistory
 from browser.config import Config
 from browser.cookie_sharing import CookieSharing, cookie_key, fingerprint
 from browser.cookie_snapshot import CookieSnapshot
-from browser.download_manager import DownloadManager
+from browser.downloads.download_dialog import choose_download_destination
+from browser.downloads.download_manager import DownloadManager
+from browser.history.browsing_history import BrowsingHistory
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
 from browser.password_service import PasswordService
 from browser.tab_manager import ClosedTabHistory
@@ -27,7 +28,6 @@ from services.profile_storage import ProfileStorage
 from services.site_permissions import SitePermissions, configure_permission_policy
 from services.start_pages import StartPageHandler, StartPages
 from services.task_policy import task_profile_name
-from ui.download_dialog import choose_download_destination
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +161,7 @@ class ProfileRegistry(QObject):
             mcp_launcher.write(config.config_dir)
         except OSError:
             pass
-        from browser import download_manager
+        from browser.downloads import download_manager
 
         self.downloads.confirm_program = download_manager.confirm_program
         self.passwords = PasswordService(config, self)
@@ -312,7 +312,7 @@ class ProfileRegistry(QObject):
             profile, b"steed", StartPageHandler(self.start_pages, name, profile)
         )
         configure_permission_policy(profile)
-        from browser import site_notifications
+        from browser.desktop import site_notifications
 
         site_notifications.install(self, profile, private=True)
         self.defaults[name] = browser_user_agent(profile.httpUserAgent())
@@ -915,7 +915,7 @@ class ProfileRegistry(QObject):
         the ad blocker. A profile's own also gets its extensions and cookie
         sharing (create)."""
         configure_permission_policy(profile)
-        from browser import site_notifications
+        from browser.desktop import site_notifications
 
         # Websites' notifications as Steed's own (Settings → Notifications).
         site_notifications.install(self, profile)
@@ -931,7 +931,7 @@ class ProfileRegistry(QObject):
         self._spell_profile(profile)
         self.passwords.install(profile)
         self.passkeys.install(profile)
-        from services import web_speech
+        from browser.dictation import web_speech
 
         webengine.add_profile_script(
             profile,

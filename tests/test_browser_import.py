@@ -11,7 +11,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import browser_import
+from browser.bookmarks import browser_import
 
 
 def literal_block(data: bytes) -> bytes:
@@ -238,7 +238,7 @@ class WindowImportTests(unittest.TestCase):
         self.home.stop()
 
     def test_import_into_this_profile_and_again(self):
-        from ui.import_dialog import ImportDialog
+        from browser.bookmarks.import_dialog import ImportDialog
 
         dialog = ImportDialog(self.window)
         try:
@@ -271,8 +271,8 @@ class WindowImportTests(unittest.TestCase):
     def test_a_bookmarks_file_from_welcome_or_with_no_browser_found(self):
         from PyQt6.QtCore import QUrl
 
+        from browser.bookmarks.import_dialog import ImportDialog
         from services.start_pages import welcome_steps
-        from ui.import_dialog import ImportDialog
 
         files = self.root / "exports"
         files.mkdir()
@@ -333,7 +333,7 @@ class WindowImportTests(unittest.TestCase):
         self.assertEqual(len(pages.state(profile)["bookmarks"]), len(urls))
 
     def test_bookmarks_brought_in_show_the_bookmarks_bar_unless_you_said_no(self):
-        from ui.bookmarks_dialog import BookmarksDialog
+        from browser.bookmarks.bookmarks_dialog import BookmarksDialog
 
         bar, config = self.window.bookmarks_bar, self.window.config
         self.assertTrue(bar.isHidden())
@@ -358,7 +358,7 @@ class WindowImportTests(unittest.TestCase):
         with patch.object(self.window, "_open_import") as importer:
             button.click()
         importer.assert_called_once_with()
-        chooser = "ui.bookmarks_dialog.QFileDialog.getOpenFileName"
+        chooser = "browser.bookmarks.bookmarks_dialog.QFileDialog.getOpenFileName"
         with patch(chooser, return_value=(str(exported), "")):
             manager.import_html()
         self.assertFalse(bar.isHidden())

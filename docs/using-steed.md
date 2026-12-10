@@ -1975,7 +1975,7 @@ profile's sign-ins, and closes it here unless it is the window's last tab).
 QR code: point your phone's camera at it and the page opens there. Nothing is
 sent anywhere, the address leaves out tracking parameters, and very long
 addresses (over about 2,300 characters) can't fit in a code. Steed draws the
-code itself (`browser/qr.py`); the tests check every code size with the zbar
+code itself (`browser/page_tools/qr.py`); the tests check every code size with the zbar
 scanner.
 
 ### Media controls and Mini player
@@ -2734,7 +2734,7 @@ Say "new line" or "new paragraph" for breaks (single-line fields get a space).
 
   This needs the speech engine package once:
   `.venv/bin/python -m pip install -r requirements/dictation.txt`.
-  The model runs in a separate process (`browser/dictation_worker.py`) so the browser
+  The model runs in a separate process (`browser/dictation/dictation_worker.py`) so the browser
   never stutters; on an i3-1315U, Moonshine base writes down a 4-second
   sentence in about 0.2 s.
 - **An online service** — anything that accepts OpenAI's

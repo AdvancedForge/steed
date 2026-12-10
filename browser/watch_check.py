@@ -131,7 +131,7 @@ def profile_for(registry, name):
         keep_session_cookies=bool(config.get("restore_tabs_on_startup", True)),
     )
     configure_permission_policy(profile)
-    from browser import site_notifications
+    from browser.desktop import site_notifications
 
     # A page read in the background never notifies you, nor falls back to
     # Qt WebEngine's default presenter (a tray icon's message).
@@ -241,8 +241,8 @@ def _checker_class():
         # ----- Telling you -----
 
         def _fired(self, watch, summary):
+            from browser.desktop.notifications import plain_text
             from browser.watch_notice import notice
-            from ui.notifications import plain_text
 
             self.notify(
                 notice(
@@ -265,8 +265,8 @@ def _checker_class():
             "only inside Steed" waits for Steed (the Watches page). Shown as
             the check quits, by browser.watch_notice, which opens the page
             in Steed when you click it."""
+            from browser.desktop.notifications import GAPS, settings
             from browser.watch_notice import MOST
-            from ui.notifications import GAPS, settings
 
             where, often = settings(self.config)
             kind = told["kind"]

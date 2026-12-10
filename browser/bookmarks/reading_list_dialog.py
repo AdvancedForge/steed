@@ -113,7 +113,7 @@ class ReadingListDialog(HtmlSettingsDialog):
 
     def export_book(self, path=None):
         """Every article kept for offline reading, as one EPUB file."""
-        from browser import epub
+        from browser.bookmarks import epub
 
         if path is None:
             from PyQt6.QtWidgets import QFileDialog

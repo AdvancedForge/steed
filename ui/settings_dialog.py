@@ -175,7 +175,7 @@ class SettingsDialog(QDialog):
         # Looking for models on this computer, for Agents → Quick jobs.
         self._finder = None
         try:
-            from browser import default_browser
+            from browser.desktop import default_browser
 
             self._default_browser = default_browser.is_default()
         except OSError:
@@ -1014,7 +1014,7 @@ class SettingsDialog(QDialog):
 
         if values["selection_answers"] not in dict(ANSWERS):
             raise ValueError(tr("Choose where answers about words you select appear."))
-        from ui.notifications import OFTEN, WHERE
+        from browser.desktop.notifications import OFTEN, WHERE
 
         if values["notifications_where"] not in WHERE:
             raise ValueError(tr("Choose where notifications appear."))
@@ -1447,7 +1447,7 @@ class SettingsDialog(QDialog):
                 self._asking_mode = mode
                 QTimer.singleShot(0, lambda: self._set_agent_mode(mode))
             elif action == "make_default":
-                from browser import default_browser
+                from browser.desktop import default_browser
 
                 try:
                     self._notice = default_browser.make_default()

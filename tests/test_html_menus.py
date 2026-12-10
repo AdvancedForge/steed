@@ -21,8 +21,8 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.browser_window import BrowserWindow
+from browser.downloads.download_dialog import choose_download_destination
 from ui.adblock_dialog import AdBlockDialog
-from ui.download_dialog import choose_download_destination
 
 
 def selector(attribute, value):
@@ -557,7 +557,7 @@ class HtmlMenuTests(unittest.TestCase):
         # in the gap below; as in Chrome, the bar runs along the bottom edge.
         import time
 
-        from ui.history_find import FindInHistoryDialog
+        from browser.history.history_find import FindInHistoryDialog
 
         window = self.window()
         window.setGeometry(0, 0, 780, 560)
@@ -587,7 +587,7 @@ class HtmlMenuTests(unittest.TestCase):
     def test_ctrl_d_opens_a_small_bubble_under_the_star(self):
         # As Chrome's: a bubble under the star, not a big dialog over the
         # page and the agent sidebar.
-        from ui.bookmarks_dialog import BookmarkDialog
+        from browser.bookmarks.bookmarks_dialog import BookmarkDialog
 
         window = self.window()
         # Inside the test screen (800 by 600), which bounds every popup.
@@ -795,7 +795,7 @@ class HtmlMenuTests(unittest.TestCase):
             self.wait_for(lambda expected=expected: saved == expected)
 
     def test_an_editable_choice_is_a_full_width_field_with_its_hint(self):
-        from ui.bookmarks_dialog import BookmarkDialog
+        from browser.bookmarks.bookmarks_dialog import BookmarkDialog
 
         window = self.window()
         source = BookmarkDialog(
@@ -859,11 +859,11 @@ class HtmlMenuTests(unittest.TestCase):
         host.reject()
 
     def test_maintained_settings_controllers_render_in_html_hosts(self):
+        from browser.bookmarks.bookmarks_dialog import BookmarksDialog
+        from browser.downloads.download_dialog import DownloadDialog
         from ui.agent_setup import AgentSetupDialog
         from ui.app_connections import AppConnectionsDialog
-        from ui.bookmarks_dialog import BookmarksDialog
         from ui.cookie_dialog import CookieDialog
-        from ui.download_dialog import DownloadDialog
         from ui.file_library import FileLibraryDialog
         from ui.group_dialog import GroupDialog
         from ui.start_page_dialog import StartPageDialog
@@ -1520,7 +1520,7 @@ class HtmlMenuTests(unittest.TestCase):
             toggle=lambda: None,
             show=lambda: None,
         )
-        with patch("ui.media_controls.controller", return_value=media):
+        with patch("browser.page_tools.media_controls.controller", return_value=media):
             window._show_media_menu()
         shown(window.media_menu)
         # A Steed page's own right-click menu (Copy, Select All).
@@ -2015,7 +2015,7 @@ class HtmlMenuTests(unittest.TestCase):
         import tempfile
         from types import SimpleNamespace
 
-        from browser.download_manager import DownloadRecord
+        from browser.downloads.download_manager import DownloadRecord
 
         window = self.window()
         manager = window.download_manager
@@ -2418,7 +2418,7 @@ class HtmlMenuTests(unittest.TestCase):
         self.assertTrue(second.surface.disposed)
 
     def test_download_picker_starts_in_system_downloads_and_sanitizes_name(self):
-        from browser import download_manager
+        from browser.downloads import download_manager
 
         asking = {"ask_download_location": True}
         with (
@@ -2428,7 +2428,8 @@ class HtmlMenuTests(unittest.TestCase):
                 return_value=Path("/tmp/synthetic-downloads"),
             ),
             patch(
-                "ui.download_dialog.QFileDialog.getSaveFileName", return_value=("", "")
+                "browser.downloads.download_dialog.QFileDialog.getSaveFileName",
+                return_value=("", ""),
             ) as picker,
         ):
             self.assertEqual(

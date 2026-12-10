@@ -92,7 +92,7 @@ downloads a model.
 
 Each job's prompt, how its answer is read and its score are in
 `services/quick_jobs.py` (`JOBS`); the prompts are the ones Steed sends
-(`ui/history_find.py`, `ui/history_topics.py`, `ui/tab_organizer.py`,
+(`browser/history/history_find.py`, `browser/history/history_topics.py`, `ui/tab_organizer.py`,
 `services/watches.py`, `ui/style_talk.py` for a look,
 `services/quick_jobs.py` for page questions and whether a message needs the
 agent). The two newer jobs are below.

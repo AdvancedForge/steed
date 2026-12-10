@@ -196,7 +196,7 @@ def run(data_dir, notices, wait=True):
     from PyQt6.QtDBus import QDBusConnection, QDBusServiceWatcher
 
     app = QCoreApplication.instance() or QCoreApplication(["steed-watch-notice"])
-    from ui.desktop_notify import SERVICE, DesktopNotifier
+    from browser.desktop.desktop_notify import SERVICE, DesktopNotifier
 
     notifier = DesktopNotifier()
     if not notifier.available:

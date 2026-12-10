@@ -14,7 +14,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from test_dictation import FAKE_WORKER, FakeRecorder, spoken
 
 from browser.browser_window import BrowserWindow
-from services import dictation, web_speech
+from browser.dictation import dictation, web_speech
 
 PAGE = """<title>Speech</title><script>
 window.log = [];

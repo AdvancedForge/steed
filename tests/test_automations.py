@@ -639,9 +639,9 @@ class RunTests(unittest.TestCase):
         self.assertEqual(editor.values()["trigger"]["days"], [5, 6])
 
     def test_a_long_result_notifies_its_start_and_a_click_shows_it_all(self):
+        from browser.desktop.notifications import notifications_for
         from services.automations import notification_body
         from ui.automations_dialog import RunHistoryDialog
-        from ui.notifications import notifications_for
 
         self.assertEqual(notification_body("Kettle is $44."), "Kettle is $44.")
         headlines = (

@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser.bookmark_format import MAX_BOOKMARK_HTML_BYTES
+from browser.bookmarks.bookmark_format import MAX_BOOKMARK_HTML_BYTES
 from browser.i18n import N_, fill, tr, trn
 from browser.incognito import is_private
 from ui.html_dialog import HtmlSettingsDialog, needs_rows, needs_selection
@@ -173,7 +173,7 @@ class BookmarkList(QListWidget):
     def mouseReleaseEvent(self, event):
         item = self.itemAt(event.position().toPoint())
         if event.button() == Qt.MouseButton.MiddleButton and item is not None:
-            from ui.bookmarks_bar import how_to_open
+            from browser.bookmarks.bookmarks_bar import how_to_open
 
             self.setCurrentItem(item)
             self.open_as.emit(item, how_to_open(event.button(), event.modifiers()))

@@ -11,9 +11,9 @@ from unittest.mock import patch
 
 import test_writing_help as fixture
 
+from browser.history.history_find import find_prompt, parse_matches
+from browser.history.history_topics import parse_topics, topics_prompt
 from services import local_models, quick_jobs, watches
-from ui.history_find import find_prompt, parse_matches
-from ui.history_topics import parse_topics, topics_prompt
 from ui.tab_organizer import organize_prompt, parse_plan
 
 NOW = time.mktime((2026, 11, 20, 12, 0, 0, 0, 0, -1))

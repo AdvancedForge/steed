@@ -11,7 +11,7 @@ from qt_test_support import application, keep_directory
 
 from browser import search_keywords
 from browser.browser_window import BrowserWindow
-from browser.browsing_history import HistoryEntry
+from browser.history.browsing_history import HistoryEntry
 
 
 class Config(dict):

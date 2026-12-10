@@ -305,7 +305,7 @@ def _read_shortcuts(raw):
 
 
 def _read_bookmarks(raw):
-    from browser.bookmark_format import bookmark_name
+    from browser.bookmarks.bookmark_format import bookmark_name
     from services.start_pages import web_url
 
     if not isinstance(raw, list) or len(raw) > MAX_ITEMS:

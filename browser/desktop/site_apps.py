@@ -13,7 +13,8 @@ from pathlib import Path
 
 from PyQt6.QtCore import QUrl
 
-from browser import default_browser, paths
+from browser import paths
+from browser.desktop import default_browser
 
 APP_PREFIX = "app:"
 MAX_APPS = 100

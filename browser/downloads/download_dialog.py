@@ -52,7 +52,7 @@ def choose_download_destination(suggested, parent=None, config=None):
     """UI adapter; managers can instead receive a noninteractive destination.
     Files go straight to Downloads (a free name) unless Settings → General →
     "Ask where to save each download" is on."""
-    from browser import download_manager
+    from browser.downloads import download_manager
 
     if config is None or not config.get("ask_download_location", False):
         return download_manager.free_path(download_manager.download_folder(), suggested)
@@ -68,7 +68,7 @@ def open_download_folder():
     makes it if it isn't there yet)."""
     from PyQt6.QtCore import QUrl
 
-    from browser import download_manager
+    from browser.downloads import download_manager
 
     folder = download_manager.download_folder()
     return QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))

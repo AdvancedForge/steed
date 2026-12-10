@@ -237,7 +237,7 @@ class AgentPagesTests(unittest.TestCase):
         task = self.task()
         _, session = self.private_window(task)
         tab = agent_pages.show(window, task, session, background=True)
-        with patch("ui.desktop_notify.DesktopNotifier"):
+        with patch("browser.desktop.desktop_notify.DesktopNotifier"):
             receipt = self.command(
                 "browser.ask_person",
                 task_id=task,

@@ -433,7 +433,7 @@ class QtBrowserBackend(QObject):
         owns_profile = profile == "private"
         if owns_profile:
             profile = webengine.private_profile(self)
-            from browser import site_notifications
+            from browser.desktop import site_notifications
 
             # Never Qt's default presenter (a tray icon's message): a note
             # from the agent's own pages goes nowhere.

@@ -47,7 +47,7 @@ chmod +x steed
 .venv/bin/python -m browser.install_launcher
 
 if [ "$make_default" = 1 ]; then
-  .venv/bin/python -c 'from browser import default_browser; print(default_browser.make_default())'
+  .venv/bin/python -c 'from browser.desktop import default_browser; print(default_browser.make_default())'
 fi
 
 echo

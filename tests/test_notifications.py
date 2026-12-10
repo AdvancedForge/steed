@@ -9,8 +9,13 @@ from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import application
 
-from ui.desktop_notify import DesktopNotifier
-from ui.notifications import GAPS, Notifications, notifications_for, settings
+from browser.desktop.desktop_notify import DesktopNotifier
+from browser.desktop.notifications import (
+    GAPS,
+    Notifications,
+    notifications_for,
+    settings,
+)
 
 
 class Config(dict):
@@ -189,7 +194,7 @@ class InSteedTests(unittest.TestCase):
     def test_notes_wait_until_you_are_back_then_go_unless_they_need_you(self):
         from PyQt6 import sip
 
-        from ui.notifications import TOAST_SECONDS, Toast
+        from browser.desktop.notifications import TOAST_SECONDS, Toast
 
         toast = Toast(self.window, "Claude Code replied", "", None)
         self.addCleanup(lambda: sip.isdeleted(toast) or toast.deleteLater())

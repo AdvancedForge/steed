@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import test_writing_help as fixture
 
-from browser.browsing_history import HistoryEntry
-from ui.history_find import candidates, find_prompt, parse_matches
+from browser.history.browsing_history import HistoryEntry
+from browser.history.history_find import candidates, find_prompt, parse_matches
 
 NOW = time.time()
 
@@ -40,7 +40,7 @@ class FindFunctionTests(unittest.TestCase):
         self.assertIn("Today is", prompt)
 
     def test_describing_words_leave_out_filler(self):
-        from ui.history_find import content_words
+        from browser.history.history_find import content_words
 
         self.assertEqual(
             content_words("that heat pump article I read last week"), "heat pump"
@@ -134,7 +134,7 @@ class FindDialogTests(unittest.TestCase):
         dialog.close()
 
     def test_find_with_names_each_assistant_and_the_one_it_uses(self):
-        from ui.history_find import FindInHistoryDialog
+        from browser.history.history_find import FindInHistoryDialog
 
         config = self.window.config
         config.set("watch_agent", "claude")  # Your helper,

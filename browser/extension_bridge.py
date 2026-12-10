@@ -235,7 +235,7 @@ class OffscreenPage(webengine.Page):
         return self
 
     def console_message(self, level, message, line, source):
-        from services.web_speech import PREFIX as SPEECH
+        from browser.dictation.web_speech import PREFIX as SPEECH
 
         if message.startswith(SPEECH):
             windows = self.bridges.windows(self.name)

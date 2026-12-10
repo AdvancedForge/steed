@@ -6,7 +6,7 @@ import unittest
 
 from qt_test_support import application
 
-from browser import qr
+from browser.page_tools import qr
 
 
 def _zbar():
@@ -100,7 +100,7 @@ class DialogTests(unittest.TestCase):
         cls.app = application()
 
     def test_dialog_shows_the_code_and_the_address(self):
-        from ui.send_to_phone import SendToPhoneDialog, qr_image
+        from browser.page_tools.send_to_phone import SendToPhoneDialog, qr_image
 
         url = "https://example.org/page"
         dialog = SendToPhoneDialog(url, "A page")

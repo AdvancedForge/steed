@@ -174,7 +174,7 @@ class Notifications(QObject):
                 window, summary, body, on_click, stays=kind == "needs_me", about=about
             )
         if self.desktop is None:
-            from ui.desktop_notify import DesktopNotifier
+            from browser.desktop.desktop_notify import DesktopNotifier
 
             self.desktop = DesktopNotifier(self)
         return self.desktop.notify(summary, body, on_click=on_click, replaces=replaces)

@@ -383,7 +383,7 @@ def program_name(arguments):
         for word in words:
             if word in ("-c", "-e", "--eval", "-p", "--print"):
                 break  # Code given inline: the interpreter is the program.
-            if word == "-m":  # A module: python -m browser.dictation_worker.
+            if word == "-m":  # A module: python -m browser.dictation.dictation_worker.
                 name = next(words, name)
                 stem = name.rsplit(".", 1)[-1]
                 break

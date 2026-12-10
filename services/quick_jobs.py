@@ -328,14 +328,14 @@ def _when(value):
 
 
 def _find_prompt(task, small):
-    from ui.history_find import find_prompt
+    from browser.history.history_find import find_prompt
 
     pages = [(p["title"], p["url"], _when(p["visited"])) for p in task["pages"]]
     return find_prompt(task["description"], pages, _when(task["today"]), small=small)
 
 
 def _find_answer(reply, task):
-    from ui.history_find import parse_matches
+    from browser.history.history_find import parse_matches
 
     return {"pages": [i + 1 for i in parse_matches(reply, len(task["pages"]))]}
 
@@ -360,13 +360,13 @@ def _plan_answer(reply, task):
 
 
 def _topics_prompt(task, small):
-    from ui.history_topics import topics_prompt
+    from browser.history.history_topics import topics_prompt
 
     return topics_prompt([(p["title"], p["url"]) for p in task["pages"]], small=small)
 
 
 def _topics_answer(reply, task):
-    from ui.history_topics import parse_topics
+    from browser.history.history_topics import parse_topics
 
     topics = parse_topics(reply, len(task["pages"]))
     return {

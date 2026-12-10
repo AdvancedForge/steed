@@ -58,10 +58,10 @@ class PathsTests(unittest.TestCase):
             self.assertTrue(path.is_file(), path)
 
     def test_the_checkout_is_found_through_paths(self):
+        from browser.dictation import dictation
         from services import (
             background_watches,
             bundled_recipes,
-            dictation,
             mcp_launcher,
             worker_bundle,
         )

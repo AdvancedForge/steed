@@ -815,7 +815,7 @@ def controller(window, name, source_tab=None):
             window.profile_manager.protect_cookie_deletion,
         )
     if name == "downloads":
-        from ui.download_dialog import DownloadDialog
+        from browser.downloads.download_dialog import DownloadDialog
 
         # The agent library is unavailable from incognito and private windows.
         private = window.profile_manager.is_private()
@@ -828,7 +828,7 @@ def controller(window, name, source_tab=None):
             engine=window.profile_manager.current_profile,
         )
     if name == "bookmarks":
-        from ui.bookmarks_dialog import BookmarksDialog
+        from browser.bookmarks.bookmarks_dialog import BookmarksDialog
 
         page = BookmarksDialog(
             registry.start_pages,

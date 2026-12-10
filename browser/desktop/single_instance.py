@@ -48,7 +48,7 @@ def launch_urls(arguments) -> list[str]:
     for argument in arguments:
         if len(urls) >= MAX_URLS:
             break
-        from browser.site_apps import APP_PREFIX, launch_app
+        from browser.desktop.site_apps import APP_PREFIX, launch_app
 
         app = launch_app(argument)
         if app is None and argument.startswith(APP_PREFIX):

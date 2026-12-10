@@ -793,7 +793,7 @@ class SimpleNewTabTests(unittest.TestCase):
         compare.assert_called_once_with(summarise=True)
 
     def test_top_sites_from_history_are_offered_and_removable(self):
-        from browser.browsing_history import HistoryEntry
+        from browser.history.browsing_history import HistoryEntry
         from services.start_pages import customize_panel, top_sites
 
         history = self.window.profile_manager.registry.get_history("global")
@@ -1045,7 +1045,7 @@ class SimpleNewTabTests(unittest.TestCase):
     def test_top_sites_are_one_tile_per_site_with_a_name_people_know(self):
         # Everyday review: wikipedia.org and en.wikipedia.org were two tiles,
         # and tiles read as cut-off bare domains ("duckduck…").
-        from browser.browsing_history import HistoryEntry
+        from browser.history.browsing_history import HistoryEntry
         from services.start_pages import site_group, top_sites, top_sites_row
 
         entries = [
@@ -2271,7 +2271,7 @@ class SimpleNewTabTests(unittest.TestCase):
 class TileNameTests(unittest.TestCase):
     def test_a_part_of_a_larger_site_goes_by_its_own_name(self):
         # The Chrome Web Store showed as a "Google" tile (power review, r11).
-        from browser.browsing_history import HistoryEntry
+        from browser.history.browsing_history import HistoryEntry
         from services.start_pages import top_sites_row
 
         entries = [

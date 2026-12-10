@@ -13,8 +13,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import site_data, webengine
 from browser.browser_window import BrowserWindow
-from browser.browsing_history import BrowsingHistory
-from browser.download_manager import DownloadManager, DownloadRecord
+from browser.downloads.download_manager import DownloadManager, DownloadRecord
+from browser.history.browsing_history import BrowsingHistory
 
 
 class Site(BaseHTTPRequestHandler):

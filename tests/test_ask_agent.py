@@ -802,7 +802,7 @@ class AskAgentTests(unittest.TestCase):
         self.assertEqual(self.tab.url().toString(), "https://example.org/tides")
 
     def test_desktop_notifications_when_the_agent_replies_or_needs_you(self):
-        from ui.desktop_notify import DesktopNotifier
+        from browser.desktop.desktop_notify import DesktopNotifier
 
         shown = []
 
@@ -881,7 +881,7 @@ class AskAgentTests(unittest.TestCase):
         self.assertEqual([t for t in self.window._toasts if t.stays], [])
 
     def test_a_notification_click_skips_an_incognito_window_used_last(self):
-        from ui.desktop_notify import DesktopNotifier
+        from browser.desktop.desktop_notify import DesktopNotifier
 
         clicks = []
 
@@ -904,8 +904,8 @@ class AskAgentTests(unittest.TestCase):
         self.assertIsNone(incognito.agent_sidebar)
 
     def test_notes_and_watches_skip_an_incognito_window_used_last(self):
-        from ui.desktop_notify import DesktopNotifier
-        from ui.notifications import notifications_for
+        from browser.desktop.desktop_notify import DesktopNotifier
+        from browser.desktop.notifications import notifications_for
 
         incognito = self.window._open_window("search")
         self.addCleanup(incognito.close)

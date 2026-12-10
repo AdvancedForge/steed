@@ -1791,10 +1791,16 @@ class ProgramTests(unittest.TestCase):
             (["/home/u/.codex/bin/codex-code-mode-host", "--listen"], "Codex"),
             (["/usr/bin/gemini", "--experimental-acp"], "Gemini CLI"),
             (
-                ["/repo/.venv/bin/python", "/repo/browser/dictation_worker.py"],
+                [
+                    "/repo/.venv/bin/python",
+                    "/repo/browser/dictation/dictation_worker.py",
+                ],
                 "Dictation",
             ),
-            (["python3", "-I", "-m", "browser.dictation_worker"], "Dictation"),
+            (
+                ["python3", "-I", "-m", "browser.dictation.dictation_worker"],
+                "Dictation",
+            ),
             # What an assistant runs itself: the script, or the program.
             (["python3", "-u", "/home/u/notes_server.py", binding], "notes_server.py"),
             (["/usr/bin/python3", "-c", "import codex"], "python3"),

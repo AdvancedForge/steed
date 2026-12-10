@@ -39,9 +39,9 @@ class BrowsingHistory(QObject):
         self._save_timer.setSingleShot(True)
         self._save_timer.setInterval(750)
         self._save_timer.timeout.connect(self.flush)
-        from services.page_memory import PageMemory
+        from browser.history.page_memory import PageMemory
 
-        # What pages said (services.page_memory), forgotten with the history.
+        # What pages said (browser.history.page_memory), forgotten with the history.
         self.memory = PageMemory(
             path.with_name("read_pages.sqlite") if path is not None else None
         )

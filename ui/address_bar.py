@@ -23,7 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser.browsing_history import HistoryEntry
+from browser.history.browsing_history import HistoryEntry
 from browser.i18n import N_, fill, tr
 from browser.layout_preferences import TOOLBAR_ORDER, clean_toolbar_order
 from browser.shortcuts import with_keys

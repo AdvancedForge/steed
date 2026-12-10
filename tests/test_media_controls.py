@@ -17,7 +17,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from ui import media_controls
+from browser.page_tools import media_controls
 
 
 def tone():
@@ -172,7 +172,7 @@ class MediaTests(unittest.TestCase):
     def test_the_button_names_the_pages_video_not_an_ad(self):
         # YouTube's media title was its ad's ("RogersWGY26 Poc…") and the
         # button kept a title after pausing (everyday review, r11).
-        from ui.media_controls import media_name
+        from browser.page_tools.media_controls import media_name
 
         self.assertEqual(
             media_name("RogersWGY26 Pocket", "Sony WH-1000XM6 Review - YouTube"),

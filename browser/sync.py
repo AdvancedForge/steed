@@ -38,10 +38,10 @@ import nacl.secret
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
 from browser import extensions, search_keywords
+from browser.bookmarks.reading_list import ReadingList, _entry
 from browser.i18n import N_
 from browser.incognito import is_private
 from browser.password_vault import MEMLIMIT, OPSLIMIT, VaultError, master_key
-from browser.reading_list import ReadingList, _entry
 from browser.tab_manager import _saved_group
 from browser.utils import load_json, save_json
 
@@ -630,7 +630,7 @@ def _history_record(url, record):
     """A page's record from another computer, if this Steed would keep it:
     an address its history takes as it is, the time of its last visit and
     its title then (or, deleted, None)."""
-    from browser.browsing_history import BrowsingHistory
+    from browser.history.browsing_history import BrowsingHistory
 
     if not _valid(record) or not isinstance(url, str):
         return False

@@ -22,7 +22,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
 from browser.browser_window import BrowserWindow
-from services import dictation
+from browser.dictation import dictation
 
 FAKE_WORKER = repo.FIXTURES / "fake_dictation_worker.py"
 
@@ -521,7 +521,7 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.controller.ready()["engine"], "online")
 
     def test_settings_keep_the_key_in_the_keyring_only(self):
-        from ui.dictation_dialog import DictationDialog
+        from browser.dictation.dictation_dialog import DictationDialog
 
         kept = []
         with (

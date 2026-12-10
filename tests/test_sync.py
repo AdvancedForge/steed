@@ -15,7 +15,7 @@ from qt_test_support import application, keep_directory
 
 from browser import password_vault as pv
 from browser import sync
-from browser.reading_list import ReadingList
+from browser.bookmarks.reading_list import ReadingList
 
 FAST = (
     nacl.pwhash.argon2id.OPSLIMIT_INTERACTIVE,
@@ -370,7 +370,7 @@ class HistoryTests(unittest.TestCase):
 
     def history(self, name, *visits):
         """A computer's history: (address, title, time) visits, newest last."""
-        from browser.browsing_history import BrowsingHistory
+        from browser.history.browsing_history import BrowsingHistory
 
         path = self.root / name / "history.json"
         path.parent.mkdir()
@@ -642,7 +642,7 @@ class WindowTests(unittest.TestCase):
             dialog.deleteLater()
 
     def test_history_syncs_sealed_once_ticked_and_given_the_passphrase(self):
-        from browser.browsing_history import BrowsingHistory
+        from browser.history.browsing_history import BrowsingHistory
         from ui.sync_dialog import SyncDialog
 
         name = self.window.profile_manager.current_profile_name

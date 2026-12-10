@@ -83,12 +83,12 @@ class PopupPage(webengine.Page):
         return tab.page() if tab is not None else None
 
     # Speech recognition from the popup: Steed answers it like a tab's
-    # (services.web_speech), with this page standing in for the tab.
+    # (browser.dictation.web_speech), with this page standing in for the tab.
     def page(self):
         return self
 
     def console_message(self, level, message, line, source):
-        from services.web_speech import PREFIX
+        from browser.dictation.web_speech import PREFIX
 
         window = self.window
         if not message.startswith(PREFIX):

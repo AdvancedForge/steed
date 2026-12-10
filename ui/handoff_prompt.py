@@ -160,7 +160,7 @@ class HandoffPrompt(QObject):
         if window is not None and window.isActiveWindow():
             return  # The bar or watch window is already in front of them.
         try:
-            from ui.notifications import notifications_for
+            from browser.desktop.notifications import notifications_for
 
             notifier = notifications_for(self.registry)
 

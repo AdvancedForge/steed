@@ -569,7 +569,7 @@ class AgentSidebar(QDockWidget):
             or not self.isVisible()
         ):
             return
-        from ui.notifications import dismiss_toasts
+        from browser.desktop.notifications import dismiss_toasts
 
         dismiss_toasts(window, self._task_id, stays=False)
 
