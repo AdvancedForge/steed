@@ -11,9 +11,10 @@ profiles, and tabs, history, downloads, privacy, passwords, extensions and the
 rest each have their own folder. `browser/agents/` holds agent tasks,
 permissions, providers and app connections. Foundation modules (`config.py`,
 `webengine.py`, `i18n.py`, `paths.py`) and helper commands sit at the top of
-`browser/`, and Steed's own pages in `browser/web/`. Regression tests, smoke
-scripts and fixtures (such as `tests/fixtures/codec_test.html`) live in
-`tests/`. `steed` and `browser/install_launcher.py` provide executable and
+`browser/`, and Steed's own pages in `browser/web/`. Tests mirror that layout
+under `tests/` (`tests/agents/tasks/` for `browser/agents/tasks/`); helpers,
+smoke scripts and fixtures (such as `tests/fixtures/codec_test.html`) stay in
+`tests/` itself. `steed` and `browser/install_launcher.py` provide executable and
 desktop launchers. Helper commands run as `.venv/bin/python -m browser.<name>`.
 
 Keep README.md brief. Detailed instructions go in `docs/` (one file per topic,
@@ -50,10 +51,12 @@ Use `.venv/bin/python -m ruff format .` to format changes.
 
 ## Testing Guidelines
 
-Tests use `unittest`; name files `test_*.py` and methods `test_*`. Cover changed
-behavior with meaningful regressions, including failure paths and profile
-isolation. No numeric coverage threshold is configured. Use temporary profiles,
-local pages, and synthetic credentials. Run `tests/smoke_browser.py` separately
+Tests use `unittest`; name files `test_*.py` and methods `test_*`, in the
+`tests/` folder that mirrors the module's. A new folder needs an empty
+`__init__.py`, or discovery skips it without a word. Cover changed behavior
+with meaningful regressions, including failure paths and profile isolation. No
+numeric coverage threshold is configured. Use temporary profiles, local pages,
+and synthetic credentials. Run `tests/smoke_browser.py` separately
 for startup/render/shutdown; docs/development.md explains additional smoke checks
 and their dependencies. Record manual desktop checks separately from automated
 results.

@@ -283,7 +283,7 @@ gives; the words an answer or summary must contain are ones any right one has
 (for 1.099,00 € it is "099", which "€1,099" has too); and every task fits what
 Steed sends a model on this computer (find_page's right pages stay in its
 shortlist, topics and tabs fit the small prompt, watch pages and page texts
-fit its shorter cut). `tests/test_quick_eval.py` checks all of this, and that
+fit its shorter cut). `tests/core/test_quick_eval.py` checks all of this, and that
 a wrong answer scores less than a right one. On the first five jobs, an
 assistant that answers "nothing" every time (no page, no groups, don't notify,
 not found) scores 22.4%: the floor. The two newer jobs have floors of their
@@ -320,10 +320,10 @@ Tasks live in `tests/fixtures/quick_jobs/<job>.json` (the hard set in
   one.
 - `--tasks DIR` runs another folder of task files (your own set, kept
   elsewhere), in the same format.
-- `tests/test_quick_eval.py` checks that every task's expected answer
+- `tests/core/test_quick_eval.py` checks that every task's expected answer
   scores fully and that every address is a made-up one; run it after adding
   tasks:
-  `PYTHONPATH=tests .venv/bin/python -m unittest test_quick_eval`.
+  `PYTHONPATH=tests .venv/bin/python -m unittest core.test_quick_eval`.
 
 A new job needs an entry in `JOBS` (its JSON schema, prompt, answer reader
 and score) and a task file in both folders (the tests check that every job

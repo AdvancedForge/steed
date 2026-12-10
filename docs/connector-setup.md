@@ -3,7 +3,7 @@
 These JSON files are **starter subsets**, not complete service integrations. They
 are data: the unchanged recipe interpreter parses them, and no service adapter is
 added to the browser runtime. Every profile here has run through synthetic wire
-tests in `tests/test_default_connector_profiles.py`. None of them has been tested
+tests in `tests/agents/connectors/test_default_connector_profiles.py`. None of them has been tested
 against a live service, and no live account or provider consent flow has been
 exercised.
 
@@ -480,7 +480,7 @@ bounds are worth knowing before using them:
    read as a write tool.
 2. Add synthetic documented responses under `tests/fixtures/connectors/` and
    unchanged-runtime wire-shape tests in
-   `tests/test_default_connector_profiles.py`, covering a nullable identity
+   `tests/agents/connectors/test_default_connector_profiles.py`, covering a nullable identity
    label, destination escapes, the exact reviewed payload, and the documented
    failure or quota path.
 3. Promote to `browser/agents/connectors/recipes/<slug>.json` only when those tests pass, then
@@ -1104,7 +1104,7 @@ The rules the tests enforce, so the matrix cannot drift from the code:
 
 ### End-to-end starter workflows
 
-`tests/test_default_connector_profiles.py::StarterWorkflowTests` walks the whole
+`tests/agents/connectors/test_default_connector_profiles.py::StarterWorkflowTests` walks the whole
 shape a real task takes, in synthetic transport only: connect, read context, build a
 draft, review the exact payload, dispatch once, read the receipt, then confirm by a
 follow-up read. It also covers the three ways a run can end badly: an altered draft

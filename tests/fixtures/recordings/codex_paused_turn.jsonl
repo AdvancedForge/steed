@@ -1,4 +1,4 @@
-{"comment":"A Codex turn paused mid-reply, as codex app-server 0.166 sends it (the shapes of its generate-json-schema; tests/test_agent_recordings.py checks them against the Codex installed). $thread and $turn are the session's own."}
+{"comment":"A Codex turn paused mid-reply, as codex app-server 0.166 sends it (the shapes of its generate-json-schema; tests/agents/gateway/test_agent_recordings.py checks them against the Codex installed). $thread and $turn are the session's own."}
 {"step":"emit","message":{"method":"turn/started","params":{"threadId":"$thread","turn":{"id":"$turn","items":[],"status":"inProgress","error":null,"startedAt":1764935000,"completedAt":null,"durationMs":null}}}}
 {"step":"reply","message":{"turn":{"id":"$turn","items":[],"status":"inProgress","error":null,"startedAt":1764935000,"completedAt":null,"durationMs":null}}}
 {"step":"emit","message":{"method":"item/started","params":{"threadId":"$thread","turnId":"$turn","item":{"type":"reasoning","id":"rs_0001","summary":[],"content":[]},"startedAtMs":1764935000100}}}

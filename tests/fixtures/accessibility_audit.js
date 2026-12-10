@@ -1,6 +1,6 @@
 // Steed's accessibility audit: what a screen reader user or someone on the
 // keyboard alone would miss on one of Steed's pages. Returns {issues, info};
-// each issue is {kind, what, where}. Used by tests/test_accessibility.py.
+// each issue is {kind, what, where}. Used by tests/window/test_accessibility.py.
 (() => {
   const issues = [];
   const info = {};

@@ -24,6 +24,8 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from agents.connectors.test_recipe_oauth import OAuthHttp
+from agents.tasks.test_task_profiles import TaskProfileTests
 from app_connector_support import MemorySecrets
 from mock_app_connector import register_mock_apps
 from PyQt6.QtCore import Qt, QUrl
@@ -35,8 +37,6 @@ from recipe_support import (
     recipe,
     write_recipe,
 )
-from test_recipe_oauth import OAuthHttp
-from test_task_profiles import TaskProfileTests
 
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.approvals.start_page_review import StartPageReviewDialog
@@ -2073,7 +2073,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
             manager.store.secrets = MemorySecrets()
             oauth_http = OAuthHttp()
             write_http = WriteRecipeHttp()
-            from test_recipe_queries import QueryRecipeHttp
+            from agents.connectors.test_recipe_queries import QueryRecipeHttp
 
             class MCPQueryHttp(QueryRecipeHttp):
                 def request(self, *args, **kwargs):

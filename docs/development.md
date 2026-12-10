@@ -14,7 +14,7 @@ python -m unittest discover -s tests -v
 A widget never takes an attribute named after one of Qt's methods (`window`,
 `actions`, `scroll`, `result`…): it hides the method, and `widget.window()`
 then fails. A widget keeps its browser window as `self.browser`;
-`tests/test_dialog_stability.py` (`QtNameTests`) checks every widget in
+`tests/surfaces/test_dialog_stability.py` (`QtNameTests`) checks every widget in
 `browser/`.
 
 Tests that wait for engine work (renderers, helper processes, workers) give up
@@ -52,7 +52,7 @@ Agents in the tests are stand-ins (`tests/fixtures/fake_codex_server.py`,
 `fake_claude_code.py`, `fake_acp_agent.py`): the protocols without models or
 accounts. Pause All Agents mid-reply is also played back from recorded turns
 (`tests/fixtures/recordings/`, mode `recorded`) in the agents' own shapes:
-`tests/test_agent_recordings.py` checks each Codex message, and the
+`tests/agents/gateway/test_agent_recordings.py` checks each Codex message, and the
 `turn/interrupt` Steed sends, against the schema of the Codex installed here
 (`codex app-server generate-json-schema`; skipped without Codex). Claude
 Code publishes no schema, so its recording follows its stream-json output
@@ -152,7 +152,7 @@ memory; `--flags "…"` adds Chromium flags of your own to the GPU-on run (for
 example `--enable-unsafe-webgpu --ignore-gpu-blocklist`, as WebGPU may need on
 Linux); `--json FILE` also saves the results. Nothing goes over the network: its
 pages are local files. Record what it prints as a manual desktop check, apart from
-automated results. `tests/test_gpu_check.py` runs the GPU-off half offscreen.
+automated results. `tests/core/test_gpu_check.py` runs the GPU-off half offscreen.
 
 ## Your own Steed: a copy you or your agent change
 

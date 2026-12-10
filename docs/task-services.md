@@ -151,7 +151,7 @@ Then submit `session.open` through the client. Use the returned `session_id` for
 navigation and inspection; omit `task_id` when using the bound handle.
 Navigation dispatch is not load completion: use `page.wait` with `condition="ready"`
 under a read grant, or wait for metadata with `loading=False` and check
-`load_success`. `tests/test_task_services.py` demonstrates
+`load_success`. `tests/agents/tasks/test_task_services.py` demonstrates
 the complete workflow with a real local HTTP fixture, without AI or an account.
 
 By default, each session owns a separate off-the-record profile. Its page survives closing

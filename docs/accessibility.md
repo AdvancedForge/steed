@@ -146,7 +146,7 @@ Browser menu…), with their tooltips as descriptions.
 
 ## How it is checked
 
-`tests/test_accessibility.py` runs `tests/fixtures/accessibility_audit.js`
+`tests/window/test_accessibility.py` runs `tests/fixtures/accessibility_audit.js`
 on every Steed page in light and dark (Settings' sections, Style,
 steed:config, Memory and the other own pages, every management page, New
 Tab, Welcome, the tab strip, the agent sidebar, the tab map, the command

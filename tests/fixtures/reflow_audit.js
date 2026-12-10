@@ -3,7 +3,7 @@
 // scroll sideways or be cut off by its box, except content that scrolls in
 // a box of its own (a wide table, a code block, a text field) and words
 // ending in an ellipsis (they say they go on). Returns [{what, where}].
-// Used by tests/test_accessibility.py.
+// Used by tests/window/test_accessibility.py.
 (() => {
   const width = document.documentElement.clientWidth;
   const found = [];

@@ -70,7 +70,7 @@ Every text role (primary, secondary, tertiary and `--accent-text`) reads at
 colours taken from any New Tab photo (`browser.look.chrome_style.page_colors` clamps
 `--muted` and the photo's accent against all three). Success, warning and
 danger text read at 4.5:1 on their own soft backgrounds too (a badge, a
-notice), in light and dark; `tests/test_accessibility.py` measures the text
+notice), in light and dark; `tests/window/test_accessibility.py` measures the text
 on every Steed page. An accent the person
 picks is kept as chosen for buttons, with `--on-accent` text that reads on
 it; as text it is moved just far enough to read (`--accent-text`, written by
@@ -315,7 +315,7 @@ and New Tab and Welcome where they name the pages ("Customize New Tab…";
 a new tab's own title reads "New tab"). A message that names a label writes
 it as the label reads ("View → Translate page shows the original"). What
 people named themselves (profiles, groups, bookmarks, extensions, commands)
-is left as they wrote it. `tests/test_sentence_case.py` holds Steed's
+is left as they wrote it. `tests/menus/test_sentence_case.py` holds Steed's
 windows, pages and docs to this.
 
 Labels are keys too: the menus' tables (`browser/menus/menu_layout.py`), the

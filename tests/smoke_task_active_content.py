@@ -18,7 +18,7 @@ from PyQt6.QtWebEngineCore import QWebEngineSettings, qWebEngineChromiumVersion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from test_task_profiles import TaskProfileTests  # noqa: E402
+from agents.tasks.test_task_profiles import TaskProfileTests  # noqa: E402
 
 
 def fixture(origin, denied, udp_port, *, tcp_port=None, csp=False):

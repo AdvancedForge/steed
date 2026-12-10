@@ -2,7 +2,7 @@
 
 Everything else asks for things in Steed's terms, so another engine means
 another version of this module, not changes across the browser. What an
-engine provides (tests/test_engine_boundary.py keeps everything else from
+engine provides (tests/engine/test_engine_boundary.py keeps everything else from
 reaching past it):
 
 - Page, View and Profile: a page, the widget showing it, and the storage it
@@ -923,7 +923,7 @@ def delete_profiles(profiles) -> None:
     once the engine can no longer ask it (_quiet; events run meanwhile, user
     input aside, at most FILTER_WAIT_S): the IO thread, still asking for a
     page that had just gone, called into the freed store and crashed
-    (tests/test_cookie_filter.py)."""
+    (tests/profiles/test_cookie_filter.py)."""
     from PyQt6.QtCore import QCoreApplication
 
     waiting = []

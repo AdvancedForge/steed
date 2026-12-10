@@ -1029,7 +1029,7 @@ windows retain independent unsent drafts. Private-profile changes immediately
 cover the previous view and clear conversation text and drafts before showing the
 private state. Light/dark, keyboard, bridge, draft, failure, privacy and sidebar/tab
 checks use temporary profiles and synthetic messages in
-`tests/test_html_agents.py`.
+`tests/agents/providers/test_html_agents.py`.
 
 #### Codex chats from Steed
 
@@ -1270,7 +1270,7 @@ action comes back in the same call) and that `read_tab` takes `find` and
 `text(r.content[0].text)`: printing the whole result escaped Steed's answer a
 second time (the rest of a PCMag page was 13,220 characters for 6,576 of
 answer, carried in every later call of the chat).
-`tests/test_agent_prompt_size.py` keeps them within those sizes.
+`tests/agents/providers/test_agent_prompt_size.py` keeps them within those sizes.
 
 **A wrong call says how to make it.** A call whose arguments don't fit the
 tool is answered by Steed's connection itself, in one line that says what was

@@ -45,7 +45,8 @@ steed/                      (the repository)
 │       setup_translation.py, install_worker_bundle.py
 │                           Helper commands: .venv/bin/python -m browser.<name>
 ├── examples/               Example connector recipes, layouts and data panels
-├── tests/                  unittest suites (test_*.py), smoke scripts, fixtures
+├── tests/                  unittest suites in folders that mirror browser/
+│                           (tests/agents/tasks/…); helpers, smoke scripts, fixtures
 └── docs/                   This documentation, screenshots, release plan, history
 ```
 
@@ -192,7 +193,7 @@ engine means another version of that one module. It provides:
   as it allows; past that, pages of one profile can share one, and its crash
   takes them all down: those in view say so and come back with **Try
   again** (nothing reloads under your eyes), and those hidden then load
-  again by themselves when next shown (`tests/test_interface_profile.py`). steed:features asks its https test
+  again by themselves when next shown (`tests/surfaces/test_interface_profile.py`). steed:features asks its https test
   page there too (`engine_features.FeatureProbe`; its settings left at the
   engine's defaults, it answers as a fresh private profile would).
 - **The developer tools' profiles:** not that one (its lock refuses their
@@ -219,7 +220,7 @@ Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 the common ground of web views and part of the interface as they are; another
 engine's `Page` provides them under the same names.
 
-`tests/test_engine_boundary.py` enforces it: no other file imports Qt
+`tests/engine/test_engine_boundary.py` enforces it: no other file imports Qt
 WebEngine or Qt WebChannel, calls the engine's own methods for what the module
 wraps, or overrides the engine's hooks; and every engine navigation, window,
 console, request and crash kind has a Steed name.
@@ -564,7 +565,7 @@ thread, for every cookie and storage-access check. A Python filter freed while
 that thread was about to call it crashed Steed in `PyObject_CallObject` under
 `QWebEngineCookieStorePrivate::canAccessCookies` (three core dumps in
 full-suite runs, December 2026). So (`webengine.block_third_party_cookies`,
-`tests/test_cookie_filter.py`):
+`tests/profiles/test_cookie_filter.py`):
 
 - A profile that never blocks third-party cookies has no Python filter.
 - A store gets one `CookieFilter` the first time it blocks, installed once and

@@ -54,7 +54,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_project and read_task project only reviewed fields."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_project and read_task project only reviewed fields."
         },
         {
           "task": "write_draft",
@@ -104,7 +104,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: list_folder pages through the documented /continue cursor request and stops after three pages.",
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: list_folder pages through the documented /continue cursor request and stops after three pages.",
           "note": "One tool ships: a folder listing. A single item read is not expressible yet, because the engine refuses a path destination and Dropbox documents metadata by path only."
         },
         {
@@ -155,7 +155,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_repository selects documented repository fields."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_repository selects documented repository fields."
         },
         {
           "task": "write_draft",
@@ -171,7 +171,7 @@
             "uncertain",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: create_issue is reviewed, and an altered draft is refused before dispatch."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: create_issue is reviewed, and an altered draft is refused before dispatch."
         },
         {
           "task": "confirm_result",
@@ -184,7 +184,7 @@
             "succeeded",
             "not_applied"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_issue confirms the created issue, and no reconciliation is claimed."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_issue confirms the created issue, and no reconciliation is claimed."
         }
       ]
     },
@@ -207,7 +207,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_project selects documented project fields."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_project selects documented project fields."
         },
         {
           "task": "write_draft",
@@ -223,7 +223,7 @@
             "uncertain",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: create_issue sends only title and description and never a slash command."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: create_issue sends only title and description and never a slash command."
         },
         {
           "task": "confirm_result",
@@ -236,7 +236,7 @@
             "succeeded",
             "not_applied"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: the project template's read_issue confirms the created issue by the iid in the receipt, and no reconciliation is claimed.",
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: the project template's read_issue confirms the created issue by the iid in the receipt, and no reconciliation is claimed.",
           "note": "The generic GitLab profile ships read_project and create_issue only, so it stops at the receipt; confirming needs browser/agents/connectors/recipes/templates/gitlab-project-template.json, which adds read_issue."
         }
       ]
@@ -260,7 +260,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_viewer and read_team send fixed reviewed documents and never an agent-authored query.",
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_viewer and read_team send fixed reviewed documents and never an agent-authored query.",
           "note": "Identity is the documented viewer query, so connecting already performs the first read."
         },
         {
@@ -362,7 +362,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: query_data_source sends the pinned Notion-Version header and selects only the results array.",
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: query_data_source sends the pinned Notion-Version header and selects only the results array.",
           "note": "Reads are POST queries, so the read context is a typed read-only POST."
         },
         {
@@ -413,7 +413,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_collection uses the singular item route and list_root_collections uses the root route."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_collection uses the singular item route and list_root_collections uses the root route."
         },
         {
           "task": "write_draft",
@@ -463,7 +463,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_task selects only id and content."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_task selects only id and content."
         },
         {
           "task": "write_draft",
@@ -479,7 +479,7 @@
             "uncertain",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: create_task is reviewed before dispatch and an uncertain create is never resent."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: create_task is reviewed before dispatch and an uncertain create is never resent."
         },
         {
           "task": "confirm_result",
@@ -492,7 +492,7 @@
             "succeeded",
             "not_applied"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: the returned task id is read back with read_task."
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: the returned task id is read back with read_task."
         }
       ]
     },
@@ -515,7 +515,7 @@
             "not_applied",
             "blocked"
           ],
-          "evidence": "tests/test_default_connector_profiles.py: read_item selects documented item fields and never sends the API key in a URL.",
+          "evidence": "tests/agents/connectors/test_default_connector_profiles.py: read_item selects documented item fields and never sends the API key in a URL.",
           "note": "The worksheet keeps a separate account or source as an optional, separately instantiated step."
         },
         {

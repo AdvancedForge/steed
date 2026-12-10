@@ -87,7 +87,7 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   sub-menus (and right-click menus) leftwards, and ← opens a sub-menu.
   A rule that is the same both ways (a centred notice, a tab's two flares)
   keeps `left`/`right` with a `/* … both directions */` comment;
-  `tests/test_translation_guard.py` fails on any other.
+  `tests/core/test_translation_guard.py` fails on any other.
 - **Key names** are Qt's for the language (`Ctrl+Maj+N` in French), the
   same in menus, the command palette, tooltips and Steed's pages
   (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
@@ -128,7 +128,7 @@ menus show.
    it, and each `.po` gets an empty entry for it (English until translated).
 3. Translate it in each `.po` you can (or leave it: it shows in English).
 
-`tests/test_translation_guard.py` fails when text in a translated surface
+`tests/core/test_translation_guard.py` fails when text in a translated surface
 isn't marked (Settings, the dialogs, History, Bookmarks, Downloads, Watches,
 New Tab, the toolbar and the page menu are also shown in `en-XA`, so what
 Steed sends them is checked too; a file listed in its `MARKED_FILES` may

@@ -7,8 +7,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from agents.tasks.test_task_workspace import WorkspaceTests  # noqa: E402
 from PyQt6 import sip  # noqa: E402
-from test_task_workspace import WorkspaceTests  # noqa: E402
 
 from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
 

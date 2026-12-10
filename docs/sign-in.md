@@ -4,7 +4,7 @@ Staying signed in, signing in with another site's account ("Sign in with
 Google/GitHub/Microsoft/Apple"), passkeys and security keys: what works in
 Steed and what doesn't. [Documentation index](README.md).
 
-Checked with made-up accounts on local sites only (`tests/test_sign_in.py`:
+Checked with made-up accounts on local sites only (`tests/passwords/test_sign_in.py`:
 `rp.localhost` is the site you sign in to, `idp.localhost` the account
 provider, two sites to the engine), on Qt WebEngine 6.11.2 (Chromium 140).
 Real Google, GitHub, Microsoft and Apple accounts haven't been tried.
