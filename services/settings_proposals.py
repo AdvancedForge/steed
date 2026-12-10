@@ -25,15 +25,16 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtGui import QKeySequence
 
-from browser import config_settings, memory_modes
-from browser import search_keywords as keywords_module
 from browser.data_panel_format import stable_id
+from browser.engine import memory_modes
 from browser.incognito import is_private
 from browser.look import look
+from browser.navigation import search_keywords as keywords_module
 from browser.privacy.ad_blocker import MAX_OWN_RULES, MAX_RULE_LENGTH, own_rules
 from browser.profiles.site_settings import CHOICES as SITE_CHOICES
 from browser.profiles.site_settings import DEFAULTS as SITE_DEFAULTS
 from browser.profiles.site_settings import _valid as site_value_ok
+from browser.settings import config_settings
 from services.task_policy import TaskPermissionError
 
 MAX_CHANGES = 100

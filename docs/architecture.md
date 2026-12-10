@@ -41,7 +41,7 @@ steed/                      (the repository)
 ```
 
 `browser/`, `ui/` and `services/` are packages imported from the repository
-root (`from browser import config`, `from ui.address_bar import …`). Each
+root (`from browser import config`, `from browser.navigation.address_bar import …`). Each
 module starts with a docstring saying what it is for.
 
 The smoke and profile-restart files are runnable scripts rather than unittest modules, so
@@ -282,7 +282,7 @@ once; the mark is saved with the session; a frozen or unloaded tab's hover card
 says which setting did it and points there) are never frozen or unloaded, and Steed never goes further than Qt WebEngine recommends for a page
 (a hidden page is frozen first and unloaded on a later check). Steed's own
 pages in background tabs (Settings, History, Memory, Downloads…) unload the
-same way, as Chrome unloads its `chrome://` tabs (`ui/page_sleep.py`,
+same way, as Chrome unloads its `chrome://` tabs (`browser/engine/page_sleep.py`,
 `HtmlSurface.sleep` and `wake`): the page and its process go, with the
 empty page under it, but the page's controller stays, so shown again it comes
 back at its section, with a draft and Back to Settings, scrolled where it was.
@@ -308,7 +308,7 @@ state is its Steed page's, `BrowserTab.lifecycle`), and comes back when the
 tab leaves for a website. Qt 6.11 never reports a site icon again for a page
 that was ever unloaded (this one, or a tab Memory saver unloaded), so such a
 tab shows the icon Steed already knows for the site, else the one the page
-names, fetched by Steed without cookies (`browser/site_icons.py`,
+names, fetched by Steed without cookies (`browser/navigation/site_icons.py`,
 `BrowserWindow._fetch_tab_icon`): YouTube typed into the Settings tab showed
 a plain globe in its tab, History and New Tab. It looks once the page has
 loaded, and again 1.5 s after the address changes to another site. Sent on
@@ -334,7 +334,7 @@ that Back land after it, leaving the tab blank (round 18).
 Kept loaded instead, each such tab held about 19 MB more (measured
 offscreen, round 14). A web page under it (Settings opened in place of a
 page, which Back returns to) stays. That empty page keeps the Steed page's
-place in the tab's Back and Forward (`browser/steed_history.py`): leaving the
+place in the tab's Back and Forward (`browser/navigation/steed_history.py`): leaving the
 Steed page for the tab's own page records which page it was (with its in-place
 Back and Forward, and Settings' section in `BrowserTab.steed_sections`) by
 history index in `BrowserTab.steed_places`, and Back or Forward to that index

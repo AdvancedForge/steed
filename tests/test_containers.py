@@ -17,10 +17,10 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QPoint, QUrl
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-import browser.tab_manager as tab_manager
+import browser.tabs.tab_manager as tab_manager
 from browser.browser_window import BrowserWindow
 from browser.profiles import containers
-from browser.tab_manager import TabState, _parse_states
+from browser.tabs.tab_manager import TabState, _parse_states
 
 
 class Pages(BaseHTTPRequestHandler):
@@ -380,7 +380,7 @@ class ContainerMarkTests(WindowHarness):
         self.assertIn("In the Office container", description)
 
     def test_the_native_strip_says_it_in_the_tooltip(self):
-        from ui.native_tab_strip import NativeTabStrip
+        from browser.tabs.native_tab_strip import NativeTabStrip
 
         strip = NativeTabStrip()
         self.addCleanup(strip.deleteLater)

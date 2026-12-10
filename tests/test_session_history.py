@@ -11,10 +11,10 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import session_history
 from browser.browser_window import BrowserWindow
-from browser.session_history import SessionHistory, describe
-from browser.tab_manager import TabState
+from browser.tabs import session_history
+from browser.tabs.session_history import SessionHistory, describe
+from browser.tabs.tab_manager import TabState
 
 
 def state(url, title=""):
@@ -201,7 +201,7 @@ class WindowTests(unittest.TestCase):
         )
 
     def test_dialog_lists_and_opens_entries(self):
-        from ui.session_history_dialog import SessionHistoryDialog
+        from browser.tabs.session_history_dialog import SessionHistoryDialog
 
         self.window._new_tab(url="https://example.org/listed")
         self.window._record_session("snapshot")

@@ -11,8 +11,8 @@ from PyQt6.QtNetwork import QNetworkCookie
 from PyQt6.QtWebEngineCore import QWebEnginePage
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import memory_modes, memory_trim
 from browser.browser_window import BrowserWindow
+from browser.engine import memory_modes, memory_trim
 from browser.profiles import cookie_snapshot
 from browser.surfaces.interface_mode import native, set_native
 
@@ -629,7 +629,7 @@ class MemoryModeTests(unittest.TestCase):
         # at their foot, Steed's note shows at the top.
         from PyQt6.QtCore import QPoint, QRect
 
-        from ui import memory_page
+        from browser.engine import memory_page
 
         tab = self.window._new_tab(url="steed:memory", return_tab=True)
         page = tab.workspace_controller
@@ -645,7 +645,7 @@ class MemoryModeTests(unittest.TestCase):
         with (
             patch.object(memory_modes, "free_now", return_value=freed),
             patch.object(memory_modes, "usage", return_value={"total_mb": 500}),
-            patch("ui.memory_page.QTimer.singleShot"),
+            patch("browser.engine.memory_page.QTimer.singleShot"),
             patch.object(memory_page, "NOTICE_MS", 1500, create=True),
         ):
             page.command(
@@ -695,7 +695,7 @@ class MemoryModeTests(unittest.TestCase):
             with (
                 patch.object(memory_modes, "free_now", return_value=freed),
                 patch.object(memory_modes, "usage", return_value={"total_mb": 500}),
-                patch("ui.memory_page.QTimer.singleShot"),
+                patch("browser.engine.memory_page.QTimer.singleShot"),
             ):
                 page.command(
                     {

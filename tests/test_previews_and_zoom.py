@@ -128,7 +128,7 @@ class Tests(unittest.TestCase):
         self.window.tab_bar.hover_ended.emit()
 
     def test_native_strip_reports_a_hovered_tab(self):
-        from ui.native_tab_strip import NativeTabStrip
+        from browser.tabs.native_tab_strip import NativeTabStrip
 
         strip = self.window.tab_bar
         if not isinstance(strip, NativeTabStrip):

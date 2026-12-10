@@ -15,6 +15,7 @@ from browser.downloads.download_dialog import choose_download_destination
 from browser.downloads.download_manager import DownloadManager
 from browser.history.browsing_history import BrowsingHistory
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
+from browser.navigation.navigation_service import NavigationService
 from browser.newtab.start_pages import StartPageHandler, StartPages
 from browser.passwords.password_service import PasswordService
 from browser.privacy.ad_blocker import AdBlocker
@@ -25,11 +26,10 @@ from browser.profiles.site_permissions import (
     SitePermissions,
     configure_permission_policy,
 )
-from browser.tab_manager import ClosedTabHistory
+from browser.tabs.tab_manager import ClosedTabHistory
 from browser.utils import get_profile_path, sanitize_profile_name
 from browser.webengine import browser_user_agent, configure_web_settings
 from services.command_broker import require_owner_thread
-from services.navigation_service import NavigationService
 from services.task_policy import task_profile_name
 
 logger = logging.getLogger(__name__)
@@ -153,7 +153,7 @@ class ProfileRegistry(QObject):
 
         self.safe_browsing = SafeBrowsing(config, self)
         self.downloads.checker = self.safe_browsing.check
-        from services import updates
+        from browser.engine import updates
 
         self.updates = updates.Updates(config, self, project=updates.PROJECT)
         # Outside agents start Steed's adapter through a launcher that always
@@ -219,7 +219,7 @@ class ProfileRegistry(QObject):
         self.private_profile_going.connect(
             lambda engine: extensions_from.going(self, PRIVATE_NAME, engine)
         )
-        from browser.sync import SyncService
+        from browser.settings.sync import SyncService
 
         self.sync = SyncService(self)
         self.global_profile = self.create(
@@ -596,9 +596,9 @@ class ProfileRegistry(QObject):
 
     @property
     def spellcheck(self):
-        """Spell check dictionaries and switching (services.spellcheck)."""
+        """Spell check dictionaries and switching (browser.engine.spellcheck)."""
         if getattr(self, "_spellcheck", None) is None:
-            from services.spellcheck import Spellcheck
+            from browser.engine.spellcheck import Spellcheck
 
             self._spellcheck = Spellcheck(self)
             self._spellcheck.ready.connect(lambda _: self.apply_spellcheck())
@@ -607,7 +607,7 @@ class ProfileRegistry(QObject):
     def apply_spellcheck(self):
         """Every profile, as Settings → General → Spell check says; a missing
         dictionary is downloaded first (then applied)."""
-        from services.spellcheck import installed
+        from browser.engine.spellcheck import installed
 
         language = self.config.get("spellcheck_language", "") or ""
         profiles = [*self.profiles.values()]
@@ -974,7 +974,7 @@ class ProfileRegistry(QObject):
         self.adblock.attach(profile)
 
     def _inspect_on_demand(self):
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         return memory_modes.values(self.config)["cookie_inspection"] == "needed"
 
@@ -1113,7 +1113,7 @@ class ProfileRegistry(QObject):
             QTimer.singleShot(SNAPSHOT_SETTLE_MS, snapshot.refresh)
 
     def _spell_profile(self, profile):
-        from services.spellcheck import folder, installed
+        from browser.engine.spellcheck import folder, installed
 
         language = self.config.get("spellcheck_language", "") or ""
         if language and installed(language, folder()):

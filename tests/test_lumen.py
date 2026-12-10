@@ -70,7 +70,7 @@ class LightTests(unittest.TestCase):
         self.assertIsNone(lumen.site_color(QIcon()))
 
     def test_tabs_without_icons_get_steeds_glyphs_not_letters(self):
-        from ui.tab_strip import steed_page
+        from browser.tabs.tab_strip import steed_page
 
         self.assertEqual(steed_page("steed:history"), "history")
         self.assertEqual(steed_page("steed://newtab/"), "newtab")
@@ -99,7 +99,7 @@ class LightTests(unittest.TestCase):
         self.assertEqual(lumen.level({"visual_effects": "minimal"}), "minimal")
         self.assertEqual(lumen.level({"visual_effects": "wild"}), "full")
         self.assertEqual(lumen.level({}), "full")
-        from ui.settings_dialog import DEFAULTS, SettingsDialog
+        from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
         self.assertEqual(DEFAULTS["visual_effects"], "full")
         with self.assertRaises(ValueError):

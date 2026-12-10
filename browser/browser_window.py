@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser import steed_history, webengine
+from browser import webengine
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.i18n import fill, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private
@@ -52,6 +52,9 @@ from browser.look.layout_preferences import (
 )
 from browser.menus.shortcuts import shown as shown_keys
 from browser.menus.shortcuts import with_keys
+from browser.navigation import steed_history
+from browser.navigation.address_bar import AddressBar
+from browser.navigation.find_bar import FindBar
 from browser.newtab.start_pages import (
     NEW_TAB,
     WELCOME,
@@ -72,24 +75,22 @@ from browser.profiles.profile_manager import ProfileManager, registry_open
 from browser.profiles.site_permissions import FEATURES
 from browser.profiles.site_permissions_ui import PermissionBubbles
 from browser.profiles.site_settings import site_key
+from browser.settings.settings_dialog import SettingsDialog
 from browser.surfaces.prompts import InputDialog as QInputDialog
 from browser.surfaces.prompts import MessageBox as QMessageBox
-from browser.tab_manager import (
+from browser.tabs.tab_manager import (
     GROUP_COLORS,
     TabManager,
     TabState,
     group_color_hex,
     group_color_value,
 )
+from browser.tabs.tab_strip import TabStrip
 from browser.webengine import (
     SiteCompatibilityInterceptor,
     configure_web_settings,
     google_login_user_agent,
 )
-from ui.address_bar import AddressBar
-from ui.find_bar import FindBar
-from ui.settings_dialog import SettingsDialog
-from ui.tab_strip import TabStrip
 
 logger = logging.getLogger(__name__)
 # How often a profile's open windows are recorded (only when they changed).
@@ -222,10 +223,10 @@ class BrowserPage(webengine.Page):
 
         tab = self.parent()
         window = getattr(tab, "browser_window", None)
-        from ui.error_page import PREFIX as ERROR_PREFIX
+        from browser.navigation.error_page import PREFIX as ERROR_PREFIX
 
         if window is not None and message.startswith(ERROR_PREFIX):
-            # A button on Steed's page for a failed load (ui/error_page.py).
+            # A button on Steed's page for a failed load (browser/navigation/error_page.py).
             QTimer.singleShot(0, lambda: window._error_page_action(tab, message))
             return
         if window is not None and message.startswith(WORLD_PREFIX):
@@ -250,8 +251,8 @@ class BrowserPage(webengine.Page):
             # A margin note's button (browser/reading/margin_notes.py).
             QTimer.singleShot(0, lambda: window.margin_notes.received(tab, message))
             return
-        from ui.link_hints import PREFIX as HINTS_PREFIX
-        from ui.link_hints import parse as hinted
+        from browser.navigation.link_hints import PREFIX as HINTS_PREFIX
+        from browser.navigation.link_hints import parse as hinted
 
         if window is not None and message.startswith(HINTS_PREFIX):
             url = hinted(message)
@@ -498,7 +499,7 @@ class BrowserTab(webengine.View):
 
     def setUrl(self, url):
         if self.waking:
-            from ui import page_sleep
+            from browser.engine import page_sleep
 
             page_sleep.when_awake(self, lambda: webengine.View.setUrl(self, url))
             return
@@ -506,7 +507,7 @@ class BrowserTab(webengine.View):
 
     def load(self, *request):
         if self.waking:
-            from ui import page_sleep
+            from browser.engine import page_sleep
 
             page_sleep.when_awake(self, lambda: webengine.View.load(self, *request))
             return
@@ -542,7 +543,7 @@ class BrowserTab(webengine.View):
         self.workspace_name = None
         self.workspace_controller = None
         # The Steed pages left at places in its Back and Forward, by index
-        # (browser/steed_history.py), and where each of its Steed pages was
+        # (browser/navigation/steed_history.py), and where each of its Steed pages was
         # (Settings' section), for Back to find it there.
         self.steed_places = {}
         self.steed_sections = {}
@@ -723,7 +724,7 @@ class BrowserTab(webengine.View):
         quiet note, until it has loaded again, instead of a blank page."""
         if not self.last_frame or self.wake_cover is not None:
             return
-        from ui.tab_preview import WakeCover
+        from browser.tabs.tab_preview import WakeCover
 
         self.wake_cover = WakeCover(self, self.last_frame)
         self.wake_cover.setGeometry(self.rect())
@@ -1214,7 +1215,7 @@ class BrowserWindow(QMainWindow):
         history_action = QAction("Session history…", self)
         history_action.triggered.connect(self._open_session_history)
         tabs_menu.addAction(history_action)
-        # Named sessions (browser/named_sessions.py): saved and opened by you.
+        # Named sessions (browser/tabs/named_sessions.py): saved and opened by you.
         save_session = QAction("Save session…", self)
         save_session.triggered.connect(lambda: self.open_sessions(save=True))
         tabs_menu.addAction(save_session)
@@ -1327,7 +1328,7 @@ class BrowserWindow(QMainWindow):
         history_action = cookies_menu.addAction("Browsing history…")
         history_action.setShortcut(QKeySequence("Ctrl+H"))
         history_action.triggered.connect(lambda: self._open_management("history"))
-        # Your other computers' open tabs, through sync (ui/synced_tabs.py).
+        # Your other computers' open tabs, through sync (browser/settings/synced_tabs.py).
         self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
         self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
         clear_history_action = QAction("Clear browsing history…", self)
@@ -2110,12 +2111,12 @@ class BrowserWindow(QMainWindow):
         self.chrome_row.addWidget(self.chrome_column, 1)
         # Tab strip. The native one needs no renderer process; switching applies
         # to windows opened afterwards.
-        from browser import memory_modes
+        from browser.engine import memory_modes
         from browser.surfaces.interface_mode import native
 
         self._memory = memory_modes.apply_process_policies(self.config)
         QTimer.singleShot(0, self._apply_memory_policies)
-        from browser import page_unload
+        from browser.engine import page_unload
 
         page_unload.ENABLED = bool(self.config.get("save_before_closing", True))
         # Mouse back/forward side buttons over any part of this window.
@@ -2127,7 +2128,7 @@ class BrowserWindow(QMainWindow):
         memory_modes.monitor().start()
         strip = TabStrip
         if native():
-            from ui.native_tab_strip import NativeTabStrip
+            from browser.tabs.native_tab_strip import NativeTabStrip
 
             strip = NativeTabStrip
         self.tab_bar = strip(self.chrome_column)
@@ -2342,7 +2343,7 @@ class BrowserWindow(QMainWindow):
 
         self.handoff_bar = HandoffBar(self)
         layout.addWidget(self.handoff_bar)
-        from ui.mouse_gestures import MouseGestures
+        from browser.navigation.mouse_gestures import MouseGestures
 
         self.mouse_gestures = MouseGestures(self)
         from browser.extensions.extension_install import ExtensionInstaller, StoreBar
@@ -2354,7 +2355,7 @@ class BrowserWindow(QMainWindow):
 
         self.page_access_bar = PageAccessBar(self)
         layout.addWidget(self.page_access_bar)
-        from ui.keyword_bar import KeywordSearchBar
+        from browser.navigation.keyword_bar import KeywordSearchBar
 
         self.keyword_bar = KeywordSearchBar(self)
         layout.addWidget(self.keyword_bar)
@@ -4385,7 +4386,7 @@ class BrowserWindow(QMainWindow):
         self._agent_keys = []
         if self._closing or self.profile_manager.is_private():
             return []
-        from ui.address_bar import agent_token
+        from browser.navigation.address_bar import agent_token
 
         providers = self.profile_manager.registry.agent_providers
         try:
@@ -4582,7 +4583,7 @@ class BrowserWindow(QMainWindow):
         """What goes with an "@" question, in words for its suggestion
         ("your rtings.com tab", "this page and your bbc.com tab"), or "" when
         it is the page in front, as always."""
-        from ui.address_bar import site_of
+        from browser.navigation.address_bar import site_of
 
         tab = self.tabs[self.current_tab_index] if self.tabs else None
         named = self.named_tabs(question, tab)
@@ -4604,7 +4605,7 @@ class BrowserWindow(QMainWindow):
         "@question" asks your agent about this page (or about the tabs it
         names: named_tabs), "@codex question" asks Codex, and "@" alone
         starts a draft."""
-        from ui.address_bar import ask_rows
+        from browser.navigation.address_bar import ask_rows
 
         agent, question = None, text[1:].strip()
         named = ask_rows(text, self._suggestion_agents())
@@ -5965,7 +5966,7 @@ class BrowserWindow(QMainWindow):
 
     def link_hints(self, new_tab=False):
         """Letters on the links you can see; typing one follows it."""
-        from ui.link_hints import script
+        from browser.navigation.link_hints import script
 
         if self._closing or not self.tabs:
             return
@@ -6998,7 +6999,7 @@ class BrowserWindow(QMainWindow):
             # as in other browsers; the last window closing quits Steed.
             QTimer.singleShot(0, self.close)
             return
-        from browser import memory_trim
+        from browser.engine import memory_trim
 
         memory_trim.schedule()
         active = self.tabs[self.current_tab_index]
@@ -7296,7 +7297,7 @@ class BrowserWindow(QMainWindow):
             and not previous.workspace_name
             and not getattr(previous, "agent_panel", False)
         ):
-            from ui.tab_preview import frames
+            from browser.tabs.tab_preview import frames
 
             small, whole = frames(previous)
             previous.last_frame = whole or previous.last_frame
@@ -7896,7 +7897,7 @@ class BrowserWindow(QMainWindow):
             self.ask_typed(tab, url_text)
             self.address_bar.set_url(display_url(tab.url()))
             return
-        from services.navigation_service import (
+        from browser.navigation.navigation_service import (
             config_address,
             extensions_address,
             settings_address,
@@ -7972,7 +7973,7 @@ class BrowserWindow(QMainWindow):
             self._return_agent_sidebar(tab)
         target = self._text_to_qurl(url_text)
         # A keyword search ("w steed"): its page is looked at once it loads,
-        # and a bar offers the web if it found nothing (ui/keyword_bar.py).
+        # and a bar offers the web if it found nothing (browser/navigation/keyword_bar.py).
         tab.keyword_search = self._keyword_search(url_text, target)
         self.navigation.navigate(tab, target)
         self._update_page_actions()
@@ -7981,7 +7982,7 @@ class BrowserWindow(QMainWindow):
     def _keyword_search(self, url_text, target):
         """(the keyword's site name, the words searched) when url_text is a
         keyword search of a site, not of the web itself ("g", "ddg")."""
-        from browser import search_keywords
+        from browser.navigation import search_keywords
 
         matched = search_keywords.match(url_text, self.config)
         if matched is None:
@@ -7995,7 +7996,7 @@ class BrowserWindow(QMainWindow):
         return matched[1], matched[2]
 
     def _text_to_qurl(self, url_text: str) -> QUrl:
-        from browser import search_keywords
+        from browser.navigation import search_keywords
 
         keyword = search_keywords.search_url(url_text, self.config)
         if keyword is not None:
@@ -8032,7 +8033,7 @@ class BrowserWindow(QMainWindow):
         if target is None:
             self._update_history_buttons()
             return
-        from ui import page_sleep
+        from browser.engine import page_sleep
 
         # Back from a Steed page whose empty page is still loading (History
         # opened over New Tab, then Back at once): it lands after this, and
@@ -8089,7 +8090,7 @@ class BrowserWindow(QMainWindow):
     def _send_step(self, tab, target):
         """Send tab to the place target in its Back and Forward, minding it
         until it lands (page_sleep.landing)."""
-        from ui import page_sleep
+        from browser.engine import page_sleep
 
         if sip.isdeleted(tab) or tab not in self.tabs:
             return
@@ -8101,7 +8102,7 @@ class BrowserWindow(QMainWindow):
     def _history_step(self, tab, direction):
         """Where Back (-1) or Forward (1) leads in tab's own history (an
         index), or None (steed_history.step)."""
-        from ui import page_sleep
+        from browser.engine import page_sleep
 
         return steed_history.step(
             tab,
@@ -8575,7 +8576,7 @@ class BrowserWindow(QMainWindow):
             tab.setFocus()
 
     def _zoom(self, direction=0):
-        from ui.tab_map import focus_in
+        from browser.tabs.tab_map import focus_in
 
         if direction < 0 and not self._closing and focus_in(self.tab_bar):
             # Ctrl+− on the tab strip zooms out to the tab map.
@@ -8760,7 +8761,7 @@ class BrowserWindow(QMainWindow):
         tabs when previews are on."""
         if self._closing or not 0 <= index < len(self.tabs):
             return
-        from ui.tab_preview import TabPreview
+        from browser.tabs.tab_preview import TabPreview
 
         tab = self.tabs[index]
         notes = []
@@ -8788,7 +8789,7 @@ class BrowserWindow(QMainWindow):
         snapshot = self.config.get("tab_previews", True) and not tab.workspace_name
         live = None
         if snapshot and index == self.current_tab_index:
-            from ui.tab_preview import snapshot as take
+            from browser.tabs.tab_preview import snapshot as take
 
             live = take(tab)  # The tab you are on, as it is now.
         if getattr(self, "tab_preview", None) is None:
@@ -8805,7 +8806,7 @@ class BrowserWindow(QMainWindow):
 
     def _refresh_preview(self, tab):
         if not self._closing and tab in self.tabs and tab.isVisible():
-            from ui.tab_preview import snapshot
+            from browser.tabs.tab_preview import snapshot
 
             tab.preview = snapshot(tab) or getattr(tab, "preview", None)
 
@@ -9167,7 +9168,7 @@ class BrowserWindow(QMainWindow):
         from uuid import uuid4
 
         from browser.bookmarks import browser_import
-        from browser.tab_manager import TabGroup
+        from browser.tabs.tab_manager import TabGroup
 
         data = browser_import.read_source(
             source, bookmarks=bookmarks, history=history, tabs=tabs
@@ -9655,13 +9656,13 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def _fill_synced_tabs_menu(self):
-        from ui.synced_tabs import fill_menu
+        from browser.settings.synced_tabs import fill_menu
 
         return fill_menu(self, self.synced_tabs_menu)
 
     def export_settings(self):
         """Tools → Import and sync → Export settings…"""
-        from ui.settings_transfer_dialog import ExportSettingsDialog
+        from browser.settings.settings_transfer_dialog import ExportSettingsDialog
 
         if self.profile_manager.is_private():
             QMessageBox.information(
@@ -9672,7 +9673,7 @@ class BrowserWindow(QMainWindow):
 
     def import_settings(self, path=None):
         """Tools → Import and sync → Import settings…: a file's changes to tick."""
-        from ui.settings_transfer_dialog import FILTER, open_file
+        from browser.settings.settings_transfer_dialog import FILTER, open_file
 
         if self.profile_manager.is_private():
             QMessageBox.information(
@@ -9693,14 +9694,14 @@ class BrowserWindow(QMainWindow):
         return review
 
     def _open_sync(self):
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         dialog = SyncDialog(self.profile_manager.registry.sync, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         return self._present_dialog(dialog, modal=False)
 
     def _open_search_keywords(self):
-        from ui.search_keywords_dialog import SearchKeywordsDialog
+        from browser.navigation.search_keywords_dialog import SearchKeywordsDialog
 
         dialog = SearchKeywordsDialog(
             self.config,
@@ -10283,7 +10284,7 @@ class BrowserWindow(QMainWindow):
         """Offer to enlarge a page whose typical text is tiny, unless the site
         has a zoom: the toolbar's zoom button offers it, and nothing moves
         until you take it."""
-        from services.navigation_service import ZOOM_LEVELS
+        from browser.navigation.navigation_service import ZOOM_LEVELS
 
         url = tab.url()
         host = site_key(url)
@@ -10372,7 +10373,7 @@ class BrowserWindow(QMainWindow):
         self.address_bar.set_search_name(search_engine_name(self.config))
         # Typed text goes to the search engine only when allowed, never from
         # incognito.
-        from browser import search_keywords
+        from browser.navigation import search_keywords
 
         self.address_bar.keyword_source = lambda text: search_keywords.match(
             text, self.config
@@ -10437,7 +10438,7 @@ class BrowserWindow(QMainWindow):
             self.tab_bar.set_tab_icon(self.tabs.index(tab), icon)
             if not icon.isNull() and tab.url().scheme() in ("http", "https"):
                 # New Tab's top sites show it on the site's tile.
-                from ui.tab_strip import icon_data
+                from browser.tabs.tab_strip import icon_data
 
                 self.profile_manager.registry.start_pages.remember_icon(
                     self.profile_manager.current_profile_name,
@@ -10453,8 +10454,8 @@ class BrowserWindow(QMainWindow):
         Memory saver unloads tabs. YouTube typed into the Settings tab showed
         a globe in its tab, in History and on New Tab (everyday and ai
         reviews, round 13). Such a tab shows the icon Steed knows for the
-        site, or the one the page names, fetched (browser/site_icons.py)."""
-        from browser import site_icons
+        site, or the one the page names, fetched (browser/navigation/site_icons.py)."""
+        from browser.navigation import site_icons
         from browser.newtab.start_pages import site_host
         from browser.surfaces.management_pages import png_icon
 
@@ -10683,7 +10684,7 @@ class BrowserWindow(QMainWindow):
         if tab in self.tabs and tab.workspace_name and steed_history.empty(url):
             # Its empty page has come, after the Steed page over it (Back to
             # where it was shown): it goes once loaded.
-            from ui import page_sleep
+            from browser.engine import page_sleep
 
             page_sleep.release_under(self, tab)
         tip = getattr(self, "_tip", None)
@@ -10960,7 +10961,7 @@ class BrowserWindow(QMainWindow):
         Cookies and site data for a time range are those of the sites visited
         in it; for all time, of every site in history or with cookies. The
         cache can only be cleared whole. done(summary) is called at the end."""
-        from browser import crash_log
+        from browser.navigation import crash_log
         from browser.profiles import site_data
 
         name = self.profile_manager.current_profile_name
@@ -11229,8 +11230,8 @@ class BrowserWindow(QMainWindow):
 
     def _tab_crashed(self, tab, status, code):
         """A page process ended: say so over the tab, and log it."""
-        from browser import crash_log
-        from ui.crash_panel import CrashPanel
+        from browser.navigation import crash_log
+        from browser.navigation.crash_panel import CrashPanel
 
         reason = webengine.crash_reason(status)
         if (
@@ -11291,12 +11292,12 @@ class BrowserWindow(QMainWindow):
 
     def _show_error_page(self, tab, url, code, name):
         """Steed's page in place of the engine's for a page that didn't load
-        (ui/error_page.py): what happened, Try again, Search for it, Ask
+        (browser/navigation/error_page.py): what happened, Try again, Search for it, Ask
         agent, a site you know a typo away, an archived copy, and the
         error's code under Details."""
         from browser.config import agent_features
         from browser.look.lumen import level
-        from ui import error_page
+        from browser.navigation import error_page
 
         manager = self.profile_manager
         profile = manager.current_profile_name
@@ -11331,7 +11332,7 @@ class BrowserWindow(QMainWindow):
 
     def _error_page_action(self, tab, message):
         """A button on Steed's error page: Steed decides where it leads."""
-        from ui import error_page
+        from browser.navigation import error_page
 
         found = error_page.parse(message)
         shown = getattr(tab, "error_page", None)
@@ -11362,7 +11363,7 @@ class BrowserWindow(QMainWindow):
     def _cover_errors(self, tab):
         """Keep the engine's own error page from showing in tab before
         Steed's (ui/error_page.cover), in the page's colour as it is now."""
-        from ui import error_page
+        from browser.navigation import error_page
 
         style = self.profile_manager.registry.page_style
         profile = self.profile_manager.current_profile_name
@@ -11374,7 +11375,7 @@ class BrowserWindow(QMainWindow):
             error_page.cover(tab.page(), background)
 
     def _site_refused(self, tab, url):
-        from ui.crash_panel import RefusedPanel
+        from browser.navigation.crash_panel import RefusedPanel
 
         if (
             self._closing
@@ -11394,7 +11395,7 @@ class BrowserWindow(QMainWindow):
             tab.crash_panel = None
 
     def _open_crash_log(self):
-        from ui.crash_panel import CrashLogDialog
+        from browser.navigation.crash_panel import CrashLogDialog
 
         dialog = CrashLogDialog(self.config.config_dir, self)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -11683,7 +11684,7 @@ class BrowserWindow(QMainWindow):
         """The profiles that had a window open when Steed last ran, that are
         still there (not renamed or deleted since)."""
         from browser.profiles.profile_storage import ProfileStorage
-        from browser.tab_manager import last_open_profiles
+        from browser.tabs.tab_manager import last_open_profiles
         from browser.utils import get_profile_path, sanitize_profile_name
 
         try:
@@ -11728,7 +11729,7 @@ class BrowserWindow(QMainWindow):
                 names.append(manager.current_profile_name)
         if closing and not names:
             return  # The last window: what it showed comes back.
-        from browser.tab_manager import record_open_profiles
+        from browser.tabs.tab_manager import record_open_profiles
 
         try:
             record_open_profiles(self.config.config_dir, names)
@@ -11746,8 +11747,8 @@ class BrowserWindow(QMainWindow):
             return ""
         cached = getattr(tab, "_saved_icon_data", None)
         if cached is None or cached[0] != icon.cacheKey():
-            from browser.tab_manager import MAX_SAVED_ICON
-            from ui.tab_strip import icon_data
+            from browser.tabs.tab_manager import MAX_SAVED_ICON
+            from browser.tabs.tab_strip import icon_data
 
             data = icon_data(icon)
             cached = (icon.cacheKey(), data if len(data) <= MAX_SAVED_ICON else "")
@@ -11817,7 +11818,7 @@ class BrowserWindow(QMainWindow):
                 self._open_window(profile, states, frame=frame)
 
     def _restore_states(self, saved):
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         lazy = memory_modes.values(self.config)["restore_tabs_lazily"]
         self._restoring_tabs = True
@@ -11846,7 +11847,7 @@ class BrowserWindow(QMainWindow):
                     if state.icon and self.tabs[-1].pending_url is not None:
                         # Not loaded yet: the site's icon from last time, not
                         # a blank globe.
-                        from ui.tab_strip import icon_from_data
+                        from browser.tabs.tab_strip import icon_from_data
 
                         self.tabs[-1].pending_icon = state.icon
                         self.tab_bar.set_tab_icon(
@@ -12059,7 +12060,7 @@ class BrowserWindow(QMainWindow):
             self._open_palette("%")
             return
         if self._tab_map is None:
-            from ui.tab_map import TabMap
+            from browser.tabs.tab_map import TabMap
 
             self._tab_map = TabMap(self)
             self._tab_map.released.connect(self._release_tab_map)
@@ -12110,7 +12111,7 @@ class BrowserWindow(QMainWindow):
 
     def _memory_pressure_changed(self, low):
         """Low system memory: follow Memory saver now, then restore settings."""
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         if self._closing:
             return
@@ -12121,7 +12122,7 @@ class BrowserWindow(QMainWindow):
 
     def _tab_keeps_running(self, tab):
         """Tabs that must stay active whatever the memory mode says."""
-        from ui import page_sleep
+        from browser.engine import page_sleep
 
         if (
             # Steed's own pages unload as web tabs do (ui/page_sleep).
@@ -12182,10 +12183,10 @@ class BrowserWindow(QMainWindow):
 
     def _discard_tab(self, tab):
         """Unload a background tab after letting the site save its state."""
-        from browser.page_unload import DISCARD_TIMEOUT_MS, run_unload_handlers
+        from browser.engine.page_unload import DISCARD_TIMEOUT_MS, run_unload_handlers
 
         if getattr(tab, "workspace_name", None):
-            from ui import page_sleep
+            from browser.engine import page_sleep
 
             page_sleep.sleep(self, tab)
             return
@@ -12223,7 +12224,7 @@ class BrowserWindow(QMainWindow):
             # several MB there for each loaded tab) is freed, but the C heap
             # keeps it until it is trimmed: measured, 100 MB after unloading
             # ten tabs. Once a burst of unloads is over, it goes back.
-            from browser import memory_modes, memory_trim
+            from browser.engine import memory_modes, memory_trim
 
             memory_trim.schedule()
             memory_modes.events().tab_unloaded.emit()
@@ -12351,7 +12352,7 @@ class BrowserWindow(QMainWindow):
 
         # Memory saver freezes background tabs within minutes: keeping one
         # running is then an everyday choice, beside Mute, not under More.
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         keep_here = memory_modes.tabs_go_soon(self._memory)
         if keep_here:
@@ -12955,7 +12956,7 @@ class BrowserWindow(QMainWindow):
                 divider.hide()
             return
         if divider is None:
-            from ui.split_view import SplitDivider
+            from browser.tabs.split_view import SplitDivider
 
             divider = self.split_divider = SplitDivider(self)
         layout = self.tab_layout
@@ -13200,7 +13201,7 @@ class BrowserWindow(QMainWindow):
     def _ask_group(self, tab, current):
         """The group box at tab, filled in from current (a group, or None):
         (name, colour key) as answered, or None when cancelled."""
-        from ui.group_dialog import GroupNameDialog
+        from browser.tabs.group_dialog import GroupNameDialog
 
         box = GroupNameDialog(
             self,
@@ -13406,7 +13407,7 @@ class BrowserWindow(QMainWindow):
         return saved
 
     def _session_history(self):
-        from browser.session_history import SessionHistory
+        from browser.tabs.session_history import SessionHistory
 
         if self.tab_manager is None:
             return None
@@ -13440,7 +13441,7 @@ class BrowserWindow(QMainWindow):
         if entry is None:
             return []
         # Groups the entry's tabs belong to come back too.
-        from browser.tab_manager import TabGroup
+        from browser.tabs.tab_manager import TabGroup
 
         groups = self.tab_manager.groups
         for group in entry["groups"]:
@@ -13584,7 +13585,7 @@ class BrowserWindow(QMainWindow):
             menu.addAction(tr("No closed windows")).setEnabled(False)
 
     def _open_session_history(self):
-        from ui.session_history_dialog import SessionHistoryDialog
+        from browser.tabs.session_history_dialog import SessionHistoryDialog
 
         if self.tab_manager is None or self.tab_manager.private:
             QMessageBox.information(
@@ -13598,14 +13599,14 @@ class BrowserWindow(QMainWindow):
         return self._present_dialog(dialog, modal=False)
 
     def _save_window_as_session(self, name=None):
-        from ui.named_sessions_dialog import save_window
+        from browser.tabs.named_sessions_dialog import save_window
 
         return save_window(self, name)
 
     def open_sessions(self, save=False):
         """Tabs → More tab tools → Sessions…: this profile's named sessions;
         save opens it ready to name a new one (Save session…)."""
-        from ui.named_sessions_dialog import NamedSessionsDialog
+        from browser.tabs.named_sessions_dialog import NamedSessionsDialog
 
         if self.tab_manager is None or self.tab_manager.private:
             QMessageBox.information(
@@ -13621,7 +13622,7 @@ class BrowserWindow(QMainWindow):
         from datetime import datetime
         from uuid import uuid4
 
-        from browser.tab_manager import TabGroup
+        from browser.tabs.tab_manager import TabGroup
 
         if self.tab_manager is None or self.tab_manager.private:
             self.status_bar.showMessage(
@@ -13691,7 +13692,7 @@ class BrowserWindow(QMainWindow):
         return group
 
     def _workspaces(self):
-        from browser.workspaces import Workspaces
+        from browser.tabs.workspaces import Workspaces
 
         if self.tab_manager is None or self.tab_manager.private:
             return None
@@ -13985,7 +13986,7 @@ class BrowserWindow(QMainWindow):
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return
-        from ui.tab_organizer import OrganizeDialog
+        from browser.tabs.tab_organizer import OrganizeDialog
 
         tabs = [t for t in self.tabs if t.url().scheme() in ("http", "https")]
         if len(tabs) < 2:
@@ -14026,7 +14027,7 @@ class BrowserWindow(QMainWindow):
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return
-        from ui.compare_tabs import CompareDialog
+        from browser.tabs.compare_tabs import CompareDialog
 
         pages = sum(t.url().scheme() in ("http", "https") for t in self.tabs)
         if pages < (1 if summarise else 2):
@@ -14094,7 +14095,7 @@ class BrowserWindow(QMainWindow):
         ):
             signal.disconnect()
         tab.hide()
-        from browser.page_unload import run_unload_handlers
+        from browser.engine.page_unload import run_unload_handlers
 
         def delete(*_):
             if not sip.isdeleted(tab):
@@ -14113,7 +14114,7 @@ class BrowserWindow(QMainWindow):
         if self._closing:
             event.accept()
             return
-        from browser import memory_trim
+        from browser.engine import memory_trim
 
         memory_trim.schedule()
         # Downloads are shared by every window on this registry, so the decision is
@@ -14164,7 +14165,7 @@ class BrowserWindow(QMainWindow):
                 )
                 return
         # Let sites save state before their pages are destroyed below.
-        from browser.page_unload import run_unload_handlers_now
+        from browser.engine.page_unload import run_unload_handlers_now
 
         run_unload_handlers_now([tab.page() for tab in self.tabs])
         if self._closing or sip.isdeleted(self):
@@ -14624,7 +14625,7 @@ class BrowserWindow(QMainWindow):
             # At the part it was at (Layout), coming back to it.
             controller = panel = StylePage(self, tab.steed_sections.get("style"))
         elif name == "memory":
-            from ui.memory_page import MemoryPage
+            from browser.engine.memory_page import MemoryPage
 
             controller = panel = MemoryPage(self)
         elif name == "userscripts":
@@ -14632,7 +14633,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = UserScriptsPage(self)
         elif name == "features":
-            from ui.features_page import FeaturesPage
+            from browser.engine.features_page import FeaturesPage
 
             controller = panel = FeaturesPage(self)
         elif name == "access":
@@ -14648,7 +14649,7 @@ class BrowserWindow(QMainWindow):
 
             controller = panel = AppsPage(self)
         elif name == "config":
-            from ui.config_page import ConfigPage
+            from browser.settings.config_page import ConfigPage
 
             controller = panel = ConfigPage(self)
         else:
@@ -14706,7 +14707,7 @@ class BrowserWindow(QMainWindow):
         self._update_zoom()
         self._update_loading_indicator()
         self._update_history_buttons()
-        from ui import page_sleep
+        from browser.engine import page_sleep
 
         # The empty page under it goes once it has loaded (a web page that
         # Back returns to stays).
@@ -14737,7 +14738,7 @@ class BrowserWindow(QMainWindow):
         if name is None:
             return
         if keep_page:
-            from ui import page_sleep
+            from browser.engine import page_sleep
 
             page_sleep.keep_under(tab)
         if self.find_bar._page is controller.surface.page:
@@ -15052,7 +15053,7 @@ class BrowserWindow(QMainWindow):
             self.status_bar.showMessage(f"Spell check: {why}", 8000)
 
     def _spellcheck_ready(self, language):
-        from services.spellcheck import LANGUAGES
+        from browser.engine.spellcheck import LANGUAGES
 
         if not self._closing and self.isActiveWindow():
             self.status_bar.showMessage(
@@ -15072,11 +15073,11 @@ class BrowserWindow(QMainWindow):
 
     def _settings_changed(self):
         if not self._closing:
-            from browser import memory_modes
+            from browser.engine import memory_modes
             from browser.surfaces.interface_mode import native
 
             self._memory = memory_modes.apply_process_policies(self.config)
-            from browser import page_unload
+            from browser.engine import page_unload
 
             page_unload.ENABLED = bool(self.config.get("save_before_closing", True))
             if self._palette is not None and self._palette.native != native():
@@ -15553,7 +15554,7 @@ class BrowserWindow(QMainWindow):
     def _saved_bookmark(self, tab):
         """The bookmark the star shows for a tab (its address, or the one it
         was asked for before the site redirected), or None."""
-        from ui.address_bar import bookmarked_address
+        from browser.navigation.address_bar import bookmarked_address
 
         source = self._bookmarks_profile()
         try:

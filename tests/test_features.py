@@ -23,7 +23,7 @@ from browser.profiles.cookie_snapshot import (
     VERIFIED_AGAINST_QT,
     CookieSnapshot,
 )
-from browser.tab_manager import ClosedTabHistory, TabState
+from browser.tabs.tab_manager import ClosedTabHistory, TabState
 from browser.utils import load_json, save_json
 from browser.webengine import (
     GOOGLE_LOGIN_USER_AGENT,
@@ -265,7 +265,7 @@ class FeatureTests(unittest.TestCase):
         with patch("browser.privacy.ad_blocker.QNetworkAccessManager"):
             service = AdBlocker(self.config)
         rules = ["||ads.fixture.example^"]
-        with patch("browser.memory_trim.schedule") as schedule:
+        with patch("browser.engine.memory_trim.schedule") as schedule:
             service.install(FilterEngine(rules), rules)
         schedule.assert_called_once()
         self.assertEqual(service.base_rules, rules)

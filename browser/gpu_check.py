@@ -251,7 +251,7 @@ def frame_stats(intervals):
 def process_memory_mb(root):
     """Memory (PSS, MB) of Steed's process and every engine process it
     started: {"total": ..., "gpu": ..., "renderers": n}."""
-    from browser.memory_modes import _process_tree, _pss_kb
+    from browser.engine.memory_modes import _process_tree, _pss_kb
 
     total = gpu = 0
     renderers = 0
@@ -471,7 +471,7 @@ def run_phase(phase, tabs, out):
     _wait(app, lambda: False, 1)
     from PyQt6.QtCore import QEvent
 
-    from browser.qt_cleanup import release_leftovers
+    from browser.engine.qt_cleanup import release_leftovers
 
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     release_leftovers(app)

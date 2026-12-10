@@ -13,9 +13,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import search_keywords
 from browser.browser_window import BrowserWindow
 from browser.menus import shortcuts
+from browser.navigation import search_keywords
 from browser.privacy.ad_blocker import own_rules
 from ui.settings_review import SettingsReviewDialog
 
@@ -248,7 +248,7 @@ class SettingsProposalTests(unittest.TestCase):
         # tabs". The agent couldn't read the layout, proposed a whole one
         # from Steed's defaults (undoing compact spacing) and said it can't
         # change the memory mode. Now both are read and changed here.
-        from browser import memory_modes
+        from browser.engine import memory_modes
         from browser.look.layout_preferences import preferences_from_config
 
         layout = preferences_from_config(self.config)
@@ -326,7 +326,7 @@ class SettingsProposalTests(unittest.TestCase):
         # Round 13: agents read every setting steed:config lists (name,
         # value, default, type, description) from the same description, one
         # by name or a search, rather than all of them every time.
-        from browser import config_settings
+        from browser.settings import config_settings
 
         self.config.set("tab_freeze_minutes", 10)
         task, client = self.task()

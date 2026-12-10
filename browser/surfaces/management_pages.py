@@ -865,7 +865,7 @@ def controller(window, name, source_tab=None):
 
         return StartPageDialog(registry.start_pages, profile, window)
     if name == "tab-groups":
-        from ui.group_dialog import GroupDialog
+        from browser.tabs.group_dialog import GroupDialog
 
         return GroupDialog(window)
     if name == "permissions":

@@ -15,11 +15,11 @@ from test_ask_agent import FakeSidebar
 
 from browser.browser_window import BrowserWindow
 from browser.desktop.desktop_notify import DesktopNotifier
+from browser.tabs.compare_tabs import COMPARE, CompareDialog
+from browser.tabs.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
 from browser.watches.watches import then_prompt
 from services import agent_once
 from ui.agent_sidebar import AgentSidebar
-from ui.compare_tabs import COMPARE, CompareDialog
-from ui.tab_organizer import OrganizeDialog, organize_prompt, parse_plan
 
 ORGANIZER = [
     sys.executable,

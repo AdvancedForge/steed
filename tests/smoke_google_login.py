@@ -220,7 +220,7 @@ def smoke_test():
                 window.close()
             # Shut down as Steed does: let the window finish closing (pages
             # go before their profiles), quit through the event loop and
-            # release what's left (browser/qt_cleanup.py). Deleting the
+            # release what's left (browser/engine/qt_cleanup.py). Deleting the
             # application straight after close() crashed now and then.
             deadline = time.monotonic() + 10
             while (
@@ -233,7 +233,7 @@ def smoke_test():
                 time.sleep(0.01)
             QTimer.singleShot(0, app.quit)
             app.exec()
-            from browser.qt_cleanup import release_leftovers
+            from browser.engine.qt_cleanup import release_leftovers
 
             release_leftovers(app)  # As main() does before the app goes.
             sip.delete(app)

@@ -44,7 +44,7 @@ QUICK_TESTS = (
 PROBE = """
 import json, sys
 sys.path.insert(0, %r)
-from browser import engine_features, webengine
+from browser.engine import engine_features; from browser import webengine
 from PyQt6.QtWidgets import QApplication
 app = QApplication(sys.argv)
 found = []

@@ -952,7 +952,7 @@ class WindowTests(WindowBase):
         self.assertEqual(self.window.extension_installer.adding, {})
 
     def test_add_from_the_store_page_bar_and_follow_sync(self):
-        from browser import sync
+        from browser.settings import sync
 
         Pages.store = {STORE_ID: crx(write_extension(self.root / "store"))}
         page = QUrl(f"https://chromewebstore.google.com/detail/test/{STORE_ID}")

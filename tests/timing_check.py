@@ -77,9 +77,10 @@ def run_round(home: Path, restored: bool, load_all: bool) -> dict:
     from PyQt6.QtWidgets import QApplication
 
     import main
-    from browser import memory_modes, webengine
+    from browser import webengine
     from browser.browser_window import BrowserWindow
     from browser.config import Config
+    from browser.engine import memory_modes
 
     class HideWatch(QObject):
         """Notes when the window leaves the screen, before cleanup finishes."""

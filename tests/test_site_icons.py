@@ -1,4 +1,4 @@
-"""Site icons Steed fetches itself (browser/site_icons.py)."""
+"""Site icons Steed fetches itself (browser/navigation/site_icons.py)."""
 
 import unittest
 
@@ -6,7 +6,7 @@ from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QColor, QImage
 from qt_test_support import application
 
-from browser.site_icons import choose, decode
+from browser.navigation.site_icons import choose, decode
 
 
 class SiteIconTests(unittest.TestCase):

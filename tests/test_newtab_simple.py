@@ -646,7 +646,7 @@ class SimpleNewTabTests(unittest.TestCase):
         window._show_tab_preview(window.tabs.index(tab), QPoint(10, 10))
         card = window.tab_preview
         self.assertTrue(card.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground))
-        from ui.tab_preview import WIDTH
+        from browser.tabs.tab_preview import WIDTH
 
         self.assertEqual(card.card.width(), WIDTH + 20)
         window.config.set("tab_card_fixed_width", False)
@@ -1088,7 +1088,7 @@ class SimpleNewTabTests(unittest.TestCase):
         from PyQt6.QtGui import QIcon, QPixmap
 
         from browser.newtab.start_pages import site_hue
-        from ui.tab_strip import icon_data
+        from browser.tabs.tab_strip import icon_data
 
         history = self.window.profile_manager.registry.get_history("global")
         history.record("https://news.example/story", "Story")

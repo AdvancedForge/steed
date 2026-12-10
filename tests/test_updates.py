@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from qt_test_support import WAIT_SECONDS, application
 
-from services import updates
+from browser.engine import updates
 
 
 class PyPI(BaseHTTPRequestHandler):

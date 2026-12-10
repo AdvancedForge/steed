@@ -659,8 +659,8 @@ def prepare_engine_environment() -> None:
     # system's font setup plus the bundled folder.
     if (FONTS / "fonts.conf").is_file():
         os.environ.setdefault("FONTCONFIG_FILE", str(FONTS / "fonts.conf"))
-    # Spell check dictionaries (services.spellcheck); read when the engine starts.
-    from services import spellcheck
+    # Spell check dictionaries (browser.engine.spellcheck); read when the engine starts.
+    from browser.engine import spellcheck
 
     try:
         spellcheck.folder().mkdir(parents=True, exist_ok=True)

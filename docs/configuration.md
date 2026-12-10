@@ -335,7 +335,7 @@ Start pages, Website permissions; the page links to them). Steed's own records
 under a folded **Steed's own records**, read-only.
 
 It is the last entry of Settings → All pages ("Every setting by name").
-`browser/config_settings.py` describes each setting once, for this page and
+`browser/settings/config_settings.py` describes each setting once, for this page and
 for agents; a test fails when the code reads a `config.json` key it doesn't
 describe, so a new setting gets its row.
 

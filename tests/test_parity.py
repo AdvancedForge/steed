@@ -595,7 +595,7 @@ class WindowTests(unittest.TestCase):
         incognito.close()
 
     def test_spell_check_follows_the_setting(self):
-        from services import spellcheck
+        from browser.engine import spellcheck
 
         registry = self.window.profile_manager.registry
         folder = Path(self.directory.name) / "dicts"

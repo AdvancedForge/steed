@@ -9,9 +9,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import application, keep_directory
 
-from browser import search_keywords
 from browser.browser_window import BrowserWindow
 from browser.history.browsing_history import HistoryEntry
+from browser.navigation import search_keywords
 
 
 class Config(dict):
@@ -117,7 +117,7 @@ class AddressBarTests(unittest.TestCase):
         self.assertEqual(self.field.text(), "exa")
 
     def test_your_own_sites_come_before_search_suggestions_and_complete(self):
-        from ui.address_bar import KIND_ROLE
+        from browser.navigation.address_bar import KIND_ROLE
 
         self.bar.set_search_name("DuckDuckGo")
         self.bar.set_search_suggestions("https://duckduckgo.com/?q={}", True)
@@ -134,7 +134,7 @@ class AddressBarTests(unittest.TestCase):
             ]
 
         with patch(
-            "browser.search_suggestions.SearchSuggestions.request",
+            "browser.navigation.search_suggestions.SearchSuggestions.request",
             return_value=found,
         ):
             self.type("guar")
@@ -156,7 +156,7 @@ class AddressBarTests(unittest.TestCase):
             self.assertIn("suggest", [kind for kind, _ in rows()])
 
     def test_keywords_dialog_adds_and_removes_your_own(self):
-        from ui.search_keywords_dialog import SearchKeywordsDialog
+        from browser.navigation.search_keywords_dialog import SearchKeywordsDialog
 
         dialog = SearchKeywordsDialog(self.window.config, self.window)
         try:

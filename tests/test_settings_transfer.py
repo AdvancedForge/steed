@@ -11,8 +11,8 @@ from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtWidgets import QLabel
 from qt_test_support import application, keep_directory
 
-from browser import settings_transfer as transfer
 from browser.look.layout_preferences import preferences_from_config
+from browser.settings import settings_transfer as transfer
 
 
 class TransferTests(unittest.TestCase):
@@ -182,7 +182,9 @@ class TransferTests(unittest.TestCase):
         path = self.root / "cut.json"
         path.write_text(text[:100], encoding="utf-8")
         with (
-            patch("ui.settings_transfer_dialog.ImportSettingsDialog") as dialog,
+            patch(
+                "browser.settings.settings_transfer_dialog.ImportSettingsDialog"
+            ) as dialog,
             patch("browser.browser_window.QMessageBox.warning") as warned,
         ):
             self.assertIsNone(self.window.import_settings(str(path)))
@@ -241,7 +243,10 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(transfer.changes(self.registry, self.profile, found), [])
 
     def test_the_dialogs_save_the_ticked_groups_and_apply_the_ticked_changes(self):
-        from ui.settings_transfer_dialog import ExportSettingsDialog, open_file
+        from browser.settings.settings_transfer_dialog import (
+            ExportSettingsDialog,
+            open_file,
+        )
 
         self.config.set("home_page", "https://home.example/")
         self.pages.add_bookmark(self.profile, "https://here.example/", "Here")

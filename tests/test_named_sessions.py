@@ -12,9 +12,9 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import named_sessions
-from browser.named_sessions import NamedSessions
-from browser.tab_manager import TabState
+from browser.tabs import named_sessions
+from browser.tabs.named_sessions import NamedSessions
+from browser.tabs.tab_manager import TabState
 
 
 def state(url, title=""):
@@ -211,7 +211,7 @@ class WindowTests(unittest.TestCase):
 
     def test_dialog_menus_and_palette(self):
         from browser.menus.command_palette import menu_commands
-        from ui.named_sessions_dialog import NamedSessionsDialog
+        from browser.tabs.named_sessions_dialog import NamedSessionsDialog
 
         names = {text for _, text, _ in menu_commands(self.window._layout_menus)}
         self.assertTrue({"Save session…", "Sessions…"} <= names)

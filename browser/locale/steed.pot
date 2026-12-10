@@ -63,7 +63,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py ui/search_keywords_dialog.py
+#: browser/bookmarks/bookmarks_dialog.py browser/navigation/search_keywords_dialog.py
 msgid "Address"
 msgstr ""
 
@@ -71,7 +71,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/extensions/extensions_dialog.py browser/surfaces/management_pages.py ui/search_keywords_dialog.py
+#: browser/bookmarks/bookmarks_dialog.py browser/extensions/extensions_dialog.py browser/navigation/search_keywords_dialog.py browser/surfaces/management_pages.py
 msgid "Remove"
 msgstr ""
 
@@ -151,7 +151,7 @@ msgstr ""
 msgid "Export HTML…"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py browser/extensions/extensions_from_dialog.py ui/search_keywords_dialog.py browser/web/agents.html browser/web/dialog.html
+#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py browser/extensions/extensions_from_dialog.py browser/navigation/search_keywords_dialog.py browser/web/agents.html browser/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -328,7 +328,7 @@ msgstr ""
 msgid "Manage commands…"
 msgstr ""
 
-#: browser/browser_window.py ui/address_bar.py
+#: browser/browser_window.py browser/navigation/address_bar.py
 #, python-brace-format
 msgid "Search {engine} for “{words}”"
 msgstr ""
@@ -369,7 +369,7 @@ msgstr ""
 msgid "About this page"
 msgstr ""
 
-#: browser/browser_window.py ui/error_page.py
+#: browser/browser_window.py browser/navigation/error_page.py
 msgid "Ask agent"
 msgstr ""
 
@@ -461,11 +461,11 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr ""
 
-#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/surfaces/html_dialog.py ui/address_bar.py ui/settings_dialog.py
+#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
 msgid "Incognito"
 msgstr ""
 
-#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/surfaces/html_dialog.py ui/address_bar.py ui/settings_dialog.py
+#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
 msgid "Private profile"
 msgstr ""
 
@@ -558,7 +558,7 @@ msgstr ""
 msgid "Add from Chrome Web Store link…"
 msgstr ""
 
-#: browser/browser_window.py browser/menus/commands.py ui/address_bar.py
+#: browser/browser_window.py browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Extensions"
 msgstr ""
 
@@ -743,7 +743,7 @@ msgid_plural "{n} bytes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: browser/downloads/download_dialog.py browser/menus/commands.py ui/address_bar.py browser/web/settings.html
+#: browser/downloads/download_dialog.py browser/menus/commands.py browser/navigation/address_bar.py browser/web/settings.html
 msgid "Profile"
 msgstr ""
 
@@ -811,7 +811,7 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
-#: browser/downloads/download_dialog.py browser/surfaces/management_pages.py ui/address_bar.py browser/web/settings.html
+#: browser/downloads/download_dialog.py browser/navigation/address_bar.py browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Downloads"
 msgstr ""
 
@@ -845,7 +845,7 @@ msgstr ""
 msgid "{done} (size unknown)"
 msgstr ""
 
-#: browser/downloads/download_dialog.py browser/surfaces/management_pages.py ui/address_bar.py
+#: browser/downloads/download_dialog.py browser/navigation/address_bar.py browser/surfaces/management_pages.py
 msgid "Paused"
 msgstr ""
 
@@ -884,6 +884,84 @@ msgstr ""
 
 #: browser/downloads/download_dialog.py
 msgid "Agents can use it once that folder's access is turned on."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "{n} background tab"
+msgid_plural "{n} background tabs"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "sign-in sharing in {n} profile"
+msgid_plural "sign-in sharing in {n} profiles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Unloading {tabs} and resting {sharing}…"
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Unloading {tabs}…"
+msgstr ""
+
+#: browser/engine/memory_page.py
+msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Rested {sharing} and gave freed memory back to the system."
+msgstr ""
+
+#: browser/engine/memory_page.py
+msgid "Gave freed memory back to the system."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Unloading {n} tab: it comes back when you select it."
+msgid_plural "Unloading {n} tabs: each comes back when you select it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/engine/memory_page.py
+msgid "That tab has to keep running, or is unloaded already."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Unloaded {tabs} and rested {sharing}:"
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Unloaded {tabs}:"
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Rested {sharing}:"
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "{saved} MB freed, Steed now uses {after} MB."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Steed uses {after} MB."
+msgstr ""
+
+#: browser/engine/memory_page.py
+#, python-brace-format
+msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
 msgstr ""
 
 #: browser/extensions/extension_install.py
@@ -1076,17 +1154,17 @@ msgstr ""
 msgid "Agents are off here (Settings → Agents, or an incognito window). % searches your tabs."
 msgstr ""
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 #, python-brace-format
 msgid "Ask {name}: “{question}”"
 msgstr ""
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 #, python-brace-format
 msgid "Ask {name} about this page"
 msgstr ""
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 #, python-brace-format
 msgid "Ask {name}"
 msgstr ""
@@ -1211,7 +1289,7 @@ msgstr ""
 msgid "Import from another browser…"
 msgstr ""
 
-#: browser/menus/commands.py ui/synced_tabs.py
+#: browser/menus/commands.py browser/settings/synced_tabs.py
 msgid "Sync…"
 msgstr ""
 
@@ -1323,19 +1401,19 @@ msgstr ""
 msgid "Close window"
 msgstr ""
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Back"
 msgstr ""
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Forward"
 msgstr ""
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Reload"
 msgstr ""
 
-#: browser/menus/commands.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Home"
 msgstr ""
 
@@ -1483,7 +1561,7 @@ msgstr ""
 msgid "Reset zoom"
 msgstr ""
 
-#: browser/menus/commands.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Reader view"
 msgstr ""
 
@@ -2043,6 +2121,394 @@ msgstr ""
 msgid "Every command has Steed's own shortcut again."
 msgstr ""
 
+#: browser/navigation/address_bar.py
+msgid "Passwords: fill, copy or save a login for this site"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "Switch to tab · {address}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "Search {engine}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Address and search bar"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Enter URL or search..."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Search or enter an address"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/settings.html
+msgid "Search"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Reader"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Leave reader view"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/surfaces/management_pages.py browser/web/passwords.html browser/web/settings.html
+msgid "Passwords"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Reset page zoom"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Media controls"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Workspace"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Switch workspace"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Container"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/surfaces/html_menu.py browser/web/menu.html
+msgid "Browser menu"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "⏸ Agents paused · Resume"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents paused. Resume agents"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "Small text: zoom to {percent}%?"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "The text on this page is small. Click to zoom this site to {percent}%."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "{percent}%"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "Container: {name}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close this window and those opened from it."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "Profile: {name} · switch or manage profiles"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/surfaces/html_dialog.py
+#, python-brace-format
+msgid "Profile: {name}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Edit this bookmark"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents are off in the private profile"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents are off in incognito"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+#, python-brace-format
+msgid "Your assistant answers, with {pages}"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+msgid "Your assistant answers, with this page"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+msgid "Your assistant answers"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Search keyword"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Go to this address"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+#, python-brace-format
+msgid "{engine} suggestion"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Go to this site"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Connection is encrypted (HTTPS). Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Connection is not encrypted. Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Steed page"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "This page couldn't load. Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Site information"
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "Can't find {host}"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "No site answers at this address. Check the spelling."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host} refused to connect"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "The site may be down, or not open to visitors."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "The connection to {host} broke"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Usually a passing hiccup: trying again often works."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host} took too long to answer"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "The site may be busy or down."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "You're offline"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Check your Wi-Fi or network cable, then try again."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "This connection isn't private"
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host} keeps sending you round in circles"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Clearing this site's cookies often fixes it."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Can't reach the proxy"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Check the proxy in your network settings."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host} was blocked"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "A blocking rule stopped this page."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "{host} isn't working"
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "It answered with error {code} and nothing to show."
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "Can't open {host}"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Something went wrong on the way."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Go back"
+msgstr ""
+
+#: browser/navigation/error_page.py browser/web/passwords.html
+msgid "Try again"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Search for it"
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "I can't open {address} ({code}). What's going on, and where else can I find what I was after?"
+msgstr ""
+
+#: browser/navigation/error_page.py
+#, python-brace-format
+msgid "Did you mean {site}?"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "See an archived copy"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Details"
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+msgid "Use a keyword of 1 to 12 letters or digits."
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+msgid "Give the search a name."
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+#, python-brace-format
+msgid "Use a web address with {q} where the search text goes."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py browser/web/settings.html
+msgid "Search keywords"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+#, python-brace-format
+msgid "Type a keyword, a space and your search in the address bar: “w steed” searches Wikipedia. Select one to change it; add your own search with {q} where the words go."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Keyword"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Searches"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "No keywords: add one below"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Keyword, e.g. mdn"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Name, e.g. MDN"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Save keyword"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Bring back Steed's keywords"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+#, python-brace-format
+msgid "{name} (built in)"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Remove a keyword first."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Select a keyword to remove."
+msgstr ""
+
 #: browser/newtab/news_feed.py
 msgid "Add an RSS or Atom feed in Customize to turn on news."
 msgstr ""
@@ -2073,11 +2539,6 @@ msgstr ""
 
 #: browser/newtab/start_pages.py
 msgid "Every profile"
-msgstr ""
-
-#: browser/newtab/start_pages.py browser/surfaces/html_dialog.py ui/address_bar.py
-#, python-brace-format
-msgid "Profile: {name}"
 msgstr ""
 
 #: browser/newtab/start_pages.py
@@ -2931,18 +3392,601 @@ msgstr ""
 msgid "cookies allowed for {sites}"
 msgstr ""
 
-#: browser/search_keywords.py
-msgid "Use a keyword of 1 to 12 letters or digits."
+#: browser/settings/settings_dialog.py
+msgid "Profiles could not be loaded. Close and reopen settings to try again."
 msgstr ""
 
-#: browser/search_keywords.py
-msgid "Give the search a name."
+#: browser/settings/settings_dialog.py browser/web/settings.js
+msgid "Saved."
 msgstr ""
 
-#: browser/search_keywords.py
+#: browser/settings/settings_dialog.py
 #, python-brace-format
-msgid "Use a web address with {q} where the search text goes."
+msgid "Saved. Steed is shown in {name} the next time it starts."
 msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Your desktop's language ({name})"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Follow the desktop ({size}%)"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{size}%"
+msgstr ""
+
+#: browser/settings/settings_dialog.py browser/web/settings.html
+msgid "100% (Steed's standard)"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your own endpoint…"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your sidebar agent"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your agent"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Looking for a model on this computer…"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Answered on this computer: nothing leaves it unless {name} answers instead."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Answered on this computer: nothing leaves it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Answered by your server at {host}, or {name} when it can't."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Answered by your server at {host}: nothing goes beyond your network."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Answered at {host}, or {name} when it can't."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Answered at {host}."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{name} answers when its answer isn't the shape the job asked for, or it doesn't answer: then the question goes to it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "It isn't answering now: start it, then Look again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{n} model found on this computer; with one, nothing leaves it."
+msgid_plural "{n} models found on this computer; with one, nothing leaves it."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{server} ({n} model)"
+msgid_plural "{server} ({n} models)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Found: {servers}. Start another server, then Look again to add its models."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "No model found on this computer."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model you have, then Look again. Steed never downloads one."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{name} answers instead"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Say so, and ask no one else"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose Compact, Comfortable or Airy."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The layout changed in another window. Choose again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where the tabs go."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose when the bookmarks bar shows."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an accent colour."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose the photo's colours or neutral greys."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your own size"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "A number of tokens, such as 300k or 2M:"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a number of tokens, such as 300k or 2M."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your own amount"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "An amount in US dollars, as agents report it (up to {most}):"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Choose an amount above $0 and up to {most}, such as 1.50."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Incognito windows keep their own colours."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The private profile keeps its own colours."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The profile Steed comes with: it can't be renamed or deleted."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Kept until Steed quits; it can't be renamed or deleted."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose another startup profile before renaming or archiving this one."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Open in {n} window. Switch it away first."
+msgid_plural "Open in {n} windows. Switch those windows away first."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+msgid "An agent task is using this profile. End its access first."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "A password operation is using this profile. Finish it first."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Use the supported preference fields."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Use the expected preference value types."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Preference text must be at most 4,096 characters without control characters."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose when your Global profile's sign-ins are shared."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where Developer tools open."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how much animation Steed shows."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how much contrast Steed's pages have."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a text size from the list."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a language from the list."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how Steed finds a page's article."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what agents get when they read a page."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose which rules remove tracking from addresses."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose your rules file, or another set of rules."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where answers about words you select appear."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where notifications appear."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how often notifications come."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how incognito windows start."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what Steed does with cookie banners."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what agents' pages do with cookie banners."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Unknown preference."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The settings draft changed. Try the edit again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an existing regular startup profile."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "These settings changed in another window. Reload saved values before saving."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The startup profile changed. Choose it again before saving."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a profile from this workspace."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "That profile changed or was removed. Choose it again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "That profile name already exists."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Open a fresh profile review before confirming."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Renamed {old} to {new}."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Deleted {name}. Its data is kept in deleted_profiles in Steed's data folder, so it can be recovered."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The settings draft changed. Try Save again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose the startup profile before saving."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Loaded saved preferences. Unsaved preference edits were discarded."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether it starts with this look."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether it gets these extensions."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a new window or this window."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "That profile name already exists or is unavailable."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{name}'s tabs are kept for when you switch back."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the offered answers."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Saved. New chats start with it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a setting for new chats."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how hard quick jobs think."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an assistant."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Saved. Quick jobs use it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a model of yours."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what happens when an answer doesn't fit."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the four modes."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "That is not a Steed page."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether the others pause too."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the chat websites."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the chat tools."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Switch to a regular profile to customize its New Tab page."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Switch to a regular profile to import into it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The change could not be completed. Saved preferences are preserved; check profile use and try again."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, with this window's look."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with this window's look."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/settings/settings_dialog.py ui/new_chat_settings.py browser/web/settings.html
+msgid "Never"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Other amount…"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{amount} (yours)"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "{amount} tokens"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "${amount}"
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "Your sidebar agent ({name})"
+msgstr ""
+
+#: browser/settings/sync.py
+msgid "History (sealed with your sync passphrase)"
+msgstr ""
+
+#: browser/settings/sync.py
+msgid "History waits for the sync passphrase, which seals it."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History from"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "How far back history syncs"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last week"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last 30 days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last 90 days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last year"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+#, python-brace-format
+msgid "the last {n} days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+#, python-brace-format
+msgid "History is sealed with your sync passphrase, as passwords are: up to {most} pages a profile, the latest visit anywhere counting. What pages said stays on each computer."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "Seal history only"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "Use this passphrase for history, and leave passwords as they are"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History syncs once you choose a sync folder above and give the sync passphrase below: it is sealed with it, as passwords are."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+msgid "Set up Sync to see your other computers' tabs"
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+msgid "Tick Open tabs in Sync to see them here"
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+msgid "No tabs from your other computers yet"
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+#, python-brace-format
+msgid "{device} · as of {when}"
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+#, python-brace-format
+msgid "Open all {n} in a new window"
+msgid_plural "Open all {n} in a new window"
+msgstr[0] ""
+msgstr[1] ""
 
 #: browser/surfaces/html_dialog.py
 msgid "An incognito window keeps nothing once it closes."
@@ -2954,10 +3998,6 @@ msgstr ""
 
 #: browser/surfaces/html_dialog.py
 msgid "This page shows what belongs to this profile. Switch with the profile button in the toolbar."
-msgstr ""
-
-#: browser/surfaces/html_menu.py ui/address_bar.py browser/web/menu.html
-msgid "Browser menu"
 msgstr ""
 
 #: browser/surfaces/html_surface.py
@@ -2982,10 +4022,6 @@ msgstr ""
 
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Approvals"
-msgstr ""
-
-#: browser/surfaces/management_pages.py ui/address_bar.py browser/web/passwords.html browser/web/settings.html
-msgid "Passwords"
 msgstr ""
 
 #: browser/surfaces/management_pages.py
@@ -3252,12 +4288,12 @@ msgstr ""
 msgid "Switch to a regular profile to use this page."
 msgstr ""
 
-#: browser/sync.py
-msgid "History (sealed with your sync passphrase)"
+#: browser/tabs/group_dialog.py
+msgid "Your own colour (below)"
 msgstr ""
 
-#: browser/sync.py
-msgid "History waits for the sync passphrase, which seals it."
+#: browser/tabs/group_dialog.py
+msgid "Your own colour, as #rrggbb"
 msgstr ""
 
 #: browser/watches/watch_notice.py
@@ -3390,190 +4426,6 @@ msgstr ""
 msgid "Exit full screen"
 msgstr ""
 
-#: ui/address_bar.py
-msgid "Passwords: fill, copy or save a login for this site"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "Switch to tab · {address}"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "Search {engine}"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Address and search bar"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Enter URL or search..."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Search or enter an address"
-msgstr ""
-
-#: ui/address_bar.py browser/web/settings.html
-msgid "Search"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Reader"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Leave reader view"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Reset page zoom"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Media controls"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Workspace"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Switch workspace"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Container"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "⏸ Agents paused · Resume"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents paused. Resume agents"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "Small text: zoom to {percent}%?"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "The text on this page is small. Click to zoom this site to {percent}%."
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "{percent}%"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "Container: {name}"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close this window and those opened from it."
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "Profile: {name} · switch or manage profiles"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Edit this bookmark"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Bookmark this page"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "{tip} ({keys} fills one)"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents are off in the private profile"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents are off in incognito"
-msgstr ""
-
-#: ui/address_bar.py browser/web/palette.js
-#, python-brace-format
-msgid "Your assistant answers, with {pages}"
-msgstr ""
-
-#: ui/address_bar.py browser/web/palette.js
-msgid "Your assistant answers, with this page"
-msgstr ""
-
-#: ui/address_bar.py browser/web/palette.js
-msgid "Your assistant answers"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Search keyword"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Go to this address"
-msgstr ""
-
-#: ui/address_bar.py
-#, python-brace-format
-msgid "{engine} suggestion"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Go to this site"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Connection is encrypted (HTTPS). Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Connection is not encrypted. Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Steed page"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "This page couldn't load. Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Site information"
-msgstr ""
-
 #: ui/agent_pages.py
 msgid "Offer them in the chat"
 msgstr ""
@@ -3605,220 +4457,6 @@ msgstr ""
 msgid "{choice} (yours)"
 msgstr ""
 
-#: ui/error_page.py
-#, python-brace-format
-msgid "Can't find {host}"
-msgstr ""
-
-#: ui/error_page.py
-msgid "No site answers at this address. Check the spelling."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host} refused to connect"
-msgstr ""
-
-#: ui/error_page.py
-msgid "The site may be down, or not open to visitors."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "The connection to {host} broke"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Usually a passing hiccup: trying again often works."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host} took too long to answer"
-msgstr ""
-
-#: ui/error_page.py
-msgid "The site may be busy or down."
-msgstr ""
-
-#: ui/error_page.py
-msgid "You're offline"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Check your Wi-Fi or network cable, then try again."
-msgstr ""
-
-#: ui/error_page.py
-msgid "This connection isn't private"
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host} keeps sending you round in circles"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Clearing this site's cookies often fixes it."
-msgstr ""
-
-#: ui/error_page.py
-msgid "Can't reach the proxy"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Check the proxy in your network settings."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host} was blocked"
-msgstr ""
-
-#: ui/error_page.py
-msgid "A blocking rule stopped this page."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "{host} isn't working"
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "It answered with error {code} and nothing to show."
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "Can't open {host}"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Something went wrong on the way."
-msgstr ""
-
-#: ui/error_page.py
-msgid "Go back"
-msgstr ""
-
-#: ui/error_page.py browser/web/passwords.html
-msgid "Try again"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Search for it"
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "I can't open {address} ({code}). What's going on, and where else can I find what I was after?"
-msgstr ""
-
-#: ui/error_page.py
-#, python-brace-format
-msgid "Did you mean {site}?"
-msgstr ""
-
-#: ui/error_page.py
-msgid "See an archived copy"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Details"
-msgstr ""
-
-#: ui/group_dialog.py
-msgid "Your own colour (below)"
-msgstr ""
-
-#: ui/group_dialog.py
-msgid "Your own colour, as #rrggbb"
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "{n} background tab"
-msgid_plural "{n} background tabs"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "sign-in sharing in {n} profile"
-msgid_plural "sign-in sharing in {n} profiles"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Unloading {tabs} and resting {sharing}…"
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Unloading {tabs}…"
-msgstr ""
-
-#: ui/memory_page.py
-msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Rested {sharing} and gave freed memory back to the system."
-msgstr ""
-
-#: ui/memory_page.py
-msgid "Gave freed memory back to the system."
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Unloading {n} tab: it comes back when you select it."
-msgid_plural "Unloading {n} tabs: each comes back when you select it."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/memory_page.py
-msgid "That tab has to keep running, or is unloaded already."
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Unloaded {tabs} and rested {sharing}:"
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Unloaded {tabs}:"
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Rested {sharing}:"
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "{saved} MB freed, Steed now uses {after} MB."
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Steed uses {after} MB."
-msgstr ""
-
-#: ui/memory_page.py
-#, python-brace-format
-msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
-msgstr ""
-
 #: ui/new_chat_settings.py
 msgid "Offer to add it"
 msgstr ""
@@ -3829,10 +4467,6 @@ msgstr ""
 
 #: ui/new_chat_settings.py
 msgid "Don't offer it"
-msgstr ""
-
-#: ui/new_chat_settings.py ui/settings_dialog.py browser/web/settings.html
-msgid "Never"
 msgstr ""
 
 #: ui/new_chat_settings.py
@@ -3899,566 +4533,6 @@ msgstr ""
 msgid "{name}'s default"
 msgstr ""
 
-#: ui/search_keywords_dialog.py browser/web/settings.html
-msgid "Search keywords"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-#, python-brace-format
-msgid "Type a keyword, a space and your search in the address bar: “w steed” searches Wikipedia. Select one to change it; add your own search with {q} where the words go."
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Keyword"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Searches"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "No keywords: add one below"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Keyword, e.g. mdn"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Name, e.g. MDN"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Save keyword"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Bring back Steed's keywords"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-#, python-brace-format
-msgid "{name} (built in)"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Remove a keyword first."
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Select a keyword to remove."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Profiles could not be loaded. Close and reopen settings to try again."
-msgstr ""
-
-#: ui/settings_dialog.py browser/web/settings.js
-msgid "Saved."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Saved. Steed is shown in {name} the next time it starts."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Your desktop's language ({name})"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Follow the desktop ({size}%)"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{size}%"
-msgstr ""
-
-#: ui/settings_dialog.py browser/web/settings.html
-msgid "100% (Steed's standard)"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your own endpoint…"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your sidebar agent"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your agent"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Looking for a model on this computer…"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Answered on this computer: nothing leaves it unless {name} answers instead."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Answered on this computer: nothing leaves it."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Answered by your server at {host}, or {name} when it can't."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Answered by your server at {host}: nothing goes beyond your network."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Answered at {host}, or {name} when it can't."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Answered at {host}."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{name} answers when its answer isn't the shape the job asked for, or it doesn't answer: then the question goes to it."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "It isn't answering now: start it, then Look again."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{n} model found on this computer; with one, nothing leaves it."
-msgid_plural "{n} models found on this computer; with one, nothing leaves it."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{server} ({n} model)"
-msgid_plural "{server} ({n} models)"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Found: {servers}. Start another server, then Look again to add its models."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "No model found on this computer."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model you have, then Look again. Steed never downloads one."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{name} answers instead"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Say so, and ask no one else"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose Compact, Comfortable or Airy."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The layout changed in another window. Choose again."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose where the tabs go."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose when the bookmarks bar shows."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose an accent colour."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose the photo's colours or neutral greys."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your own size"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "A number of tokens, such as 300k or 2M:"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a number of tokens, such as 300k or 2M."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your own amount"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "An amount in US dollars, as agents report it (up to {most}):"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Choose an amount above $0 and up to {most}, such as 1.50."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Incognito windows keep their own colours."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The private profile keeps its own colours."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The profile Steed comes with: it can't be renamed or deleted."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Kept until Steed quits; it can't be renamed or deleted."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose another startup profile before renaming or archiving this one."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Open in {n} window. Switch it away first."
-msgid_plural "Open in {n} windows. Switch those windows away first."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-msgid "An agent task is using this profile. End its access first."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "A password operation is using this profile. Finish it first."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Use the supported preference fields."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Use the expected preference value types."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Preference text must be at most 4,096 characters without control characters."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose when your Global profile's sign-ins are shared."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose where Developer tools open."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how much animation Steed shows."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how much contrast Steed's pages have."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a text size from the list."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a language from the list."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how Steed finds a page's article."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose what agents get when they read a page."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose which rules remove tracking from addresses."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose your rules file, or another set of rules."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose where answers about words you select appear."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose where notifications appear."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how often notifications come."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how incognito windows start."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose what Steed does with cookie banners."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose what agents' pages do with cookie banners."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Unknown preference."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The settings draft changed. Try the edit again."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose an existing regular startup profile."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "These settings changed in another window. Reload saved values before saving."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The startup profile changed. Choose it again before saving."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a profile from this workspace."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "That profile changed or was removed. Choose it again."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "That profile name already exists."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Open a fresh profile review before confirming."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Renamed {old} to {new}."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Deleted {name}. Its data is kept in deleted_profiles in Steed's data folder, so it can be recovered."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The settings draft changed. Try Save again."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose the startup profile before saving."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Loaded saved preferences. Unsaved preference edits were discarded."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose whether it starts with this look."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose whether it gets these extensions."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a new window or this window."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "That profile name already exists or is unavailable."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{name}'s tabs are kept for when you switch back."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose one of the offered answers."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Saved. New chats start with it."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a setting for new chats."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose how hard quick jobs think."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose an assistant."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Saved. Quick jobs use it."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a model of yours."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose what happens when an answer doesn't fit."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose one of the four modes."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "That is not a Steed page."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose whether the others pause too."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose one of the chat websites."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose one of the chat tools."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Switch to a regular profile to customize its New Tab page."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Switch to a regular profile to import into it."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The change could not be completed. Saved preferences are preserved; check profile use and try again."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and switched this window to it."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and switched this window to it, with this window's look."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and opened it in a new window."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and opened it in a new window, with this window's look."
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
-msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
-msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
-msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
-msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/settings_dialog.py
-msgid "Other amount…"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{amount} (yours)"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "{amount} tokens"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "${amount}"
-msgstr ""
-
-#: ui/settings_dialog.py
-#, python-brace-format
-msgid "Your sidebar agent ({name})"
-msgstr ""
-
 #: ui/sidebar_grip.py
 msgid "Drag to make the agent sidebar wider or narrower"
 msgstr ""
@@ -4470,80 +4544,6 @@ msgstr ""
 #: ui/sidebar_grip.py
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History from"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "How far back history syncs"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last week"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last 30 days"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last 90 days"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last year"
-msgstr ""
-
-#: ui/sync_dialog.py
-#, python-brace-format
-msgid "the last {n} days"
-msgstr ""
-
-#: ui/sync_dialog.py
-#, python-brace-format
-msgid "History is sealed with your sync passphrase, as passwords are: up to {most} pages a profile, the latest visit anywhere counting. What pages said stays on each computer."
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "Seal history only"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "Use this passphrase for history, and leave passwords as they are"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History syncs once you choose a sync folder above and give the sync passphrase below: it is sealed with it, as passwords are."
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
-msgstr ""
-
-#: ui/synced_tabs.py
-msgid "Set up Sync to see your other computers' tabs"
-msgstr ""
-
-#: ui/synced_tabs.py
-msgid "Tick Open tabs in Sync to see them here"
-msgstr ""
-
-#: ui/synced_tabs.py
-msgid "No tabs from your other computers yet"
-msgstr ""
-
-#: ui/synced_tabs.py
-#, python-brace-format
-msgid "{device} · as of {when}"
-msgstr ""
-
-#: ui/synced_tabs.py
-#, python-brace-format
-msgid "Open all {n} in a new window"
-msgid_plural "Open all {n} in a new window"
-msgstr[0] ""
-msgstr[1] ""
 
 #: services/agent_models.py
 msgid "the largest: careful and slower, uses the most"

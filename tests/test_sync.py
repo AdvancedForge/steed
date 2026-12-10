@@ -13,9 +13,9 @@ import test_html_menus as menus
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
-from browser import sync
 from browser.bookmarks.reading_list import ReadingList
 from browser.passwords import password_vault as pv
+from browser.settings import sync
 
 FAST = (
     nacl.pwhash.argon2id.OPSLIMIT_INTERACTIVE,
@@ -508,7 +508,7 @@ class SyncDialogPageTests(unittest.TestCase):
     def test_ticking_history_shows_what_it_waits_for_without_scrolling(self):
         # Round 19 (walk): the note came below the fold; ticking History
         # showed nothing until you scrolled down to it.
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         window = self.window()
         window.resize(1280, 800)
@@ -558,8 +558,8 @@ class WindowTests(unittest.TestCase):
         self.home.stop()
 
     def test_a_profile_syncs_with_another_computer_through_the_dialog(self):
-        from browser.tab_manager import TabGroup
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
+        from browser.tabs.tab_manager import TabGroup
 
         name = self.window.profile_manager.current_profile_name
         pages = self.registry.start_pages
@@ -643,7 +643,7 @@ class WindowTests(unittest.TestCase):
 
     def test_history_syncs_sealed_once_ticked_and_given_the_passphrase(self):
         from browser.history.browsing_history import BrowsingHistory
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         name = self.window.profile_manager.current_profile_name
         history = self.registry.get_history(name)
@@ -703,7 +703,7 @@ class WindowTests(unittest.TestCase):
         # and then, moved, it sat below the fold: ticking History showed
         # nothing until you scrolled. It goes right under History's switch,
         # pointing to the folder above and the passphrase below.
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         dialog = SyncDialog(self.service, self.window)
         try:
@@ -737,7 +737,7 @@ class WindowTests(unittest.TestCase):
             dialog.deleteLater()
 
     def test_only_what_you_tick_syncs(self):
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         name = self.window.profile_manager.current_profile_name
         pages = self.registry.start_pages
@@ -833,7 +833,7 @@ class WindowTests(unittest.TestCase):
     def test_tabs_from_other_devices(self):
         from PyQt6.QtWidgets import QMenu
 
-        from ui.synced_tabs import fill_menu
+        from browser.settings.synced_tabs import fill_menu
 
         name = self.window.profile_manager.current_profile_name
         config = self.registry.config
@@ -891,7 +891,7 @@ class WindowTests(unittest.TestCase):
         menu.deleteLater()
 
     def test_sync_says_when_and_what_it_settled_and_puts_bookmarks_back(self):
-        from ui.sync_dialog import SyncDialog
+        from browser.settings.sync_dialog import SyncDialog
 
         name = self.window.profile_manager.current_profile_name
         pages = self.registry.start_pages

@@ -352,7 +352,7 @@ class LivePageTests(unittest.TestCase):
 
 class SettingsTests(unittest.TestCase):
     def test_choices_and_your_rules_file_are_checked(self):
-        from ui.settings_dialog import DEFAULTS, SettingsDialog
+        from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
         values = dict(DEFAULTS)
         SettingsDialog._validate_values(values)

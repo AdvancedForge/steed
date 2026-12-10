@@ -9,8 +9,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import build_codecs, engine_features
+from browser import build_codecs
 from browser.browser_window import BrowserWindow
+from browser.engine import engine_features
 
 
 def by_name(features):

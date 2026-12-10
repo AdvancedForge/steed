@@ -6,7 +6,7 @@ import unittest
 
 import repo
 
-from browser import error_hook
+from browser.engine import error_hook
 
 
 class ErrorHookTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class ErrorHookTests(unittest.TestCase):
 
         script = (
             "import sys, tempfile\n"
-            "from browser import error_hook\n"
+            "from browser.engine import error_hook\n"
             "error_hook.install(tempfile.mkdtemp())\n"
             "from PyQt6.QtCore import QCoreApplication, QObject, QEvent, QTimer\n"
             "app = QCoreApplication([])\n"

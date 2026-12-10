@@ -263,7 +263,7 @@ class TabMapTests(unittest.TestCase):
         self.drop(tab_map, groups[0]["id"], cluster=groups[1]["id"])
         self.assertEqual({self.group_of(t) for t in self.pages}, {groups[0]["name"]})
         # A name already taken makes a new one, never a join by accident.
-        from ui.tab_map import fresh_name
+        from browser.tabs.tab_map import fresh_name
 
         self.assertEqual(fresh_name("Lisbon", {"Lisbon", "Lisbon 2"}), "Lisbon 3")
         self.assertEqual(len(window.tab_manager.groups), 2)
@@ -523,11 +523,11 @@ class TabMapTests(unittest.TestCase):
             " ctrlKey: true, bubbles: true, cancelable: true})); true",
         )
         # Ctrl+− with the keyboard in the strip: the map, not a smaller page.
-        with patch("ui.tab_map.focus_in", return_value=True):
+        with patch("browser.tabs.tab_map.focus_in", return_value=True):
             window.zoom_out_action.trigger()
         self.assertTrue(tab_map.isVisible())
         tab_map.dismiss()
-        with patch("ui.tab_map.focus_in", return_value=False):
+        with patch("browser.tabs.tab_map.focus_in", return_value=False):
             window.zoom_out_action.trigger()
         self.assertFalse(tab_map.isVisible())
         # Ctrl+− reaching the strip's page itself (Zoom Out given another key).

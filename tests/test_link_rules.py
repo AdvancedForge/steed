@@ -111,7 +111,7 @@ class LinkRuleTests(unittest.TestCase):
         )
 
     def test_settings_check_the_choice(self):
-        from ui.settings_dialog import DEFAULTS, SettingsDialog
+        from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
         values = dict(DEFAULTS)
         SettingsDialog._validate_values({**values, "link_rules": "clearurls"})

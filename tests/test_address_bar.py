@@ -8,7 +8,7 @@ from PyQt6.QtTest import QTest
 from qt_test_support import WAIT_SECONDS, application
 
 from browser.look.chrome_style import chrome_colors
-from ui.address_bar import KIND_ROLE, TITLE_ROLE, AddressBar
+from browser.navigation.address_bar import KIND_ROLE, TITLE_ROLE, AddressBar
 
 
 class AddressBarEditingTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class AddressBarEditingTests(unittest.TestCase):
         # review): the star fills as it swells to 1.15 and back in 200 ms
         # when the page shown is bookmarked; a page already bookmarked, or
         # less motion, just shows it filled.
-        from ui.address_bar import STAR_POP_MS
+        from browser.navigation.address_bar import STAR_POP_MS
 
         bar = self.bar
         bar.colors = dict(bar.colors, glide=True)
@@ -214,7 +214,7 @@ class ToolbarStyleTests(unittest.TestCase):
             self.assertEqual(field.text(), url)
 
     def test_a_long_media_title_is_cut_short_with_the_whole_in_its_tooltip(self):
-        from ui.address_bar import MEDIA_TEXT_WIDTH
+        from browser.navigation.address_bar import MEDIA_TEXT_WIDTH
 
         title = "Sony WH-1000XM6 Review: the best noise cancelling, again?"
         self.bar.show_media(title, "Playing: " + title)

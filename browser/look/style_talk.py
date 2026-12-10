@@ -19,8 +19,8 @@ import re
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
-from browser import config_settings
 from browser.look import look
+from browser.settings import config_settings
 
 MOST_WORDS = 300
 # Between one change and the next, so each can be seen as it moves.

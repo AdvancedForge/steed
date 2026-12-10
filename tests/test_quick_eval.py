@@ -352,9 +352,9 @@ class HardSetTests(unittest.TestCase):
 
     def test_a_small_model_is_sent_all_it_needs(self):
         from browser.history import history_find, history_topics
+        from browser.tabs import tab_organizer
         from browser.watches.watches import SMALL_JUDGE_CHARS
         from services.quick_jobs import QUESTION_CHARS, _when, question_prompt
-        from ui import tab_organizer
 
         for task in self.tasks["find_page"]:
             with self.subTest(job="find_page", task=task["id"]):

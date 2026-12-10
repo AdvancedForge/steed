@@ -1556,7 +1556,7 @@ no article and listed cars) gets a quiet bar above the page: "Wikipedia found
 no match for “…”" with **Search DuckDuckGo** (your search engine), which
 searches the web for the same words in that tab. Nothing changes by itself:
 `w` still goes straight to an article whose title matches, and the bar goes
-with its page (`ui/keyword_bar.py`). Keywords that search the web themselves
+with its page (`browser/navigation/keyword_bar.py`). Keywords that search the web themselves
 (`g`, `ddg`) never show it.
 
 Typing the start of a site you visit or bookmarked fills in the rest of its

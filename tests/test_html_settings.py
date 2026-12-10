@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import QDialog
 from browser.browser_window import BrowserWindow
 from browser.config import DEFAULT_SEARCH_ENGINE
 from browser.profiles.profile_manager import PRIVATE_NAME
-from ui.settings_dialog import DEFAULTS, SettingsDialog
+from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
 
 def has_keyboard(field):
@@ -199,7 +199,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # View (and Style), sets the rows of the toolbar, tabs, menus and
         # Steed's pages.
         from browser.look.layout_preferences import DENSITIES
-        from ui.address_bar import DENSITY_METRICS
+        from browser.navigation.address_bar import DENSITY_METRICS
 
         self.assertEqual(DENSITIES, ("compact", "comfortable", "airy"))
         window, dialog = self.loaded(section="view")
@@ -246,7 +246,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # `w firefox` went to Wikipedia, but a power user found no list of
         # keywords anywhere. They are under the search engine, and its button
         # opens them to add, change and remove.
-        from ui.search_keywords_dialog import SearchKeywordsDialog
+        from browser.navigation.search_keywords_dialog import SearchKeywordsDialog
 
         window, dialog = self.loaded()
         listed = "document.getElementById('search_keywords_list').textContent"
@@ -291,7 +291,7 @@ class HtmlSettingsTests(unittest.TestCase):
             keywords.table.selectRow(row)
             keywords.remove()
             self.wait_for(lambda: "GitHub" not in self.value(dialog, listed))
-            from browser import search_keywords
+            from browser.navigation import search_keywords
 
             self.assertIsNone(search_keywords.search_url("gh steed", window.config))
             self.assertFalse(keywords.restore_button.isHidden())
@@ -338,7 +338,7 @@ class HtmlSettingsTests(unittest.TestCase):
         # Design reviews (2026-12-02): "Everything" was 30 cards of the same
         # weight, its name unclear until opened. All pages: an icon for each
         # page in its group's colour, and the six opened most first.
-        from ui.settings_dialog import MOST_USED
+        from browser.settings.settings_dialog import MOST_USED
 
         window, dialog = self.loaded(section="everything")
         panel = "document.querySelector('[data-panel=everything]')"

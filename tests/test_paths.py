@@ -35,9 +35,9 @@ class PathsTests(unittest.TestCase):
         from browser import i18n, webengine
         from browser.look import page_style
         from browser.menus import command_palette
+        from browser.navigation import error_page
         from browser.privacy import cookie_banners, link_cleaning, scriptlets
         from browser.reading import reader_engines
-        from ui import error_page
 
         self.assertEqual(webengine.FONTS, paths.FONTS)
         self.assertTrue((webengine.FONTS / "fonts.conf").is_file())

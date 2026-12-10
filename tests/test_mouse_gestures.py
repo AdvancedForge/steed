@@ -11,7 +11,7 @@ from PyQt6.QtGui import QMouseEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import browser_window as bw
-from ui.mouse_gestures import directions
+from browser.navigation.mouse_gestures import directions
 
 
 class DirectionTests(unittest.TestCase):

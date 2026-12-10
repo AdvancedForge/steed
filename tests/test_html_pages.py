@@ -1209,7 +1209,7 @@ class HtmlPageTests(unittest.TestCase):
         # below it: "Free memory now" did nothing until a second click, and a
         # switch on steed:config flipped after F5 but nothing was saved
         # (power, round 18). Each page with that check acts on the next click.
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         # What the page's own command() sends, without its "busy" wait.
         send = (
@@ -1257,7 +1257,7 @@ class HtmlPageTests(unittest.TestCase):
     def test_a_switch_on_steed_config_saves_after_reload_and_wake(self):
         # The walk's case: on steed:config a switch flipped after F5 but
         # nothing was saved (power, round 18).
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         window, tab, controller = self.loaded("config")
         surface = controller.surface

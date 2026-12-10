@@ -351,7 +351,7 @@ from qt_test_support import application
 app = application()
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, pyqtSlot
-from browser import qt_cleanup, webengine
+from browser.engine import qt_cleanup; from browser import webengine
 from browser.browser_window import BrowserWindow
 from browser.surfaces.html_surface import HtmlSurface
 

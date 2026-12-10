@@ -1,4 +1,4 @@
-"""Steed's own page for a page that couldn't load (ui/error_page.py): in
+"""Steed's own page for a page that couldn't load (browser/navigation/error_page.py): in
 Steed's colours, what happened, Try again, Search for it, Ask agent, a site
 you know a typo away, an archived copy, the code under Details; no toast."""
 
@@ -16,7 +16,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.browser_window import BrowserWindow
-from ui import error_page
+from browser.navigation import error_page
 
 
 class Page(BaseHTTPRequestHandler):

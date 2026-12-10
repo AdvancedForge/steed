@@ -2293,7 +2293,7 @@ or privacy, such as turning off HTTPS first or safe browsing, is marked in the
 review.
 
 Agents read Steed's settings the way `steed:config` lists them, from the same
-description (`browser/config_settings.py`): `settings.capabilities` with no
+description (`browser/settings/config_settings.py`): `settings.capabilities` with no
 arguments gives every setting an agent may propose with its value now (plus
 the layout, shortcuts, keywords, blocking and per-site settings), and with
 `setting` (a name, such as `tab_freeze_minutes`) or `search` (words, such as

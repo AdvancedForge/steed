@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from browser import widevine
+from browser.engine import widevine
 
 
 class WidevineTests(unittest.TestCase):

@@ -24,8 +24,8 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser import webengine
 from browser.browser_window import BrowserWindow
 from browser.menus.shortcuts import commands
+from browser.settings.settings_dialog import SECTIONS
 from browser.surfaces.management_pages import PAGES
-from ui.settings_dialog import SECTIONS
 
 AUDIT = (repo.FIXTURES / "accessibility_audit.js").read_text(encoding="utf-8")
 
@@ -573,7 +573,7 @@ class AccessibilityTests(unittest.TestCase):
         from unittest.mock import patch
 
         from browser.look import lumen
-        from ui.address_bar import BUTTON_ICONS
+        from browser.navigation.address_bar import BUTTON_ICONS
 
         window = self.window
         window._new_tab(url="about:blank")
@@ -980,7 +980,7 @@ class AccessibilityTests(unittest.TestCase):
         from PyQt6.QtGui import QColor
 
         from browser.look.contrast import contrast
-        from ui.tab_strip import inactive_ink
+        from browser.tabs.tab_strip import inactive_ink
 
         window = self.window
         window._new_tab(url="about:blank")

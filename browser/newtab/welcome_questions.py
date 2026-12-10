@@ -251,7 +251,7 @@ def apply(config, question, answer):
     for key, value in settings.items():
         config.set(key, value)
     if memory is not None:
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         memory_modes.apply_mode(config, memory)
     config.set("welcome_answers", {**answers(config), question: answer})

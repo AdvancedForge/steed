@@ -12,9 +12,9 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import tab_manager
 from browser.browser_window import _TAB_DRAGS, BrowserWindow
 from browser.newtab.start_pages import profile_title
+from browser.tabs import tab_manager
 
 
 class TabWindowTests(unittest.TestCase):

@@ -346,7 +346,7 @@ def run(config):
         beat.stop()
         checker.release()
         checker.deleteLater()
-        from browser.qt_cleanup import finish, release_leftovers
+        from browser.engine.qt_cleanup import finish, release_leftovers
 
         # Its own application goes before Python's end (see qt_cleanup).
         if made:

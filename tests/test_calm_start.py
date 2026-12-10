@@ -177,7 +177,7 @@ class PieceTests(unittest.TestCase):
         )
 
     def test_every_settings_directory_entry_is_a_real_page(self):
-        from ui.settings_dialog import DIRECTORY
+        from browser.settings.settings_dialog import DIRECTORY
 
         html = (paths.WEB / "settings.html").read_text()
         for page in DIRECTORY:

@@ -1,4 +1,4 @@
-// Steed's page for a page that couldn't load (ui/error_page.py): drawn in
+// Steed's page for a page that couldn't load (browser/navigation/error_page.py): drawn in
 // Steed's own script world over the engine's error page. Its buttons tell
 // Steed what was chosen; Steed decides where that leads.
 ((data) => {

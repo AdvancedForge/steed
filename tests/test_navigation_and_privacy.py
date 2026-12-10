@@ -16,8 +16,8 @@ from PyQt6.QtWidgets import QApplication, QMessageBox, QWidget
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
+from browser.navigation.mouse_gestures import MouseGestures
 from browser.webengine import browser_user_agent, user_agent_mismatch
-from ui.mouse_gestures import MouseGestures
 
 
 def page(title):
@@ -149,7 +149,7 @@ class NavigationAndPrivacyTests(unittest.TestCase):
         # A typed data: address ran a search for it instead (AI review,
         # round 9); Chrome opens it. Its words are never sent ahead to the
         # search engine as suggestions either.
-        from ui.address_bar import looks_like_address
+        from browser.navigation.address_bar import looks_like_address
 
         text = "data:text/html,<title>Made here</title><h1>Hello there</h1>"
         self.assertTrue(looks_like_address(text))

@@ -417,11 +417,11 @@ class TranslationGuardTests(unittest.TestCase):
     MARKED_FILES = (
         "browser/bookmarks/import_dialog.py",
         "browser/menus/shortcuts_dialog.py",
-        "ui/search_keywords_dialog.py",
+        "browser/navigation/search_keywords_dialog.py",
         "browser/surfaces/management_pages.py",
         "browser/bookmarks/bookmarks_dialog.py",
         "browser/downloads/download_dialog.py",
-        "ui/address_bar.py",
+        "browser/navigation/address_bar.py",
     )
 
     def test_finished_files_hand_qt_only_marked_words(self):
@@ -534,7 +534,7 @@ class TranslationGuardTests(unittest.TestCase):
 
         from PyQt6.QtCore import QUrl
 
-        from ui import error_page
+        from browser.navigation import error_page
 
         found = []
         for kind, name, code in (
@@ -653,7 +653,9 @@ class TranslationGuardTests(unittest.TestCase):
             self.unwrapped(ROOT / "browser/browser_window.py", functions), []
         )
         # Bookmarks and history → Tabs from other devices (sync).
-        self.assertEqual(self.unwrapped(ROOT / "ui/synced_tabs.py", {"fill_menu"}), [])
+        self.assertEqual(
+            self.unwrapped(ROOT / "browser/settings/synced_tabs.py", {"fill_menu"}), []
+        )
 
     def test_every_word_of_settings_is_marked(self):
         # Settings in French mixed the languages in one card ("Navigateur par

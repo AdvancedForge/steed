@@ -34,8 +34,8 @@ from browser.look.layout_preferences import (
     preferences_from_config,
     save_preferences,
 )
-from ui.address_bar import AddressBar
-from ui.tab_strip import TabStrip
+from browser.navigation.address_bar import AddressBar
+from browser.tabs.tab_strip import TabStrip
 
 
 class LayoutPreferenceStorageTests(unittest.TestCase):

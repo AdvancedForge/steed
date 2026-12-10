@@ -270,8 +270,8 @@ def needs_agent_answer(reply):
 def _style_schema():
     """The shape of a look's proposal, from Style's own fields (browser.look.look):
     each value's type, its range or its choices, and nothing else."""
-    from browser import config_settings
     from browser.look import look
+    from browser.settings import config_settings
 
     def value(kind, spec):
         if kind == "int":
@@ -341,13 +341,13 @@ def _find_answer(reply, task):
 
 
 def _plan_prompt(task, small):
-    from ui.tab_organizer import organize_prompt
+    from browser.tabs.tab_organizer import organize_prompt
 
     return organize_prompt([(t["title"], t["url"]) for t in task["tabs"]], small=small)
 
 
 def _plan_answer(reply, task):
-    from ui.tab_organizer import parse_plan
+    from browser.tabs.tab_organizer import parse_plan
 
     plan = parse_plan(reply, len(task["tabs"]))
     if plan is None:

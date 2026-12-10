@@ -20,7 +20,7 @@ import os, sys, tempfile
 from pathlib import Path
 sys.path[:0] = [{tests!r}, {root!r}]
 import qt_test_support
-from browser import qt_cleanup
+from browser.engine import qt_cleanup
 
 qt_test_support.application()
 kept = tempfile.TemporaryDirectory()

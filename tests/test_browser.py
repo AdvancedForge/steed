@@ -29,13 +29,13 @@ from browser.privacy.ad_blocker import FilterEngine
 from browser.profiles.cookie_dialog import CookieDialog
 from browser.profiles.cookie_manager import CookieInfo
 from browser.profiles.cookie_sharing import cookie_site, delete_exact
+from browser.settings.settings_dialog import SettingsDialog
 from browser.surfaces.prompts import MessageBox as QMessageBox
-from browser.tab_manager import TabManager, TabState
+from browser.tabs.tab_manager import TabManager, TabState
+from browser.tabs.tab_strip import TabStrip
 from browser.utils import load_json, sanitize_profile_name, save_json
 from browser.webengine import Permission as QWebEnginePermission
 from main import configure_chromium_flags
-from ui.settings_dialog import SettingsDialog
-from ui.tab_strip import TabStrip
 
 
 class PersistenceTests(unittest.TestCase):

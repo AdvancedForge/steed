@@ -54,7 +54,7 @@ class SecureDnsTests(unittest.TestCase):
         self.assertTrue(callable(webengine._dns_function()))
 
     def test_settings_refuse_bad_choices(self):
-        from ui.settings_dialog import DEFAULTS, SettingsDialog
+        from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
         values = dict(DEFAULTS)
         SettingsDialog._validate_values(values)

@@ -6,7 +6,7 @@ import unittest
 import test_writing_help as fixture
 from PyQt6.QtCore import QUrl
 
-from browser import memory_modes
+from browser.engine import memory_modes
 from browser.look.layout_preferences import preferences_from_config
 from browser.newtab import welcome_questions
 from browser.newtab.start_pages import welcome_questions as rendered

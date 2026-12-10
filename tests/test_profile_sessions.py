@@ -11,7 +11,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QRect, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-import browser.tab_manager as tab_manager
+import browser.tabs.tab_manager as tab_manager
 from browser.browser_window import BrowserWindow
 
 

@@ -13,8 +13,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import crash_log
 from browser.browser_window import BrowserWindow
+from browser.navigation import crash_log
 
 # Akamai's answer to a browser its bot check turns away.
 ACCESS_DENIED = (
@@ -103,7 +103,7 @@ class CrashedTabTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_a_killed_page_shows_a_panel_and_is_logged(self):
-        from ui.crash_panel import CrashLogDialog
+        from browser.navigation.crash_panel import CrashLogDialog
 
         tab = self.window._new_tab(url=self.url, return_tab=True)
         self.wait(lambda: tab.title() == "Fine" and not tab.page().isLoading())

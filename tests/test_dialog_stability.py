@@ -25,8 +25,8 @@ from browser.browser_window import BrowserWindow
 from browser.surfaces import html_surface
 from browser.surfaces.html_surface import _LocalPage
 from browser.surfaces.prompts import MessageBox
+from browser.tabs.compare_tabs import SUMMARISE, CompareDialog
 from ui.agent_sidebar import AgentSidebar
-from ui.compare_tabs import SUMMARISE, CompareDialog
 
 
 class TwoChatsWaiting:
@@ -314,7 +314,7 @@ class QtNameTests(WindowTests):
         self.assertEqual(hidden, [])
 
     def test_window_works_on_steeds_pages_and_dialogs(self):
-        from ui.settings_transfer_dialog import ExportSettingsDialog
+        from browser.settings.settings_transfer_dialog import ExportSettingsDialog
 
         for name in ("memory", "config", "style", "passwords", "userscripts"):
             tab = self.window._new_tab(url="steed:" + name, return_tab=True)

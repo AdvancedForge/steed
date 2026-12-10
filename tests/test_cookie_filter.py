@@ -365,7 +365,7 @@ from PyQt6.QtCore import QObject, QUrl
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from browser import webengine
-from browser.qt_cleanup import finish
+from browser.engine.qt_cleanup import finish
 from test_cookie_filter import Sites
 app = QApplication(["steed-quit-check"])
 server = ThreadingHTTPServer(("127.0.0.1", 0), Sites)

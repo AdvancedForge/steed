@@ -81,7 +81,7 @@ def application():
         _directories.append(_TemporaryFolder(_downloads))
         download_manager.download_folder = lambda: _downloads
         # Nor ask GitHub or PyPI about updates.
-        import services.updates as updates
+        import browser.engine.updates as updates
 
         updates.PYPI = "http://127.0.0.1:9/{name}"
         # Which coding agents are installed here never decides a test (and
@@ -161,7 +161,7 @@ def keep_directory(directory):
 def shutdown():
     global _application
     if _application is not None and not sip.isdeleted(_application):
-        from browser.qt_cleanup import release_leftovers
+        from browser.engine.qt_cleanup import release_leftovers
 
         release_leftovers(_application)
         sip.delete(_application)

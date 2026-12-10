@@ -615,7 +615,7 @@ class AccessPageTests(unittest.TestCase):
         self.assertIn("1 sites set to Ask every time still ask", shown[0])
 
     def test_settings_agents_chooses_the_mode(self):
-        from ui.settings_dialog import SettingsDialog
+        from browser.settings.settings_dialog import SettingsDialog
 
         dialog = SettingsDialog(self.window.config, self.window)
         state = dialog.state["agent_mode"]

@@ -37,7 +37,7 @@ def configure_chromium_flags(thin_scrollbars: bool = True) -> None:
         _add_features(flags, "--disable-features=", ["FedCm"])
     # Protected streaming with Firefox's Widevine module (see widevine.py).
     if not any(flag.startswith("--widevine-path=") for flag in flags):
-        from browser import widevine
+        from browser.engine import widevine
 
         flags += widevine.flags()
     os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = shlex.join(flags)
@@ -142,7 +142,7 @@ def main() -> int:
     from browser import i18n
 
     i18n.install(app, config)
-    from browser import error_hook
+    from browser.engine import error_hook
 
     error_hook.install(config.config_dir)
     app._profile_lock = QLockFile(str(config.config_dir / "browser.lock"))
@@ -196,7 +196,7 @@ def main() -> int:
 
     stop_shared()
     # The application goes now, before Python's own end: see qt_cleanup.
-    from browser.qt_cleanup import finish
+    from browser.engine.qt_cleanup import finish
 
     finish(app)
     return code

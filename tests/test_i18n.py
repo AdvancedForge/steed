@@ -160,7 +160,7 @@ class TranslationTests(unittest.TestCase):
         finally:
             profile.deleteLater()
         # Settings keeps them apart: three settings, three names.
-        from browser import config_settings
+        from browser.settings import config_settings
 
         for key in ("language", "page_languages", "spellcheck_language"):
             self.assertIsNotNone(config_settings.described(key), key)
@@ -233,7 +233,7 @@ class TranslationTests(unittest.TestCase):
             self.app.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
 
     def test_the_language_setting_says_when_it_takes_effect(self):
-        from browser import config_settings
+        from browser.settings import config_settings
 
         setting = config_settings.described("language")
         self.assertEqual(setting.default, "system")

@@ -66,7 +66,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py ui/search_keywords_dialog.py
+#: browser/bookmarks/bookmarks_dialog.py browser/navigation/search_keywords_dialog.py
 msgid "Address"
 msgstr ""
 
@@ -74,7 +74,7 @@ msgstr ""
 msgid "Folder"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/extensions/extensions_dialog.py browser/surfaces/management_pages.py ui/search_keywords_dialog.py
+#: browser/bookmarks/bookmarks_dialog.py browser/extensions/extensions_dialog.py browser/navigation/search_keywords_dialog.py browser/surfaces/management_pages.py
 msgid "Remove"
 msgstr ""
 
@@ -154,7 +154,7 @@ msgstr "Importer…"
 msgid "Export HTML…"
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py browser/extensions/extensions_from_dialog.py ui/search_keywords_dialog.py browser/web/agents.html browser/web/dialog.html
+#: browser/bookmarks/bookmarks_dialog.py browser/bookmarks/import_dialog.py browser/downloads/download_dialog.py browser/extensions/extensions_from_dialog.py browser/navigation/search_keywords_dialog.py browser/web/agents.html browser/web/dialog.html
 msgid "Close"
 msgstr ""
 
@@ -318,7 +318,7 @@ msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer q
 msgid "Manage commands…"
 msgstr "Gérer les commandes…"
 
-#: browser/browser_window.py ui/address_bar.py
+#: browser/browser_window.py browser/navigation/address_bar.py
 msgid "Search {engine} for “{words}”"
 msgstr ""
 
@@ -358,7 +358,7 @@ msgstr ""
 msgid "About this page"
 msgstr ""
 
-#: browser/browser_window.py ui/error_page.py
+#: browser/browser_window.py browser/navigation/error_page.py
 msgid "Ask agent"
 msgstr ""
 
@@ -448,11 +448,11 @@ msgstr ""
 msgid "{profile} (this window's profile)"
 msgstr "{profile} (profil de cette fenêtre)"
 
-#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/surfaces/html_dialog.py ui/address_bar.py ui/settings_dialog.py
+#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
 msgid "Incognito"
 msgstr "Navigation privée"
 
-#: browser/browser_window.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/surfaces/html_dialog.py ui/address_bar.py ui/settings_dialog.py
+#: browser/browser_window.py browser/navigation/address_bar.py browser/newtab/start_pages.py browser/passwords/passwords_page.py browser/settings/settings_dialog.py browser/surfaces/html_dialog.py
 msgid "Private profile"
 msgstr ""
 
@@ -536,7 +536,7 @@ msgstr "Parcourir le Chrome Web Store"
 msgid "Add from Chrome Web Store link…"
 msgstr "Ajouter à partir d'un lien du Chrome Web Store…"
 
-#: browser/browser_window.py browser/menus/commands.py ui/address_bar.py
+#: browser/browser_window.py browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Extensions"
 msgstr "Extensions"
 
@@ -708,7 +708,7 @@ msgid_plural "{n} bytes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: browser/downloads/download_dialog.py browser/menus/commands.py ui/address_bar.py browser/web/settings.html
+#: browser/downloads/download_dialog.py browser/menus/commands.py browser/navigation/address_bar.py browser/web/settings.html
 msgid "Profile"
 msgstr "Profil"
 
@@ -776,7 +776,7 @@ msgstr ""
 msgid "Interrupted"
 msgstr ""
 
-#: browser/downloads/download_dialog.py browser/surfaces/management_pages.py ui/address_bar.py browser/web/settings.html
+#: browser/downloads/download_dialog.py browser/navigation/address_bar.py browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Downloads"
 msgstr "Téléchargements"
 
@@ -808,7 +808,7 @@ msgstr ""
 msgid "{done} (size unknown)"
 msgstr ""
 
-#: browser/downloads/download_dialog.py browser/surfaces/management_pages.py ui/address_bar.py
+#: browser/downloads/download_dialog.py browser/navigation/address_bar.py browser/surfaces/management_pages.py
 msgid "Paused"
 msgstr ""
 
@@ -847,6 +847,72 @@ msgstr ""
 #: browser/downloads/download_dialog.py
 msgid "Agents can use it once that folder's access is turned on."
 msgstr ""
+
+#: browser/engine/memory_page.py
+msgid "{n} background tab"
+msgid_plural "{n} background tabs"
+msgstr[0] "{n} onglet en arrière-plan"
+msgstr[1] "{n} onglets en arrière-plan"
+
+#: browser/engine/memory_page.py
+msgid "sign-in sharing in {n} profile"
+msgid_plural "sign-in sharing in {n} profiles"
+msgstr[0] "partage des connexions dans {n} profil"
+msgstr[1] "partage des connexions dans {n} profils"
+
+#: browser/engine/memory_page.py
+msgid "Unloading {tabs} and resting {sharing}…"
+msgstr "Déchargement de {tabs} et mise en repos du {sharing}…"
+
+#: browser/engine/memory_page.py
+msgid "Unloading {tabs}…"
+msgstr "Déchargement de {tabs}…"
+
+#: browser/engine/memory_page.py
+msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
+msgstr "Chaque onglet en arrière-plan est déjà déchargé ou doit continuer de fonctionner (il joue du son, est partagé avec un agent, se charge ou est gardé chargé)."
+
+#: browser/engine/memory_page.py
+msgid "Rested {sharing} and gave freed memory back to the system."
+msgstr "Mise en repos du {sharing} et mémoire libérée rendue au système."
+
+#: browser/engine/memory_page.py
+msgid "Gave freed memory back to the system."
+msgstr "Mémoire libérée rendue au système."
+
+#: browser/engine/memory_page.py
+msgid "Unloading {n} tab: it comes back when you select it."
+msgid_plural "Unloading {n} tabs: each comes back when you select it."
+msgstr[0] "Déchargement de {n} onglet : il revient quand vous le sélectionnez."
+msgstr[1] "Déchargement de {n} onglets : chacun revient quand vous le sélectionnez."
+
+#: browser/engine/memory_page.py
+msgid "That tab has to keep running, or is unloaded already."
+msgstr "Cet onglet doit continuer de fonctionner, ou il est déjà déchargé."
+
+#: browser/engine/memory_page.py
+msgid "Unloaded {tabs} and rested {sharing}:"
+msgstr "Déchargement de {tabs} et mise en repos du {sharing} terminés :"
+
+#: browser/engine/memory_page.py
+msgid "Unloaded {tabs}:"
+msgstr "Déchargement de {tabs} terminé :"
+
+#: browser/engine/memory_page.py
+msgid "Rested {sharing}:"
+msgstr "Mise en repos du {sharing} terminée :"
+
+#: browser/engine/memory_page.py
+msgid "{saved} MB freed, Steed now uses {after} MB."
+msgstr "{saved} Mo libérés, Steed utilise maintenant {after} Mo."
+
+#: browser/engine/memory_page.py
+msgid "Steed uses {after} MB."
+msgstr "Steed utilise {after} Mo."
+
+#: browser/engine/memory_page.py
+msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
+msgstr "Le travail en arrière-plan utilise encore {mb} Mo : celui des extensions, et des sites que vous avez fermés, qui se termine en moins d'une minute."
 
 #: browser/extensions/extension_install.py
 msgid "It goes in your {profile} profile; your other profiles can bring it in."
@@ -1024,15 +1090,15 @@ msgstr "Onglets et commandes correspondants"
 msgid "Agents are off here (Settings → Agents, or an incognito window). % searches your tabs."
 msgstr "Les agents sont désactivés ici (Paramètres → Agents, ou une fenêtre de navigation privée). % recherche dans vos onglets."
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 msgid "Ask {name}: “{question}”"
 msgstr "Demander à {name} : « {question} »"
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 msgid "Ask {name} about this page"
 msgstr "Demander à {name} à propos de cette page"
 
-#: browser/menus/command_palette.py ui/address_bar.py browser/web/palette.js
+#: browser/menus/command_palette.py browser/navigation/address_bar.py browser/web/palette.js
 msgid "Ask {name}"
 msgstr "Demander à {name}"
 
@@ -1156,7 +1222,7 @@ msgstr "Importer et synchroniser"
 msgid "Import from another browser…"
 msgstr "Importer d'un autre navigateur…"
 
-#: browser/menus/commands.py ui/synced_tabs.py
+#: browser/menus/commands.py browser/settings/synced_tabs.py
 msgid "Sync…"
 msgstr "Synchronisation…"
 
@@ -1268,19 +1334,19 @@ msgstr "Fermer l'onglet"
 msgid "Close window"
 msgstr "Fermer la fenêtre"
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Back"
 msgstr "Précédent"
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Forward"
 msgstr "Suivant"
 
-#: browser/menus/commands.py browser/webengine.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py browser/webengine.py
 msgid "Reload"
 msgstr "Actualiser"
 
-#: browser/menus/commands.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Home"
 msgstr "Accueil"
 
@@ -1428,7 +1494,7 @@ msgstr "Zoom arrière"
 msgid "Reset zoom"
 msgstr "Réinitialiser le zoom"
 
-#: browser/menus/commands.py ui/address_bar.py
+#: browser/menus/commands.py browser/navigation/address_bar.py
 msgid "Reader view"
 msgstr "Mode lecture"
 
@@ -1984,6 +2050,366 @@ msgstr ""
 msgid "Every command has Steed's own shortcut again."
 msgstr ""
 
+#: browser/navigation/address_bar.py
+msgid "Passwords: fill, copy or save a login for this site"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Switch to tab · {address}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Search {engine}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Address and search bar"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Enter URL or search..."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Search or enter an address"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/settings.html
+msgid "Search"
+msgstr "Rechercher"
+
+#: browser/navigation/address_bar.py
+msgid "Reader"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Leave reader view"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/surfaces/management_pages.py browser/web/passwords.html browser/web/settings.html
+msgid "Passwords"
+msgstr "Mots de passe"
+
+#: browser/navigation/address_bar.py
+msgid "Reset page zoom"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Media controls"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Workspace"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Switch workspace"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Container"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/surfaces/html_menu.py browser/web/menu.html
+msgid "Browser menu"
+msgstr "Menu du navigateur"
+
+#: browser/navigation/address_bar.py
+msgid "⏸ Agents paused · Resume"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents paused. Resume agents"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Small text: zoom to {percent}%?"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "The text on this page is small. Click to zoom this site to {percent}%."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "{percent}%"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Container: {name}"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close this window and those opened from it."
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Profile: {name} · switch or manage profiles"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/newtab/start_pages.py browser/surfaces/html_dialog.py
+msgid "Profile: {name}"
+msgstr "Profil : {name}"
+
+#: browser/navigation/address_bar.py
+msgid "Edit this bookmark"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Bookmark this page"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "{tip} ({keys} fills one)"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents are off in the private profile"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Agents are off in incognito"
+msgstr ""
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+msgid "Your assistant answers, with {pages}"
+msgstr "Votre assistant répond, avec {pages}"
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+msgid "Your assistant answers, with this page"
+msgstr "Votre assistant répond, avec cette page"
+
+#: browser/navigation/address_bar.py browser/web/palette.js
+msgid "Your assistant answers"
+msgstr "Votre assistant répond"
+
+#: browser/navigation/address_bar.py
+msgid "Search keyword"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Go to this address"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "{engine} suggestion"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Go to this site"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Connection is encrypted (HTTPS). Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Connection is not encrypted. Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Steed page"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "This page couldn't load. Click for this site's settings"
+msgstr ""
+
+#: browser/navigation/address_bar.py
+msgid "Site information"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Can't find {host}"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "No site answers at this address. Check the spelling."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host} refused to connect"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "The site may be down, or not open to visitors."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "The connection to {host} broke"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Usually a passing hiccup: trying again often works."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host} took too long to answer"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "The site may be busy or down."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "You're offline"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Check your Wi-Fi or network cable, then try again."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "This connection isn't private"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host} keeps sending you round in circles"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Clearing this site's cookies often fixes it."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Can't reach the proxy"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Check the proxy in your network settings."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host} was blocked"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "A blocking rule stopped this page."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "{host} isn't working"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "It answered with error {code} and nothing to show."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Can't open {host}"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Something went wrong on the way."
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Go back"
+msgstr ""
+
+#: browser/navigation/error_page.py browser/web/passwords.html
+msgid "Try again"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Search for it"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "I can't open {address} ({code}). What's going on, and where else can I find what I was after?"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Did you mean {site}?"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "See an archived copy"
+msgstr ""
+
+#: browser/navigation/error_page.py
+msgid "Details"
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+msgid "Use a keyword of 1 to 12 letters or digits."
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+msgid "Give the search a name."
+msgstr ""
+
+#: browser/navigation/search_keywords.py
+msgid "Use a web address with {q} where the search text goes."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py browser/web/settings.html
+msgid "Search keywords"
+msgstr "Mots-clés de recherche"
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Type a keyword, a space and your search in the address bar: “w steed” searches Wikipedia. Select one to change it; add your own search with {q} where the words go."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Keyword"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Searches"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "No keywords: add one below"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Keyword, e.g. mdn"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Name, e.g. MDN"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Save keyword"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Bring back Steed's keywords"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "{name} (built in)"
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Remove a keyword first."
+msgstr ""
+
+#: browser/navigation/search_keywords_dialog.py
+msgid "Select a keyword to remove."
+msgstr ""
+
 #: browser/newtab/news_feed.py
 msgid "Add an RSS or Atom feed in Customize to turn on news."
 msgstr ""
@@ -2015,10 +2441,6 @@ msgstr "Ce profil seulement"
 #: browser/newtab/start_pages.py
 msgid "Every profile"
 msgstr "Tous les profils"
-
-#: browser/newtab/start_pages.py browser/surfaces/html_dialog.py ui/address_bar.py
-msgid "Profile: {name}"
-msgstr "Profil : {name}"
 
 #: browser/newtab/start_pages.py
 msgid "This window uses {profile}: its own bookmarks, history, sign-ins and New Tab. Switch with the profile button in the toolbar."
@@ -2857,17 +3279,565 @@ msgstr ""
 msgid "cookies allowed for {sites}"
 msgstr ""
 
-#: browser/search_keywords.py
-msgid "Use a keyword of 1 to 12 letters or digits."
+#: browser/settings/settings_dialog.py
+msgid "Profiles could not be loaded. Close and reopen settings to try again."
+msgstr "Les profils n'ont pas pu être chargés. Fermez et rouvrez les paramètres pour réessayer."
+
+#: browser/settings/settings_dialog.py browser/web/settings.js
+msgid "Saved."
+msgstr "Enregistré."
+
+#: browser/settings/settings_dialog.py
+msgid "Saved. Steed is shown in {name} the next time it starts."
+msgstr "Enregistré. Steed s'affichera en {name} à son prochain démarrage."
+
+#: browser/settings/settings_dialog.py
+msgid "Your desktop's language ({name})"
+msgstr "La langue de votre bureau ({name})"
+
+#: browser/settings/settings_dialog.py
+msgid "Follow the desktop ({size}%)"
 msgstr ""
 
-#: browser/search_keywords.py
-msgid "Give the search a name."
+#: browser/settings/settings_dialog.py
+msgid "{size}%"
 msgstr ""
 
-#: browser/search_keywords.py
-msgid "Use a web address with {q} where the search text goes."
+#: browser/settings/settings_dialog.py browser/web/settings.html
+msgid "100% (Steed's standard)"
 msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Your own endpoint…"
+msgstr "Votre propre point d'accès…"
+
+#: browser/settings/settings_dialog.py
+msgid "Your sidebar agent"
+msgstr "L'agent de votre panneau"
+
+#: browser/settings/settings_dialog.py
+msgid "Your agent"
+msgstr "Votre agent"
+
+#: browser/settings/settings_dialog.py
+msgid "Looking for a model on this computer…"
+msgstr "Recherche d'un modèle sur cet ordinateur…"
+
+#: browser/settings/settings_dialog.py
+msgid "Answered on this computer: nothing leaves it unless {name} answers instead."
+msgstr "Réponse sur cet ordinateur : rien n'en sort, sauf si {name} répond à sa place."
+
+#: browser/settings/settings_dialog.py
+msgid "Answered on this computer: nothing leaves it."
+msgstr "Réponse sur cet ordinateur : rien n'en sort."
+
+#: browser/settings/settings_dialog.py
+msgid "Answered by your server at {host}, or {name} when it can't."
+msgstr "Réponse de votre serveur à {host}, ou de {name} quand il ne peut pas."
+
+#: browser/settings/settings_dialog.py
+msgid "Answered by your server at {host}: nothing goes beyond your network."
+msgstr "Réponse de votre serveur à {host} : rien ne sort de votre réseau."
+
+#: browser/settings/settings_dialog.py
+msgid "Answered at {host}, or {name} when it can't."
+msgstr "Réponse à {host}, ou de {name} quand il ne peut pas."
+
+#: browser/settings/settings_dialog.py
+msgid "Answered at {host}."
+msgstr "Réponse à {host}."
+
+#: browser/settings/settings_dialog.py
+msgid "{name} answers when its answer isn't the shape the job asked for, or it doesn't answer: then the question goes to it."
+msgstr "{name} répond quand sa réponse n'a pas la forme demandée par la tâche, ou qu'il ne répond pas : la question lui est alors confiée."
+
+#: browser/settings/settings_dialog.py
+msgid "It isn't answering now: start it, then Look again."
+msgstr "Il ne répond pas pour l'instant : démarrez-le, puis Chercher à nouveau."
+
+#: browser/settings/settings_dialog.py
+msgid "{n} model found on this computer; with one, nothing leaves it."
+msgid_plural "{n} models found on this computer; with one, nothing leaves it."
+msgstr[0] "{n} modèle trouvé sur cet ordinateur; avec lui, rien n'en sort."
+msgstr[1] "{n} modèles trouvés sur cet ordinateur; avec l'un d'eux, rien n'en sort."
+
+#: browser/settings/settings_dialog.py
+msgid "{server} ({n} model)"
+msgid_plural "{server} ({n} models)"
+msgstr[0] "{server} ({n} modèle)"
+msgstr[1] "{server} ({n} modèles)"
+
+#: browser/settings/settings_dialog.py
+msgid "Found: {servers}. Start another server, then Look again to add its models."
+msgstr "Trouvés : {servers}. Démarrez un autre serveur, puis Chercher à nouveau pour ajouter ses modèles."
+
+#: browser/settings/settings_dialog.py
+msgid "No model found on this computer."
+msgstr "Aucun modèle trouvé sur cet ordinateur."
+
+#: browser/settings/settings_dialog.py
+msgid "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model you have, then Look again. Steed never downloads one."
+msgstr "Démarrez Ollama, LM Studio, le serveur de llama.cpp ou vLLM avec un modèle que vous avez, puis Chercher à nouveau. Steed n'en télécharge jamais."
+
+#: browser/settings/settings_dialog.py
+msgid "{name} answers instead"
+msgstr "{name} répond à sa place"
+
+#: browser/settings/settings_dialog.py
+msgid "Say so, and ask no one else"
+msgstr "Le dire, sans demander à personne d'autre"
+
+#: browser/settings/settings_dialog.py
+msgid "Choose Compact, Comfortable or Airy."
+msgstr "Choisissez Compacte, Confortable ou Aérée."
+
+#: browser/settings/settings_dialog.py
+msgid "The layout changed in another window. Choose again."
+msgstr "La disposition a changé dans une autre fenêtre. Choisissez de nouveau."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where the tabs go."
+msgstr "Choisissez où vont les onglets."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose when the bookmarks bar shows."
+msgstr "Choisissez quand la barre des signets s'affiche."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an accent colour."
+msgstr "Choisissez une couleur d'accent."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose the photo's colours or neutral greys."
+msgstr "Choisissez les couleurs de la photo ou des gris neutres."
+
+#: browser/settings/settings_dialog.py
+msgid "Your own size"
+msgstr "Votre propre taille"
+
+#: browser/settings/settings_dialog.py
+msgid "A number of tokens, such as 300k or 2M:"
+msgstr "Un nombre de jetons, comme 300k ou 2M :"
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a number of tokens, such as 300k or 2M."
+msgstr "Choisissez un nombre de jetons, comme 300k ou 2M."
+
+#: browser/settings/settings_dialog.py
+msgid "Your own amount"
+msgstr "Votre propre montant"
+
+#: browser/settings/settings_dialog.py
+msgid "An amount in US dollars, as agents report it (up to {most}):"
+msgstr "Un montant en dollars américains, tel que les agents le déclarent (jusqu'à {most}) :"
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an amount above $0 and up to {most}, such as 1.50."
+msgstr "Choisissez un montant supérieur à 0 $ et d'au plus {most}, comme 1.50."
+
+#: browser/settings/settings_dialog.py
+msgid "Incognito windows keep their own colours."
+msgstr "Les fenêtres de navigation privée gardent leurs propres couleurs."
+
+#: browser/settings/settings_dialog.py
+msgid "The private profile keeps its own colours."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "The profile Steed comes with: it can't be renamed or deleted."
+msgstr "Le profil fourni avec Steed : il ne peut être ni renommé ni supprimé."
+
+#: browser/settings/settings_dialog.py
+msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
+msgstr "Rien n'est gardé une fois ses fenêtres fermées; il ne peut être ni renommé ni supprimé."
+
+#: browser/settings/settings_dialog.py
+msgid "Kept until Steed quits; it can't be renamed or deleted."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose another startup profile before renaming or archiving this one."
+msgstr "Choisissez un autre profil de démarrage avant de renommer ou d'archiver celui-ci."
+
+#: browser/settings/settings_dialog.py
+msgid "Open in {n} window. Switch it away first."
+msgid_plural "Open in {n} windows. Switch those windows away first."
+msgstr[0] "Ouvert dans {n} fenêtre. Changez-la de profil d'abord."
+msgstr[1] "Ouvert dans {n} fenêtres. Changez ces fenêtres de profil d'abord."
+
+#: browser/settings/settings_dialog.py
+msgid "An agent task is using this profile. End its access first."
+msgstr "Une tâche d'agent utilise ce profil. Mettez d'abord fin à son accès."
+
+#: browser/settings/settings_dialog.py
+msgid "A password operation is using this profile. Finish it first."
+msgstr "Une opération sur les mots de passe utilise ce profil. Terminez-la d'abord."
+
+#: browser/settings/settings_dialog.py
+msgid "Use the supported preference fields."
+msgstr "Utilisez les champs de préférence pris en charge."
+
+#: browser/settings/settings_dialog.py
+msgid "Use the expected preference value types."
+msgstr "Utilisez les types de valeur de préférence attendus."
+
+#: browser/settings/settings_dialog.py
+msgid "Preference text must be at most 4,096 characters without control characters."
+msgstr "Le texte d'une préférence doit compter au plus 4 096 caractères, sans caractères de contrôle."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose when your Global profile's sign-ins are shared."
+msgstr "Choisissez quand les connexions de votre profil Global sont partagées."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where Developer tools open."
+msgstr "Choisissez où s'ouvrent les Outils de développement."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how much animation Steed shows."
+msgstr "Choisissez la quantité d'animation qu'affiche Steed."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how much contrast Steed's pages have."
+msgstr "Choisissez le contraste des pages de Steed."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a text size from the list."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a language from the list."
+msgstr "Choisissez une langue dans la liste."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how Steed finds a page's article."
+msgstr "Choisissez comment Steed trouve l'article d'une page."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what agents get when they read a page."
+msgstr "Choisissez ce que les agents reçoivent quand ils lisent une page."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose which rules remove tracking from addresses."
+msgstr "Choisissez les règles qui retirent le pistage des adresses."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose your rules file, or another set of rules."
+msgstr "Choisissez votre fichier de règles, ou un autre ensemble de règles."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where answers about words you select appear."
+msgstr "Choisissez où apparaissent les réponses sur les mots que vous sélectionnez."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose where notifications appear."
+msgstr "Choisissez où apparaissent les notifications."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how often notifications come."
+msgstr "Choisissez la fréquence des notifications."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how incognito windows start."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what Steed does with cookie banners."
+msgstr "Choisissez ce que Steed fait des bandeaux de témoins."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what agents' pages do with cookie banners."
+msgstr "Choisissez ce que les pages des agents font des bandeaux de témoins."
+
+#: browser/settings/settings_dialog.py
+msgid "Unknown preference."
+msgstr "Préférence inconnue."
+
+#: browser/settings/settings_dialog.py
+msgid "The settings draft changed. Try the edit again."
+msgstr "Le brouillon des paramètres a changé. Refaites la modification."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an existing regular startup profile."
+msgstr "Choisissez un profil de démarrage ordinaire existant."
+
+#: browser/settings/settings_dialog.py
+msgid "These settings changed in another window. Reload saved values before saving."
+msgstr "Ces paramètres ont changé dans une autre fenêtre. Rechargez les valeurs enregistrées avant d'enregistrer."
+
+#: browser/settings/settings_dialog.py
+msgid "The startup profile changed. Choose it again before saving."
+msgstr "Le profil de démarrage a changé. Choisissez-le de nouveau avant d'enregistrer."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a profile from this workspace."
+msgstr "Choisissez un profil de cet espace de travail."
+
+#: browser/settings/settings_dialog.py
+msgid "That profile changed or was removed. Choose it again."
+msgstr "Ce profil a changé ou a été retiré. Choisissez-le de nouveau."
+
+#: browser/settings/settings_dialog.py
+msgid "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
+msgstr "Utilisez un nom de profil non réservé de 1 à 80 caractères, sans séparateurs de chemin ni caractères de contrôle."
+
+#: browser/settings/settings_dialog.py
+msgid "That profile name already exists."
+msgstr "Ce nom de profil existe déjà."
+
+#: browser/settings/settings_dialog.py
+msgid "Open a fresh profile review before confirming."
+msgstr "Ouvrez une nouvelle vérification du profil avant de confirmer."
+
+#: browser/settings/settings_dialog.py
+msgid "Renamed {old} to {new}."
+msgstr "{old} renommé en {new}."
+
+#: browser/settings/settings_dialog.py
+msgid "Deleted {name}. Its data is kept in deleted_profiles in Steed's data folder, so it can be recovered."
+msgstr "{name} supprimé. Ses données sont gardées dans deleted_profiles, dans le dossier de données de Steed, pour pouvoir être récupérées."
+
+#: browser/settings/settings_dialog.py
+msgid "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
+msgstr "Le profil est encore utilisé, son nom n'est pas disponible ou ses fichiers n'ont pas pu être modifiés. Faites changer de profil les autres fenêtres et vues d'agent, puis réessayez."
+
+#: browser/settings/settings_dialog.py
+msgid "The settings draft changed. Try Save again."
+msgstr "Le brouillon des paramètres a changé. Enregistrez de nouveau."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose the startup profile before saving."
+msgstr "Choisissez le profil de démarrage avant d'enregistrer."
+
+#: browser/settings/settings_dialog.py
+msgid "Loaded saved preferences. Unsaved preference edits were discarded."
+msgstr "Préférences enregistrées chargées. Les modifications non enregistrées ont été abandonnées."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether it starts with this look."
+msgstr "Choisissez s'il commence avec cette apparence."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether it gets these extensions."
+msgstr "Choisissez s'il reçoit ces extensions."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a new window or this window."
+msgstr "Choisissez une nouvelle fenêtre ou cette fenêtre."
+
+#: browser/settings/settings_dialog.py
+msgid "That profile name already exists or is unavailable."
+msgstr "Ce nom de profil existe déjà ou n'est pas disponible."
+
+#: browser/settings/settings_dialog.py
+msgid "{name}'s tabs are kept for when you switch back."
+msgstr "Les onglets de {name} sont gardés pour quand vous y reviendrez."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the offered answers."
+msgstr "Choisissez l'une des réponses proposées."
+
+#: browser/settings/settings_dialog.py
+msgid "Saved. New chats start with it."
+msgstr "Enregistré. Les nouvelles conversations commencent avec ce choix."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a setting for new chats."
+msgstr "Choisissez un réglage pour les nouvelles conversations."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose how hard quick jobs think."
+msgstr "Choisissez l'effort de réflexion des tâches rapides."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose an assistant."
+msgstr "Choisissez un assistant."
+
+#: browser/settings/settings_dialog.py
+msgid "Saved. Quick jobs use it."
+msgstr "Enregistré. Les tâches rapides l'utilisent."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose a model of yours."
+msgstr "Choisissez l'un de vos modèles."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose what happens when an answer doesn't fit."
+msgstr "Choisissez ce qui arrive quand une réponse ne convient pas."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the four modes."
+msgstr "Choisissez l'un des quatre modes."
+
+#: browser/settings/settings_dialog.py
+msgid "That is not a Steed page."
+msgstr "Ce n'est pas une page de Steed."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose whether the others pause too."
+msgstr "Choisissez si les autres se mettent aussi en pause."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the chat websites."
+msgstr "Choisissez l'un des sites de clavardage."
+
+#: browser/settings/settings_dialog.py
+msgid "Choose one of the chat tools."
+msgstr "Choisissez l'un des outils de clavardage."
+
+#: browser/settings/settings_dialog.py
+msgid "Switch to a regular profile to customize its New Tab page."
+msgstr "Passez à un profil ordinaire pour personnaliser son Nouvel onglet."
+
+#: browser/settings/settings_dialog.py
+msgid "Switch to a regular profile to import into it."
+msgstr "Passez à un profil ordinaire pour y importer."
+
+#: browser/settings/settings_dialog.py
+msgid "The change could not be completed. Saved preferences are preserved; check profile use and try again."
+msgstr "Le changement n'a pas pu être effectué. Les préférences enregistrées sont conservées; vérifiez l'utilisation du profil et réessayez."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and switched this window to it."
+msgstr "{name} créé, et cette fenêtre y est passée."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and switched this window to it, with this window's look."
+msgstr "{name} créé, avec l'apparence de cette fenêtre, et cette fenêtre y est passée."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and opened it in a new window."
+msgstr "{name} créé et ouvert dans une nouvelle fenêtre."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and opened it in a new window, with this window's look."
+msgstr "{name} créé avec l'apparence de cette fenêtre et ouvert dans une nouvelle fenêtre."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et cette fenêtre y est passée."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
+msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de {source}, et cette fenêtre y est passée."
+msgstr[1] "{name} créé en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et ouvert dans une nouvelle fenêtre."
+
+#: browser/settings/settings_dialog.py
+msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
+msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
+msgstr[0] "{name} créé en y apportant l'extension de {source} et ouvert dans une nouvelle fenêtre."
+msgstr[1] "{name} créé en y apportant les {n} extensions de {source} et ouvert dans une nouvelle fenêtre."
+
+#: browser/settings/settings_dialog.py ui/new_chat_settings.py browser/web/settings.html
+msgid "Never"
+msgstr "Jamais"
+
+#: browser/settings/settings_dialog.py
+msgid "Other amount…"
+msgstr "Autre montant…"
+
+#: browser/settings/settings_dialog.py
+msgid "{amount} (yours)"
+msgstr "{amount} (le vôtre)"
+
+#: browser/settings/settings_dialog.py
+msgid "{amount} tokens"
+msgstr "{amount} jetons"
+
+#: browser/settings/settings_dialog.py
+msgid "${amount}"
+msgstr "{amount} $"
+
+#: browser/settings/settings_dialog.py
+msgid "Your sidebar agent ({name})"
+msgstr "L'agent de votre panneau ({name})"
+
+#: browser/settings/sync.py
+msgid "History (sealed with your sync passphrase)"
+msgstr ""
+
+#: browser/settings/sync.py
+msgid "History waits for the sync passphrase, which seals it."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History from"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "How far back history syncs"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last week"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last 30 days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last 90 days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last year"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "the last {n} days"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History is sealed with your sync passphrase, as passwords are: up to {most} pages a profile, the latest visit anywhere counting. What pages said stays on each computer."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "Seal history only"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "Use this passphrase for history, and leave passwords as they are"
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History syncs once you choose a sync folder above and give the sync passphrase below: it is sealed with it, as passwords are."
+msgstr ""
+
+#: browser/settings/sync_dialog.py
+msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
+msgstr ""
+
+#: browser/settings/synced_tabs.py
+msgid "Set up Sync to see your other computers' tabs"
+msgstr "Configurez la synchronisation pour voir les onglets de vos autres ordinateurs"
+
+#: browser/settings/synced_tabs.py
+msgid "Tick Open tabs in Sync to see them here"
+msgstr "Cochez « Open tabs » dans la synchronisation pour les voir ici"
+
+#: browser/settings/synced_tabs.py
+msgid "No tabs from your other computers yet"
+msgstr "Aucun onglet de vos autres ordinateurs pour l'instant"
+
+#: browser/settings/synced_tabs.py
+msgid "{device} · as of {when}"
+msgstr "{device} · en date de {when}"
+
+#: browser/settings/synced_tabs.py
+msgid "Open all {n} in a new window"
+msgid_plural "Open all {n} in a new window"
+msgstr[0] "Ouvrir les {n} dans une nouvelle fenêtre"
+msgstr[1] "Ouvrir les {n} dans une nouvelle fenêtre"
 
 #: browser/surfaces/html_dialog.py
 msgid "An incognito window keeps nothing once it closes."
@@ -2880,10 +3850,6 @@ msgstr ""
 #: browser/surfaces/html_dialog.py
 msgid "This page shows what belongs to this profile. Switch with the profile button in the toolbar."
 msgstr ""
-
-#: browser/surfaces/html_menu.py ui/address_bar.py browser/web/menu.html
-msgid "Browser menu"
-msgstr "Menu du navigateur"
 
 #: browser/surfaces/html_surface.py
 msgid "‹ Settings"
@@ -2908,10 +3874,6 @@ msgstr "Connexions aux applications"
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Approvals"
 msgstr "Approbations"
-
-#: browser/surfaces/management_pages.py ui/address_bar.py browser/web/passwords.html browser/web/settings.html
-msgid "Passwords"
-msgstr "Mots de passe"
 
 #: browser/surfaces/management_pages.py
 msgid "Customize start pages"
@@ -3165,12 +4127,12 @@ msgstr ""
 msgid "Switch to a regular profile to use this page."
 msgstr ""
 
-#: browser/sync.py
-msgid "History (sealed with your sync passphrase)"
+#: browser/tabs/group_dialog.py
+msgid "Your own colour (below)"
 msgstr ""
 
-#: browser/sync.py
-msgid "History waits for the sync passphrase, which seals it."
+#: browser/tabs/group_dialog.py
+msgid "Your own colour, as #rrggbb"
 msgstr ""
 
 #: browser/watches/watch_notice.py
@@ -3297,178 +4259,6 @@ msgstr ""
 msgid "Exit full screen"
 msgstr ""
 
-#: ui/address_bar.py
-msgid "Passwords: fill, copy or save a login for this site"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Switch to tab · {address}"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Search {engine}"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Address and search bar"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Enter URL or search..."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Search or enter an address"
-msgstr ""
-
-#: ui/address_bar.py browser/web/settings.html
-msgid "Search"
-msgstr "Rechercher"
-
-#: ui/address_bar.py
-msgid "Reader"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Leave reader view"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Reset page zoom"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Media controls"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Workspace"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Switch workspace"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Container"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "⏸ Agents paused · Resume"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "All agents are paused: chats, tasks, automations and tab control are stopped, and messages you send wait. Click to resume."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents paused. Resume agents"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Small text: zoom to {percent}%?"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "The text on this page is small. Click to zoom this site to {percent}%; {keys} goes back."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "The text on this page is small. Click to zoom this site to {percent}%."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "{percent}%"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "This tab is in the {name} container: its own cookies and site data, with this profile's bookmarks, history and passwords. Click for containers."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Container: {name}"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Private profile: its windows share its sign-ins and site data until Steed quits or you forget it; Steed keeps no history of it on disk."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Incognito window: Steed keeps no history here and forgets its cookies and site data when you close this window and those opened from it."
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Profile: {name} · switch or manage profiles"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Edit this bookmark"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Bookmark this page"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "{tip} ({keys} fills one)"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents are off in the private profile"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Agents are off in incognito"
-msgstr ""
-
-#: ui/address_bar.py browser/web/palette.js
-msgid "Your assistant answers, with {pages}"
-msgstr "Votre assistant répond, avec {pages}"
-
-#: ui/address_bar.py browser/web/palette.js
-msgid "Your assistant answers, with this page"
-msgstr "Votre assistant répond, avec cette page"
-
-#: ui/address_bar.py browser/web/palette.js
-msgid "Your assistant answers"
-msgstr "Votre assistant répond"
-
-#: ui/address_bar.py
-msgid "Search keyword"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Go to this address"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "{engine} suggestion"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Go to this site"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Connection is encrypted (HTTPS). Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Connection is not encrypted. Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Steed page"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "This page couldn't load. Click for this site's settings"
-msgstr ""
-
-#: ui/address_bar.py
-msgid "Site information"
-msgstr ""
-
 #: ui/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"
@@ -3497,196 +4287,6 @@ msgstr "{choice} (par défaut)"
 msgid "{choice} (yours)"
 msgstr "{choice} (le vôtre)"
 
-#: ui/error_page.py
-msgid "Can't find {host}"
-msgstr ""
-
-#: ui/error_page.py
-msgid "No site answers at this address. Check the spelling."
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host} refused to connect"
-msgstr ""
-
-#: ui/error_page.py
-msgid "The site may be down, or not open to visitors."
-msgstr ""
-
-#: ui/error_page.py
-msgid "The connection to {host} broke"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Usually a passing hiccup: trying again often works."
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host} took too long to answer"
-msgstr ""
-
-#: ui/error_page.py
-msgid "The site may be busy or down."
-msgstr ""
-
-#: ui/error_page.py
-msgid "You're offline"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Check your Wi-Fi or network cable, then try again."
-msgstr ""
-
-#: ui/error_page.py
-msgid "This connection isn't private"
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host}'s certificate can't be trusted, so Steed stopped before sending anything."
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host} keeps sending you round in circles"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Clearing this site's cookies often fixes it."
-msgstr ""
-
-#: ui/error_page.py
-msgid "Can't reach the proxy"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Check the proxy in your network settings."
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host} was blocked"
-msgstr ""
-
-#: ui/error_page.py
-msgid "A blocking rule stopped this page."
-msgstr ""
-
-#: ui/error_page.py
-msgid "{host} isn't working"
-msgstr ""
-
-#: ui/error_page.py
-msgid "It answered with error {code} and nothing to show."
-msgstr ""
-
-#: ui/error_page.py
-msgid "Can't open {host}"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Something went wrong on the way."
-msgstr ""
-
-#: ui/error_page.py
-msgid "Go back"
-msgstr ""
-
-#: ui/error_page.py browser/web/passwords.html
-msgid "Try again"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Search for it"
-msgstr ""
-
-#: ui/error_page.py
-msgid "I can't open {address} ({code}). What's going on, and where else can I find what I was after?"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Did you mean {site}?"
-msgstr ""
-
-#: ui/error_page.py
-msgid "See an archived copy"
-msgstr ""
-
-#: ui/error_page.py
-msgid "Details"
-msgstr ""
-
-#: ui/group_dialog.py
-msgid "Your own colour (below)"
-msgstr ""
-
-#: ui/group_dialog.py
-msgid "Your own colour, as #rrggbb"
-msgstr ""
-
-#: ui/memory_page.py
-msgid "{n} background tab"
-msgid_plural "{n} background tabs"
-msgstr[0] "{n} onglet en arrière-plan"
-msgstr[1] "{n} onglets en arrière-plan"
-
-#: ui/memory_page.py
-msgid "sign-in sharing in {n} profile"
-msgid_plural "sign-in sharing in {n} profiles"
-msgstr[0] "partage des connexions dans {n} profil"
-msgstr[1] "partage des connexions dans {n} profils"
-
-#: ui/memory_page.py
-msgid "Unloading {tabs} and resting {sharing}…"
-msgstr "Déchargement de {tabs} et mise en repos du {sharing}…"
-
-#: ui/memory_page.py
-msgid "Unloading {tabs}…"
-msgstr "Déchargement de {tabs}…"
-
-#: ui/memory_page.py
-msgid "Every background tab is unloaded already or has to keep running (playing sound, shared with an agent, loading or kept loaded)."
-msgstr "Chaque onglet en arrière-plan est déjà déchargé ou doit continuer de fonctionner (il joue du son, est partagé avec un agent, se charge ou est gardé chargé)."
-
-#: ui/memory_page.py
-msgid "Rested {sharing} and gave freed memory back to the system."
-msgstr "Mise en repos du {sharing} et mémoire libérée rendue au système."
-
-#: ui/memory_page.py
-msgid "Gave freed memory back to the system."
-msgstr "Mémoire libérée rendue au système."
-
-#: ui/memory_page.py
-msgid "Unloading {n} tab: it comes back when you select it."
-msgid_plural "Unloading {n} tabs: each comes back when you select it."
-msgstr[0] "Déchargement de {n} onglet : il revient quand vous le sélectionnez."
-msgstr[1] "Déchargement de {n} onglets : chacun revient quand vous le sélectionnez."
-
-#: ui/memory_page.py
-msgid "That tab has to keep running, or is unloaded already."
-msgstr "Cet onglet doit continuer de fonctionner, ou il est déjà déchargé."
-
-#: ui/memory_page.py
-msgid "Unloaded {tabs} and rested {sharing}:"
-msgstr "Déchargement de {tabs} et mise en repos du {sharing} terminés :"
-
-#: ui/memory_page.py
-msgid "Unloaded {tabs}:"
-msgstr "Déchargement de {tabs} terminé :"
-
-#: ui/memory_page.py
-msgid "Rested {sharing}:"
-msgstr "Mise en repos du {sharing} terminée :"
-
-#: ui/memory_page.py
-msgid "{saved} MB freed, Steed now uses {after} MB."
-msgstr "{saved} Mo libérés, Steed utilise maintenant {after} Mo."
-
-#: ui/memory_page.py
-msgid "Steed uses {after} MB."
-msgstr "Steed utilise {after} Mo."
-
-#: ui/memory_page.py
-msgid "Background work still uses {mb} MB: extensions', and sites you closed, which end within a minute."
-msgstr "Le travail en arrière-plan utilise encore {mb} Mo : celui des extensions, et des sites que vous avez fermés, qui se termine en moins d'une minute."
-
 #: ui/new_chat_settings.py
 msgid "Offer to add it"
 msgstr "Proposer de l'ajouter"
@@ -3698,10 +4298,6 @@ msgstr "L'ajouter à mon message"
 #: ui/new_chat_settings.py
 msgid "Don't offer it"
 msgstr "Ne pas la proposer"
-
-#: ui/new_chat_settings.py ui/settings_dialog.py browser/web/settings.html
-msgid "Never"
-msgstr "Jamais"
 
 #: ui/new_chat_settings.py
 msgid "After an hour"
@@ -3759,532 +4355,6 @@ msgstr "Modèle par défaut de Claude Code"
 msgid "{name}'s default"
 msgstr "Modèle par défaut de {name}"
 
-#: ui/search_keywords_dialog.py browser/web/settings.html
-msgid "Search keywords"
-msgstr "Mots-clés de recherche"
-
-#: ui/search_keywords_dialog.py
-msgid "Type a keyword, a space and your search in the address bar: “w steed” searches Wikipedia. Select one to change it; add your own search with {q} where the words go."
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Keyword"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Searches"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "No keywords: add one below"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Keyword, e.g. mdn"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Name, e.g. MDN"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Save keyword"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Bring back Steed's keywords"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "{name} (built in)"
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Remove a keyword first."
-msgstr ""
-
-#: ui/search_keywords_dialog.py
-msgid "Select a keyword to remove."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Profiles could not be loaded. Close and reopen settings to try again."
-msgstr "Les profils n'ont pas pu être chargés. Fermez et rouvrez les paramètres pour réessayer."
-
-#: ui/settings_dialog.py browser/web/settings.js
-msgid "Saved."
-msgstr "Enregistré."
-
-#: ui/settings_dialog.py
-msgid "Saved. Steed is shown in {name} the next time it starts."
-msgstr "Enregistré. Steed s'affichera en {name} à son prochain démarrage."
-
-#: ui/settings_dialog.py
-msgid "Your desktop's language ({name})"
-msgstr "La langue de votre bureau ({name})"
-
-#: ui/settings_dialog.py
-msgid "Follow the desktop ({size}%)"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "{size}%"
-msgstr ""
-
-#: ui/settings_dialog.py browser/web/settings.html
-msgid "100% (Steed's standard)"
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Your own endpoint…"
-msgstr "Votre propre point d'accès…"
-
-#: ui/settings_dialog.py
-msgid "Your sidebar agent"
-msgstr "L'agent de votre panneau"
-
-#: ui/settings_dialog.py
-msgid "Your agent"
-msgstr "Votre agent"
-
-#: ui/settings_dialog.py
-msgid "Looking for a model on this computer…"
-msgstr "Recherche d'un modèle sur cet ordinateur…"
-
-#: ui/settings_dialog.py
-msgid "Answered on this computer: nothing leaves it unless {name} answers instead."
-msgstr "Réponse sur cet ordinateur : rien n'en sort, sauf si {name} répond à sa place."
-
-#: ui/settings_dialog.py
-msgid "Answered on this computer: nothing leaves it."
-msgstr "Réponse sur cet ordinateur : rien n'en sort."
-
-#: ui/settings_dialog.py
-msgid "Answered by your server at {host}, or {name} when it can't."
-msgstr "Réponse de votre serveur à {host}, ou de {name} quand il ne peut pas."
-
-#: ui/settings_dialog.py
-msgid "Answered by your server at {host}: nothing goes beyond your network."
-msgstr "Réponse de votre serveur à {host} : rien ne sort de votre réseau."
-
-#: ui/settings_dialog.py
-msgid "Answered at {host}, or {name} when it can't."
-msgstr "Réponse à {host}, ou de {name} quand il ne peut pas."
-
-#: ui/settings_dialog.py
-msgid "Answered at {host}."
-msgstr "Réponse à {host}."
-
-#: ui/settings_dialog.py
-msgid "{name} answers when its answer isn't the shape the job asked for, or it doesn't answer: then the question goes to it."
-msgstr "{name} répond quand sa réponse n'a pas la forme demandée par la tâche, ou qu'il ne répond pas : la question lui est alors confiée."
-
-#: ui/settings_dialog.py
-msgid "It isn't answering now: start it, then Look again."
-msgstr "Il ne répond pas pour l'instant : démarrez-le, puis Chercher à nouveau."
-
-#: ui/settings_dialog.py
-msgid "{n} model found on this computer; with one, nothing leaves it."
-msgid_plural "{n} models found on this computer; with one, nothing leaves it."
-msgstr[0] "{n} modèle trouvé sur cet ordinateur; avec lui, rien n'en sort."
-msgstr[1] "{n} modèles trouvés sur cet ordinateur; avec l'un d'eux, rien n'en sort."
-
-#: ui/settings_dialog.py
-msgid "{server} ({n} model)"
-msgid_plural "{server} ({n} models)"
-msgstr[0] "{server} ({n} modèle)"
-msgstr[1] "{server} ({n} modèles)"
-
-#: ui/settings_dialog.py
-msgid "Found: {servers}. Start another server, then Look again to add its models."
-msgstr "Trouvés : {servers}. Démarrez un autre serveur, puis Chercher à nouveau pour ajouter ses modèles."
-
-#: ui/settings_dialog.py
-msgid "No model found on this computer."
-msgstr "Aucun modèle trouvé sur cet ordinateur."
-
-#: ui/settings_dialog.py
-msgid "Start Ollama, LM Studio, llama.cpp's server or vLLM with a model you have, then Look again. Steed never downloads one."
-msgstr "Démarrez Ollama, LM Studio, le serveur de llama.cpp ou vLLM avec un modèle que vous avez, puis Chercher à nouveau. Steed n'en télécharge jamais."
-
-#: ui/settings_dialog.py
-msgid "{name} answers instead"
-msgstr "{name} répond à sa place"
-
-#: ui/settings_dialog.py
-msgid "Say so, and ask no one else"
-msgstr "Le dire, sans demander à personne d'autre"
-
-#: ui/settings_dialog.py
-msgid "Choose Compact, Comfortable or Airy."
-msgstr "Choisissez Compacte, Confortable ou Aérée."
-
-#: ui/settings_dialog.py
-msgid "The layout changed in another window. Choose again."
-msgstr "La disposition a changé dans une autre fenêtre. Choisissez de nouveau."
-
-#: ui/settings_dialog.py
-msgid "Choose where the tabs go."
-msgstr "Choisissez où vont les onglets."
-
-#: ui/settings_dialog.py
-msgid "Choose when the bookmarks bar shows."
-msgstr "Choisissez quand la barre des signets s'affiche."
-
-#: ui/settings_dialog.py
-msgid "Choose an accent colour."
-msgstr "Choisissez une couleur d'accent."
-
-#: ui/settings_dialog.py
-msgid "Choose the photo's colours or neutral greys."
-msgstr "Choisissez les couleurs de la photo ou des gris neutres."
-
-#: ui/settings_dialog.py
-msgid "Your own size"
-msgstr "Votre propre taille"
-
-#: ui/settings_dialog.py
-msgid "A number of tokens, such as 300k or 2M:"
-msgstr "Un nombre de jetons, comme 300k ou 2M :"
-
-#: ui/settings_dialog.py
-msgid "Choose a number of tokens, such as 300k or 2M."
-msgstr "Choisissez un nombre de jetons, comme 300k ou 2M."
-
-#: ui/settings_dialog.py
-msgid "Your own amount"
-msgstr "Votre propre montant"
-
-#: ui/settings_dialog.py
-msgid "An amount in US dollars, as agents report it (up to {most}):"
-msgstr "Un montant en dollars américains, tel que les agents le déclarent (jusqu'à {most}) :"
-
-#: ui/settings_dialog.py
-msgid "Choose an amount above $0 and up to {most}, such as 1.50."
-msgstr "Choisissez un montant supérieur à 0 $ et d'au plus {most}, comme 1.50."
-
-#: ui/settings_dialog.py
-msgid "Incognito windows keep their own colours."
-msgstr "Les fenêtres de navigation privée gardent leurs propres couleurs."
-
-#: ui/settings_dialog.py
-msgid "The private profile keeps its own colours."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "The profile Steed comes with: it can't be renamed or deleted."
-msgstr "Le profil fourni avec Steed : il ne peut être ni renommé ni supprimé."
-
-#: ui/settings_dialog.py
-msgid "Nothing is kept once its windows close; it can't be renamed or deleted."
-msgstr "Rien n'est gardé une fois ses fenêtres fermées; il ne peut être ni renommé ni supprimé."
-
-#: ui/settings_dialog.py
-msgid "Kept until Steed quits; it can't be renamed or deleted."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose another startup profile before renaming or archiving this one."
-msgstr "Choisissez un autre profil de démarrage avant de renommer ou d'archiver celui-ci."
-
-#: ui/settings_dialog.py
-msgid "Open in {n} window. Switch it away first."
-msgid_plural "Open in {n} windows. Switch those windows away first."
-msgstr[0] "Ouvert dans {n} fenêtre. Changez-la de profil d'abord."
-msgstr[1] "Ouvert dans {n} fenêtres. Changez ces fenêtres de profil d'abord."
-
-#: ui/settings_dialog.py
-msgid "An agent task is using this profile. End its access first."
-msgstr "Une tâche d'agent utilise ce profil. Mettez d'abord fin à son accès."
-
-#: ui/settings_dialog.py
-msgid "A password operation is using this profile. Finish it first."
-msgstr "Une opération sur les mots de passe utilise ce profil. Terminez-la d'abord."
-
-#: ui/settings_dialog.py
-msgid "Use the supported preference fields."
-msgstr "Utilisez les champs de préférence pris en charge."
-
-#: ui/settings_dialog.py
-msgid "Use the expected preference value types."
-msgstr "Utilisez les types de valeur de préférence attendus."
-
-#: ui/settings_dialog.py
-msgid "Preference text must be at most 4,096 characters without control characters."
-msgstr "Le texte d'une préférence doit compter au plus 4 096 caractères, sans caractères de contrôle."
-
-#: ui/settings_dialog.py
-msgid "Choose when your Global profile's sign-ins are shared."
-msgstr "Choisissez quand les connexions de votre profil Global sont partagées."
-
-#: ui/settings_dialog.py
-msgid "Choose where Developer tools open."
-msgstr "Choisissez où s'ouvrent les Outils de développement."
-
-#: ui/settings_dialog.py
-msgid "Choose how much animation Steed shows."
-msgstr "Choisissez la quantité d'animation qu'affiche Steed."
-
-#: ui/settings_dialog.py
-msgid "Choose how much contrast Steed's pages have."
-msgstr "Choisissez le contraste des pages de Steed."
-
-#: ui/settings_dialog.py
-msgid "Choose a text size from the list."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose a language from the list."
-msgstr "Choisissez une langue dans la liste."
-
-#: ui/settings_dialog.py
-msgid "Choose how Steed finds a page's article."
-msgstr "Choisissez comment Steed trouve l'article d'une page."
-
-#: ui/settings_dialog.py
-msgid "Choose what agents get when they read a page."
-msgstr "Choisissez ce que les agents reçoivent quand ils lisent une page."
-
-#: ui/settings_dialog.py
-msgid "Choose which rules remove tracking from addresses."
-msgstr "Choisissez les règles qui retirent le pistage des adresses."
-
-#: ui/settings_dialog.py
-msgid "Choose your rules file, or another set of rules."
-msgstr "Choisissez votre fichier de règles, ou un autre ensemble de règles."
-
-#: ui/settings_dialog.py
-msgid "Choose where answers about words you select appear."
-msgstr "Choisissez où apparaissent les réponses sur les mots que vous sélectionnez."
-
-#: ui/settings_dialog.py
-msgid "Choose where notifications appear."
-msgstr "Choisissez où apparaissent les notifications."
-
-#: ui/settings_dialog.py
-msgid "Choose how often notifications come."
-msgstr "Choisissez la fréquence des notifications."
-
-#: ui/settings_dialog.py
-msgid "Choose how incognito windows start."
-msgstr ""
-
-#: ui/settings_dialog.py
-msgid "Choose what Steed does with cookie banners."
-msgstr "Choisissez ce que Steed fait des bandeaux de témoins."
-
-#: ui/settings_dialog.py
-msgid "Choose what agents' pages do with cookie banners."
-msgstr "Choisissez ce que les pages des agents font des bandeaux de témoins."
-
-#: ui/settings_dialog.py
-msgid "Unknown preference."
-msgstr "Préférence inconnue."
-
-#: ui/settings_dialog.py
-msgid "The settings draft changed. Try the edit again."
-msgstr "Le brouillon des paramètres a changé. Refaites la modification."
-
-#: ui/settings_dialog.py
-msgid "Choose an existing regular startup profile."
-msgstr "Choisissez un profil de démarrage ordinaire existant."
-
-#: ui/settings_dialog.py
-msgid "These settings changed in another window. Reload saved values before saving."
-msgstr "Ces paramètres ont changé dans une autre fenêtre. Rechargez les valeurs enregistrées avant d'enregistrer."
-
-#: ui/settings_dialog.py
-msgid "The startup profile changed. Choose it again before saving."
-msgstr "Le profil de démarrage a changé. Choisissez-le de nouveau avant d'enregistrer."
-
-#: ui/settings_dialog.py
-msgid "Choose a profile from this workspace."
-msgstr "Choisissez un profil de cet espace de travail."
-
-#: ui/settings_dialog.py
-msgid "That profile changed or was removed. Choose it again."
-msgstr "Ce profil a changé ou a été retiré. Choisissez-le de nouveau."
-
-#: ui/settings_dialog.py
-msgid "Use a non-reserved profile name of 1–80 characters without path separators or control characters."
-msgstr "Utilisez un nom de profil non réservé de 1 à 80 caractères, sans séparateurs de chemin ni caractères de contrôle."
-
-#: ui/settings_dialog.py
-msgid "That profile name already exists."
-msgstr "Ce nom de profil existe déjà."
-
-#: ui/settings_dialog.py
-msgid "Open a fresh profile review before confirming."
-msgstr "Ouvrez une nouvelle vérification du profil avant de confirmer."
-
-#: ui/settings_dialog.py
-msgid "Renamed {old} to {new}."
-msgstr "{old} renommé en {new}."
-
-#: ui/settings_dialog.py
-msgid "Deleted {name}. Its data is kept in deleted_profiles in Steed's data folder, so it can be recovered."
-msgstr "{name} supprimé. Ses données sont gardées dans deleted_profiles, dans le dossier de données de Steed, pour pouvoir être récupérées."
-
-#: ui/settings_dialog.py
-msgid "The profile is still in use, its name is unavailable, or its files could not be changed. Switch other windows and agent views away, then try again."
-msgstr "Le profil est encore utilisé, son nom n'est pas disponible ou ses fichiers n'ont pas pu être modifiés. Faites changer de profil les autres fenêtres et vues d'agent, puis réessayez."
-
-#: ui/settings_dialog.py
-msgid "The settings draft changed. Try Save again."
-msgstr "Le brouillon des paramètres a changé. Enregistrez de nouveau."
-
-#: ui/settings_dialog.py
-msgid "Choose the startup profile before saving."
-msgstr "Choisissez le profil de démarrage avant d'enregistrer."
-
-#: ui/settings_dialog.py
-msgid "Loaded saved preferences. Unsaved preference edits were discarded."
-msgstr "Préférences enregistrées chargées. Les modifications non enregistrées ont été abandonnées."
-
-#: ui/settings_dialog.py
-msgid "Choose whether it starts with this look."
-msgstr "Choisissez s'il commence avec cette apparence."
-
-#: ui/settings_dialog.py
-msgid "Choose whether it gets these extensions."
-msgstr "Choisissez s'il reçoit ces extensions."
-
-#: ui/settings_dialog.py
-msgid "Choose a new window or this window."
-msgstr "Choisissez une nouvelle fenêtre ou cette fenêtre."
-
-#: ui/settings_dialog.py
-msgid "That profile name already exists or is unavailable."
-msgstr "Ce nom de profil existe déjà ou n'est pas disponible."
-
-#: ui/settings_dialog.py
-msgid "{name}'s tabs are kept for when you switch back."
-msgstr "Les onglets de {name} sont gardés pour quand vous y reviendrez."
-
-#: ui/settings_dialog.py
-msgid "Choose one of the offered answers."
-msgstr "Choisissez l'une des réponses proposées."
-
-#: ui/settings_dialog.py
-msgid "Saved. New chats start with it."
-msgstr "Enregistré. Les nouvelles conversations commencent avec ce choix."
-
-#: ui/settings_dialog.py
-msgid "Choose a setting for new chats."
-msgstr "Choisissez un réglage pour les nouvelles conversations."
-
-#: ui/settings_dialog.py
-msgid "Choose how hard quick jobs think."
-msgstr "Choisissez l'effort de réflexion des tâches rapides."
-
-#: ui/settings_dialog.py
-msgid "Choose an assistant."
-msgstr "Choisissez un assistant."
-
-#: ui/settings_dialog.py
-msgid "Saved. Quick jobs use it."
-msgstr "Enregistré. Les tâches rapides l'utilisent."
-
-#: ui/settings_dialog.py
-msgid "Choose a model of yours."
-msgstr "Choisissez l'un de vos modèles."
-
-#: ui/settings_dialog.py
-msgid "Choose what happens when an answer doesn't fit."
-msgstr "Choisissez ce qui arrive quand une réponse ne convient pas."
-
-#: ui/settings_dialog.py
-msgid "Choose one of the four modes."
-msgstr "Choisissez l'un des quatre modes."
-
-#: ui/settings_dialog.py
-msgid "That is not a Steed page."
-msgstr "Ce n'est pas une page de Steed."
-
-#: ui/settings_dialog.py
-msgid "Choose whether the others pause too."
-msgstr "Choisissez si les autres se mettent aussi en pause."
-
-#: ui/settings_dialog.py
-msgid "Choose one of the chat websites."
-msgstr "Choisissez l'un des sites de clavardage."
-
-#: ui/settings_dialog.py
-msgid "Choose one of the chat tools."
-msgstr "Choisissez l'un des outils de clavardage."
-
-#: ui/settings_dialog.py
-msgid "Switch to a regular profile to customize its New Tab page."
-msgstr "Passez à un profil ordinaire pour personnaliser son Nouvel onglet."
-
-#: ui/settings_dialog.py
-msgid "Switch to a regular profile to import into it."
-msgstr "Passez à un profil ordinaire pour y importer."
-
-#: ui/settings_dialog.py
-msgid "The change could not be completed. Saved preferences are preserved; check profile use and try again."
-msgstr "Le changement n'a pas pu être effectué. Les préférences enregistrées sont conservées; vérifiez l'utilisation du profil et réessayez."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it."
-msgstr "{name} créé, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with this window's look."
-msgstr "{name} créé, avec l'apparence de cette fenêtre, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window."
-msgstr "{name} créé et ouvert dans une nouvelle fenêtre."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with this window's look."
-msgstr "{name} créé avec l'apparence de cette fenêtre et ouvert dans une nouvelle fenêtre."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, with this window's look, bringing in {source}'s extension."
-msgid_plural "Created {name} and switched this window to it, with this window's look, bringing in {source}'s {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et cette fenêtre y est passée."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and switched this window to it, bringing in {source}'s extension."
-msgid_plural "Created {name} and switched this window to it, bringing in {source}'s {n} extensions."
-msgstr[0] "{name} créé en y apportant l'extension de {source}, et cette fenêtre y est passée."
-msgstr[1] "{name} créé en y apportant les {n} extensions de {source}, et cette fenêtre y est passée."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s extension."
-msgid_plural "Created {name} and opened it in a new window, with this window's look, bringing in {source}'s {n} extensions."
-msgstr[0] "{name} créé avec l'apparence de cette fenêtre, en y apportant l'extension de {source}, et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé avec l'apparence de cette fenêtre, en y apportant les {n} extensions de {source}, et ouvert dans une nouvelle fenêtre."
-
-#: ui/settings_dialog.py
-msgid "Created {name} and opened it in a new window, bringing in {source}'s extension."
-msgid_plural "Created {name} and opened it in a new window, bringing in {source}'s {n} extensions."
-msgstr[0] "{name} créé en y apportant l'extension de {source} et ouvert dans une nouvelle fenêtre."
-msgstr[1] "{name} créé en y apportant les {n} extensions de {source} et ouvert dans une nouvelle fenêtre."
-
-#: ui/settings_dialog.py
-msgid "Other amount…"
-msgstr "Autre montant…"
-
-#: ui/settings_dialog.py
-msgid "{amount} (yours)"
-msgstr "{amount} (le vôtre)"
-
-#: ui/settings_dialog.py
-msgid "{amount} tokens"
-msgstr "{amount} jetons"
-
-#: ui/settings_dialog.py
-msgid "${amount}"
-msgstr "{amount} $"
-
-#: ui/settings_dialog.py
-msgid "Your sidebar agent ({name})"
-msgstr "L'agent de votre panneau ({name})"
-
 #: ui/sidebar_grip.py
 msgid "Drag to make the agent sidebar wider or narrower"
 msgstr ""
@@ -4296,76 +4366,6 @@ msgstr ""
 #: ui/sidebar_grip.py
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History from"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "How far back history syncs"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last week"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last 30 days"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last 90 days"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last year"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "the last {n} days"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History is sealed with your sync passphrase, as passwords are: up to {most} pages a profile, the latest visit anywhere counting. What pages said stays on each computer."
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "Seal history only"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "Use this passphrase for history, and leave passwords as they are"
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History syncs once you choose a sync folder above and give the sync passphrase below: it is sealed with it, as passwords are."
-msgstr ""
-
-#: ui/sync_dialog.py
-msgid "History syncs once you give the sync passphrase below: it is sealed with it, as passwords are."
-msgstr ""
-
-#: ui/synced_tabs.py
-msgid "Set up Sync to see your other computers' tabs"
-msgstr "Configurez la synchronisation pour voir les onglets de vos autres ordinateurs"
-
-#: ui/synced_tabs.py
-msgid "Tick Open tabs in Sync to see them here"
-msgstr "Cochez « Open tabs » dans la synchronisation pour les voir ici"
-
-#: ui/synced_tabs.py
-msgid "No tabs from your other computers yet"
-msgstr "Aucun onglet de vos autres ordinateurs pour l'instant"
-
-#: ui/synced_tabs.py
-msgid "{device} · as of {when}"
-msgstr "{device} · en date de {when}"
-
-#: ui/synced_tabs.py
-msgid "Open all {n} in a new window"
-msgid_plural "Open all {n} in a new window"
-msgstr[0] "Ouvrir les {n} dans une nouvelle fenêtre"
-msgstr[1] "Ouvrir les {n} dans une nouvelle fenêtre"
 
 #: services/agent_models.py
 msgid "the largest: careful and slower, uses the most"

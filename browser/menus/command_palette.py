@@ -422,7 +422,7 @@ class CommandPalette(QDialog):
     def _switch_state(self, key):
         """Whether a setting that is on or off is on; None for any other
         (or one about how Steed treats agents, changed only in Settings)."""
-        from browser import config_settings
+        from browser.settings import config_settings
 
         setting = config_settings.described(key)
         if (
@@ -445,7 +445,7 @@ class CommandPalette(QDialog):
     def _toggle(self, token):
         """A setting's switch in the palette: turned as Settings turns it,
         the palette staying open with its row showing the change."""
-        from browser import config_settings
+        from browser.settings import config_settings
 
         item = self.items.get(token)
         if item is None or item[0] != "setting":
@@ -581,8 +581,8 @@ class CommandPalette(QDialog):
             return None
         if window.profile_manager.is_private():
             return None
+        from browser.navigation.address_bar import site_of
         from browser.reading.page_text import COMMON_WORDS, plain_words, site_names
-        from ui.address_bar import site_of
 
         current = window.tabs[window.current_tab_index]
         pages = [t for t in window.tabs if window.asks_with_page(t)]
@@ -809,7 +809,7 @@ class NativeCommandPalette(CommandPalette):
 
     def _ask_items(self, text):
         """ "@question": a row for each assistant that could answer it."""
-        from ui.address_bar import ask_rows
+        from browser.navigation.address_bar import ask_rows
 
         self.results.clear()
         if self.asking is None:

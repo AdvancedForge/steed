@@ -858,7 +858,10 @@ class ManagementPageTests(unittest.TestCase):
         # browsers' settings addresses open Settings, its search ready; and
         # about:config is Steed's own every-setting page, steed:config (the
         # user's call, round 13).
-        from services.navigation_service import config_address, settings_address
+        from browser.navigation.navigation_service import (
+            config_address,
+            settings_address,
+        )
 
         for address in (
             "about:preferences",
@@ -910,7 +913,7 @@ class ManagementPageTests(unittest.TestCase):
         # steed:everything gave Chromium's white "This site can't be reached
         # / ERR_FAILED" (power review, round 10) while Settings says every
         # Steed page is under Everything; steed:extensions did too.
-        from services.navigation_service import extensions_address
+        from browser.navigation.navigation_service import extensions_address
 
         for address in ("steed:extensions", "chrome://extensions/", "about:addons"):
             self.assertTrue(extensions_address(address), address)

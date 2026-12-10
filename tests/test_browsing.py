@@ -363,7 +363,7 @@ class EndlessLoadTests(unittest.TestCase):
         # no Unload for it (power review, r11): a part of a page that never
         # finishes kept the whole tab "loading". Once the page itself is there,
         # it counts as loaded after a while.
-        from browser import memory_modes
+        from browser.engine import memory_modes
 
         window = self.window
         with patch("browser.browser_window.LOAD_SETTLE_MS", 600):

@@ -200,7 +200,7 @@ node or attribute in a page, a sentence in a page's script):
   in `browser/browser_window.py` (status bar, dialogs, the page, tab and site
   menus) and about 680 in `ui/*_dialog.py`.
 - Python text shown on pages and in messages: about 5,300 sentences, among
-  them steed:config's descriptions in `browser/config_settings.py` (about 200),
+  them steed:config's descriptions in `browser/settings/config_settings.py` (about 200),
   New Tab and Steed's pages in `browser/newtab/start_pages.py` (about 120), the
   agent sidebar and task windows (about 270), error pages (about 20) and
   notifications and toasts (about 10). Many in `services/` are agent prompts

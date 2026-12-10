@@ -68,7 +68,7 @@ class HtmlMenuTests(unittest.TestCase):
         # as a plain button, its on/off state unseen, as its words end with
         # "…" (power, round 18). A check box is a switch whatever its words
         # end with; a checkable button that opens something stays a button.
-        from ui.settings_transfer_dialog import ExportSettingsDialog
+        from browser.settings.settings_transfer_dialog import ExportSettingsDialog
 
         window = self.window()
         source = ExportSettingsDialog(window)
@@ -143,7 +143,7 @@ class HtmlMenuTests(unittest.TestCase):
         # bar for those pixels (round 18's walk): a dialog grows to its
         # content where the screen has room, as it shrinks to it.
         from browser.profiles.containers_dialog import ContainerBox
-        from ui.group_dialog import GroupNameDialog
+        from browser.tabs.group_dialog import GroupNameDialog
 
         window = self.window()
         tab_group = GroupNameDialog(window, ["blue", "red"])
@@ -390,7 +390,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QListWidgetItem
 
-        from ui.compare_tabs import CompareDialog
+        from browser.tabs.compare_tabs import CompareDialog
 
         window = self.window()
         window.resize(1280, 800)
@@ -628,7 +628,7 @@ class HtmlMenuTests(unittest.TestCase):
         from PyQt6.QtWidgets import QApplication
 
         from browser.surfaces.prompts import InputDialog
-        from ui.tab_preview import TabPreview
+        from browser.tabs.tab_preview import TabPreview
 
         window = self.window()
         window.activateWindow()
@@ -659,7 +659,7 @@ class HtmlMenuTests(unittest.TestCase):
 
         from PyQt6.QtWidgets import QApplication
 
-        from ui.compare_tabs import CompareDialog
+        from browser.tabs.compare_tabs import CompareDialog
 
         window = self.window()
         window.activateWindow()
@@ -771,7 +771,7 @@ class HtmlMenuTests(unittest.TestCase):
         # Power review, round 12: Enter did nothing in small dialogs whose
         # main button was not a default. It presses the one main button,
         # unless the field has an Enter of its own (no second press).
-        from ui.search_keywords_dialog import SearchKeywordsDialog
+        from browser.navigation.search_keywords_dialog import SearchKeywordsDialog
 
         window = self.window()
         source = SearchKeywordsDialog(window.config, window)
@@ -863,10 +863,10 @@ class HtmlMenuTests(unittest.TestCase):
         from browser.downloads.download_dialog import DownloadDialog
         from browser.newtab.start_page_dialog import StartPageDialog
         from browser.profiles.cookie_dialog import CookieDialog
+        from browser.tabs.group_dialog import GroupDialog
         from ui.agent_setup import AgentSetupDialog
         from ui.app_connections import AppConnectionsDialog
         from ui.file_library import FileLibraryDialog
-        from ui.group_dialog import GroupDialog
         from ui.task_dialog import TaskDialog
 
         window = self.window()

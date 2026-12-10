@@ -17,8 +17,8 @@ from browser.look.layout_components import PANEL_ACTIONS
 from browser.look.layout_format import layout_changes
 from browser.look.layout_panel import QuickActionsPanel, apply_chrome_font
 from browser.look.layout_preferences import preferences_from_config
+from browser.navigation.address_bar import AddressBar
 from browser.surfaces.html_dialog import HtmlSettingsDialog
-from ui.address_bar import AddressBar
 
 
 class LayoutReviewDialog(HtmlSettingsDialog):

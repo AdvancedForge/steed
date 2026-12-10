@@ -1,10 +1,10 @@
-"""The tab map's clusters, made without an agent (browser/tab_clusters.py)."""
+"""The tab map's clusters, made without an agent (browser/tabs/tab_clusters.py)."""
 
 import random
 import time
 import unittest
 
-from browser.tab_clusters import cluster, site_of, split_title, title_words
+from browser.tabs.tab_clusters import cluster, site_of, split_title, title_words
 
 
 def tabs(*pages, groups=None, pinned=()):

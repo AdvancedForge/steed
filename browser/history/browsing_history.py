@@ -166,7 +166,7 @@ class BrowsingHistory(QObject):
         return gone
 
     def merge_synced(self, visits, removed=()) -> None:
-        """What your other computers' history brings (browser.sync): pages
+        """What your other computers' history brings (browser.settings.sync): pages
         visited there later than here ({url: (time, title)}), and pages
         deleted there after their last visit here (removed, as remove()
         does). One entry per page still, in the order of their visits."""

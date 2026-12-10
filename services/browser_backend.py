@@ -13,12 +13,12 @@ from PyQt6.QtCore import QObject, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QApplication, QWidget
 
 from browser import webengine
+from browser.navigation.navigation_service import NavigationService
 from browser.profiles.permission_service import PermissionService
 from services.command_broker import require_owner_thread
 from services.engine_capabilities import qt_engine_capabilities
 from services.form_submission import SubmissionTicket, journal_origin
 from services.host_addresses import HostAddresses
-from services.navigation_service import NavigationService
 from services.page_actions import (
     FileUploadResult,
     FormSubmissionResult,

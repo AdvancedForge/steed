@@ -11,9 +11,9 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QPoint
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.browser_window import BrowserWindow
-from browser.tab_manager import GROUP_COLORS, TabManager
-from ui.tab_strip import GROUP_COLORS as AUTOMATIC
-from ui.tab_strip import group_palette
+from browser.tabs.tab_manager import GROUP_COLORS, TabManager
+from browser.tabs.tab_strip import GROUP_COLORS as AUTOMATIC
+from browser.tabs.tab_strip import group_palette
 
 
 class PaletteTests(unittest.TestCase):

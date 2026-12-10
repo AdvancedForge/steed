@@ -92,7 +92,7 @@ def run(data, phase, site, profiles, restore):
                     window.close()
             QTimer.singleShot(500, app.quit)
             app.exec()
-            from browser.qt_cleanup import release_leftovers
+            from browser.engine.qt_cleanup import release_leftovers
 
             release_leftovers(app)
             sip.delete(app)

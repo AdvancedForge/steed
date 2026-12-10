@@ -73,7 +73,7 @@ def check(data, phase):
         timer.stop()
         # As Steed itself quits: pages and windows go before their profiles and
         # the application (deleting the application first can crash the engine).
-        from browser.qt_cleanup import release_leftovers
+        from browser.engine.qt_cleanup import release_leftovers
 
         timer.deleteLater()
         release_leftovers(app)

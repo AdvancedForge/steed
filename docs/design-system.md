@@ -106,7 +106,7 @@ whole around it, and follows the column when the customize panel opens; the
 pencil, the profile's name and the photo's credit have a 78% backing of
 their own; your CSS can set `--band`, its half-width), and white text over a
 dark scrim in dark mode. Steed's own error page, which replaces Chromium's
-(`ui/error_page.py`, `browser/web/error.css`), gets the same tokens from
+(`browser/navigation/error_page.py`, `browser/web/error.css`), gets the same tokens from
 `root.css` and the profile's colours.
 
 ## Shapes
@@ -186,7 +186,7 @@ gets it as its `data-density` attribute, which picks the column above (the
 Settings cards, the management pages' cards, rows and table cells, the
 choice controls); menus' rows follow it (`ROWS` in `browser/surfaces/html_menu.py`), and so
 do the toolbar's buttons (28, 32 or 36 px, `browser.look.chrome_style.toolbar_stylesheet`),
-its spacing (`DENSITY_METRICS` in `ui/address_bar.py`) and the tab strip's
+its spacing (`DENSITY_METRICS` in `browser/navigation/address_bar.py`) and the tab strip's
 rows. Changing it reaches every open page at once.
 
 ## Components

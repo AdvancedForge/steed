@@ -9,9 +9,9 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import memory_modes
 from browser.browser_window import BrowserWindow
 from browser.config import Config
+from browser.engine import memory_modes
 
 
 class StoredModeTests(unittest.TestCase):

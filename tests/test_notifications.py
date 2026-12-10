@@ -229,7 +229,7 @@ class InSteedTests(unittest.TestCase):
         self.assertTrue(waiting.isVisible())
 
     def test_settings_are_checked(self):
-        from ui.settings_dialog import DEFAULTS, SettingsDialog
+        from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
         for key in ("notifications_where", "notifications_often"):
             with self.assertRaises(ValueError):

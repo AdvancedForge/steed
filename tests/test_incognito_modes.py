@@ -13,12 +13,13 @@ from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from browser import config_settings, incognito
+from browser import incognito
 from browser.browser_window import BrowserWindow
 from browser.config import Config
 from browser.menus import shortcuts
 from browser.profiles.profile_manager import PRIVATE_NAME
-from ui.settings_dialog import DEFAULTS, SettingsDialog
+from browser.settings import config_settings
+from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 
 
 def keys(action):

@@ -1,5 +1,5 @@
 /* The tab map: every tab zoomed out over the window, in clusters (see
-   ui/tab_map.py). Qt paints a frosted copy of the window behind this
+   browser/tabs/tab_map.py). Qt paints a frosted copy of the window behind this
    see-through page; the page tints it with the canvas and draws the
    clusters as glass panels lit in their own colour. Tokens only. */
 html, body { height: 100%; }

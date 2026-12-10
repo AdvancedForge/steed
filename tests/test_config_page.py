@@ -11,7 +11,7 @@ from unittest.mock import patch
 import repo
 import test_html_menus as fixtures
 
-from browser import config_settings
+from browser.settings import config_settings
 
 ROOT = repo.ROOT
 
@@ -206,11 +206,12 @@ def config_reads():
 # Places that name config keys only at run time, and where their keys come
 # from: each of those keys needs a row too.
 def _dynamic():
-    from browser import access_levels, memory_modes
+    from browser import access_levels
+    from browser.engine import memory_modes
     from browser.newtab import welcome_questions
     from browser.passwords import passwords_page
+    from browser.settings.settings_dialog import DEFAULTS
     from services import agent_activity
-    from ui.settings_dialog import DEFAULTS
 
     every = list(config_settings.BY_KEY)
     return {
@@ -221,9 +222,9 @@ def _dynamic():
             k for k, *_ in access_levels.AREAS.values()
         ],
         "browser.access_levels:values": [k for k, *_ in access_levels.AREAS.values()],
-        "browser.memory_modes:_stored_mode": list(memory_modes.OPTIMIZATIONS),
-        "browser.memory_modes:apply_mode": list(memory_modes.OPTIMIZATIONS),
-        "browser.memory_modes:set_value": list(memory_modes.OPTIMIZATIONS),
+        "browser.engine.memory_modes:_stored_mode": list(memory_modes.OPTIMIZATIONS),
+        "browser.engine.memory_modes:apply_mode": list(memory_modes.OPTIMIZATIONS),
+        "browser.engine.memory_modes:set_value": list(memory_modes.OPTIMIZATIONS),
         "services.agent_activity:set_spending": list(
             agent_activity.SPENDING_KEYS.values()
         ),
@@ -241,12 +242,12 @@ def _dynamic():
         ],
         "browser.passwords.password_assistant:_enabled": list(passwords_page.SETTINGS),
         "browser.passwords.passwords_page:_run": list(passwords_page.SETTINGS),
-        "ui.settings_dialog:apply": [*DEFAULTS, "page_style"],
+        "browser.settings.settings_dialog:apply": [*DEFAULTS, "page_style"],
         # The settings' own description, and its users.
-        "browser.config_settings:apply": every,
-        "browser.config_settings:current": every,
-        "browser.config_settings:modified": every,
-        "browser.config_settings:records": every,
+        "browser.settings.config_settings:apply": every,
+        "browser.settings.config_settings:current": every,
+        "browser.settings.config_settings:modified": every,
+        "browser.settings.config_settings:records": every,
         "services.settings_proposals:_apply": every,
         "services.settings_proposals:capabilities": every,
         "services.settings_proposals:changes": every,
@@ -260,7 +261,9 @@ class DescriptionTests(unittest.TestCase):
         keys, dynamic = config_reads()
         known = _dynamic()
         missing = sorted(key for key in keys if key not in config_settings.BY_KEY)
-        self.assertEqual(missing, [], "Describe these in browser/config_settings.py")
+        self.assertEqual(
+            missing, [], "Describe these in browser/settings/config_settings.py"
+        )
         unexplained = sorted(dynamic - set(known))
         self.assertEqual(
             unexplained,
@@ -273,7 +276,7 @@ class DescriptionTests(unittest.TestCase):
                 self.assertIn(key, config_settings.BY_KEY, where)
         # Nothing is described that the code no longer reads (the settings'
         # own description, and what lists it, read every key it names).
-        own = ("browser.config_settings:", "services.settings_proposals:")
+        own = ("browser.settings.config_settings:", "services.settings_proposals:")
         read = set(keys) | {
             key
             for where in dynamic
@@ -314,9 +317,9 @@ class DescriptionTests(unittest.TestCase):
         self.assertIn((None, "ui.example:g"), found)
 
     def test_defaults_are_the_codes_own(self):
-        from browser import memory_modes
         from browser.config import NEW_INSTALL
-        from ui.settings_dialog import DEFAULTS
+        from browser.engine import memory_modes
+        from browser.settings.settings_dialog import DEFAULTS
 
         for key, value in DEFAULTS.items():
             with self.subTest(key=key):

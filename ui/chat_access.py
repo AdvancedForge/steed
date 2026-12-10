@@ -34,7 +34,7 @@ def pages_memory(service, sessions):
     """The memory the pages' own processes use, in MB (measured: their
     proportional share), or None when it can't be read. Your own tabs aren't
     counted: they were open before."""
-    from browser.memory_modes import _pss_kb
+    from browser.engine.memory_modes import _pss_kb
 
     pids = set()
     for session_id in sessions:

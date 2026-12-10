@@ -5,7 +5,7 @@ import unittest
 
 from PyQt6.QtCore import QUrl
 
-from services.navigation_service import NavigationService, local_address
+from browser.navigation.navigation_service import NavigationService, local_address
 
 SEARCH = "https://search.example/?q="
 

@@ -599,7 +599,7 @@ class TabStripTests(unittest.TestCase):
     def test_switching_to_side_tabs_never_shows_an_empty_sidebar(self):
         # The strip's page went blank as it moved to the side, for a moment,
         # before it drew the tabs there: its stand-in draws them meanwhile.
-        from ui.tab_strip import shows_anything
+        from browser.tabs.tab_strip import shows_anything
 
         for _ in range(3):
             self.window._new_tab(url="about:blank")
@@ -729,7 +729,7 @@ class TabStripTests(unittest.TestCase):
         from PyQt6.QtCore import QUrl
         from PyQt6.QtWidgets import QApplication
 
-        from ui.native_tab_strip import NativeTabStrip
+        from browser.tabs.native_tab_strip import NativeTabStrip
 
         self.window.activateWindow()
         first = self.window.tabs[0]
@@ -917,8 +917,8 @@ class TabStripTests(unittest.TestCase):
         from PyQt6.QtCore import Qt
         from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 
-        from ui.native_tab_strip import NativeTabStrip
-        from ui.tab_strip import icon_tone
+        from browser.tabs.native_tab_strip import NativeTabStrip
+        from browser.tabs.tab_strip import icon_tone
 
         def drawn(*colors):
             # A round logo on a clear background, in bands of these colours.
@@ -1045,7 +1045,7 @@ class TabStripTests(unittest.TestCase):
         self.assertFalse(window.tab_preview.isVisible())
 
     def test_many_tabs_keep_a_readable_width_scroll_and_can_be_searched(self):
-        from ui.native_tab_strip import NativeTabStrip
+        from browser.tabs.native_tab_strip import NativeTabStrip
 
         def shown(name, prop="hidden"):
             return self.js(f"document.getElementById('{name}').{prop}")
