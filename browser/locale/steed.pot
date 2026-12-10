@@ -1163,7 +1163,7 @@ msgstr ""
 msgid "New profile in new window…"
 msgstr ""
 
-#: browser/menus/commands.py browser/newtab/start_pages.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/newtab/start_pages.py browser/window/sessions_part.py
 msgid "New tab"
 msgstr ""
 
@@ -1259,23 +1259,23 @@ msgstr ""
 msgid "Switch workspace…"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "New workspace…"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Rename this workspace…"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Agents in this workspace"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Keep this tab in every workspace"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Delete this workspace…"
 msgstr ""
 
@@ -4436,55 +4436,6 @@ msgid "Choose a colour like #336699."
 msgstr ""
 
 #: browser/window/browser_window.py
-#, python-brace-format
-msgid "{title} and {n} more"
-msgid_plural "{title} and {n} more"
-msgstr[0] ""
-msgstr[1] ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "switched to {profile}"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "its window switched profile"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "from your last session"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "closed {time}"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "No closed windows"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Not in the private profile"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Not in incognito"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "As my settings say"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Ask me about everything"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Not allowed"
-msgstr ""
-
-#: browser/window/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr ""
 
@@ -4575,6 +4526,55 @@ msgstr ""
 #: browser/window/page_tools_part.py
 #, python-brace-format
 msgid "In {folder}. Click to show it in its folder."
+msgstr ""
+
+#: browser/window/sessions_part.py
+#, python-brace-format
+msgid "{title} and {n} more"
+msgid_plural "{title} and {n} more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: browser/window/sessions_part.py
+#, python-brace-format
+msgid "switched to {profile}"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "its window switched profile"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "from your last session"
+msgstr ""
+
+#: browser/window/sessions_part.py
+#, python-brace-format
+msgid "closed {time}"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "No closed windows"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "Not in the private profile"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "Not in incognito"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "As my settings say"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "Ask me about everything"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "Not allowed"
 msgstr ""
 
 #: browser/window/sites_part.py

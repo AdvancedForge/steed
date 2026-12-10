@@ -1110,7 +1110,7 @@ msgstr "Ouvrir un profil dans une nouvelle fenêtre"
 msgid "New profile in new window…"
 msgstr "Nouveau profil dans une nouvelle fenêtre…"
 
-#: browser/menus/commands.py browser/newtab/start_pages.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/newtab/start_pages.py browser/window/sessions_part.py
 msgid "New tab"
 msgstr "Nouvel onglet"
 
@@ -1206,23 +1206,23 @@ msgstr "Gérer les conteneurs…"
 msgid "Switch workspace…"
 msgstr "Changer d'espace de travail…"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "New workspace…"
 msgstr "Nouvel espace de travail…"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Rename this workspace…"
 msgstr "Renommer cet espace de travail…"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Agents in this workspace"
 msgstr "Agents dans cet espace de travail"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Keep this tab in every workspace"
 msgstr "Garder cet onglet dans tous les espaces de travail"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/sessions_part.py
 msgid "Delete this workspace…"
 msgstr "Supprimer cet espace de travail…"
 
@@ -4276,52 +4276,6 @@ msgid "Choose a colour like #336699."
 msgstr ""
 
 #: browser/window/browser_window.py
-msgid "{title} and {n} more"
-msgid_plural "{title} and {n} more"
-msgstr[0] "{title} et {n} autre"
-msgstr[1] "{title} et {n} autres"
-
-#: browser/window/browser_window.py
-msgid "switched to {profile}"
-msgstr "passée à {profile}"
-
-#: browser/window/browser_window.py
-msgid "its window switched profile"
-msgstr "sa fenêtre a changé de profil"
-
-#: browser/window/browser_window.py
-msgid "from your last session"
-msgstr "de votre dernière session"
-
-#: browser/window/browser_window.py
-msgid "closed {time}"
-msgstr "fermée à {time}"
-
-#: browser/window/browser_window.py
-msgid "No closed windows"
-msgstr "Aucune fenêtre fermée"
-
-#: browser/window/browser_window.py
-msgid "Not in the private profile"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Not in incognito"
-msgstr "Pas en navigation privée"
-
-#: browser/window/browser_window.py
-msgid "As my settings say"
-msgstr "Selon mes paramètres"
-
-#: browser/window/browser_window.py
-msgid "Ask me about everything"
-msgstr "Me demander pour tout"
-
-#: browser/window/browser_window.py
-msgid "Not allowed"
-msgstr "Interdits"
-
-#: browser/window/browser_window.py
 msgid "No saved groups (right-click a group → Save and close group)"
 msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
 
@@ -4402,6 +4356,52 @@ msgstr ""
 #: browser/window/page_tools_part.py
 msgid "In {folder}. Click to show it in its folder."
 msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "{title} and {n} more"
+msgid_plural "{title} and {n} more"
+msgstr[0] "{title} et {n} autre"
+msgstr[1] "{title} et {n} autres"
+
+#: browser/window/sessions_part.py
+msgid "switched to {profile}"
+msgstr "passée à {profile}"
+
+#: browser/window/sessions_part.py
+msgid "its window switched profile"
+msgstr "sa fenêtre a changé de profil"
+
+#: browser/window/sessions_part.py
+msgid "from your last session"
+msgstr "de votre dernière session"
+
+#: browser/window/sessions_part.py
+msgid "closed {time}"
+msgstr "fermée à {time}"
+
+#: browser/window/sessions_part.py
+msgid "No closed windows"
+msgstr "Aucune fenêtre fermée"
+
+#: browser/window/sessions_part.py
+msgid "Not in the private profile"
+msgstr ""
+
+#: browser/window/sessions_part.py
+msgid "Not in incognito"
+msgstr "Pas en navigation privée"
+
+#: browser/window/sessions_part.py
+msgid "As my settings say"
+msgstr "Selon mes paramètres"
+
+#: browser/window/sessions_part.py
+msgid "Ask me about everything"
+msgstr "Me demander pour tout"
+
+#: browser/window/sessions_part.py
+msgid "Not allowed"
+msgstr "Interdits"
 
 #: browser/window/sites_part.py
 msgid "Frames allowed their cookies"

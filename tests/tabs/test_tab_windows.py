@@ -122,7 +122,7 @@ class TabWindowTests(unittest.TestCase):
         root._new_tab(url="https://work.example/doc")
         self.settle()
         with patch(
-            "browser.window.browser_window.QInputDialog.getText",
+            "browser.window.sessions_part.QInputDialog.getText",
             return_value=("Trip", True),
         ):
             root.new_workspace()
@@ -139,13 +139,13 @@ class TabWindowTests(unittest.TestCase):
         self.assertIn("Trip", names)
         # Many workspaces: type to find one.
         with patch(
-            "browser.window.browser_window.QInputDialog.getItem",
+            "browser.window.sessions_part.QInputDialog.getItem",
             return_value=("Trip", True),
         ):
             root.choose_workspace()
         self.assertIn("https://flights.example/", self.urls(root))
         with patch(
-            "browser.window.browser_window.QInputDialog.getItem",
+            "browser.window.sessions_part.QInputDialog.getItem",
             return_value=("Taxes", True),
         ):
             root.choose_workspace()  # A new name makes a workspace.
@@ -166,7 +166,7 @@ class TabWindowTests(unittest.TestCase):
         store = root._workspaces()
         store.toggle_everywhere("https://mail.example/")
         with patch(
-            "browser.window.browser_window.QInputDialog.getText",
+            "browser.window.sessions_part.QInputDialog.getText",
             return_value=("Work", True),
         ):
             root.new_workspace()
