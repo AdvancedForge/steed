@@ -1699,11 +1699,11 @@ msgstr ""
 msgid "Automations"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/agent_tools_part.py
 msgid "No automations yet"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/agent_tools_part.py
 msgid "Manage automations…"
 msgstr ""
 
@@ -1739,7 +1739,7 @@ msgstr ""
 msgid "Skills"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/agent_tools_part.py
 msgid "Manage skills…"
 msgstr ""
 
@@ -2279,7 +2279,7 @@ msgstr ""
 msgid "Search for it"
 msgstr ""
 
-#: browser/navigation/error_page.py browser/window/browser_window.py
+#: browser/navigation/error_page.py browser/window/agent_tools_part.py
 msgid "Ask agent"
 msgstr ""
 
@@ -4285,14 +4285,87 @@ msgstr ""
 msgid "Exit full screen"
 msgstr ""
 
-#: browser/window/browser_window.py
+#: browser/window/agent_tools_part.py
 #, python-brace-format
 msgid "Skill: {name}"
 msgstr ""
 
-#: browser/window/browser_window.py
+#: browser/window/agent_tools_part.py
 #, python-brace-format
 msgid "Run automation: {name}"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Help me write…"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "About selection"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "About this link"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "About this page"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Opens your agent's chat with this attached, for your question"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Explain"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Define"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+#, python-brace-format
+msgid "Translate into {language}"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Find more like this"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Fill this form"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Fill a form on this page"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Extract this"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Compare with other tabs…"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Run automation"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Watch this…"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Watch this page…"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Steed checks the part you selected in the background and tells you when it changes"
+msgstr ""
+
+#: browser/window/agent_tools_part.py
+msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
 #: browser/window/browser_window.py
@@ -4301,79 +4374,6 @@ msgstr ""
 
 #: browser/window/browser_window.py
 msgid "Open link in private profile window"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Help me write…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "About selection"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "About this link"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "About this page"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Opens your agent's chat with this attached, for your question"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Explain"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Define"
-msgstr ""
-
-#: browser/window/browser_window.py
-#, python-brace-format
-msgid "Translate into {language}"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Find more like this"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Fill this form"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Fill a form on this page"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Extract this"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Compare with other tabs…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Run automation"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Watch this…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Watch this page…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Steed checks the part you selected in the background and tells you when it changes"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
 #: browser/window/browser_window.py
