@@ -57,7 +57,7 @@ class ApprovalsPageTests(unittest.TestCase):
             patch.object(
                 type(registry), "tasks", new_callable=PropertyMock, side_effect=refused
             ),
-            patch("browser.window.browser_window.QMessageBox.warning") as warned,
+            patch("browser.window.agent_chat_part.QMessageBox.warning") as warned,
         ):
             self.window._toggle_agent_sidebar(True)
             self.window._set_agent_access(True)

@@ -175,7 +175,7 @@ class AgentSetupTests(unittest.TestCase):
             patch.object(
                 self.registry, "set_agent_access", side_effect=OSError("fixture")
             ),
-            patch("browser.window.browser_window.QMessageBox.warning") as warning,
+            patch("browser.window.agent_chat_part.QMessageBox.warning") as warning,
         ):
             window.agent_setup_dialog.enable.click()
         warning.assert_called_once()

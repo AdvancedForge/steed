@@ -138,7 +138,7 @@ class WebChatTests(unittest.TestCase):
         view = self.chat(window)
         self.assertIs(window.tabs[window.current_tab_index], view)
         with patch(
-            "browser.window.browser_window.QMessageBox.information",
+            "browser.window.agent_chat_part.QMessageBox.information",
             side_effect=AssertionError("Not a chat website"),
         ):
             window._dock_web_chat()

@@ -4285,6 +4285,10 @@ msgstr ""
 msgid "Exit full screen"
 msgstr ""
 
+#: browser/window/agent_chat_part.py
+msgid "Turn off local agent access"
+msgstr ""
+
 #: browser/window/agent_tools_part.py
 #, python-brace-format
 msgid "Skill: {name}"
@@ -4374,10 +4378,6 @@ msgstr ""
 
 #: browser/window/browser_window.py
 msgid "Open link in private profile window"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Turn off local agent access"
 msgstr ""
 
 #: browser/window/browser_window.py

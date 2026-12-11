@@ -937,7 +937,7 @@ class AgentSidebarTests(unittest.TestCase):
                 "browser.agents.chat.agent_sidebar.AgentSidebar",
                 side_effect=RuntimeError("fixture"),
             ),
-            patch("browser.window.browser_window.QMessageBox.warning"),
+            patch("browser.window.agent_chat_part.QMessageBox.warning"),
         ):
             window.agent_sidebar_action.trigger()
         self.assertIsNone(window.agent_sidebar)
