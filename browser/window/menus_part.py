@@ -75,6 +75,104 @@ class MenusPart:
         view_menu = self._layout_menus["view"]
         cookies_menu = self._layout_menus["cookies"]
         agents_menu = self._layout_menus["agents"]
+        new_tab_action, switch_space, home_action = self._build_tabs_menu(tabs_menu)
+        search_tabs_action, palette_action, focus_address_action = (
+            self._build_view_menu(view_menu)
+        )
+        bookmark_action = self._build_bookmarks_menu(cookies_menu)
+        fill_login_action, downloads_action, layout_action, passwords_action = (
+            self._build_tools_menu(general_menu)
+        )
+        self._build_agents_menu(agents_menu)
+        self._build_profile_menu(profile_menu)
+        # Commands whose shortcut tooltips and labels name (show_shortcut_keys).
+        self._keyed_actions = {
+            "new_tab": new_tab_action,
+            "reload": self.reload_action,
+            "zoom_reset": self.zoom_reset_action,
+            "bookmark": bookmark_action,
+            "fill_login": fill_login_action,
+            "workspace": switch_space,
+            "downloads": downloads_action,
+            "search_tabs": search_tabs_action,
+            "palette": palette_action,
+            "reader": self.reader_action,
+            "agents": self.agent_sidebar_action,
+            "bookmarks_bar": self.bookmarks_bar_action,
+        }
+        self.shortcut_keys = {}
+        self._native_layout_actions = {
+            "new_tab": new_tab_action,
+            "reload": self.reload_action,
+            "home": home_action,
+            "address": focus_address_action,
+            "find": self.find_action,
+            "zoom_in": self.zoom_in_action,
+            "zoom_out": self.zoom_out_action,
+            "zoom_reset": self.zoom_reset_action,
+            "agents": self.agent_sidebar_action,
+            "downloads": downloads_action,
+            "passwords": passwords_action,
+            "layout_settings": layout_action,
+        }
+
+        def register_actions(menu):
+            # Hidden menu bars must not disable ordinary browsing shortcuts.
+            for action in menu.actions():
+                self.addAction(action)
+                if action.menu() is not None:
+                    register_actions(action.menu())
+
+        from browser.menus import commands
+        from browser.menus.menu_layout import arrange
+
+        # Each command by its id from here on (its label is display text).
+        commands.name(self.zoom_reset_action, "reset_zoom")
+        commands.assign(self._layout_menus)
+        self._apply_incognito_mode(keys=False)
+        self._show_agent_access()
+        # Put in Workspaces as it fills.
+        commands.adopt(self.switch_workspace_action, "switch_workspace")
+        arrange(self._layout_menus)
+        from browser.menus import shortcuts
+
+        self._fill_commands_menu()
+        self._fill_skills_menu()
+        self._fill_automations_menu()
+        shortcuts.apply(self)
+        for menu in self._layout_menus.values():
+            register_actions(menu)
+        editors = {
+            "Downloads",
+            "Ad blocking",
+            "Settings",
+            "Page style",
+            "Passwords",
+            "Website permissions",
+            "Layout settings",
+            "Customize New Tab",
+            "Manage bookmarks",
+            "Bookmark this page",
+            "Approvals",
+            "App connections",
+            "Agent file library",
+            "Agent connection setup",
+            "New profile",
+            "Switch profile",
+            "Rename profile",
+            "Delete profile",
+            "Manage profiles",
+            "Manage tab groups",
+            "View cookies",
+        }
+        for action in self.actions():
+            if commands.english(action).replace("…", "").strip() in editors:
+                action.setProperty("steed_editor", True)
+
+    def _build_tabs_menu(self, tabs_menu):
+        """Tabs: new and closed tabs and windows, containers, sessions, workspaces,
+        the current tab's commands, Back, Forward, Reload and Home, tab groups, site
+        apps and the agent's tab tools (setup_menus)."""
         new_tab_action = QAction("New tab", self)
         new_tab_action.setShortcut(QKeySequence("Ctrl+T"))
         new_tab_action.triggered.connect(self.new_tab_from_you)
@@ -194,6 +292,84 @@ class MenusPart:
         home_action.setShortcut(QKeySequence("Ctrl+Shift+H"))
         home_action.triggered.connect(self._go_home)
         tabs_menu.addAction(home_action)
+        phone = QAction("Send to your phone…", self)
+        phone.triggered.connect(
+            lambda: self.tabs and self.send_to_phone(self.tabs[self.current_tab_index])
+        )
+        tabs_menu.addAction(phone)
+        close_window_action = QAction("Close window", self)
+        close_window_action.setShortcut(QKeySequence("Ctrl+Shift+W"))
+        close_window_action.triggered.connect(self.close)
+        # With New Window and Close Tab (Tools had no room for it).
+        tabs_menu.addAction(close_window_action)
+        new_window_action = QAction("New window", self)
+        new_window_action.setShortcut(QKeySequence("Ctrl+N"))
+        new_window_action.triggered.connect(self.new_window)
+        tabs_menu.addAction(new_window_action)
+        for label, keys, step in (
+            ("Next tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
+            ("Previous tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
+        ):
+            action = QAction(label, self)
+            action.setShortcuts([QKeySequence(key) for key in keys])
+            action.triggered.connect(lambda _=False, step=step: self._cycle_tab(step))
+            tabs_menu.addAction(action)
+        # Ctrl+1–8 open that tab and Ctrl+9 the last one, as in Chrome.
+        for number in range(1, 10):
+            action = QAction(f"Go to tab {number}", self)
+            action.setShortcut(QKeySequence(f"Ctrl+{number}"))
+            action.triggered.connect(lambda _=False, n=number: self._jump_to_tab(n))
+            self.addAction(action)
+        tabs_menu.addSeparator()
+        group_menu = tabs_menu.addMenu("Tab groups")
+        # Every tab at once, zoomed out and clustered, where groups are made
+        # by dragging (Safari's Show All Tabs key; Ctrl+Shift+Space is
+        # Dictation's). Tabs and View are full (at most 18 and 24 items).
+        self.tab_map_action = QAction("Tab map", self)
+        self.tab_map_action.setShortcut(QKeySequence("Ctrl+Shift+\\"))
+        self.tab_map_action.triggered.connect(self.show_tab_map)
+        group_menu.addAction(self.tab_map_action)
+        group_menu.addSeparator()
+        group_menu.addAction("Set current tab group…").triggered.connect(
+            lambda: self._handle_group_rename_request(self.current_tab_index)
+        )
+        group_menu.addAction("Remove current tab from group").triggered.connect(
+            lambda: self._clear_tab_group(self.current_tab_index)
+        )
+        toggle_group_action = group_menu.addAction("Collapse / expand current group")
+        toggle_group_action.triggered.connect(self._toggle_current_tab_group)
+        group_menu.aboutToShow.connect(
+            lambda: toggle_group_action.setEnabled(
+                0 <= self.current_tab_index < len(self.tabs)
+                and self.tabs[self.current_tab_index].group_id
+                in self.tab_manager.groups
+            )
+        )
+        group_menu.addSeparator()
+        manage_groups_action = QAction("Manage tab groups…", self)
+        manage_groups_action.triggered.connect(self._manage_tab_groups)
+        group_menu.addAction(manage_groups_action)
+        install_app_action = QAction("Install this site as an app…", self)
+        install_app_action.triggered.connect(self.install_site_app)
+        tabs_menu.addAction(install_app_action)
+        site_apps_action = QAction("Site apps…", self)
+        site_apps_action.triggered.connect(self.manage_site_apps)
+        tabs_menu.addAction(site_apps_action)
+        organize_action = QAction("Organize tabs with agent…", self)
+        organize_action.triggered.connect(self.organize_tabs)
+        tabs_menu.addAction(organize_action)
+        compare_action = QAction("Compare tabs with agent…", self)
+        compare_action.triggered.connect(self.compare_tabs)
+        tabs_menu.addAction(compare_action)
+        # Hidden with the rest of the agent features (_apply_agent_features).
+        self._agent_tab_actions = (organize_action, compare_action)
+        return new_tab_action, switch_space, home_action
+
+    def _build_view_menu(self, view_menu):
+        """View: the address bar and the window's parts, split view, saving and
+        screenshots, the reading list, your pages and commands, media, page style,
+        bars and layout, the bookmarks bar, keyboard links, read aloud, find, zoom
+        and developer tools (setup_menus)."""
         focus_address_action = QAction("Go to address bar", self)
         focus_address_action.setShortcut(QKeySequence("Ctrl+L"))
         focus_address_action.triggered.connect(lambda: self.address_bar.focus_address())
@@ -219,97 +395,6 @@ class MenusPart:
         web_search_action.setShortcuts([QKeySequence("Ctrl+K"), QKeySequence("Ctrl+E")])
         web_search_action.triggered.connect(lambda: self.address_bar.focus_search())
         view_menu.addAction(web_search_action)
-        read_action = QAction("Search what you've read…", self)
-        read_action.setShortcut(QKeySequence("Ctrl+Shift+F"))
-        read_action.triggered.connect(self.search_what_you_read)
-        cookies_menu.addAction(read_action)
-        find_action = QAction("Find a page I saw…", self)
-        find_action.triggered.connect(self.find_in_history)
-        cookies_menu.addAction(find_action)
-        history_action = cookies_menu.addAction("Browsing history…")
-        history_action.setShortcut(QKeySequence("Ctrl+H"))
-        history_action.triggered.connect(lambda: self._open_management("history"))
-        # Your other computers' open tabs, through sync (browser/settings/synced_tabs.py).
-        self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
-        self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
-        clear_history_action = QAction("Clear browsing history…", self)
-        clear_history_action.triggered.connect(self._clear_browsing_history)
-        cookies_menu.addAction(clear_history_action)
-        cookies_menu.addSeparator()
-        passwords_action = QAction("Passwords…", self)
-        passwords_action.triggered.connect(
-            lambda: self._new_tab(url="steed:passwords", return_tab=True)
-        )
-        general_menu.addAction(passwords_action)
-        bitwarden_action = QAction("Bitwarden…", self)
-        bitwarden_action.triggered.connect(self._open_bitwarden)
-        general_menu.addAction(bitwarden_action)
-        fill_login_action = QAction("Fill login", self)
-        fill_login_action.setShortcut(QKeySequence("Ctrl+Shift+L"))
-        fill_login_action.triggered.connect(
-            lambda: self.password_assistant.fill_current()
-        )
-        general_menu.addAction(fill_login_action)
-        downloads_action = QAction("Downloads…", self)
-        downloads_action.setShortcut(QKeySequence("Ctrl+J"))
-        downloads_action.triggered.connect(lambda: self._open_management("downloads"))
-        general_menu.addAction(downloads_action)
-        import_action = QAction("Import from another browser…", self)
-        import_action.triggered.connect(self._open_import)
-        general_menu.addAction(import_action)
-        dictation_menu = general_menu.addMenu("Dictation")
-        self.dictate_action = QAction("Dictate", self)
-        # The window's key filter handles the keys (tap to toggle, or hold).
-        self.dictate_action.setShortcut(QKeySequence("Ctrl+Shift+Space"))
-        self.dictate_action.triggered.connect(lambda: self.dictation.toggle())
-        dictation_menu.addAction(self.dictate_action)
-        dictation_settings_action = QAction("Dictation settings…", self)
-        dictation_settings_action.triggered.connect(
-            lambda: self.open_dictation_settings()
-        )
-        dictation_menu.addAction(dictation_settings_action)
-        self.extensions_menu = general_menu.addMenu("Extensions")
-        self.extensions_menu.aboutToShow.connect(self._fill_extensions_menu)
-        clear_action = QAction("Clear browsing data…", self)
-        clear_action.setShortcut(QKeySequence("Ctrl+Shift+Delete"))
-        clear_action.triggered.connect(self._open_clear_data)
-        general_menu.addAction(clear_action)
-        crash_action = QAction("Crash log…", self)
-        crash_action.triggered.connect(self._open_crash_log)
-        general_menu.addAction(crash_action)
-        sync_action = QAction("Sync…", self)
-        sync_action.triggered.connect(self._open_sync)
-        general_menu.addAction(sync_action)
-        export_settings = QAction("Export settings…", self)
-        export_settings.triggered.connect(self.export_settings)
-        general_menu.addAction(export_settings)
-        import_settings = QAction("Import settings…", self)
-        import_settings.triggered.connect(lambda: self.import_settings())
-        general_menu.addAction(import_settings)
-        keywords_action = QAction("Search keywords…", self)
-        keywords_action.triggered.connect(self._open_search_keywords)
-        general_menu.addAction(keywords_action)
-        scripts_action = QAction("User scripts && styles…", self)
-        scripts_action.triggered.connect(
-            lambda: self._new_tab(url="steed:userscripts", return_tab=True)
-        )
-        general_menu.addAction(scripts_action)
-        adblock_action = QAction("Ad blocking…", self)
-        adblock_action.triggered.connect(lambda: self._open_management("adblock"))
-        general_menu.addAction(adblock_action)
-        general_menu.addSeparator()
-        settings_action = QAction("Settings…", self)
-        settings_action.setShortcut(QKeySequence("Ctrl+,"))
-        settings_action.triggered.connect(self._open_settings)
-        general_menu.addAction(settings_action)
-        # Steed's about:config: found in the command palette (">config"),
-        # kept out of the menu (menu_layout.PALETTE_ONLY); Settings →
-        # Everything lists it too.
-        config_action = QAction("Every setting by name (steed:config)…", self)
-        config_action.triggered.connect(
-            lambda: self._new_tab(url="steed:config", return_tab=True)
-        )
-        general_menu.addAction(config_action)
         style_action = QAction("Page style…", self)
         style_action.triggered.connect(self._open_page_style)
         view_menu.addAction(style_action)
@@ -428,32 +513,6 @@ class MenusPart:
             self.addAction(action)
         view_menu.addAction(self.glass_action)
         view_menu.addAction(self.compact_action)
-        general_menu.addAction("Customize New Tab…").triggered.connect(
-            self._customize_new_tab
-        )
-        general_menu.addAction("Welcome to Steed").triggered.connect(
-            lambda: self._new_tab(url=WELCOME)
-        )
-        bookmark_action = QAction("Bookmark this page…", self)
-        bookmark_action.setShortcut(QKeySequence("Ctrl+D"))
-        bookmark_action.triggered.connect(self._bookmark_current)
-        cookies_menu.addAction(bookmark_action)
-        phone = QAction("Send to your phone…", self)
-        phone.triggered.connect(
-            lambda: self.tabs and self.send_to_phone(self.tabs[self.current_tab_index])
-        )
-        tabs_menu.addAction(phone)
-        manage_bookmarks_action = QAction("Manage bookmarks…", self)
-        manage_bookmarks_action.setShortcut(QKeySequence("Ctrl+Shift+O"))
-        manage_bookmarks_action.triggered.connect(self._manage_bookmarks)
-        cookies_menu.addAction(manage_bookmarks_action)
-        layout_action = QAction("Layout settings…", self)
-        layout_action.setToolTip(
-            "Reorder or hide address bar buttons, reorder menus, and choose "
-            "the agent sidebar side, width and control spacing"
-        )
-        layout_action.triggered.connect(self._open_layout_settings)
-        general_menu.addAction(layout_action)
         import_layout = QAction("Import layout…", self)
         import_layout.triggered.connect(self._import_layout)
         view_menu.addAction(import_layout)
@@ -463,28 +522,6 @@ class MenusPart:
         recover_layout = QAction("Recover previous layout", self)
         recover_layout.triggered.connect(self._recover_layout)
         view_menu.addAction(recover_layout)
-        general_menu.addSeparator()
-        exit_action = QAction("Quit Steed", self)
-        exit_action.setShortcut(QKeySequence("Ctrl+Q"))
-        exit_action.triggered.connect(self.quit_steed)
-        close_window_action = QAction("Close window", self)
-        close_window_action.setShortcut(QKeySequence("Ctrl+Shift+W"))
-        close_window_action.triggered.connect(self.close)
-        # With New Window and Close Tab (Tools had no room for it).
-        tabs_menu.addAction(close_window_action)
-        new_window_action = QAction("New window", self)
-        new_window_action.setShortcut(QKeySequence("Ctrl+N"))
-        new_window_action.triggered.connect(self.new_window)
-        tabs_menu.addAction(new_window_action)
-        keys_action = QAction("Keyboard shortcuts…", self)
-        keys_action.triggered.connect(self.edit_shortcuts)
-        general_menu.addAction(keys_action)
-        print_action = QAction("Print…", self)
-        print_action.setShortcut(QKeySequence("Ctrl+P"))
-        print_action.triggered.connect(
-            lambda: self.tabs and self.print_page(self.tabs[self.current_tab_index])
-        )
-        general_menu.addAction(print_action)
         self.full_screen_action = QAction("Full screen", self)
         self.full_screen_action.setCheckable(True)
         self.full_screen_action.setShortcut(QKeySequence("F11"))
@@ -538,6 +575,246 @@ class MenusPart:
         source_action.setShortcut(QKeySequence("Ctrl+U"))
         source_action.triggered.connect(self.view_source)
         view_menu.addAction(source_action)
+        view_menu.addSeparator()
+        self.find_action = QAction("Find in page…", self)
+        self.find_action.setShortcut(QKeySequence("Ctrl+F"))
+        self.find_action.triggered.connect(self._open_find)
+        view_menu.addAction(self.find_action)
+        next_match = QAction("Find next", self)
+        next_match.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+G")])
+        next_match.triggered.connect(lambda: self.find_bar.find_next())
+        view_menu.addAction(next_match)
+        previous_match = QAction("Find previous", self)
+        previous_match.setShortcuts(
+            [QKeySequence("Shift+F3"), QKeySequence("Ctrl+Shift+G")]
+        )
+        previous_match.triggered.connect(lambda: self.find_bar.find_next(True))
+        view_menu.addAction(previous_match)
+        # Find as a small box over the page (as in Chrome), or as a bar across
+        # the window above the page (as in Firefox).
+        self.find_bar_across_action = QAction("Find bar across the page", self)
+        self.find_bar_across_action.setCheckable(True)
+        self.find_bar_across_action.setChecked(self.config.get("find_bar") == "bar")
+        self.find_bar_across_action.setStatusTip(
+            "Find in page as a bar across the window instead of a small box"
+        )
+        self.find_bar_across_action.toggled.connect(self._set_find_bar_across)
+        view_menu.addAction(self.find_bar_across_action)
+        self.app_panel_action = QAction("App panel", self)
+        self.app_panel_action.setCheckable(True)
+        self.app_panel_action.triggered.connect(self._toggle_app_panel)
+        view_menu.addAction(self.app_panel_action)
+        for label, key, mode in (
+            ("Command palette…", "Ctrl+Shift+P", ""),
+            ("Search tabs…", "Ctrl+Shift+E", "%"),
+            ("Search history…", "Ctrl+Shift+Y", "#"),
+        ):
+            action = QAction(label, self)
+            action.setShortcut(QKeySequence(key))
+            action.triggered.connect(
+                lambda _=False, mode=mode: self._open_palette(mode)
+            )
+            view_menu.addAction(action)
+            if mode == "%":
+                search_tabs_action = action
+            elif not mode:
+                palette_action = action
+        devtools_menu = view_menu.addMenu("Developer tools")
+        for label, shortcuts, handler in (
+            ("Toggle developer tools", ("F12", "Ctrl+Shift+I"), self._toggle_devtools),
+            ("JavaScript console", ("Ctrl+Shift+J",), self._devtools_console),
+            ("Inspect element", ("Ctrl+Shift+C",), self._devtools_pick),
+        ):
+            action = QAction(label, self)
+            action.setShortcuts([QKeySequence(key) for key in shortcuts])
+            action.triggered.connect(handler)
+            devtools_menu.addAction(action)
+            self.addAction(action)
+        devtools_menu.addSeparator()
+        for label, side in (
+            ("Dock to right", "right"),
+            ("Dock to bottom", "bottom"),
+            ("Separate window", "window"),
+        ):
+            devtools_menu.addAction(label).triggered.connect(
+                lambda _=False, side=side: self.devtools.set_side(side)
+            )
+        view_menu.addSeparator()
+        self.zoom_in_action = QAction("Zoom in", self)
+        self.zoom_in_action.setShortcuts(
+            [QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")]
+        )
+        self.zoom_in_action.triggered.connect(lambda: self._zoom(1))
+        view_menu.addAction(self.zoom_in_action)
+        self.zoom_out_action = QAction("Zoom out", self)
+        self.zoom_out_action.setShortcut(QKeySequence("Ctrl+-"))
+        self.zoom_out_action.triggered.connect(lambda: self._zoom(-1))
+        view_menu.addAction(self.zoom_out_action)
+        self.zoom_reset_action = QAction("Reset zoom", self)
+        self.zoom_reset_action.setShortcut(QKeySequence("Ctrl+0"))
+        self.zoom_reset_action.triggered.connect(lambda: self._zoom())
+        view_menu.addAction(self.zoom_reset_action)
+        # Reset Layout stays in View whatever the toolbar shows, so a layout
+        # can always be recovered without a visible control.
+        reset_layout_action = QAction("Reset layout", self)
+        reset_layout_action.triggered.connect(self.reset_layout)
+        view_menu.addAction(reset_layout_action)
+        return search_tabs_action, palette_action, focus_address_action
+
+    def _build_bookmarks_menu(self, cookies_menu):
+        """Bookmarks and history: finding pages you saw, history, synced tabs,
+        bookmarks and cookies (setup_menus)."""
+        read_action = QAction("Search what you've read…", self)
+        read_action.setShortcut(QKeySequence("Ctrl+Shift+F"))
+        read_action.triggered.connect(self.search_what_you_read)
+        cookies_menu.addAction(read_action)
+        find_action = QAction("Find a page I saw…", self)
+        find_action.triggered.connect(self.find_in_history)
+        cookies_menu.addAction(find_action)
+        history_action = cookies_menu.addAction("Browsing history…")
+        history_action.setShortcut(QKeySequence("Ctrl+H"))
+        history_action.triggered.connect(lambda: self._open_management("history"))
+        # Your other computers' open tabs, through sync (browser/settings/synced_tabs.py).
+        self.synced_tabs_menu = cookies_menu.addMenu("Tabs from other devices")
+        self.synced_tabs_menu.aboutToShow.connect(self._fill_synced_tabs_menu)
+        clear_history_action = QAction("Clear browsing history…", self)
+        clear_history_action.triggered.connect(self._clear_browsing_history)
+        cookies_menu.addAction(clear_history_action)
+        cookies_menu.addSeparator()
+        bookmark_action = QAction("Bookmark this page…", self)
+        bookmark_action.setShortcut(QKeySequence("Ctrl+D"))
+        bookmark_action.triggered.connect(self._bookmark_current)
+        cookies_menu.addAction(bookmark_action)
+        manage_bookmarks_action = QAction("Manage bookmarks…", self)
+        manage_bookmarks_action.setShortcut(QKeySequence("Ctrl+Shift+O"))
+        manage_bookmarks_action.triggered.connect(self._manage_bookmarks)
+        cookies_menu.addAction(manage_bookmarks_action)
+        view_cookies_action = QAction("View cookies…", self)
+        view_cookies_action.triggered.connect(self._view_cookies)
+        cookies_menu.addAction(view_cookies_action)
+        clear_cookies_action = QAction("Clear all cookies", self)
+        clear_cookies_action.triggered.connect(self._clear_all_cookies)
+        cookies_menu.addAction(clear_cookies_action)
+        use_global_action = QAction("Use global cookies for this site…", self)
+        use_global_action.triggered.connect(self._use_global_cookies)
+        cookies_menu.addAction(use_global_action)
+        return bookmark_action
+
+    def _build_tools_menu(self, general_menu):
+        """Tools: passwords, downloads, importing, dictation, extensions, clearing
+        data, sync, settings, ad blocking, keyboard shortcuts, printing and Quit
+        (setup_menus)."""
+        passwords_action = QAction("Passwords…", self)
+        passwords_action.triggered.connect(
+            lambda: self._new_tab(url="steed:passwords", return_tab=True)
+        )
+        general_menu.addAction(passwords_action)
+        bitwarden_action = QAction("Bitwarden…", self)
+        bitwarden_action.triggered.connect(self._open_bitwarden)
+        general_menu.addAction(bitwarden_action)
+        fill_login_action = QAction("Fill login", self)
+        fill_login_action.setShortcut(QKeySequence("Ctrl+Shift+L"))
+        fill_login_action.triggered.connect(
+            lambda: self.password_assistant.fill_current()
+        )
+        general_menu.addAction(fill_login_action)
+        downloads_action = QAction("Downloads…", self)
+        downloads_action.setShortcut(QKeySequence("Ctrl+J"))
+        downloads_action.triggered.connect(lambda: self._open_management("downloads"))
+        general_menu.addAction(downloads_action)
+        import_action = QAction("Import from another browser…", self)
+        import_action.triggered.connect(self._open_import)
+        general_menu.addAction(import_action)
+        dictation_menu = general_menu.addMenu("Dictation")
+        self.dictate_action = QAction("Dictate", self)
+        # The window's key filter handles the keys (tap to toggle, or hold).
+        self.dictate_action.setShortcut(QKeySequence("Ctrl+Shift+Space"))
+        self.dictate_action.triggered.connect(lambda: self.dictation.toggle())
+        dictation_menu.addAction(self.dictate_action)
+        dictation_settings_action = QAction("Dictation settings…", self)
+        dictation_settings_action.triggered.connect(
+            lambda: self.open_dictation_settings()
+        )
+        dictation_menu.addAction(dictation_settings_action)
+        self.extensions_menu = general_menu.addMenu("Extensions")
+        self.extensions_menu.aboutToShow.connect(self._fill_extensions_menu)
+        clear_action = QAction("Clear browsing data…", self)
+        clear_action.setShortcut(QKeySequence("Ctrl+Shift+Delete"))
+        clear_action.triggered.connect(self._open_clear_data)
+        general_menu.addAction(clear_action)
+        crash_action = QAction("Crash log…", self)
+        crash_action.triggered.connect(self._open_crash_log)
+        general_menu.addAction(crash_action)
+        sync_action = QAction("Sync…", self)
+        sync_action.triggered.connect(self._open_sync)
+        general_menu.addAction(sync_action)
+        export_settings = QAction("Export settings…", self)
+        export_settings.triggered.connect(self.export_settings)
+        general_menu.addAction(export_settings)
+        import_settings = QAction("Import settings…", self)
+        import_settings.triggered.connect(lambda: self.import_settings())
+        general_menu.addAction(import_settings)
+        keywords_action = QAction("Search keywords…", self)
+        keywords_action.triggered.connect(self._open_search_keywords)
+        general_menu.addAction(keywords_action)
+        scripts_action = QAction("User scripts && styles…", self)
+        scripts_action.triggered.connect(
+            lambda: self._new_tab(url="steed:userscripts", return_tab=True)
+        )
+        general_menu.addAction(scripts_action)
+        adblock_action = QAction("Ad blocking…", self)
+        adblock_action.triggered.connect(lambda: self._open_management("adblock"))
+        general_menu.addAction(adblock_action)
+        general_menu.addSeparator()
+        settings_action = QAction("Settings…", self)
+        settings_action.setShortcut(QKeySequence("Ctrl+,"))
+        settings_action.triggered.connect(self._open_settings)
+        general_menu.addAction(settings_action)
+        # Steed's about:config: found in the command palette (">config"),
+        # kept out of the menu (menu_layout.PALETTE_ONLY); Settings →
+        # Everything lists it too.
+        config_action = QAction("Every setting by name (steed:config)…", self)
+        config_action.triggered.connect(
+            lambda: self._new_tab(url="steed:config", return_tab=True)
+        )
+        general_menu.addAction(config_action)
+        general_menu.addAction("Customize New Tab…").triggered.connect(
+            self._customize_new_tab
+        )
+        general_menu.addAction("Welcome to Steed").triggered.connect(
+            lambda: self._new_tab(url=WELCOME)
+        )
+        layout_action = QAction("Layout settings…", self)
+        layout_action.setToolTip(
+            "Reorder or hide address bar buttons, reorder menus, and choose "
+            "the agent sidebar side, width and control spacing"
+        )
+        layout_action.triggered.connect(self._open_layout_settings)
+        general_menu.addAction(layout_action)
+        general_menu.addSeparator()
+        exit_action = QAction("Quit Steed", self)
+        exit_action.setShortcut(QKeySequence("Ctrl+Q"))
+        exit_action.triggered.connect(self.quit_steed)
+        keys_action = QAction("Keyboard shortcuts…", self)
+        keys_action.triggered.connect(self.edit_shortcuts)
+        general_menu.addAction(keys_action)
+        print_action = QAction("Print…", self)
+        print_action.setShortcut(QKeySequence("Ctrl+P"))
+        print_action.triggered.connect(
+            lambda: self.tabs and self.print_page(self.tabs[self.current_tab_index])
+        )
+        general_menu.addAction(print_action)
+        site_action = QAction("Website permissions…", self)
+        site_action.triggered.connect(lambda: self._open_management("permissions"))
+        general_menu.addAction(site_action)
+        general_menu.addSeparator()
+        general_menu.addAction(exit_action)
+        return fill_login_action, downloads_action, layout_action, passwords_action
+
+    def _build_agents_menu(self, agents_menu):
+        """Agents: permissions and approvals, auto-approval and pause, app
+        connections, local agent access, the sidebar and tab control, skills,
+        automations, assistants and website chats (setup_menus)."""
         access_action = QAction("Agent permissions…", self)
         access_action.triggered.connect(
             lambda: self._new_tab(url="steed:access", return_tab=True)
@@ -576,9 +853,6 @@ class MenusPart:
                 self._refresh_auto_approval
             )
         self._refresh_auto_approval()
-        site_action = QAction("Website permissions…", self)
-        site_action.triggered.connect(lambda: self._open_management("permissions"))
-        general_menu.addAction(site_action)
         apps_action = QAction("App connections…", self)
         apps_action.triggered.connect(self._open_app_connections)
         agents_menu.addAction(apps_action)
@@ -599,31 +873,6 @@ class MenusPart:
         setup_agent_action = QAction("Agent connection setup…", self)
         setup_agent_action.triggered.connect(self._open_agent_setup)
         agents_menu.addAction(setup_agent_action)
-        view_menu.addSeparator()
-        self.find_action = QAction("Find in page…", self)
-        self.find_action.setShortcut(QKeySequence("Ctrl+F"))
-        self.find_action.triggered.connect(self._open_find)
-        view_menu.addAction(self.find_action)
-        next_match = QAction("Find next", self)
-        next_match.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+G")])
-        next_match.triggered.connect(lambda: self.find_bar.find_next())
-        view_menu.addAction(next_match)
-        previous_match = QAction("Find previous", self)
-        previous_match.setShortcuts(
-            [QKeySequence("Shift+F3"), QKeySequence("Ctrl+Shift+G")]
-        )
-        previous_match.triggered.connect(lambda: self.find_bar.find_next(True))
-        view_menu.addAction(previous_match)
-        # Find as a small box over the page (as in Chrome), or as a bar across
-        # the window above the page (as in Firefox).
-        self.find_bar_across_action = QAction("Find bar across the page", self)
-        self.find_bar_across_action.setCheckable(True)
-        self.find_bar_across_action.setChecked(self.config.get("find_bar") == "bar")
-        self.find_bar_across_action.setStatusTip(
-            "Find in page as a bar across the window instead of a small box"
-        )
-        self.find_bar_across_action.toggled.connect(self._set_find_bar_across)
-        view_menu.addAction(self.find_bar_across_action)
         agents_menu.addSeparator()
         self.agent_sidebar_action = QAction("Agent sidebar", self)
         self.agent_sidebar_action.setCheckable(True)
@@ -665,10 +914,6 @@ class MenusPart:
             lambda: self._new_tab(url="steed:watches", return_tab=True)
         )
         agents_menu.addAction(watches_action)
-        self.app_panel_action = QAction("App panel", self)
-        self.app_panel_action.setCheckable(True)
-        self.app_panel_action.triggered.connect(self._toggle_app_panel)
-        view_menu.addAction(self.app_panel_action)
         self.data_panels_action = QAction("Agent dashboards", self)
         self.data_panels_action.setCheckable(True)
         self.data_panels_action.setEnabled(not self.profile_manager.is_private())
@@ -696,75 +941,10 @@ class MenusPart:
         web_chats_menu.addAction("Chatbot relay…").triggered.connect(
             lambda: self._open_chatbot_relay()
         )
-        for label, key, mode in (
-            ("Command palette…", "Ctrl+Shift+P", ""),
-            ("Search tabs…", "Ctrl+Shift+E", "%"),
-            ("Search history…", "Ctrl+Shift+Y", "#"),
-        ):
-            action = QAction(label, self)
-            action.setShortcut(QKeySequence(key))
-            action.triggered.connect(
-                lambda _=False, mode=mode: self._open_palette(mode)
-            )
-            view_menu.addAction(action)
-            if mode == "%":
-                search_tabs_action = action
-            elif not mode:
-                palette_action = action
-        for label, keys, step in (
-            ("Next tab", ("Ctrl+Tab", "Ctrl+PgDown"), 1),
-            ("Previous tab", ("Ctrl+Shift+Tab", "Ctrl+PgUp"), -1),
-        ):
-            action = QAction(label, self)
-            action.setShortcuts([QKeySequence(key) for key in keys])
-            action.triggered.connect(lambda _=False, step=step: self._cycle_tab(step))
-            tabs_menu.addAction(action)
-        # Ctrl+1–8 open that tab and Ctrl+9 the last one, as in Chrome.
-        for number in range(1, 10):
-            action = QAction(f"Go to tab {number}", self)
-            action.setShortcut(QKeySequence(f"Ctrl+{number}"))
-            action.triggered.connect(lambda _=False, n=number: self._jump_to_tab(n))
-            self.addAction(action)
-        devtools_menu = view_menu.addMenu("Developer tools")
-        for label, shortcuts, handler in (
-            ("Toggle developer tools", ("F12", "Ctrl+Shift+I"), self._toggle_devtools),
-            ("JavaScript console", ("Ctrl+Shift+J",), self._devtools_console),
-            ("Inspect element", ("Ctrl+Shift+C",), self._devtools_pick),
-        ):
-            action = QAction(label, self)
-            action.setShortcuts([QKeySequence(key) for key in shortcuts])
-            action.triggered.connect(handler)
-            devtools_menu.addAction(action)
-            self.addAction(action)
-        devtools_menu.addSeparator()
-        for label, side in (
-            ("Dock to right", "right"),
-            ("Dock to bottom", "bottom"),
-            ("Separate window", "window"),
-        ):
-            devtools_menu.addAction(label).triggered.connect(
-                lambda _=False, side=side: self.devtools.set_side(side)
-            )
-        view_menu.addSeparator()
-        self.zoom_in_action = QAction("Zoom in", self)
-        self.zoom_in_action.setShortcuts(
-            [QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")]
-        )
-        self.zoom_in_action.triggered.connect(lambda: self._zoom(1))
-        view_menu.addAction(self.zoom_in_action)
-        self.zoom_out_action = QAction("Zoom out", self)
-        self.zoom_out_action.setShortcut(QKeySequence("Ctrl+-"))
-        self.zoom_out_action.triggered.connect(lambda: self._zoom(-1))
-        view_menu.addAction(self.zoom_out_action)
-        self.zoom_reset_action = QAction("Reset zoom", self)
-        self.zoom_reset_action.setShortcut(QKeySequence("Ctrl+0"))
-        self.zoom_reset_action.triggered.connect(lambda: self._zoom())
-        view_menu.addAction(self.zoom_reset_action)
-        # Reset Layout stays in View whatever the toolbar shows, so a layout
-        # can always be recovered without a visible control.
-        reset_layout_action = QAction("Reset layout", self)
-        reset_layout_action.triggered.connect(self.reset_layout)
-        view_menu.addAction(reset_layout_action)
+
+    def _build_profile_menu(self, profile_menu):
+        """Profile: making, switching and managing profiles, incognito and the
+        private profile, profile windows (setup_menus)."""
         new_profile_action = QAction("New profile…", self)
         new_profile_action.triggered.connect(self._create_profile)
         profile_menu.addAction(new_profile_action)
@@ -856,143 +1036,6 @@ class MenusPart:
             action.setStatusTip(text)
             action.setToolTip(text)
         profile_menu.setToolTipsVisible(True)
-        general_menu.addSeparator()
-        general_menu.addAction(exit_action)
-        tabs_menu.addSeparator()
-        group_menu = tabs_menu.addMenu("Tab groups")
-        # Every tab at once, zoomed out and clustered, where groups are made
-        # by dragging (Safari's Show All Tabs key; Ctrl+Shift+Space is
-        # Dictation's). Tabs and View are full (at most 18 and 24 items).
-        self.tab_map_action = QAction("Tab map", self)
-        self.tab_map_action.setShortcut(QKeySequence("Ctrl+Shift+\\"))
-        self.tab_map_action.triggered.connect(self.show_tab_map)
-        group_menu.addAction(self.tab_map_action)
-        group_menu.addSeparator()
-        group_menu.addAction("Set current tab group…").triggered.connect(
-            lambda: self._handle_group_rename_request(self.current_tab_index)
-        )
-        group_menu.addAction("Remove current tab from group").triggered.connect(
-            lambda: self._clear_tab_group(self.current_tab_index)
-        )
-        toggle_group_action = group_menu.addAction("Collapse / expand current group")
-        toggle_group_action.triggered.connect(self._toggle_current_tab_group)
-        group_menu.aboutToShow.connect(
-            lambda: toggle_group_action.setEnabled(
-                0 <= self.current_tab_index < len(self.tabs)
-                and self.tabs[self.current_tab_index].group_id
-                in self.tab_manager.groups
-            )
-        )
-        group_menu.addSeparator()
-        manage_groups_action = QAction("Manage tab groups…", self)
-        manage_groups_action.triggered.connect(self._manage_tab_groups)
-        group_menu.addAction(manage_groups_action)
-        install_app_action = QAction("Install this site as an app…", self)
-        install_app_action.triggered.connect(self.install_site_app)
-        tabs_menu.addAction(install_app_action)
-        site_apps_action = QAction("Site apps…", self)
-        site_apps_action.triggered.connect(self.manage_site_apps)
-        tabs_menu.addAction(site_apps_action)
-        organize_action = QAction("Organize tabs with agent…", self)
-        organize_action.triggered.connect(self.organize_tabs)
-        tabs_menu.addAction(organize_action)
-        compare_action = QAction("Compare tabs with agent…", self)
-        compare_action.triggered.connect(self.compare_tabs)
-        tabs_menu.addAction(compare_action)
-        # Hidden with the rest of the agent features (_apply_agent_features).
-        self._agent_tab_actions = (organize_action, compare_action)
-        view_cookies_action = QAction("View cookies…", self)
-        view_cookies_action.triggered.connect(self._view_cookies)
-        cookies_menu.addAction(view_cookies_action)
-        clear_cookies_action = QAction("Clear all cookies", self)
-        clear_cookies_action.triggered.connect(self._clear_all_cookies)
-        cookies_menu.addAction(clear_cookies_action)
-        use_global_action = QAction("Use global cookies for this site…", self)
-        use_global_action.triggered.connect(self._use_global_cookies)
-        cookies_menu.addAction(use_global_action)
-        # Commands whose shortcut tooltips and labels name (show_shortcut_keys).
-        self._keyed_actions = {
-            "new_tab": new_tab_action,
-            "reload": self.reload_action,
-            "zoom_reset": self.zoom_reset_action,
-            "bookmark": bookmark_action,
-            "fill_login": fill_login_action,
-            "workspace": switch_space,
-            "downloads": downloads_action,
-            "search_tabs": search_tabs_action,
-            "palette": palette_action,
-            "reader": self.reader_action,
-            "agents": self.agent_sidebar_action,
-            "bookmarks_bar": self.bookmarks_bar_action,
-        }
-        self.shortcut_keys = {}
-        self._native_layout_actions = {
-            "new_tab": new_tab_action,
-            "reload": self.reload_action,
-            "home": home_action,
-            "address": focus_address_action,
-            "find": self.find_action,
-            "zoom_in": self.zoom_in_action,
-            "zoom_out": self.zoom_out_action,
-            "zoom_reset": self.zoom_reset_action,
-            "agents": self.agent_sidebar_action,
-            "downloads": downloads_action,
-            "passwords": passwords_action,
-            "layout_settings": layout_action,
-        }
-
-        def register_actions(menu):
-            # Hidden menu bars must not disable ordinary browsing shortcuts.
-            for action in menu.actions():
-                self.addAction(action)
-                if action.menu() is not None:
-                    register_actions(action.menu())
-
-        from browser.menus import commands
-        from browser.menus.menu_layout import arrange
-
-        # Each command by its id from here on (its label is display text).
-        commands.name(self.zoom_reset_action, "reset_zoom")
-        commands.assign(self._layout_menus)
-        self._apply_incognito_mode(keys=False)
-        self._show_agent_access()
-        # Put in Workspaces as it fills.
-        commands.adopt(self.switch_workspace_action, "switch_workspace")
-        arrange(self._layout_menus)
-        from browser.menus import shortcuts
-
-        self._fill_commands_menu()
-        self._fill_skills_menu()
-        self._fill_automations_menu()
-        shortcuts.apply(self)
-        for menu in self._layout_menus.values():
-            register_actions(menu)
-        editors = {
-            "Downloads",
-            "Ad blocking",
-            "Settings",
-            "Page style",
-            "Passwords",
-            "Website permissions",
-            "Layout settings",
-            "Customize New Tab",
-            "Manage bookmarks",
-            "Bookmark this page",
-            "Approvals",
-            "App connections",
-            "Agent file library",
-            "Agent connection setup",
-            "New profile",
-            "Switch profile",
-            "Rename profile",
-            "Delete profile",
-            "Manage profiles",
-            "Manage tab groups",
-            "View cookies",
-        }
-        for action in self.actions():
-            if commands.english(action).replace("…", "").strip() in editors:
-                action.setProperty("steed_editor", True)
 
     def _apply_menu_order(self, order) -> None:
         """Reorder the menu bar and the ☰ menu's sub-menus (where people look
