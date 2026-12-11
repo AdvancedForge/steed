@@ -306,7 +306,7 @@ msgstr ""
 msgid "Use the arrow keys to select a bookmark, then Enter to open. Middle-click or Ctrl+click opens one in a new tab. Drag one onto a folder to move it. Right-click one for more."
 msgstr ""
 
-#: browser/bookmarks/bookmarks_dialog.py browser/downloads/download_dialog.py browser/surfaces/management_pages.py browser/window/browser_window.py
+#: browser/bookmarks/bookmarks_dialog.py browser/downloads/download_dialog.py browser/surfaces/management_pages.py browser/window/tab_menu_part.py
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -4223,36 +4223,6 @@ msgstr ""
 msgid "Open link in private profile window"
 msgstr ""
 
-#: browser/window/browser_window.py
-msgid "{name} ({n} tab)"
-msgid_plural "{name} ({n} tabs)"
-msgstr[0] "{name} ({n} onglet)"
-msgstr[1] "{name} ({n} onglets)"
-
-#: browser/window/browser_window.py
-msgid "Your own colour…"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Group colour"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Your own colour, as #rrggbb:"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Choose a colour like #336699."
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "No saved groups (right-click a group → Save and close group)"
-msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
-
-#: browser/window/browser_window.py browser/web/settings.js
-msgid "Delete"
-msgstr "Supprimer"
-
 #: browser/window/clearing_part.py
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
 msgstr ""
@@ -4426,6 +4396,36 @@ msgstr ""
 #: browser/window/tab.py
 msgid "No spelling suggestions"
 msgstr ""
+
+#: browser/window/tab_menu_part.py
+msgid "{name} ({n} tab)"
+msgid_plural "{name} ({n} tabs)"
+msgstr[0] "{name} ({n} onglet)"
+msgstr[1] "{name} ({n} onglets)"
+
+#: browser/window/tab_menu_part.py
+msgid "Your own colour…"
+msgstr ""
+
+#: browser/window/tab_menu_part.py
+msgid "Group colour"
+msgstr ""
+
+#: browser/window/tab_menu_part.py
+msgid "Your own colour, as #rrggbb:"
+msgstr ""
+
+#: browser/window/tab_menu_part.py
+msgid "Choose a colour like #336699."
+msgstr ""
+
+#: browser/window/tab_menu_part.py
+msgid "No saved groups (right-click a group → Save and close group)"
+msgstr "Aucun groupe enregistré (clic droit sur un groupe → Enregistrer et fermer le groupe)"
+
+#: browser/window/tab_menu_part.py browser/web/settings.js
+msgid "Delete"
+msgstr "Supprimer"
 
 #: browser/web/agents.html
 msgid "Steed · Agents"
