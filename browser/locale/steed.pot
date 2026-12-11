@@ -975,7 +975,7 @@ msgstr ""
 msgid "Agents"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "Print…"
 msgstr ""
 
@@ -1415,7 +1415,7 @@ msgstr ""
 msgid "Never show bookmarks bar"
 msgstr ""
 
-#: browser/menus/commands.py browser/webengine.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/webengine.py browser/window/menus_part.py
 msgid "Save page as…"
 msgstr ""
 
@@ -1475,11 +1475,11 @@ msgstr ""
 msgid "Your commands"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "No commands yet: add a user script set to run when you choose it"
 msgstr ""
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "Manage commands…"
 msgstr ""
 
@@ -2106,7 +2106,7 @@ msgstr ""
 msgid "{tip} ({keys} fills one)"
 msgstr ""
 
-#: browser/navigation/address_bar.py browser/window/browser_window.py
+#: browser/navigation/address_bar.py browser/window/menus_part.py
 #, python-brace-format
 msgid "Search {engine} for “{words}”"
 msgstr ""
@@ -4209,7 +4209,7 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
-#: browser/webengine.py browser/window/browser_window.py
+#: browser/webengine.py browser/window/menus_part.py
 msgid "Select all"
 msgstr ""
 
@@ -4372,14 +4372,6 @@ msgstr ""
 msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
-#: browser/window/browser_window.py
-msgid "Open link in incognito window"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Open link in private profile window"
-msgstr ""
-
 #: browser/window/clearing_part.py
 #, python-brace-format
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
@@ -4417,6 +4409,14 @@ msgstr ""
 #: browser/window/extensions_part.py
 #, python-brace-format
 msgid "No extensions in {profile}: each profile has its own"
+msgstr ""
+
+#: browser/window/menus_part.py
+msgid "Open link in incognito window"
+msgstr ""
+
+#: browser/window/menus_part.py
+msgid "Open link in private profile window"
 msgstr ""
 
 #: browser/window/newtab_part.py

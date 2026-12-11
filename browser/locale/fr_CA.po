@@ -922,7 +922,7 @@ msgstr "Signets et historique"
 msgid "Agents"
 msgstr "Agents"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "Print…"
 msgstr "Imprimer…"
 
@@ -1362,7 +1362,7 @@ msgstr "Afficher la barre des signets dans le Nouvel onglet seulement"
 msgid "Never show bookmarks bar"
 msgstr "Ne jamais afficher la barre des signets"
 
-#: browser/menus/commands.py browser/webengine.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/webengine.py browser/window/menus_part.py
 msgid "Save page as…"
 msgstr "Enregistrer la page sous…"
 
@@ -1422,11 +1422,11 @@ msgstr "Ensembles…"
 msgid "Your commands"
 msgstr "Vos commandes"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "No commands yet: add a user script set to run when you choose it"
 msgstr "Aucune commande pour l'instant : ajoutez un script personnel à lancer quand vous le choisissez"
 
-#: browser/menus/commands.py browser/window/browser_window.py
+#: browser/menus/commands.py browser/window/menus_part.py
 msgid "Manage commands…"
 msgstr "Gérer les commandes…"
 
@@ -2038,7 +2038,7 @@ msgstr ""
 msgid "{tip} ({keys} fills one)"
 msgstr ""
 
-#: browser/navigation/address_bar.py browser/window/browser_window.py
+#: browser/navigation/address_bar.py browser/window/menus_part.py
 msgid "Search {engine} for “{words}”"
 msgstr ""
 
@@ -4055,7 +4055,7 @@ msgstr ""
 msgid "Redo"
 msgstr ""
 
-#: browser/webengine.py browser/window/browser_window.py
+#: browser/webengine.py browser/window/menus_part.py
 msgid "Select all"
 msgstr ""
 
@@ -4215,14 +4215,6 @@ msgstr ""
 msgid "Steed checks this page in the background and tells you when it changes"
 msgstr ""
 
-#: browser/window/browser_window.py
-msgid "Open link in incognito window"
-msgstr ""
-
-#: browser/window/browser_window.py
-msgid "Open link in private profile window"
-msgstr ""
-
 #: browser/window/clearing_part.py
 msgid "{site} stores {size} here, besides its cookies. Clear its cookies and stored data, in your containers too? You will be signed out of it."
 msgstr ""
@@ -4256,6 +4248,14 @@ msgstr "Les fenêtres de navigation privée n'ont pas d'extensions"
 #: browser/window/extensions_part.py
 msgid "No extensions in {profile}: each profile has its own"
 msgstr "Aucune extension dans {profile} : chaque profil a les siennes"
+
+#: browser/window/menus_part.py
+msgid "Open link in incognito window"
+msgstr ""
+
+#: browser/window/menus_part.py
+msgid "Open link in private profile window"
+msgstr ""
 
 #: browser/window/newtab_part.py
 msgid "Top sites stay off. Customize on New Tab turns them on."
