@@ -89,7 +89,7 @@ daily-use workflow; they do not automatically block the agent milestones.
     pausing a real Codex or Claude Code reply; a real security key;
     Ctrl+Shift+\ on a real keyboard; a new profile made with "Create and open
     in a new window" comes to the front.
-  - *Translation:* about 1,900 texts still unmarked (browser_window.py's status
+  - *Translation:* about 1,900 texts still unmarked (the main window's status
     notes and menus about 410, the task dialog 125, other dialogs about 520, the
     agent sidebar about 290, Style, Reader, Apps and page scripts); in
     right-to-left, a progress bar's sweep and Welcome's slides still move left

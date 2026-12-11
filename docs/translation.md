@@ -197,13 +197,13 @@ in a Qt text call, a capitalised sentence in Python outside docstrings, a text
 node or attribute in a page, a sentence in a page's script):
 
 - Qt widgets and dialogs: about 2,200 strings in Qt text calls, 550 of them
-  in `browser/window/browser_window.py` (status bar, dialogs, the page, tab and site
-  menus) and about 680 in `ui/*_dialog.py`.
+  in the main window (`browser/window/`: status bar, dialogs, the page, tab and
+  site menus) and about 680 in the `*_dialog.py` modules.
 - Python text shown on pages and in messages: about 5,300 sentences, among
   them steed:config's descriptions in `browser/settings/config_settings.py` (about 200),
   New Tab and Steed's pages in `browser/newtab/start_pages.py` (about 120), the
   agent sidebar and task windows (about 270), error pages (about 20) and
-  notifications and toasts (about 10). Many in `services/` are agent prompts
+  notifications and toasts (about 10). Many in `browser/agents/` are agent prompts
   and tool descriptions, which stay in English.
 - Steed's pages (`browser/web/`): about 830 text nodes and 140 attributes (about
   6,100 words), 490 of them in `settings.html` (done since: about 590 texts,
@@ -217,9 +217,9 @@ surface at a time, each with its slice of the guard test.
 Left after round 19 (December 2026; `steed.pot` has about 1,550 texts):
 about 1,670 literal texts handed to Qt in 106 files, plus about 290 sentences
 built with f-strings or joins that need rewording as whole sentences:
-`browser/window/browser_window.py` the most (about 410: status notes, its dialogs,
-the tab and site menus), then the agent's task window (`browser/agents/approvals/task_dialog.py`,
-125), and the other dialogs (`ui/*_dialog.py`: about 520 more, 66 to reword).
+the main window (`browser/window/`) the most (about 410: status notes, its
+dialogs, the tab and site menus), then the agent's task window (`browser/agents/approvals/task_dialog.py`,
+125), and the other dialogs (the `*_dialog.py` modules: about 520 more, 66 to reword).
 Steed's pages' scripts: `agents.js` (about 90 sentences, some English grammar
 built from pieces), `memory.js` (24, the same), `style.js` (18),
 `passwords.js` (16) and the rest about 60; their HTML: Style (about 130
