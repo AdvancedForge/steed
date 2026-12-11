@@ -7,7 +7,7 @@ execution and evidence; agents provide planning and generation.
 How things work is in the [documentation](docs/README.md) (including the
 [planned architecture](docs/architecture.md#planned-architecture)). What each
 round changed, newest first, is in the [progress log](docs/history/progress-log.md).
-The road to a public release is the [release plan](docs/RELEASE_PLAN.md).
+The road to a public release is the [release plan](docs/history/RELEASE_PLAN.md), on hold while features ship.
 
 ## Where things stand
 
@@ -490,7 +490,7 @@ request distinguishes configurable browser UI from saved agent workflows.
 5. **Browser and release backlog:** bookmarks/session and desktop compatibility
    acceptance, packaging/engine updates and release ownership/security review.
    Password-manager changes and shared Google registration remain deferred.
-   [RELEASE_PLAN.md](docs/RELEASE_PLAN.md) tracks public-release gates separately.
+   [RELEASE_PLAN.md](docs/history/RELEASE_PLAN.md) (on hold) tracks public-release gates separately.
 
 Each increment needs a focused commit, meaningful regressions and updated usage/
 acceptance notes. Layout work changes presentation, never browser/app/file authority.

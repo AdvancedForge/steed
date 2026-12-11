@@ -5,7 +5,7 @@ A browser for every day that can become whatever you need.
 > **Early preview.** Steed is a personal project under active development:
 > Linux only, run from source, not yet packaged or security-reviewed for
 > general use. See [Good to know](#good-to-know) and the
-> [release plan](docs/RELEASE_PLAN.md).
+> [release plan](docs/history/RELEASE_PLAN.md), on hold for now.
 
 ![The New Tab page](docs/screenshots/new-tab.jpg)
 
@@ -85,7 +85,8 @@ is one.
 - [Documentation](docs/README.md): installing, using and configuring Steed,
   agents, and how it is built.
 - [Roadmap](ROADMAP.md): where things stand and what is next.
-- [Release plan](docs/RELEASE_PLAN.md): the road to a public release.
+- [Release plan](docs/history/RELEASE_PLAN.md): the road to a public release, on hold
+  for now.
 
 ## The code
 

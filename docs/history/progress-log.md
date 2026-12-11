@@ -3036,7 +3036,7 @@ Logs: `/tmp/steed-library-full.log`, `/tmp/steed-library-final-integration.log`,
 `/tmp/steed-library-startup.log`; temporary logs are not portable release evidence.
 
 Public-release audit and proposed gates now live in
-[RELEASE_PLAN.md](../RELEASE_PLAN.md). This separates a supported Linux beta from a
+[RELEASE_PLAN.md](RELEASE_PLAN.md). This separates a supported Linux beta from a
 stable daily-browser release and the broader agent-collaboration vision. Missing
 license/distribution/engine-update policy, CI, desktop acceptance and security/
 privacy review are concrete release work; feature coverage alone is insufficient.

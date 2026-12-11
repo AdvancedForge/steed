@@ -1,10 +1,14 @@
 # Steed public release plan
 
+> **On hold.** Releases are paused while features ship, so this plan is kept
+> here with the history as it stood (last changed November 19, 2026). It moves
+> back to docs/ when releases resume.
+
 Assessment: October 3, 2026, updated November 16, 2026. This is a proposed
 release contract, not a claim that Steed is ready to ship. Where things stand is
-in the [roadmap](../ROADMAP.md), what each round changed in the
-[progress log](history/progress-log.md), and setup in the
-[documentation](README.md). Recheck this list against each release tag.
+in the [roadmap](../../ROADMAP.md), what each round changed in the
+[progress log](progress-log.md), and setup in the
+[documentation](../README.md). Recheck this list against each release tag.
 
 Steed is an early preview: run from source, Linux only. This plan is
 the backlog between that and a beta.

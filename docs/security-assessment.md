@@ -1,7 +1,7 @@
 # Security assessment: agents in Steed
 
 A structured internal review of the agent surface, November 2026. It is not
-an external audit; the [release plan](RELEASE_PLAN.md) still asks for one.
+an external audit; the [release plan](history/RELEASE_PLAN.md) still asks for one.
 [Documentation index](README.md).
 
 ## What is being protected, and from whom

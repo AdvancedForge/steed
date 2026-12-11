@@ -96,7 +96,8 @@ Checks to run, the verification record and references.
 
 ## Elsewhere
 
-- [Release plan](RELEASE_PLAN.md): the road to a public release.
+- [Release plan](history/RELEASE_PLAN.md): the road to a public release, on hold
+  for now and kept with the history.
 - [Security assessment](security-assessment.md): the agent threat model, what a
   review fixed and the known limitations.
 - [Screenshots](screenshots/).
