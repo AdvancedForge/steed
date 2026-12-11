@@ -17,7 +17,10 @@ steed/                      (the repository)
 ├── requirements-dev.txt    Plus the lint and format tool
 ├── requirements/           Optional extras: mcp, apps, dictation, worker wheels
 ├── browser/                All of Steed: one package, a folder per feature
-│   ├── window/             Main window (browser_window.py): tabs, profiles, menus, permissions
+│   ├── window/             Main window: browser_window.py (BrowserWindow, its
+│   │                       construction and setup) and its parts, one class per
+│   │                       area (tabs_part.py, menus_part.py, agent_chat_part.py…);
+│   │                       tab.py, a tab and its page
 │   ├── profiles/           Profiles and the shared engine registry (profile_manager.py),
 │   │                       containers, cookies, site settings, website permissions
 │   ├── tabs/               Tab strip, save/restore and closed tabs (tab_manager.py), groups
@@ -53,6 +56,15 @@ steed/                      (the repository)
 `browser/` is the one package, imported from the repository root (`from browser
 import config`, `from browser.navigation.address_bar import …`). Each folder's
 `__init__.py` and each module start with a docstring saying what it is for.
+
+The main window is one class, `BrowserWindow`, written in parts: each
+`browser/window/<area>_part.py` holds one area's methods (tabs, the tab menu,
+menus, navigation, settings, profiles, sessions, layout, the agents' chat and
+tools, and the rest) as a plain class with no `__init__` and no signals, and
+`BrowserWindow` inherits them all, listed before `QMainWindow`. Its state is
+still made in `__init__` and `setup_ui` in `browser_window.py`, so a part reads
+and calls everything through `self`. `setup_menus` (in `menus_part.py`) builds
+the menu bar one menu at a time (`_build_tabs_menu`, `_build_view_menu`, …).
 
 The smoke and profile-restart files are runnable scripts rather than unittest modules, so
 `unittest discover` does not collect them; run them directly as shown below.
@@ -285,7 +297,7 @@ started, with its page already there, counts as done: its spinner stops and
 it may freeze or unload, since what is left is a part of the page that never
 finishes; Qt WebEngine signals no new load in such a tab, so a page asked for
 in it shows loading again until it settles in turn; `LOAD_SETTLE_MS` and
-`_settle_load` in `browser/window/browser_window.py`), and tabs you mark with
+`_settle_load` in `browser/window/page_events_part.py`), and tabs you mark with
 **Keep this tab loaded** (tab right-click menu, beside Mute while tabs freeze
 or unload within the hour, else under More; a marked frozen tab wakes at
 once; the mark is saved with the session; a frozen or unloaded tab's hover card

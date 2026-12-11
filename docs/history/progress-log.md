@@ -27,7 +27,12 @@ and the same French.
 - *Found on the way*: smoke_codex_provider expected three things changed on
   purpose since (the style page in start-page capabilities, a grant request
   waiting for the answer, a dropped chat ending "interrupted").
-- *Next*: splitting browser_window.py (15,912 lines) into parts.
+- *Then*: browser_window.py (15,912 lines) split into parts in browser/window/:
+  21 classes BrowserWindow inherits, one per area (tabs, tab menu, menus,
+  navigation, settings, profiles, sessions, layout, agent chat, agent tools and
+  the rest), and tab.py; setup_menus builds one menu at a time. Cut and paste
+  only: the same 3,723 tests, all the smokes and the same French. browser_window.py
+  keeps the window's construction and setup: 647 lines.
 
 **Incognito your way, extensions across profiles — December 8, 2026.** Round 20
 built the user's design for incognito and extensions, and round 21 the shared
