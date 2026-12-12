@@ -52,6 +52,7 @@ from PyQt6.QtWidgets import (
 from browser import webengine
 from browser.surfaces.html_surface import HtmlSurface
 from browser.surfaces.interface_mode import native
+from browser.surfaces.popups import behind, paint_rounded
 
 ROLES = ("quote", "note", "card", "warning", "result", "panes", "saved")
 # Fields a person fills or chooses in: each named on the page by its label.
@@ -405,14 +406,10 @@ class HtmlDialog(QDialog):
     def paintEvent(self, event):
         if not self.popover or self.backdrop is None:
             return super().paintEvent(event)
-        from browser.surfaces.html_menu import paint_rounded
-
         paint_rounded(self, self.backdrop, self.frosted)
 
     def _snapshot(self):
         """What the window shows behind the popover, and a frosted copy."""
-        from browser.surfaces.html_menu import behind
-
         colors = getattr(getattr(self.owner, "address_bar", None), "colors", {})
         owner = self.owner.window() if isinstance(self.owner, QWidget) else None
         if owner is not None and not sip.isdeleted(owner):

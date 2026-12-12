@@ -4,7 +4,7 @@ Reading: reader_engine), and what agents get when they read a page
 
 - "defuddle": Defuddle, the extractor of Obsidian's web clipper (the default).
 - "readability": Mozilla Readability, Firefox's reader mode.
-- "steed": Steed's own small heuristic (reader_view.EXTRACT).
+- "steed": Steed's own small heuristic (reader_article.EXTRACT).
 
 Defuddle and Readability are bundled in browser/data (see its README) and run
 only in Steed's script world. Their article HTML becomes the same text blocks
@@ -19,7 +19,7 @@ references, an epigraph); Defuddle found the article on all of them.
 from functools import lru_cache
 
 from browser import paths
-from browser.reading.reader_view import EXTRACT, FOOTNOTES, PAGE_SPACING
+from browser.reading.reader_article import EXTRACT, FOOTNOTES, PAGE_SPACING
 
 READER_ENGINES = ("defuddle", "readability", "steed")
 AGENT_PAGE_TEXT = ("article", "page")
@@ -113,7 +113,7 @@ def _engine_call(engine, *, markdown=False):
 
 
 def _engine_article(engine):
-    """JS for the chosen engine's article, as reader_view.EXTRACT answers."""
+    """JS for the chosen engine's article, as reader_article.EXTRACT answers."""
     if engine == "steed":
         return EXTRACT
     return (
@@ -192,7 +192,7 @@ MAIN_CONTENT = r"""
 
 def extract_script(config=None):
     """What Reader View, Read Aloud and the reading list run on a page; its
-    answer has the same shape as reader_view.EXTRACT's. When the article
+    answer has the same shape as reader_article.EXTRACT's. When the article
     holds less than a third of the page's prose (COVERS_PAGE), the page's
     main content is shown instead, marked whole: an extractor can drop a
     buying guide's picks as clutter, keeping its intro and comments."""

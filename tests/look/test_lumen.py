@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import paths
-from browser.look import lumen
+from browser.look import lumen, lumen_widgets
 from browser.webengine import UI_FONT
 from browser.window.browser_window import BrowserWindow
 
@@ -331,17 +331,17 @@ class WindowTests(unittest.TestCase):
         window._new_tab(url="about:blank")
         self.wait(lambda: len(window.tabs) == 2)
         window._switch_tab(0)
-        self.assertTrue(window.tab_container.findChildren(lumen.Dissolve))
-        self.wait(lambda: not window.tab_container.findChildren(lumen.Dissolve))
+        self.assertTrue(window.tab_container.findChildren(lumen_widgets.Dissolve))
+        self.wait(lambda: not window.tab_container.findChildren(lumen_widgets.Dissolve))
         window.config.set("visual_effects", "balanced")
         window.apply_dark_mode()
         window._switch_tab(1)
-        self.assertFalse(window.tab_container.findChildren(lumen.Dissolve))
+        self.assertFalse(window.tab_container.findChildren(lumen_widgets.Dissolve))
         self.assertTrue(window.address_bar.colors["glide"])  # Still motion.
         window.config.set("visual_effects", "minimal")
         window.apply_dark_mode()
         window._switch_tab(0)
-        self.assertFalse(window.tab_container.findChildren(lumen.Dissolve))
+        self.assertFalse(window.tab_container.findChildren(lumen_widgets.Dissolve))
         # Flat colours, no hover motion, but still the card.
         self.assertTrue(
             all(glow[3].alpha() == 0 for glow in window._light_animator.goal.glows)

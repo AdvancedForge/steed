@@ -12,9 +12,9 @@ from unittest.mock import patch
 from page_tools import test_writing_help as fixture
 
 from browser.agents.providers import local_models, quick_jobs
-from browser.history.history_find import find_prompt, parse_matches
-from browser.history.history_topics import parse_topics, topics_prompt
-from browser.tabs.tab_organizer import organize_prompt, parse_plan
+from browser.history.find_pages import find_prompt, parse_matches
+from browser.history.topic_groups import parse_topics, topics_prompt
+from browser.tabs.tab_plan import organize_prompt, parse_plan
 from browser.watches import watches
 
 NOW = time.mktime((2026, 11, 20, 12, 0, 0, 0, 0, -1))

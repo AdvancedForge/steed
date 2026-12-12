@@ -1546,7 +1546,7 @@ class AddressBar(QWidget):
 
     def _apply_glide(self, colors) -> None:
         """Lumen motion on the toolbar (none in Minimal effects or glass)."""
-        from browser.look.lumen import Glide
+        from browser.look.lumen_widgets import Glide
 
         glide = getattr(self, "glide", None)
         if not colors.get("glide"):

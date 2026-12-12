@@ -316,7 +316,7 @@ class DownloadDialog(HtmlSettingsDialog):
             menu.addAction(tr(labels[action]), lambda a=action: self.perform(a))
         if menu.isEmpty():
             return
-        from browser.surfaces.html_menu import show_context_menu
+        from browser.surfaces.popups import show_context_menu
 
         self.menu = menu
         show_context_menu(

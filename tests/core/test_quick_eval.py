@@ -358,8 +358,8 @@ class HardSetTests(unittest.TestCase):
             _when,
             question_prompt,
         )
-        from browser.history import history_find, history_topics
-        from browser.tabs import tab_organizer
+        from browser.history import find_pages, topic_groups
+        from browser.tabs import tab_plan
         from browser.watches.watches import SMALL_JUDGE_CHARS
 
         for task in self.tasks["find_page"]:
@@ -367,21 +367,21 @@ class HardSetTests(unittest.TestCase):
                 given = task["input"]
                 days = [_when(p["visited"]) for p in given["pages"]]
                 self.assertEqual(days, sorted(days, reverse=True))  # Newest first.
-                oldest = _when(given["today"]) - history_find.DAYS * 86400
+                oldest = _when(given["today"]) - find_pages.DAYS * 86400
                 self.assertTrue(all(oldest < d <= _when(given["today"]) for d in days))
                 pages = [(p["title"], p["url"], 0) for p in given["pages"]]
-                shown = history_find.shortlist(given["description"], pages)
+                shown = find_pages.shortlist(given["description"], pages)
                 for n in task["expected"]["pages"]:
                     self.assertIn(n - 1, shown)  # Still listed in a small prompt.
         for task in self.tasks["history_topics"]:
             pages, topics = task["input"]["pages"], task["expected"]["topics"]
-            self.assertLessEqual(len(pages), history_topics.SMALL_PAGES, task["id"])
+            self.assertLessEqual(len(pages), topic_groups.SMALL_PAGES, task["id"])
             self.assertLessEqual(len(topics), 8, task["id"])
         for task in self.tasks["organize_tabs"]:
             tabs, expected = task["input"]["tabs"], task["expected"]
-            self.assertLessEqual(len(tabs), tab_organizer.SMALL_TABS, task["id"])
+            self.assertLessEqual(len(tabs), tab_plan.SMALL_TABS, task["id"])
             self.assertTrue(all(len(t["title"]) <= 80 for t in tabs), task["id"])
-            self.assertLessEqual(len(expected["groups"]), tab_organizer.MAX_GROUPS)
+            self.assertLessEqual(len(expected["groups"]), tab_plan.MAX_GROUPS)
             grouped = {n for group in expected["groups"] for n in group}
             self.assertFalse(grouped & set(expected["duplicates"]), task["id"])
         for task in self.tasks["watch_check"]:

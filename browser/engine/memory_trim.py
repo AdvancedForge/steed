@@ -9,8 +9,7 @@ import ctypes
 import ctypes.util
 import logging
 
-from PyQt6.QtCore import QTimer
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtCore import QCoreApplication, QTimer
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +48,7 @@ def set_enabled(enabled):
 def schedule():
     """Trim once, DELAY_MS after the last close in a burst."""
     global _timer
-    app = QApplication.instance()
+    app = QCoreApplication.instance()
     if app is None or not ENABLED or not _load():
         return
     if _timer is None:
