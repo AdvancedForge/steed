@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QDialogButtonBox, QLineEdit, QPlainTextEdit, QPushButton
 
-from agents.panels import test_data_panels as panels
+from agents.panels.data_panel_support import DataPanelFixture
 from browser.agents.panels.data_panel_format import (
     FORM_EXAMPLE,
     form_values,
@@ -69,17 +69,17 @@ class InputFormatTests(unittest.TestCase):
 
 
 class PanelInputTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    setUp = panels.DataPanelTests.setUp
-    tearDown = panels.DataPanelTests.tearDown
-    command = panels.DataPanelTests.command
-    request = panels.DataPanelTests.request
-    wait_for = panels.DataPanelTests.wait_for
-    task = panels.DataPanelTests.task
-    artifact = panels.DataPanelTests.artifact
-    window = panels.DataPanelTests.window
-    approve = panels.DataPanelTests.approve
+    setUpClass = classmethod(DataPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(DataPanelFixture.tearDownClass.__func__)
+    setUp = DataPanelFixture.setUp
+    tearDown = DataPanelFixture.tearDown
+    command = DataPanelFixture.command
+    request = DataPanelFixture.request
+    wait_for = DataPanelFixture.wait_for
+    task = DataPanelFixture.task
+    artifact = DataPanelFixture.artifact
+    window = DataPanelFixture.window
+    approve = DataPanelFixture.approve
 
     def proposal(self, task, artifact=None):
         document = deepcopy(FORM_EXAMPLE)

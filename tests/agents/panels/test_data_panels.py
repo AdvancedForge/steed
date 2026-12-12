@@ -10,7 +10,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
 
-from agents.tasks.task_profile_support import TaskProfileFixture
+from agents.panels.data_panel_support import DataPanelFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.panels.data_panel_format import (
     PANEL_EXAMPLE,
@@ -22,7 +22,6 @@ from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 from browser.look.layout_format import export_layout
 from browser.look.layout_preferences import preferences_from_config
-from browser.window.browser_window import BrowserWindow
 
 
 class PanelFormatTests(unittest.TestCase):
@@ -78,52 +77,13 @@ class PanelFormatTests(unittest.TestCase):
                 widget_content("list", content)
 
 
-class DataPanelTests(unittest.TestCase):
-    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
-    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
-    setUp = TaskProfileFixture.setUp
-    tearDown = TaskProfileFixture.tearDown
-    wait_for = TaskProfileFixture.wait_for
-    command = TaskProfileFixture.command
-    request = TaskProfileFixture.request
-
-    def task(self, *, grant=True):
-        task = self.command("task.create", objective="Synthetic profile dashboard")
-        if grant:
-            requested = self.request(
-                task.task_id, actions=["artifact"], max_operations=1000
-            )
-            self.service.approve_grant(task.task_id, requested.grant_id)
-        return task
-
-    def artifact(self, task, content="SYNTHETIC_DRAFT"):
-        return self.command(
-            "artifact.store",
-            task_id=task.task_id,
-            title="Synthetic source",
-            content=content,
-            format="text",
-        )
-
-    def source(self, artifact=None):
-        document = deepcopy(PANEL_EXAMPLE)
-        if artifact:
-            document["widgets"][1]["artifact_id"] = artifact.artifact_id
-        else:
-            document["widgets"] = document["widgets"][:1]
-        return json.dumps(document)
-
+class DataPanelTests(DataPanelFixture, unittest.TestCase):
     def propose(self, task, artifact=None, request="dashboard"):
         return self.command(
             "panel.propose",
             task_id=task.task_id,
             request_id=request,
             source=self.source(artifact),
-        )
-
-    def approve(self, receipt, profile="work"):
-        return self.service.data_panels.resolve(
-            receipt.task_id, receipt.request_id, approve=True, profile=profile
         )
 
     def publish(self, task, artifact, *, update="update-one", revision=0):
@@ -135,13 +95,6 @@ class DataPanelTests(unittest.TestCase):
             expected_revision=revision,
             bindings=[{"id": "summary", "artifact_id": artifact.artifact_id}],
         )
-
-    def window(self, profile="work"):
-        window = BrowserWindow()
-        self.windows.append(window)
-        window._switch_to_profile(profile)
-        window.show()
-        return window
 
     def test_discovery_and_task_summary_need_no_grant_and_never_approve(self):
         task = self.task(grant=False)

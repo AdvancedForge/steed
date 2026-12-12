@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QDialogButtonBox, QPlainTextEdit
 
-from agents.panels import test_data_panels as panels
+from agents.panels.data_panel_support import DataPanelFixture
 from browser.agents.panels.data_panel_format import panel_capabilities, parse_panel
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 
@@ -71,13 +71,13 @@ class InstructionFormatTests(unittest.TestCase):
 
 
 class PanelInstructionTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    setUp = panels.DataPanelTests.setUp
-    tearDown = panels.DataPanelTests.tearDown
-    command = panels.DataPanelTests.command
-    window = panels.DataPanelTests.window
-    wait_for = panels.DataPanelTests.wait_for
+    setUpClass = classmethod(DataPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(DataPanelFixture.tearDownClass.__func__)
+    setUp = DataPanelFixture.setUp
+    tearDown = DataPanelFixture.tearDown
+    command = DataPanelFixture.command
+    window = DataPanelFixture.window
+    wait_for = DataPanelFixture.wait_for
 
     def setup_panel(self, *, approve=True, finish=True):
         self.owner = self.command("task.create", objective="Panel creator")

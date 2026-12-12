@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from PyQt6 import sip
 
-from agents.panels import test_data_panels as panels
+from agents.panels.data_panel_support import DataPanelFixture
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -19,16 +19,16 @@ from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
 class LibraryPanelTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    setUp = panels.DataPanelTests.setUp
-    tearDown = panels.DataPanelTests.tearDown
-    command = panels.DataPanelTests.command
-    wait_for = panels.DataPanelTests.wait_for
-    request = panels.DataPanelTests.request
-    task = panels.DataPanelTests.task
-    window = panels.DataPanelTests.window
-    artifact = panels.DataPanelTests.artifact
+    setUpClass = classmethod(DataPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(DataPanelFixture.tearDownClass.__func__)
+    setUp = DataPanelFixture.setUp
+    tearDown = DataPanelFixture.tearDown
+    command = DataPanelFixture.command
+    wait_for = DataPanelFixture.wait_for
+    request = DataPanelFixture.request
+    task = DataPanelFixture.task
+    window = DataPanelFixture.window
+    artifact = DataPanelFixture.artifact
 
     def source(self, *, kind="text", extra=()):
         return json.dumps(
@@ -407,7 +407,7 @@ class LibraryPanelTests(unittest.TestCase):
             "panel.propose",
             task_id=saved_owner.task_id,
             request_id="saved",
-            source=panels.DataPanelTests.source(self, saved),
+            source=DataPanelFixture.source(self, saved),
         )
         self.service.data_panels.resolve(
             saved_owner.task_id, "saved", approve=True, profile="work"

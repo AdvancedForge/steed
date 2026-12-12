@@ -11,7 +11,7 @@ from unittest.mock import patch
 from app_connector_support import MemorySecrets
 from recipe_support import TOKEN, SyntheticRecipeHttp, recipe
 
-from agents.panels import test_data_panels as panels
+from agents.panels.data_panel_support import DataPanelFixture
 from browser.agents.connectors.app_accounts import AccountStore
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -19,14 +19,14 @@ from browser.agents.tasks.task_service import TaskService
 
 
 class AccountPanelTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    command = panels.DataPanelTests.command
-    wait_for = panels.DataPanelTests.wait_for
-    window = panels.DataPanelTests.window
+    setUpClass = classmethod(DataPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(DataPanelFixture.tearDownClass.__func__)
+    command = DataPanelFixture.command
+    wait_for = DataPanelFixture.wait_for
+    window = DataPanelFixture.window
 
     def setUp(self):
-        panels.DataPanelTests.setUp(self)
+        DataPanelFixture.setUp(self)
         self.connections = self.registry.app_connections
         self.accounts = AccountStore(
             self.config.config_dir / "app_accounts.json", MemorySecrets()
@@ -67,7 +67,7 @@ class AccountPanelTests(unittest.TestCase):
             self.http.gate.set()
         if not self.service._closed:
             self.wait_for(lambda: not self.service.data_panels.account_reads.inflight)
-        panels.DataPanelTests.tearDown(self)
+        DataPanelFixture.tearDown(self)
 
     def propose(self, *, allow=True):
         receipt = self.command(
