@@ -138,9 +138,10 @@ Browser menu…), with their tooltips as descriptions.
   tooltips and Qt's dialogs (150% is 15 points), and the toolbar's buttons
   and icons and the tab strip's icons, + and close buttons grow with it
   (the strip's rows too); following the desktop, they keep the desktop's
-  font and their own size. The command palette widens with the text so its
-  hint still fits. (The small icons inside the address field, the site
-  button and the star, keep Qt's size.)
+  font and their own size, but a tab's close button and speaker, being
+  text, grow with the desktop's text, their hover ring too. The command
+  palette widens with the text so its hint still fits. (The small icons
+  inside the address field, the site button and the star, keep Qt's size.)
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
   size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker

@@ -679,6 +679,35 @@ class AccessibilityTests(unittest.TestCase):
         self.settle(0.3)
         self.assertEqual(shown(), [round(n * 1.5) for n in before])
 
+    def test_a_tabs_close_ring_grows_with_the_text(self):
+        # Left after round 21: following a desktop with larger text, a tab's
+        # x grew with the words but its hover ring stayed 20 px around it.
+        from browser.look import lumen
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        page = window.tab_bar.surface.page
+        ring = (
+            "(b => b ? [Math.round(b.getBoundingClientRect().width * 10) / 10,"
+            " Math.round(b.getBoundingClientRect().height * 10) / 10,"
+            " parseFloat(getComputedStyle(b).fontSize)] : null)"
+            "(document.querySelector('.tab.active .close'))"
+        )
+        self.wait(lambda: self.run_js(page, ring) is not None)
+        self.assertEqual(self.run_js(page, ring), [20, 20, 15])
+        with patch.object(lumen, "desktop_text_scale", return_value=1.5):
+            window._settings_changed()
+            self.wait(lambda: self.run_js(page, ring)[2] == 22.5)
+            self.assertEqual(self.run_js(page, ring), [30, 30, 22.5])
+        # A size you choose, as before, smaller ones too.
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, ring) == [30, 30, 22.5])
+        window.config.set("text_size", "90")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, ring)[2] == 13.5)
+        self.assertEqual(self.run_js(page, ring)[:2], [18, 18])
+
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
         # is cut off by its box, or pinned over much of the window.
