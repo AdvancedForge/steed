@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
 
-from agents.connectors import test_recipe_http as transport
+from agents.connectors.recipe_http_support import RecipeHttpFixture
 from agents.connectors.recipe_write_support import RecipeWriteFixture
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.app_oauth import ApiError
@@ -90,11 +90,11 @@ class RecipePlanGrammarTests(unittest.TestCase):
 
 
 class RecipePlanTransportTests(unittest.TestCase):
-    setUpClass = transport.RecipeHttpTests.__dict__["setUpClass"]
-    tearDownClass = transport.RecipeHttpTests.__dict__["tearDownClass"]
-    setUp = transport.RecipeHttpTests.setUp
-    close = transport.RecipeHttpTests.close
-    request = transport.RecipeHttpTests.request
+    setUpClass = RecipeHttpFixture.__dict__["setUpClass"]
+    tearDownClass = RecipeHttpFixture.__dict__["tearDownClass"]
+    setUp = RecipeHttpFixture.setUp
+    close = RecipeHttpFixture.close
+    request = RecipeHttpFixture.request
 
     def test_result_segment_post_is_pinned_to_the_reviewed_plan_path(self):
         self.http = token_http(plan_recipe())

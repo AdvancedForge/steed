@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import recipe_data
 
-from agents.connectors import test_recipe_http as transport
+from agents.connectors.recipe_http_support import RecipeHttpFixture
 from agents.connectors.recipe_write_support import RecipeWriteFixture
 from browser.agents.connectors.connector_recipes import (
     RECIPE_HEADERS_EXAMPLE,
@@ -129,11 +129,11 @@ class RecipeHeaderGrammarTests(unittest.TestCase):
 
 
 class RecipeHeaderHttpTests(unittest.TestCase):
-    setUpClass = transport.RecipeHttpTests.__dict__["setUpClass"]
-    tearDownClass = transport.RecipeHttpTests.__dict__["tearDownClass"]
-    setUp = transport.RecipeHttpTests.setUp
-    close = transport.RecipeHttpTests.close
-    request = transport.RecipeHttpTests.request
+    setUpClass = RecipeHttpFixture.__dict__["setUpClass"]
+    tearDownClass = RecipeHttpFixture.__dict__["tearDownClass"]
+    setUp = RecipeHttpFixture.setUp
+    close = RecipeHttpFixture.close
+    request = RecipeHttpFixture.request
 
     def test_exact_reviewed_headers_are_sent_on_get_and_json_post(self):
         self.http = RecipeHttp(

@@ -8,7 +8,7 @@ from unittest.mock import patch
 from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import TOKEN
 
-from agents.connectors import test_recipe_http as transport
+from agents.connectors.recipe_http_support import RecipeHttpFixture
 from agents.connectors.recipe_write_support import RecipeWriteFixture
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.app_oauth import ApiError
@@ -90,12 +90,11 @@ class RecipeTemplateGrammarTests(unittest.TestCase):
 
 
 class RecipeTemplateTransportTests(unittest.TestCase):
-    setUpClass = transport.RecipeHttpTests.__dict__["setUpClass"]
-    tearDownClass = transport.RecipeHttpTests.__dict__["tearDownClass"]
-    setUp = transport.RecipeHttpTests.setUp
-    tearDown = transport.RecipeHttpTests.tearDown
-    request = transport.RecipeHttpTests.request
-    close = transport.RecipeHttpTests.close
+    setUpClass = RecipeHttpFixture.__dict__["setUpClass"]
+    tearDownClass = RecipeHttpFixture.__dict__["tearDownClass"]
+    setUp = RecipeHttpFixture.setUp
+    request = RecipeHttpFixture.request
+    close = RecipeHttpFixture.close
 
     def test_nested_wire_payload_requires_a_reviewed_nested_post_rule(self):
         headers = {
