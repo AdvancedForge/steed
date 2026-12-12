@@ -6,19 +6,19 @@ from unittest.mock import patch
 
 from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.chat import test_web_chat as chats
+from agents.chat.web_chat_support import WebChatFixture
 from agents.gateway.test_chatbot_protocol import call, response
 from browser.agents.gateway.chatbot_relay_ui import ChatbotRelayDialog
 
 
 class HtmlChatbotRelayTests(unittest.TestCase):
-    setUpClass = classmethod(chats.WebChatTests.setUpClass.__func__)
-    tearDownClass = classmethod(chats.WebChatTests.tearDownClass.__func__)
-    setUp = chats.WebChatTests.setUp
-    tearDown = chats.WebChatTests.tearDown
-    window = chats.WebChatTests.window
-    chat = chats.WebChatTests.chat
-    wait_for = chats.WebChatTests.wait_for
+    setUpClass = classmethod(WebChatFixture.setUpClass.__func__)
+    tearDownClass = classmethod(WebChatFixture.tearDownClass.__func__)
+    setUp = WebChatFixture.setUp
+    tearDown = WebChatFixture.tearDown
+    window = WebChatFixture.window
+    chat = WebChatFixture.chat
+    wait_for = WebChatFixture.wait_for
     value = HtmlMenuFixture.value
     ready = HtmlMenuFixture.ready
     control = HtmlMenuFixture.control
@@ -113,7 +113,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
         payload = json.dumps(
             json.loads(response(call(), exchange=dialog.runner.exchange_id)), indent=2
         )
-        chats.WebChatTests.value(
+        WebChatFixture.value(
             self,
             view,
             "document.getElementById('reply').textContent="
@@ -133,7 +133,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
     ):
         _, view, dialog, host = self.dialog(True)
         nonce = dialog.runner.exchange_id
-        chats.WebChatTests.value(
+        WebChatFixture.value(
             self, view, "history.pushState({},'', '/c/synthetic');true"
         )
         self.wait_for(lambda: dialog._paused)
@@ -143,9 +143,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
         self.assertEqual(dialog.runner.exchange_id, nonce)
         self.assertTrue(dialog.destination.endswith("/c/synthetic"))
         self.submit(dialog, host, call())
-        chats.WebChatTests.value(
-            self, view, "history.pushState({},'', '/c/another');true"
-        )
+        WebChatFixture.value(self, view, "history.pushState({},'', '/c/another');true")
         self.wait_for(lambda: dialog.runner.stopped)
         self.assertFalse(dialog.outbound.toPlainText())
         self.assertFalse(dialog.results.toPlainText())
@@ -157,13 +155,13 @@ class HtmlChatbotRelayTests(unittest.TestCase):
         self.wait_for(lambda: not dialog._pasting and "pasted" in dialog.status.text())
         self.wait_for(
             lambda: (
-                chats.WebChatTests.value(
+                WebChatFixture.value(
                     self, view, "document.querySelector('textarea').value"
                 )
                 == text
             )
         )
-        self.assertEqual(chats.WebChatTests.value(self, view, "window.sent"), 0)
+        self.assertEqual(WebChatFixture.value(self, view, "window.sent"), 0)
         self.assertEqual(dialog.runner.exchanges, 0)
         self.assertIsNot(host.surface.page, view.page())
         self.assertIs(window.profile_manager.current_profile, view.page().profile())
@@ -223,7 +221,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
 
     def test_ambiguous_composer_does_not_paste_or_send(self):
         _, view, dialog, host = self.dialog(True)
-        chats.WebChatTests.value(
+        WebChatFixture.value(
             self,
             view,
             "document.body.appendChild(document.createElement('textarea'));true",
@@ -235,12 +233,12 @@ class HtmlChatbotRelayTests(unittest.TestCase):
             )
         )
         self.assertEqual(
-            chats.WebChatTests.value(
+            WebChatFixture.value(
                 self, view, "document.querySelector('textarea').value"
             ),
             "",
         )
-        self.assertEqual(chats.WebChatTests.value(self, view, "window.sent"), 0)
+        self.assertEqual(WebChatFixture.value(self, view, "window.sent"), 0)
 
     def test_pending_paste_cancelled_on_close(self):
         _, view, dialog, _ = self.dialog(True)
@@ -248,7 +246,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
         dialog.reject()
         dialog._focused(True)
         self.assertEqual(
-            chats.WebChatTests.value(
+            WebChatFixture.value(
                 self, view, "document.querySelector('textarea').value"
             ),
             "",
