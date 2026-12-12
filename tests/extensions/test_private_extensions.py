@@ -24,7 +24,7 @@ from extensions.extension_support import (
     FakeMenuRequest,
     write_extension,
 )
-from extensions.test_extensions_from import Harness, write_marker
+from extensions.extensions_from_support import Harness, write_marker
 
 
 class PrivateHarness(Harness):
