@@ -5,25 +5,25 @@ import unittest
 
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-from agents.pages import test_live_tabs as live
+from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class LiveEditorTests(unittest.TestCase):
-    setUpClass = classmethod(live.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(live.LiveTabsTests.tearDownClass.__func__)
-    setUp = live.LiveTabsTests.setUp
-    tearDown = live.LiveTabsTests.tearDown
-    wait_for = live.LiveTabsTests.wait_for
-    command = live.LiveTabsTests.command
-    window = live.LiveTabsTests.window
-    value = live.LiveTabsTests.value
-    task = live.LiveTabsTests.task
-    share = live.LiveTabsTests.share
-    inspect = live.LiveTabsTests.inspect
-    act = live.LiveTabsTests.act
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    value = LiveTabsFixture.value
+    task = LiveTabsFixture.task
+    share = LiveTabsFixture.share
+    inspect = LiveTabsFixture.inspect
+    act = LiveTabsFixture.act
     script = PageInspectionFixture.script
 
     def opened(self, markup=None):

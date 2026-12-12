@@ -7,7 +7,7 @@ from unittest.mock import patch
 from prompt_pattern import check_prompt
 from PyQt6.QtCore import QUrl
 
-from agents.pages import test_live_tabs as live_fixture
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.approvals.live_control_review import LiveControlDialog
 from browser.agents.pages.live_control import resolve
 from browser.agents.proposals.start_page_format import EXAMPLE
@@ -16,14 +16,14 @@ from browser.look.layout_format import LAYOUT_EXAMPLE
 
 
 class AgentControlUITests(unittest.TestCase):
-    setUpClass = classmethod(live_fixture.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(live_fixture.LiveTabsTests.tearDownClass.__func__)
-    setUp = live_fixture.LiveTabsTests.setUp
-    tearDown = live_fixture.LiveTabsTests.tearDown
-    wait_for = live_fixture.LiveTabsTests.wait_for
-    command = live_fixture.LiveTabsTests.command
-    window = live_fixture.LiveTabsTests.window
-    task = live_fixture.LiveTabsTests.task
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    task = LiveTabsFixture.task
 
     def test_takeover_requests_one_popup_and_take_back_cannot_be_replayed(self):
         window, view = self.window()

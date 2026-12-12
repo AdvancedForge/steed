@@ -14,7 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import repo
-from agents.pages import test_live_tabs as live_fixture
+from agents.pages.live_tabs_support import PIZZA, LiveTabsFixture
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QDialog
@@ -76,24 +76,24 @@ class TwoChatsWaiting:
 
 
 class SummariseTabsTests(unittest.TestCase):
-    setUpClass = classmethod(live_fixture.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(live_fixture.LiveTabsTests.tearDownClass.__func__)
-    setUp = live_fixture.LiveTabsTests.setUp
-    wait_for = live_fixture.LiveTabsTests.wait_for
-    command = live_fixture.LiveTabsTests.command
-    window = live_fixture.LiveTabsTests.window
-    task = live_fixture.LiveTabsTests.task
-    share = live_fixture.LiveTabsTests.share
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    task = LiveTabsFixture.task
+    share = LiveTabsFixture.share
 
     def tearDown(self):
         for window in self.windows:
             if isinstance(window.agent_sidebar, TwoChatsWaiting):
                 window.agent_sidebar = None
-        live_fixture.LiveTabsTests.tearDown(self)
+        LiveTabsFixture.tearDown(self)
 
     def test_summarise_my_tabs_after_a_tab_was_handed_over_and_taken_back(self):
         window, view = self.window()
-        self.page_fixtures["/pizza"] = live_fixture.PIZZA.encode()
+        self.page_fixtures["/pizza"] = PIZZA.encode()
         view.setUrl(QUrl(self.origin + "/pizza"))
         self.wait_for(
             lambda: view.title() == "Pizza order" and not view.page().isLoading()
@@ -188,14 +188,14 @@ class SummariseTabsTests(unittest.TestCase):
 
 
 class GiveTabControlTests(unittest.TestCase):
-    setUpClass = classmethod(live_fixture.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(live_fixture.LiveTabsTests.tearDownClass.__func__)
-    setUp = live_fixture.LiveTabsTests.setUp
-    tearDown = live_fixture.LiveTabsTests.tearDown
-    wait_for = live_fixture.LiveTabsTests.wait_for
-    command = live_fixture.LiveTabsTests.command
-    window = live_fixture.LiveTabsTests.window
-    task = live_fixture.LiveTabsTests.task
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    task = LiveTabsFixture.task
 
     def test_with_no_chat_open_it_asks_once_the_new_chat_connects(self):
         # Walk r11a: Give Tab Control from the palette with no chat open

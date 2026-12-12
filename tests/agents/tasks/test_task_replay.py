@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.approvals.task_steps import TaskSteps
 from browser.agents.tasks.task_replay import TaskReplay, describe
 
@@ -124,18 +124,18 @@ class DescribeTests(unittest.TestCase):
 
 
 class ReplayTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    window = fixtures.LiveTabsTests.window
-    share = fixtures.LiveTabsTests.share
-    task = fixtures.LiveTabsTests.task
-    value = fixtures.LiveTabsTests.value
-    inspect = fixtures.LiveTabsTests.inspect
-    act = fixtures.LiveTabsTests.act
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    share = LiveTabsFixture.share
+    task = LiveTabsFixture.task
+    value = LiveTabsFixture.value
+    inspect = LiveTabsFixture.inspect
+    act = LiveTabsFixture.act
 
     def click(self, task, session):
         snapshot = self.inspect(task, session)

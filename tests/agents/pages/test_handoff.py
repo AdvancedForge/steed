@@ -9,7 +9,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
 from agents.approvals.task_watch_support import HTML, TaskWatchFixture
-from agents.pages import test_live_tabs as live
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.gateway.agent_tools import TOOLS
 from browser.agents.pages.handoff_prompt import HandoffPrompt
 from browser.agents.pages.page_inspector import PageInspectionError
@@ -17,7 +17,7 @@ from browser.agents.tasks.task_client import CLIENT_COMMANDS
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 
-class AdoptedTabHandoffTests(live.LiveTabsTests):
+class AdoptedTabHandoffTests(LiveTabsFixture, unittest.TestCase):
     """The agent works in one of the person's own tabs."""
 
     def ask(self, task, session, request="h1", reason="captcha", **extra):
@@ -136,12 +136,6 @@ class AdoptedTabHandoffTests(live.LiveTabsTests):
         with self.assertRaises((KeyError, ValueError, TaskPermissionError)):
             self.ask(task, "not-a-session")
         self.assertFalse(window.handoff_bar.isVisible())
-
-
-# Keep only this file's own tests in the subclass above.
-for _name in [n for n in dir(live.LiveTabsTests) if n.startswith("test_")]:
-    if _name not in AdoptedTabHandoffTests.__dict__:
-        setattr(AdoptedTabHandoffTests, _name, None)
 
 
 class WatchedPageHandoffTests(TaskWatchFixture, unittest.TestCase):

@@ -4,23 +4,23 @@ import unittest
 
 from PyQt6.QtCore import QCoreApplication, QEvent
 
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.chat import agent_pages
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 
 class AgentPagesTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    window = fixtures.LiveTabsTests.window
-    task = fixtures.LiveTabsTests.task
-    private_window = fixtures.LiveTabsTests.private_window
-    title = fixtures.LiveTabsTests.title
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    task = LiveTabsFixture.task
+    private_window = LiveTabsFixture.private_window
+    title = LiveTabsFixture.title
 
     def own_pages(self, task, count, path="/page"):
         """count private pages of the agent's own (one grant)."""
@@ -329,14 +329,14 @@ class TaskNotificationTests(unittest.TestCase):
     that drops each note, so none falls back to Qt WebEngine's default (a
     tray icon's message), even from a page that holds the permission."""
 
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    task = fixtures.LiveTabsTests.task
-    value = fixtures.LiveTabsTests.value
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    task = LiveTabsFixture.task
+    value = LiveTabsFixture.value
 
     def test_a_note_from_an_agents_own_page_goes_nowhere(self):
         from PyQt6.QtCore import QUrl

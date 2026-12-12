@@ -2,7 +2,7 @@
 
 import unittest
 
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 
 from browser.privacy import cookie_banners
@@ -10,13 +10,13 @@ from privacy import test_cookie_banners as banners
 
 
 class AgentPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    task = fixtures.LiveTabsTests.task
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    task = LiveTabsFixture.task
 
     def open(self, agents):
         config = self.service.backend.browser_config

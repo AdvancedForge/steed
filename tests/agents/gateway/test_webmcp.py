@@ -5,7 +5,7 @@ import unittest
 
 from PyQt6.QtCore import QUrl
 
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.gateway.webmcp import clean_tools
 from browser.agents.tasks.agent_errors import AgentRequestError
@@ -45,16 +45,16 @@ class CleanToolsTests(unittest.TestCase):
 
 
 class PageToolTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    window = fixtures.LiveTabsTests.window
-    share = fixtures.LiveTabsTests.share
-    task = fixtures.LiveTabsTests.task
-    value = fixtures.LiveTabsTests.value
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    share = LiveTabsFixture.share
+    task = LiveTabsFixture.task
+    value = LiveTabsFixture.value
 
     def shop(self):
         window, view = self.window()

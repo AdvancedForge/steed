@@ -4,7 +4,7 @@ import unittest
 
 from PyQt6.QtCore import QUrl
 
-from agents.pages import test_live_tabs as live
+from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.window.browser_window import BrowserWindow
@@ -52,10 +52,10 @@ class PageSemanticsTests(unittest.TestCase):
     tearDown = TaskProfileFixture.tearDown
     wait_for = TaskProfileFixture.wait_for
     command = TaskProfileFixture.command
-    task = live.LiveTabsTests.task
-    share = live.LiveTabsTests.share
-    value = live.LiveTabsTests.value
-    inspect = live.LiveTabsTests.inspect
+    task = LiveTabsFixture.task
+    share = LiveTabsFixture.share
+    value = LiveTabsFixture.value
+    inspect = LiveTabsFixture.inspect
 
     def window(self):
         window = BrowserWindow()
