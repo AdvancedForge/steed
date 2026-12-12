@@ -8,7 +8,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
 from browser.automation.automations import (
@@ -93,10 +93,10 @@ class CheckTests(unittest.TestCase):
 
 
 class RunTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def serve(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Stock)
@@ -147,7 +147,7 @@ class RunTests(unittest.TestCase):
 
         from browser.agents.providers import agent_activity
 
-        class Used(fixture.FakeOnce):
+        class Used(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
                 QObject.__init__(self, parent)
 
@@ -207,11 +207,11 @@ class RunTests(unittest.TestCase):
                 "browser.agents.providers.agent_once.agent_command",
                 return_value=["fake"],
             ),
-            patch("browser.agents.providers.agent_once.AgentOnce", fixture.FakeOnce),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeOnce),
         ):
             service.run(item["id"])
             self.wait(lambda: self.outcomes)
-        self.assertIn('{"price": 40}', fixture.FakeOnce.asked[-1])
+        self.assertIn('{"price": 40}', FakeOnce.asked[-1])
         self.assertEqual(
             self.chats,
             ["Automation “Price”: Buy it if Hello world, see you tomorrow."],
@@ -221,12 +221,12 @@ class RunTests(unittest.TestCase):
 
         tasks = self.window.profile_manager.registry.tasks
         tasks.set_agents_paused(True)
-        asked = len(fixture.FakeOnce.asked)
+        asked = len(FakeOnce.asked)
         self.assertFalse(service.run(item["id"]))
         self.wait(lambda: len(self.outcomes) == 2)
         self.assertEqual(self.outcomes[-1], PAUSED_OUTCOME)
         self.assertIn("Resume", PAUSED_OUTCOME)
-        self.assertEqual(len(fixture.FakeOnce.asked), asked)
+        self.assertEqual(len(FakeOnce.asked), asked)
         self.assertEqual(service.get(item["id"])["last_outcome"], PAUSED_OUTCOME)
         # A run that had started stops at the first step that needs an agent.
         tasks.set_agents_paused(False)
@@ -235,7 +235,7 @@ class RunTests(unittest.TestCase):
                 "browser.agents.providers.agent_once.agent_command",
                 return_value=["fake"],
             ),
-            patch("browser.agents.providers.agent_once.AgentOnce", fixture.FakeOnce),
+            patch("browser.agents.providers.agent_once.AgentOnce", FakeOnce),
         ):
             service.run(item["id"])
             tasks.set_agents_paused(True)
@@ -488,12 +488,12 @@ class RunTests(unittest.TestCase):
             with self.assertRaises(ValueError, msg=bad):
                 check({"name": "x", "steps": [bad]})
 
-        class Says(fixture.FakeOnce):
+        class Says(FakeOnce):
             answer = "No."
 
             def __init__(self, command, prompt, parent=None, **_):
                 QObject.__init__(self, parent)
-                fixture.FakeOnce.asked.append(prompt)
+                FakeOnce.asked.append(prompt)
                 QTimer.singleShot(0, lambda: self.answered.emit(Says.answer))
 
         timers = []
@@ -520,7 +520,7 @@ class RunTests(unittest.TestCase):
             )
             self.assertIn(
                 "Answer only yes or no. Is this cheap? Kettle",
-                fixture.FakeOnce.asked[-1],
+                FakeOnce.asked[-1],
             )
             Says.answer = "Yes, it is."
             service.run(item["id"], start="Kettle, 12 pounds")

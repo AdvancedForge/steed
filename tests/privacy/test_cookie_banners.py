@@ -382,9 +382,12 @@ class WindowTests(unittest.TestCase):
     """Every profile, incognito too, follows the setting when it changes."""
 
     def setUp(self):
-        from page_tools import test_writing_help as fixture
+        from page_tools.writing_help_support import WritingHelpFixture
 
-        self.fixture = fixture.WritingHelpTests("setUp")
+        class WritingHelp(WritingHelpFixture, unittest.TestCase):
+            pass
+
+        self.fixture = WritingHelp("setUp")
         self.fixture.setUpClass()
         self.fixture.setUp()
         self.addCleanup(self.fixture.tearDown)

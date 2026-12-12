@@ -6,10 +6,11 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
-from PyQt6.QtCore import QUrl
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
+from PyQt6.QtCore import QObject, QTimer, QUrl
 
 from browser.automation.skills import STARTERS, Skills, check
+from browser.window.browser_window import BrowserWindow
 
 
 class Shop(BaseHTTPRequestHandler):
@@ -48,10 +49,10 @@ class SkillStoreTests(unittest.TestCase):
 
 
 class RunSkillTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_a_skill_runs_on_this_page_and_its_steps(self):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Shop)
@@ -80,7 +81,7 @@ class RunSkillTests(unittest.TestCase):
         labels = [a.text() for a in self.window.skills_menu.actions()]
         self.assertIn("Skill: Check orders", labels)
         self.assertIn("Manage skills…", labels)
-        with patch.object(fixture.BrowserWindow, "agent_message") as message:
+        with patch.object(BrowserWindow, "agent_message") as message:
             self.window.run_skill(skill["id"])
             self.wait(lambda: message.called)
         text = message.call_args.args[0]
@@ -105,7 +106,7 @@ class RunSkillTests(unittest.TestCase):
         from browser.reading.page_text import UNREAD
 
         with (
-            patch.object(fixture.BrowserWindow, "agent_message") as message,
+            patch.object(BrowserWindow, "agent_message") as message,
             patch("browser.reading.page_text.read_page_text"),  # It never answers.
             patch("browser.reading.page_text.READ_WAIT_MS", 300),
         ):
@@ -117,11 +118,11 @@ class RunSkillTests(unittest.TestCase):
     def test_the_editor_saves_and_writes_from_a_description(self):
         from browser.automation.skills_dialog import SkillEditor
 
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 self.running = True
-                fixture.QTimer.singleShot(
+                QTimer.singleShot(
                     0, lambda: self.answered.emit("Turn the recipe into a list.")
                 )
 

@@ -3,13 +3,14 @@
 import unittest
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 from PyQt6.QtCore import QUrl
 
 from browser import webengine
 from browser.agents.access import access_levels
 from browser.newtab.page_api import api_endpoint
 from browser.newtab.start_pages import clean_page_name, display_url, internal_url
+from browser.window.browser_window import BrowserWindow
 
 PAGE = """<h1 id=title>Board</h1><script>
 window.results = {};
@@ -50,10 +51,10 @@ class NameTests(unittest.TestCase):
 
 
 class YourPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def js(self, tab, script):
         found = []
@@ -97,7 +98,7 @@ class YourPageTests(unittest.TestCase):
         editor = YourPageEditor(self.window)
         self.assertEqual(editor.name.text(), "dashboard")
         self.assertIn("/api/watches", editor.html.toPlainText())
-        with patch.object(fixture.BrowserWindow, "_new_tab") as opened:
+        with patch.object(BrowserWindow, "_new_tab") as opened:
             editor.save()
         opened.assert_called_once_with(url="steed:dashboard")
         dialog = YourPagesDialog(self.window)

@@ -7,12 +7,13 @@ import time
 import unittest
 from unittest.mock import PropertyMock, patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 from PyQt6.QtCore import QPoint, QUrl
 from PyQt6.QtWidgets import QApplication, QComboBox
 
 from browser import paths
 from browser.surfaces.management_pages import HistoryDialog, when
+from browser.window.browser_window import BrowserWindow
 
 
 class WhenTests(unittest.TestCase):
@@ -26,10 +27,10 @@ class WhenTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_ctrl_t_opens_at_the_end_ready_to_type(self):
         window = self.window
@@ -372,7 +373,7 @@ class WindowTests(unittest.TestCase):
                 lambda window, then: then(None),
             ),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),

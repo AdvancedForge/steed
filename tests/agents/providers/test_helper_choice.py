@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 import repo
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 
 from browser.agents.providers import agent_once
 from browser.agents.providers.assistant_choice import ensure
@@ -18,10 +18,10 @@ MODELS = [
 
 
 class HelperChoiceTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_quick_jobs_use_your_sidebar_agent_without_asking(self):
         config = self.window.config
@@ -101,10 +101,10 @@ class HelperJobsLeaveNoTraceTests(unittest.TestCase):
 
 
 class QuickJobUsageTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_quick_jobs_send_only_their_prompt(self):
         # Round 13: a quick job wants text back, yet each request carried the

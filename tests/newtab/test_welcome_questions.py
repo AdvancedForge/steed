@@ -3,7 +3,7 @@
 
 import unittest
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 from PyQt6.QtCore import QUrl
 
 from browser.engine import memory_modes
@@ -79,10 +79,10 @@ class PieceTests(unittest.TestCase):
 
 
 class WindowTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def answer(self, question, value):
         tab = self.window.tabs[self.window.current_tab_index]
