@@ -8,7 +8,7 @@ from PyQt6 import sip
 from qt_test_support import application
 
 from agents.connectors import test_archived_probes as archives
-from agents.connectors import test_connectors as fixtures
+from agents.connectors.connector_support import ConnectorFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.connectors.connectors import ConnectorOutcome
 from browser.agents.gateway.agent_tools import TOOLS_BY_NAME
@@ -18,16 +18,16 @@ from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
 class ResultRetentionTests(unittest.TestCase):
-    setUp = fixtures.ConnectorTests.setUp
-    tearDown = fixtures.ConnectorTests.tearDown
-    execute = fixtures.ConnectorTests.execute
-    reconcile = fixtures.ConnectorTests.reconcile
-    wait_for = fixtures.ConnectorTests.wait_for
-    resolve = fixtures.ConnectorTests.resolve
-    client = fixtures.ConnectorTests.client
-    call = fixtures.ConnectorTests.call
-    finished = fixtures.ConnectorTests.finished
-    gate = fixtures.ConnectorTests.gate
+    setUp = ConnectorFixture.setUp
+    tearDown = ConnectorFixture.tearDown
+    execute = ConnectorFixture.execute
+    reconcile = ConnectorFixture.reconcile
+    wait_for = ConnectorFixture.wait_for
+    resolve = ConnectorFixture.resolve
+    client = ConnectorFixture.client
+    call = ConnectorFixture.call
+    finished = ConnectorFixture.finished
+    gate = ConnectorFixture.gate
     followup = archives.ArchivedProbeTests.followup
     authorize = archives.ArchivedProbeTests.authorize
     probe = archives.ArchivedProbeTests.probe

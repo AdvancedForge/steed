@@ -8,7 +8,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit
 from qt_test_support import application
 
-from agents.connectors import test_connectors as fixtures
+from agents.connectors.connector_support import ConnectorFixture
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.connectors.connectors import ConnectorOutcome, ConnectorTool
@@ -17,16 +17,16 @@ from browser.agents.tasks.task_service import TaskService
 
 
 class ArchivedProbeTests(unittest.TestCase):
-    setUp = fixtures.ConnectorTests.setUp
-    tearDown = fixtures.ConnectorTests.tearDown
-    execute = fixtures.ConnectorTests.execute
-    reconcile = fixtures.ConnectorTests.reconcile
-    wait_for = fixtures.ConnectorTests.wait_for
-    resolve = fixtures.ConnectorTests.resolve
-    client = fixtures.ConnectorTests.client
-    call = fixtures.ConnectorTests.call
-    finished = fixtures.ConnectorTests.finished
-    gate = fixtures.ConnectorTests.gate
+    setUp = ConnectorFixture.setUp
+    tearDown = ConnectorFixture.tearDown
+    execute = ConnectorFixture.execute
+    reconcile = ConnectorFixture.reconcile
+    wait_for = ConnectorFixture.wait_for
+    resolve = ConnectorFixture.resolve
+    client = ConnectorFixture.client
+    call = ConnectorFixture.call
+    finished = ConnectorFixture.finished
+    gate = ConnectorFixture.gate
 
     @classmethod
     def setUpClass(cls):
