@@ -26,6 +26,8 @@ syncs them only while that profile's vault is unlocked.
 """
 
 import base64
+import hashlib
+import hmac
 import json
 import secrets
 import socket
@@ -661,12 +663,11 @@ def merge_history(
     """History's records after this sync: each page's latest event on any
     computer, a visit or a deletion, by when it happened. A page this
     computer sent before and no longer has was deleted here (a dated
-    marker, dated when you deleted it: deleted, {address: time}, as the
-    service noted it; else now), unless it only grew too old to send. Not
+    marker, dated when you deleted it: deleted(address) gives the time the
+    service noted, or None; else now), unless it only grew too old to send. Not
     two changes to tell apart, so no conflicts: a page visited after it was
     deleted elsewhere stays, and one deleted after its last visit goes
     everywhere."""
-    deleted = _dict(deleted)
     records = dict(local)
     floor = cutoff
     if len(local) >= most:
@@ -678,7 +679,7 @@ def merge_history(
             records[url] = old  # Deleted before: carried.
         elif old["m"] >= floor:
             # Deleted here since: when you deleted it, if that was noted.
-            when = deleted.get(url)
+            when = deleted(url) if callable(deleted) else None
             if isinstance(when, bool) or not isinstance(when, (int, float)):
                 when = now
             records[url] = {"m": min(max(float(when), old["m"]), now), "d": None}
@@ -816,7 +817,8 @@ def sync_folder(
     Collection}}, "vaults": {profile: vault or None}, "tabs": {profile:
     windows open here}, when open tabs sync, "history": {profile:
     BrowsingHistory}, when history syncs (sealed with key, as passwords
-    are), "history_deleted": {profile: {address: when you deleted it}}}.
+    are), "history_deleted": {profile: function(address) giving when you
+    deleted it, or None}}.
     Returns a summary; its "history_synced" lists the profiles whose history
     merged."""
     now = time.time() if now is None else now
@@ -983,9 +985,113 @@ MAX_EVENTS = 50
 # deleted it (<config>/sync_history_deleted.json) until a sync carries the
 # deletion: one made while the folder was out of reach, or Steed closed, then
 # counts from when you made it, so a visit made elsewhere since still wins.
-# Nothing is noted while history doesn't sync.
+# Nothing is noted while history doesn't sync (DeletionNotes).
 DELETIONS_FILE = "sync_history_deleted.json"
 MAX_DELETIONS = 10000
+
+
+def _deletion_key(salt, url):
+    return hmac.new(salt, url.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+class DeletionNotes:
+    """When you deleted pages from history, until a sync carries it: a file
+    of {"salt", "profiles": {profile: {key: when}}}, each page by a keyed
+    hash of its address (HMAC-SHA256 with the file's own random salt, made
+    when the file is first written), never the address or its title: the
+    file doesn't say what you deleted, and another Steed's file hashes the
+    same address otherwise. Sync finds a page's time by hashing the
+    addresses it sent before (lookups). The file goes once it is empty."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+
+    def read(self):
+        """(salt or None, {profile: {key: when}})."""
+        raw = load_json(self.path, {}) if self.path.exists() else {}
+        raw = raw if isinstance(raw, dict) else {}
+        try:
+            salt = base64.b64decode(raw.get("salt", ""), validate=True)
+        except (TypeError, ValueError):
+            salt = b""
+        found = {}
+        for profile, pages in _dict(raw.get("profiles")).items():
+            kept = {
+                key: float(when)
+                for key, when in _dict(pages).items()
+                if isinstance(key, str)
+                and len(key) == 64
+                and isinstance(when, (int, float))
+                and not isinstance(when, bool)
+            }
+            if isinstance(profile, str) and kept:
+                found[profile] = kept
+        return (salt if len(salt) == 32 else None), found
+
+    def _write(self, salt, found):
+        found = {profile: pages for profile, pages in found.items() if pages}
+        try:
+            if found and salt:
+                save_json(
+                    self.path,
+                    {
+                        "version": VERSION,
+                        "salt": base64.b64encode(salt).decode(),
+                        "profiles": found,
+                    },
+                )
+            else:
+                self.path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    def note(self, profile, urls, now):
+        """These pages of a profile were deleted now."""
+        salt, found = self.read()
+        if salt is None:
+            salt, found = secrets.token_bytes(32), {}
+        pages = found.setdefault(profile, {})
+        for url in urls:
+            if isinstance(url, str):
+                key = _deletion_key(salt, url)
+                pages.pop(key, None)
+                pages[key] = now
+        # Only what a sync can still use: newer than the markers it keeps.
+        for name, noted in found.items():
+            recent = [(k, t) for k, t in noted.items() if now - t < TOMBSTONE_SECONDS]
+            found[name] = dict(recent[-MAX_DELETIONS:])
+        self._write(salt, found)
+
+    @staticmethod
+    def lookups(salt, found):
+        """{profile: function(address) giving when you deleted it, or None}."""
+        if salt is None:
+            return {}
+        return {
+            profile: lambda url, pages=pages: pages.get(_deletion_key(salt, url))
+            for profile, pages in found.items()
+        }
+
+    def forget(self, carried, profiles, existing):
+        """A sync merged these profiles' history: the deletions it carried
+        (carried, as read() gave them) need no note any more (one made since
+        stays), nor do those of a profile that is no longer there."""
+        salt, found = self.read()
+        found = {p: pages for p, pages in found.items() if p in existing}
+        for profile in profiles:
+            pages = found.get(profile, {})
+            for key, when in carried.get(profile, {}).items():
+                if pages.get(key) == when:
+                    del pages[key]
+        self._write(salt, found)
+
+    def drop(self):
+        try:
+            self.path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 # What Sync… calls each kind in what it says sync did.
 LABELS = {
     **KINDS,
@@ -1023,6 +1129,7 @@ class SyncService(QObject):
         self.registry = registry
         self.config = registry.config
         self.key = key or SyncKey()
+        self.notes = DeletionNotes(self.config.config_dir / DELETIONS_FILE)
         self.status = "Not set up."
         self.last = None
         self.timer = QTimer(self)
@@ -1110,74 +1217,23 @@ class SyncService(QObject):
         """History is ticked, with a folder to sync it through."""
         return self.folder is not None and "history" in chosen_kinds(self.config)
 
-    # ----- Deletions from history, dated when you made them (DELETIONS_FILE)
-
-    @property
-    def deletions_path(self):
-        return self.config.config_dir / DELETIONS_FILE
-
-    def deletions(self):
-        """{profile: {address: when you deleted it}} not yet carried by a sync."""
-        raw = load_json(self.deletions_path, {}) if self.deletions_path.exists() else {}
-        found = {}
-        for profile, pages in raw.items() if isinstance(raw, dict) else []:
-            if not isinstance(profile, str) or not isinstance(pages, dict):
-                continue
-            kept = {
-                url: float(when)
-                for url, when in pages.items()
-                if isinstance(url, str)
-                and isinstance(when, (int, float))
-                and not isinstance(when, bool)
-            }
-            if kept:
-                found[profile] = kept
-        return found
-
-    def _save_deletions(self, found):
-        found = {profile: pages for profile, pages in found.items() if pages}
-        try:
-            if found:
-                save_json(self.deletions_path, found)
-            else:
-                self.deletions_path.unlink(missing_ok=True)
-        except OSError:
-            pass
+    # ----- Deletions from history, dated when you made them (DeletionNotes)
 
     def _history_deleted(self, profile, urls):
         """You deleted pages from a profile's history: noted with the time,
-        while history syncs, for the next sync to date their deletion."""
+        while history syncs, for the next sync to date their deletion; with
+        the folder in reach, that sync comes soon, so the note is short-lived."""
         if not self.history_syncs() or is_private(profile) or not urls:
             return
-        now = time.time()
-        found = self.deletions()
-        pages = found.setdefault(profile, {})
-        for url in urls:
-            if isinstance(url, str):
-                pages.pop(url, None)
-                pages[url] = now
-        # Only what a sync can still use: newer than the markers it keeps.
-        for name, noted in found.items():
-            recent = [(u, t) for u, t in noted.items() if now - t < TOMBSTONE_SECONDS]
-            found[name] = dict(recent[-MAX_DELETIONS:])
-        self._save_deletions(found)
-
-    def _forget_deletions(self, carried, profiles, existing):
-        """A sync merged these profiles' history: the deletions it carried
-        need no note any more (one made since stays), nor do those of a
-        profile that is no longer there."""
-        found = {p: pages for p, pages in self.deletions().items() if p in existing}
-        for profile in profiles:
-            pages = found.get(profile, {})
-            for url, when in carried.get(profile, {}).items():
-                if pages.get(url) == when:
-                    del pages[url]
-        self._save_deletions(found)
+        self.notes.note(profile, urls, time.time())
+        if self.folder.is_dir():
+            self.soon()
 
     def _drop_deletions(self):
-        """History no longer syncs: nothing of what you deleted is kept."""
-        if not self.history_syncs() and self.deletions_path.exists():
-            self._save_deletions({})
+        """History no longer syncs (unticked, or no folder): nothing of what
+        you deleted is kept."""
+        if not self.history_syncs():
+            self.notes.drop()
 
     def sources(self):
         config = self.config
@@ -1213,7 +1269,6 @@ class SyncService(QObject):
             result["history"] = {
                 name: self.registry.get_history(name) for name in profiles
             }
-            result["history_deleted"] = self.deletions()
         return result
 
     def other_tabs(self, profile):
@@ -1319,6 +1374,10 @@ class SyncService(QObject):
         try:
             key = self.key.get() if self.sealing() else None
             sources = self.sources()
+            noted = None
+            if "history" in sources:
+                noted = self.notes.read()
+                sources["history_deleted"] = DeletionNotes.lookups(*noted)
             result = sync_folder(
                 folder,
                 self.device(),
@@ -1330,11 +1389,9 @@ class SyncService(QObject):
         except (OSError, VaultError) as error:
             self.status = f"Not synced: {error}"
         else:
-            if "history_deleted" in sources:
-                self._forget_deletions(
-                    sources["history_deleted"],
-                    result["history_synced"],
-                    sources["history"],
+            if noted is not None:
+                self.notes.forget(
+                    noted[1], result["history_synced"], sources["history"]
                 )
             self.last = time.time()
             others = ", ".join(n for n in result["devices"] if n) or "none yet"

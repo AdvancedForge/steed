@@ -468,7 +468,7 @@ class HistoryTests(unittest.TestCase):
             {
                 "profiles": {"global": {}},
                 "history": {"global": a},
-                "history_deleted": {"global": {"https://x.example/": start + 200}},
+                "history_deleted": {"global": {"https://x.example/": start + 200}.get},
             },
             key=self.key,
             now=start + 400,
@@ -491,7 +491,7 @@ class HistoryTests(unittest.TestCase):
             {
                 "profiles": {"global": {}},
                 "history": {"global": a},
-                "history_deleted": {"global": {"https://x.example/": start + 500}},
+                "history_deleted": {"global": {"https://x.example/": start + 500}.get},
             },
             key=self.key,
             now=start + 600,
@@ -540,6 +540,36 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(
             json.loads(own.read_text())["profiles"]["global"]["history"], sealed
         )
+
+
+class DeletionNotesTests(unittest.TestCase):
+    """What history sync keeps of a deletion until it carries it: when, and a
+    keyed hash of the address, never the address."""
+
+    def test_notes_hold_no_address_and_each_install_hashes_its_own_way(self):
+        url = "https://private.example/page?q=secret"
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            notes = [
+                sync.DeletionNotes(Path(folder) / sync.DELETIONS_FILE)
+                for folder in (one, two)
+            ]
+            for each in notes:
+                each.note("global", [url], 1000.0)
+                written = each.path.read_bytes()
+                for said in (url, "private.example", "secret"):
+                    self.assertNotIn(said.encode(), written)
+            keys = [list(each.read()[1]["global"]) for each in notes]
+            self.assertNotEqual(keys[0], keys[1])
+            # Found again by the address sync sent, and only by it.
+            salt, found = notes[0].read()
+            find = sync.DeletionNotes.lookups(salt, found)["global"]
+            self.assertEqual(find(url), 1000.0)
+            self.assertIsNone(find("https://private.example/other"))
+            # Carried by a sync, the note goes, and the file with it.
+            notes[0].forget(found, ["global"], {"global"})
+            self.assertFalse(notes[0].path.exists())
+            notes[1].drop()
+            self.assertFalse(notes[1].path.exists())
 
 
 class SyncDialogPageTests(unittest.TestCase):
@@ -769,10 +799,19 @@ class WindowTests(unittest.TestCase):
         now = time.time()
         history.merge_synced({url: (now - 200, "Here")})
         self.service.run()
-        # Deleted here while the folder was out of reach, say, 100 s ago...
+        # Deleted here 100 s ago...
+        self.service.settle.stop()
         with patch("time.time", return_value=now - 100):
             history.remove(url)
-        self.assertEqual(json.loads(noted.read_text()), {name: {url: now - 100}})
+        # ...noted with its time, but not what it was: no address, no site...
+        written = noted.read_bytes()
+        for said in (url, "here.example"):
+            self.assertNotIn(said.encode(), written)
+        self.assertEqual(
+            list(json.loads(written)["profiles"][name].values()), [now - 100]
+        )
+        # ...and the folder in reach, a sync comes soon to carry it...
+        self.assertTrue(self.service.settle.isActive())
         # ...visited again on another computer since...
         other = BrowsingHistory(None)
         self.addCleanup(other.close)
@@ -792,9 +831,19 @@ class WindowTests(unittest.TestCase):
         )
         # Carried by the sync, the note goes.
         self.assertFalse(noted.exists())
-        # Unticked, nothing is noted any more.
-        self.service.set_kinds(sync.DEFAULT_KINDS)
+        # Unticked, or without a folder, nothing is kept any more.
         history.remove(url)
+        self.assertTrue(noted.exists())
+        self.service.set_kinds(sync.DEFAULT_KINDS)
+        self.assertFalse(noted.exists())
+        history.record(url, "Here")
+        history.remove(url)
+        self.assertFalse(noted.exists())
+        self.service.set_kinds([*sync.DEFAULT_KINDS, "history"])
+        history.record(url, "Here")
+        history.remove(url)
+        self.assertTrue(noted.exists())
+        self.service.set_folder("")
         self.assertFalse(noted.exists())
 
     def test_the_history_note_shows_under_its_switch(self):
