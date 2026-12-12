@@ -59,17 +59,23 @@ profiles' sign-ins either. See [using-steed.md](using-steed.md#incognito-and-the
   refused every request. Steed answers it: a frame that already has its
   cookies (third-party cookies allowed) hears yes, as in Chrome. A frame
   without them is refused; when it asks after you click in it, Steed shows a
-  note, "idp.example asks to use its cookies here", and clicking it lets
-  that provider use its cookies on that site, and no other provider or site
-  (Chrome's way: the pair embedded site × page site; each with its
-  subdomains), then loads the page again. The site menu's **Frames allowed
-  their cookies** lists each one by its name, to take it back, and **Reset
-  settings for this site** forgets them; **Allow third-party cookies** in
-  the same menu still lets every frame on the site keep its cookies. Unlike
-  Chrome's grant, Steed's doesn't end after 30 days, and the provider's
-  frames have their cookies from the start, without asking again in each
-  page. Kept in the profile's `site_settings.json` (`storage_access`). A
-  frame asking on its own, without a click (an ad, say), just hears no.
+  note, "accounts.idp.example asks to use its cookies here", and clicking it
+  lets that provider use its cookies on that site for 30 days, and no other
+  provider or site (Chrome's way: the pair embedded site × page site, each
+  its registrable domain by the public-suffix list built into Qt, so it
+  works offline: idp.example's other hosts, on any page of the site, but
+  not another site under github.io or co.uk), then loads the page again.
+  After 30 days the grant ends, as Chrome's does, and the provider asks
+  again. The site menu's **Frames allowed their cookies** lists each one by
+  its name with the day it ends, to take it back, and **Reset settings for
+  this site** forgets them; Website permissions says until when too;
+  **Allow third-party cookies** in the same menu still lets every frame on
+  the site keep its cookies. Unlike Chrome's grant, the provider's frames
+  have their cookies from the start, without asking again in each page.
+  Kept in the profile's `site_settings.json` (`storage_access`: each site
+  with when its grant ends; one kept before grants ended ends 30 days after
+  that file last changed). A frame asking on its own, without a click (an
+  ad, say), just hears no.
 - **FedCM** (`navigator.credentials.get({identity})`, which Google's one-tap
   prompts use in Chrome): Qt WebEngine 6.11 has the API but no account
   chooser, so a request fetched the provider's accounts and then failed

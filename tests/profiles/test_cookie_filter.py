@@ -18,6 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import repo
@@ -144,6 +145,54 @@ class InstalledOnceTests(unittest.TestCase):
         for _ in range(3):
             webengine.block_third_party_cookies(profile, False, ["a.example"])
         self.assertEqual(profile.store.filters, [])
+
+
+class GrantTests(unittest.TestCase):
+    """A frame's grant to use its cookies (Storage Access), as Chrome's: the
+    provider's site on the page's site, each its registrable domain by the
+    public-suffix list (Qt's own, offline), for 30 days."""
+
+    @staticmethod
+    def allow(pairs):
+        profile = FakeProfile()
+        webengine.block_third_party_cookies(profile, True, [], pairs)
+        return profile.store.filters[0]
+
+    def test_a_grant_covers_the_providers_site_on_the_pages_site(self):
+        allow = self.allow([("accounts.idp.co.uk", "www.rp.example", time.time() + 60)])
+        # A provider signs in from several hosts of its site, and any page of
+        # the site may embed it.
+        self.assertTrue(allow(request("rp.example", "accounts.idp.co.uk")))
+        self.assertTrue(allow(request("rp.example", "apis.idp.co.uk")))
+        self.assertTrue(allow(request("shop.rp.example", "idp.co.uk")))
+        # Not another site under the same public suffix, nor another site's
+        # pages.
+        self.assertFalse(allow(request("rp.example", "other.co.uk")))
+        self.assertFalse(allow(request("rp.example", "idp.example")))
+        self.assertFalse(allow(request("other.example", "accounts.idp.co.uk")))
+
+    def test_a_site_under_a_public_suffix_is_a_site_of_its_own(self):
+        until = time.time() + 60
+        allow = self.allow([("alice.github.io", "rp.example", until)])
+        self.assertTrue(allow(request("rp.example", "www.alice.github.io")))
+        self.assertFalse(allow(request("rp.example", "mallory.github.io")))
+        # Given to a public suffix itself, it reaches none of the sites under it.
+        allow = self.allow([("github.io", "rp.example", until)])
+        self.assertTrue(allow(request("rp.example", "github.io")))
+        self.assertFalse(allow(request("rp.example", "alice.github.io")))
+        # Addresses and one-word names are their own sites.
+        allow = self.allow([("127.0.0.1", "localhost", until)])
+        self.assertTrue(allow(request("localhost", "127.0.0.1")))
+        self.assertFalse(allow(request("localhost", "127.0.0.2")))
+        self.assertEqual(webengine.registrable_domain("www.bbc.co.uk"), "bbc.co.uk")
+        self.assertEqual(webengine.registrable_domain("a.b.idp.example"), "idp.example")
+
+    def test_a_grant_ends_at_its_time(self):
+        now = time.time()
+        allow = self.allow([("idp.example", "rp.example", now + 60)])
+        self.assertTrue(allow(request("rp.example", "idp.example")))
+        with patch("time.time", return_value=now + 61):
+            self.assertFalse(allow(request("rp.example", "idp.example")))
 
 
 class StressTests(unittest.TestCase):

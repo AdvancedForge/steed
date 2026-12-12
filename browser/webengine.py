@@ -23,6 +23,8 @@ reaching past it):
   page actions, find, tab sleep states and crash reasons, as functions here.
 """
 
+import functools
+import math
 import os
 import re
 import time
@@ -38,6 +40,7 @@ from PyQt6.QtCore import (
     QUrl,
     pyqtSlot,
 )
+from PyQt6.QtNetwork import QHostAddress, QNetworkCookie, QNetworkCookieJar
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
@@ -444,6 +447,36 @@ def _within(host: str, site: str) -> bool:
     return host == site or host.endswith("." + site)
 
 
+class _SuffixList(QNetworkCookieJar):
+    """Qt's public-suffix list, built into Qt and so offline: its cookie jar
+    refuses a cookie for a whole public suffix (co.uk, github.io) by it."""
+
+
+_SUFFIXES = _SuffixList()
+
+
+@functools.lru_cache(maxsize=4096)
+def registrable_domain(host: str) -> str:
+    """A host's site, as browsers key cookies and Storage Access grants:
+    its registrable domain by the public-suffix list (accounts.google.com is
+    google.com, www.bbc.co.uk bbc.co.uk; alice.github.io stays, github.io
+    being a suffix). A name the list doesn't know ends in a suffix of one
+    label (idp.example is its own); an address, a one-word name or a suffix
+    itself is its own site."""
+    host = host.lower().rstrip(".")
+    labels = host.split(".")
+    if len(labels) < 3 or not QHostAddress(host).isNull():
+        return host
+    url = QUrl(f"https://{host}/")
+    for start in range(len(labels) - 2, 0, -1):
+        domain = ".".join(labels[start:])
+        cookie = QNetworkCookie(b"s", b"1")
+        cookie.setDomain("." + domain)
+        if _SUFFIXES.validateCookie(cookie, url):
+            return domain
+    return host
+
+
 # Every cookie filter Steed installed, kept for the life of the process. The
 # engine calls a cookie store's filter on its IO thread; a filter freed while
 # it did (replaced with setCookieFilter, or let go with its store) crashed
@@ -464,8 +497,9 @@ ALLOW_ALL = (False, frozenset(), frozenset())
 
 class CookieFilter:
     """One cookie store's third-party cookie filter. rules: (block, sites
-    whose pages keep third-party cookies, (frame's site, page's site) pairs
-    whose frames keep theirs), each a frozenset of hosts without www."""
+    whose pages keep third-party cookies (hosts without www), (frame's site,
+    page's site, until) grants whose frames keep theirs until then (each
+    site a registrable domain))."""
 
     __slots__ = ("rules", "asked")
 
@@ -486,15 +520,29 @@ class CookieFilter:
         if not pairs:
             return False
         embedded = _site(request.origin.host())
-        return any(_within(embedded, e) and _within(site, top) for e, top in pairs)
+        return any(
+            _within(embedded, e)
+            and _within(site, top)
+            and time.time() < until
+            and registrable_domain(embedded) == e
+            and registrable_domain(site) == top
+            for e, top, until in pairs
+        )
+
+
+def _until(rest) -> float:
+    """A grant's end, if it has one."""
+    until = rest[0] if rest else math.inf
+    return float(until) if isinstance(until, (int, float)) else math.inf
 
 
 def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> None:
     """Refuse cookies another site sets or reads inside a page (ads, trackers,
     embeds); the page's own site keeps its cookies, and pages on a site in
     allowed (host names, as the site menu keeps them) keep third-party ones
-    too. pairs: (frame's site, page's site) whose frames keep their cookies
-    on that site's pages only, as Chrome's Storage Access grants. Steed's
+    too. pairs: (frame's host, page's host, until: time.time() it ends)
+    grants whose frame's site keeps its cookies on the page's site only, as
+    Chrome's Storage Access grants (each site its registrable domain). Steed's
     own cookie writes (sharing, restoring) are not filtered.
 
     A profile that never blocked has no filter at all (no Python call per
@@ -502,7 +550,12 @@ def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> Non
     from then on only the filter's rules change (see COOKIE_FILTERS)."""
     allowed = frozenset(_site(host) for host in allowed) if block else frozenset()
     pairs = (
-        frozenset((_site(e), _site(top)) for e, top in pairs) if block else frozenset()
+        frozenset(
+            (registrable_domain(e), registrable_domain(top), _until(rest))
+            for e, top, *rest in pairs
+        )
+        if block
+        else frozenset()
     )
     state = (block, allowed, pairs)
     if getattr(profile, "steed_third_party", ALLOW_ALL) == state:

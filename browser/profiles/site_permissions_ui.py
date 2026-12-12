@@ -253,13 +253,27 @@ def describe_site_settings(values):
     parts = [f"{LABELS[key]} blocked" for key in LABELS if values.get(key) == "block"]
     if values.get("third_party_cookies") == "allow":
         parts.append("third-party cookies allowed")
-    if values.get("storage_access"):
+    from browser.profiles.site_settings import live_grants
+
+    grants = live_grants(values.get("storage_access"))
+    if grants:
+        from datetime import date
+
+        from browser import i18n
         from browser.i18n import fill, tr
 
+        # Each frame's grant ends 30 days after you allowed it.
         parts.append(
             fill(
                 tr("cookies allowed for {sites}"),
-                sites=", ".join(values["storage_access"]),
+                sites=", ".join(
+                    fill(
+                        tr("{site} until {date}"),
+                        site=site,
+                        date=i18n.date(date.fromtimestamp(until)),
+                    )
+                    for site, until in grants.items()
+                ),
             )
         )
     if "zoom" in values:

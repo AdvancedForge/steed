@@ -7,6 +7,7 @@ computer without asking any name server.
 """
 
 import json
+import math
 import os
 import subprocess
 import sys
@@ -435,10 +436,17 @@ class ProviderFrameTests(WindowTestCase):
         self.assertIn("idp.localhost", offer.title.text())
         self.assertIn("rp.localhost", offer.body.text())
         self.assertIn("only idp.localhost, only on rp.localhost", offer.body.text())
+        # For 30 days, as Chrome's grant.
+        self.assertIn("for 30 days", offer.body.text())
         self.evaluate(tab, "window.frame = '', true")
         offer.on_click()
         values = self.window._site_settings().get("rp.localhost")
-        self.assertEqual(values["storage_access"], ["idp.localhost"])
+        self.assertEqual(list(values["storage_access"]), ["idp.localhost"])
+        self.assertAlmostEqual(
+            values["storage_access"]["idp.localhost"],
+            time.time() + 30 * 24 * 3600,
+            delta=120,
+        )
         self.assertEqual(values["third_party_cookies"], "block")
         self.assertEqual(
             self.frame_report(tab), {"has": True, "asked": "granted", "user": "alice"}
@@ -454,10 +462,13 @@ class ProviderFrameTests(WindowTestCase):
         (granted,) = frames.actions()
         self.assertEqual(granted.text(), "idp.localhost")
         self.assertTrue(granted.isChecked())
+        # It says until when.
+        self.assertTrue(granted.property("steed_detail").startswith("Until "))
+        self.assertIn("until", granted.statusTip())
         granted.setChecked(False)
         self.window.site_menu.close()
         self.assertEqual(
-            self.window._site_settings().get("rp.localhost")["storage_access"], []
+            self.window._site_settings().get("rp.localhost")["storage_access"], {}
         )
 
     def test_no_offer_without_a_click(self):
@@ -516,8 +527,9 @@ class StorageAccessPairTests(unittest.TestCase):
 
         from PyQt6.QtCore import QUrl
 
+        # A grant names the two sites and when it ends (never, here).
         allow = webengine.CookieFilter(
-            (True, frozenset(), frozenset({("idp.example", "rp.example")}))
+            (True, frozenset(), frozenset({("idp.example", "rp.example", math.inf)}))
         )
 
         def asks(page, frame, third_party=True):
