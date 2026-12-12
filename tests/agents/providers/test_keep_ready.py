@@ -10,6 +10,7 @@ from unittest.mock import patch
 from settings import test_html_settings as settings
 
 from agents.providers import test_agent_providers as fixture
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat import new_chat_settings
 from browser.agents.providers import agent_providers
 
@@ -20,10 +21,8 @@ class Config(dict):
 
 
 class KeepOneChatReadyTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        fixture.fixtures.TaskServiceTests.tearDownClass.__func__
-    )
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
     wait_for = fixture.AgentProviderTests.wait_for
     setUp = fixture.AgentProviderTests.setUp
     tearDown = fixture.AgentProviderTests.tearDown

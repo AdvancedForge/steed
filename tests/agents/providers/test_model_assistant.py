@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 
 import browser.agents.providers.model_assistant as model_assistant
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat.agent_sidebar import AgentSidebar
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.providers.agent_providers import AgentProviders
@@ -203,12 +203,12 @@ class CleanModelTests(unittest.TestCase):
 
 
 class ChatTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
 
     def setUp(self):
-        fixtures.TaskServiceTests.setUp(self)
+        TaskServiceFixture.setUp(self)
         FakeChatApi.requests = []
         FakeChatApi.status = 200
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeChatApi)
@@ -249,7 +249,7 @@ class ChatTests(unittest.TestCase):
         self.manager.close()
         self.gateway.close()
         self.manager.deleteLater()
-        fixtures.TaskServiceTests.tearDown(self)
+        TaskServiceFixture.tearDown(self)
 
     def replies(self, task, count):
         def texts():
@@ -473,9 +473,7 @@ class AgentOnceTests(unittest.TestCase):
         once = AgentOnce(clean_model(self.entry), "Is this a change?")
         once.answered.connect(answers.append)
         once.failed.connect(failures.append)
-        fixtures.TaskServiceTests.wait_for(
-            self, lambda: answers or failures, WAIT_SECONDS
-        )
+        TaskServiceFixture.wait_for(self, lambda: answers or failures, WAIT_SECONDS)
         self.assertEqual(answers, ["Echo: Is this a change?"])
         body = FakeChatApi.requests[0]["body"]
         self.assertNotIn("tools", body)
@@ -486,7 +484,7 @@ class AgentOnceTests(unittest.TestCase):
         once = AgentOnce(clean_model(self.entry), "Again?")
         once.answered.connect(answers.append)
         once.failed.connect(failures.append)
-        fixtures.TaskServiceTests.wait_for(self, lambda: failures, WAIT_SECONDS)
+        TaskServiceFixture.wait_for(self, lambda: failures, WAIT_SECONDS)
         self.assertEqual(len(failures), 1)
         self.assertTrue(failures[0].startswith("Fake model did not answer"))
         self.assertIn("Add an assistant", failures[0])
@@ -495,9 +493,7 @@ class AgentOnceTests(unittest.TestCase):
         failing = ["sh", "-c", "cat >/dev/null; echo 'Not signed in' >&2; exit 1"]
         once = AgentOnce(failing, "Hello?")
         once.failed.connect(failures.append)
-        fixtures.TaskServiceTests.wait_for(
-            self, lambda: len(failures) == 2, WAIT_SECONDS
-        )
+        TaskServiceFixture.wait_for(self, lambda: len(failures) == 2, WAIT_SECONDS)
         self.assertEqual(
             failures[1],
             "Your agent did not answer: Not signed in. Check that your agent "

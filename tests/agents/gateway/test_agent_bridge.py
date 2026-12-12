@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from agent_mcp import BrowserConnection
 from agents.gateway import test_agent_http as http_fixture
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.access import access_levels
 from browser.agents.gateway.agent_bridge import AgentBridge, clean_base, read_endpoint
 from browser.agents.gateway.agent_gateway import AgentGateway
@@ -108,12 +108,12 @@ class Config(dict):
 class BridgeTests(unittest.TestCase):
     """A real pairing link (your own address), a real cloud request."""
 
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
 
     def setUp(self):
-        fixtures.TaskServiceTests.setUp(self)
+        TaskServiceFixture.setUp(self)
         self.gateway = AgentGateway(self.service, self.directory.name)
         self.registry = SimpleNamespace(
             agent_gateway=self.gateway, set_agent_access=lambda *_, **__: None
@@ -124,7 +124,7 @@ class BridgeTests(unittest.TestCase):
     def tearDown(self):
         self.bridge.stop()
         self.gateway.close()
-        fixtures.TaskServiceTests.tearDown(self)
+        TaskServiceFixture.tearDown(self)
 
     def post(self, url, payload, session=None):
         """An HTTP call in a thread, so Steed's own loop keeps answering."""
@@ -206,10 +206,10 @@ class BridgeTests(unittest.TestCase):
 
 
 class CloudTasksAlwaysAskTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    setUp = fixtures.TaskServiceTests.setUp
-    tearDown = fixtures.TaskServiceTests.tearDown
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    setUp = TaskServiceFixture.setUp
+    tearDown = TaskServiceFixture.tearDown
 
     def test_access_settings_and_auto_approval_never_cover_a_cloud_task(self):
         config = Config()

@@ -15,7 +15,7 @@ from PyQt6.QtWebEngineCore import (
 )
 from qt_test_support import keep_directory
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.config import Config
@@ -24,11 +24,11 @@ from browser.window.browser_window import BrowserWindow
 
 
 class TaskProfileTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-    command = fixtures.TaskServiceTests.command
-    request = fixtures.TaskServiceTests.request
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
+    command = TaskServiceFixture.command
+    request = TaskServiceFixture.request
 
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

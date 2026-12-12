@@ -15,7 +15,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 from qt_test_support import keep_directory
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
 from browser.agents.pages.page_inspector import (
     INSPECTION_WORLD,
@@ -46,11 +46,11 @@ FIXTURE = """<!doctype html><html><head><title>Inspection fixture</title></head>
 
 
 class PageInspectionTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-    command = fixtures.TaskServiceTests.command
-    request = fixtures.TaskServiceTests.request
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
+    command = TaskServiceFixture.command
+    request = TaskServiceFixture.request
 
     def setUp(self):
         type(self).page_fixtures = {}

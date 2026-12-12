@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from PyQt6.QtNetwork import QLocalSocket
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat.conversation_health import connection_state
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.gateway.agent_tools import REQUEST_LIMIT
@@ -17,13 +17,13 @@ from browser.agents.tasks.task_store import ACTIVE_STATUSES
 
 
 class AgentGatewayTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-    command = fixtures.TaskServiceTests.command
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
+    command = TaskServiceFixture.command
 
     def setUp(self):
-        fixtures.TaskServiceTests.setUp(self)
+        TaskServiceFixture.setUp(self)
         self.gateway = AgentGateway(self.service, self.directory.name)
         self.sockets = []
         self.sequence = 0
@@ -32,7 +32,7 @@ class AgentGatewayTests(unittest.TestCase):
         self.gateway.close()
         for socket in self.sockets:
             socket.abort()
-        fixtures.TaskServiceTests.tearDown(self)
+        TaskServiceFixture.tearDown(self)
 
     def receive(self, socket):
         self.wait_for(lambda: socket.canReadLine())

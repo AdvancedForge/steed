@@ -8,17 +8,17 @@ from concurrent.futures import Future
 from unittest.mock import patch
 
 from agents.gateway.test_chatbot_protocol import call, response
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.gateway.chatbot_protocol import RelayError
 from browser.agents.gateway.chatbot_relay import ChatbotRelay
 
 
 class ChatbotRelayTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    setUp = fixtures.TaskServiceTests.setUp
-    tearDown = fixtures.TaskServiceTests.tearDown
-    wait_for = fixtures.TaskServiceTests.wait_for
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    setUp = TaskServiceFixture.setUp
+    tearDown = TaskServiceFixture.tearDown
+    wait_for = TaskServiceFixture.wait_for
 
     def relay(self, guard=lambda: None):
         runner = ChatbotRelay(

@@ -16,7 +16,7 @@ import repo
 from qt_test_support import WAIT_SECONDS, application
 from settings import test_html_settings as settings
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.providers import agent_activity, agent_once, local_models
 
 FAKE_AGENT = str(repo.FIXTURES / "fake_json_agent.py")
@@ -113,7 +113,7 @@ class LocalModelTests(unittest.TestCase):
         self.servers = [("Ollama", self.port), ("vLLM", closed_port())]
 
     def wait(self, condition):
-        fixtures.TaskServiceTests.wait_for(self, condition, WAIT_SECONDS)
+        TaskServiceFixture.wait_for(self, condition, WAIT_SECONDS)
 
     def find(self):
         finder = local_models.Finder(servers=self.servers)

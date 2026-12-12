@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from qt_test_support import WAIT_SECONDS, application
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat.add_assistant import AddAssistantDialog
 from browser.agents.chat.website_chats import clean_website_chat
 from browser.agents.providers.agent_providers import AgentProviders
@@ -35,10 +35,10 @@ class Models(BaseHTTPRequestHandler):
 
 
 class PickerTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    setUp = fixtures.TaskServiceTests.setUp
-    tearDown = fixtures.TaskServiceTests.tearDown
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    setUp = TaskServiceFixture.setUp
+    tearDown = TaskServiceFixture.tearDown
 
     def providers(self, config):
         registry = SimpleNamespace(
@@ -147,7 +147,7 @@ class GalleryTests(unittest.TestCase):
         ):
             dialog = AddAssistantDialog()
         self.addCleanup(dialog.deleteLater)
-        fixtures.TaskServiceTests.wait_for(self, lambda: dialog.found, WAIT_SECONDS)
+        TaskServiceFixture.wait_for(self, lambda: dialog.found, WAIT_SECONDS)
         self.assertIn("Ollama (2 models)", dialog.detail("local"))
         chosen = []
         dialog.chosen.connect(lambda kind, detail: chosen.append((kind, detail)))
