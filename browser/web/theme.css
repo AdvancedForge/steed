@@ -94,7 +94,7 @@ summary::-webkit-details-marker { display: none; }
 .failure-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .failure-actions button { font-size: var(--text-xs); padding: 4px 8px; min-height: 30px; }
 @keyframes breathe { 50% { opacity: .35; } }
-@keyframes progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(430%); } }
+@keyframes progress { 0% { transform: translateX(calc(-100% * var(--inline-sign, 1))); } 100% { transform: translateX(calc(430% * var(--inline-sign, 1))); } }
 @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; } }
 @media (min-width: 650px) { .welcome { align-items: center; text-align: center; } .welcome h2 { font-size: var(--text-3xl); } .message { max-width: 78%; } }
 .link-button { min-height: 0; padding: 4px 0; border: 0; background: none; color: var(--accent-text); font-size: var(--text-xs); font-weight: var(--weight-label); } .link-button:hover:enabled { background: none; text-decoration: underline; }

@@ -799,6 +799,41 @@ class TranslationGuardTests(unittest.TestCase):
         self.assertEqual(palette()["bg"], "#f5f7fb")
         self.assertEqual(palette(dark=True)["bg"], "#151b25")
 
+    def test_what_moves_along_the_line_turns_right_to_left(self):
+        # Left after round 21: right to left, a progress bar's sweep and
+        # Welcome's slides still moved left to right. What moves along the
+        # line (a translateX, a sweep's background-position) turns with
+        # --inline-sign (-1 right to left); what is the same both ways (a
+        # centring) says so.
+        along = re.compile(r"translate(?:X|3d)?\(\s*(?!0(?:px|%)?\s*[,)]|none)")
+        frames = re.compile(r"@keyframes[^{]*\{(?:[^{}]|\{[^{}]*\})*\}")
+        sheets = {
+            path.name: path.read_text(encoding="utf-8") for path in WEB.glob("*.css")
+        }
+        from browser.newtab import start_pages
+
+        for name in dir(start_pages):
+            if name.endswith("_CSS") and isinstance(getattr(start_pages, name), str):
+                sheets[f"start_pages.{name}"] = getattr(start_pages, name)
+
+        def turns(text):
+            return "--inline-sign" in text or "both directions" in text
+
+        found = [
+            f"{name}:{number}: {line.strip()[:100]}"
+            for name, text in sheets.items()
+            for number, line in enumerate(text.splitlines(), 1)
+            if along.search(line) and not turns(line)
+        ]
+        found += [
+            f"{name}: {block[:100]}"
+            for name, text in sheets.items()
+            for block in frames.findall(text)
+            if "background-position" in block and not turns(block)
+        ]
+        self.assertEqual(found, [], "Multiply by var(--inline-sign, 1)")
+        self.assertIn(":root[dir=rtl] { --inline-sign: -1; }", sheets["root.css"])
+
     def test_steeds_pages_and_menus_mirror_right_to_left(self):
         from PyQt6.QtCore import Qt
         from PyQt6.QtWidgets import QApplication

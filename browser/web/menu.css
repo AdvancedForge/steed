@@ -97,7 +97,7 @@ nav button.rich .icon { align-self: flex-start; margin-top: 2px; }
   background: var(--line-subtle); }
 .progress .fill { display: block; height: 100%; border-radius: inherit; background: var(--accent-fill); }
 .progress.unknown .fill { width: 30%; animation: progress-slide 1.2s var(--ease-enter) infinite; }
-@keyframes progress-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@keyframes progress-slide { from { transform: translateX(calc(-100% * var(--inline-sign, 1))); } to { transform: translateX(calc(340% * var(--inline-sign, 1))); } }
 @media (prefers-reduced-motion: reduce) { .progress.unknown .fill { animation: none; width: 100%; opacity: .5; } }
 .row-with-buttons { display: flex; align-items: center; gap: 2px; }
 .row-with-buttons > button:first-child { flex: 1; min-width: 0; }
