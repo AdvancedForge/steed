@@ -151,20 +151,22 @@ has got: **Codex read the start of “Horse – Wikipedia” (a small part)**,
 **Codex read the rest of “Horse gait”** (parts of one page read one after
 another share a line: **Codex read “Horse gait” (the whole page)**). The task's records keep only how
 much was read, never the words or the address. Pages an agent reads where you
-don't see them, in a private window of its own (Read public sites lets it
-without asking), get a line too, from the moment it starts while its reply is
-under way (**Codex is opening a private window…**, then **Codex is reading
-hikeseeker.com in a private window…**; round 13 found the line came only
-afterwards), and once read: **Codex read rei.com and gearjunkie.com in
-private windows** (reads with nothing said between them share it), with
+don't see them, in its own window (Read public sites lets it without
+asking), get a line too, from the moment it starts while its reply is under
+way (**Codex is opening its own window…**, then **Codex is reading
+hikeseeker.com in its own window…**; round 13 found the line came only
+afterwards), and once read: **Codex read rei.com and gearjunkie.com in its
+own windows** (reads with nothing said between them share it; pages it opened
+in a profile of yours say **in a window with your sign-ins**, and a mix
+**in its own windows, some with your sign-ins**), with
 **See which pages**, which opens Approvals on the chat's **Steps**: each page
 it opened, in order. While the page is still open the line also has **Show
 the page** (**Go to its tab** once shown): the agent's page as a tab in your
 window, in a group of its own in the agent's colour ("Codex's pages"), live
 as it works and read-only to you, with a pill over its foot ("Codex's page ·
-a private window, none of your sign-ins") and **Take over**, which hands you
+its own window, none of your sign-ins") and **Take over**, which hands you
 the page (the agent waits, refused with `user_control_active`) until **Give
-back to Codex**. It stays the agent's page in its private window: none of
+back to Codex**. It stays the agent's page in its own window: none of
 your sign-ins, and nothing of it goes into your history, your saved tabs or
 Recently closed; typing an address in its tab opens a tab of yours, and the
 tab can't move to another window. Its tab closes when the agent closes the
@@ -179,8 +181,8 @@ page's scripts are off, "· its scripts are off", with no **Take over** (watch
 only; a page with scripts off isn't one you can use directly). **Settings → Agents → New chats → The
 agent's pages** chooses **Offer them in the chat** (the default: nothing
 joins your tabs unless you ask, as in Chrome and Firefox, where work done
-out of sight adds no tabs), **Show them as tabs as it works** (each private
-window joins the group behind the tab you are on) or **Don't offer them**;
+out of sight adds no tabs), **Show them as tabs as it works** (each page in
+its own window joins the group behind the tab you are on) or **Don't offer them**;
 **Its pages at once** chooses one, three or five (config `agent_pages_most`,
 any number from 1 to 10 in steed:config). Agents are told those windows are
 out of sight, so when you ask for tabs they say they read the pages there.
@@ -363,7 +365,7 @@ offer no tools.
 and when they started ("How long do horses live? · Claude Code · 1 Dec 23:24"),
 with their state in plain words (Open, Done, Stopped when Steed closed…) and
 what access they have. A chat holding several grants has a row for each, in
-plain words with its time left ("May read wikipedia.org in a private window ·
+plain words with its time left ("May read wikipedia.org in its own window ·
 9 min left", "May use your tabs on rei.com · 9 min left", "Asks to fill in
 forms on rei.com…"), each with its own details and **Revoke access**; a
 request waiting for you comes first. Revoking the last of a task's grants
@@ -371,7 +373,7 @@ here still cancels the task.
 
 Each chat also has one compact view of its access, **What it may do…**, in
 the chat's ⋯ menu and on the banner over a tab an agent uses: each grant in
-one line ("Codex may read wikipedia.org in a private window"), its time left,
+one line ("Codex may read wikipedia.org in its own window"), its time left,
 the pages it keeps open and the memory their processes use (measured, "about
 27 MB"; your own tabs aren't counted), and **Revoke** on each. Revoking there
 ends that grant and its pages only, and the chat goes on even with none left
@@ -384,7 +386,7 @@ show only once the selected task has something in them or may use them, and
 while it is empty.
 
 **Agents → Approvals… → Steps** lists every step of the selected task
-in plain words and with the site each was on: opened a private window, went to
+in plain words and with the site each was on: opened its own window, went to
 https://www.rei.com, read the page on www.rei.com, started using your tab on
 duckduckgo.com, typed into a field, clicked, sent a form, was refused, signed
 in with your saved login. The journal never holds page text,
@@ -427,7 +429,7 @@ grant. A chat holds several grants at once, each as narrow as what was asked
 and each with its own sites, kind, actions, limits, expiry and revocation
 (`browser/agents/access/chat_grants.py`). There are three kinds: **your tabs** (the tabs
 you hand over, one grant for them all), **your profile** (pages the agent
-opens itself in your signed-in profile) and **private** (a private window,
+opens itself in your signed-in profile) and **private** (its own window,
 and the chat's files, apps and code). A request the chat's grants already
 allow returns that grant and asks nobody. A request of the same kind for the
 exact same sites (and network reach) widens that grant: the popup says "It
@@ -444,7 +446,7 @@ grant that may, and answers as `session.navigate` does, so grant, open and
 go take two calls; with `then` too, as `session.navigate` takes it, the
 answer also carries the page's first look) and goes only to that grant's sites; an action that names
 no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
-→ Steps says which: "Opened a private window, under its access to
+→ Steps says which: "Opened its own window, under its access to
 wikipedia.org", "Used its access to save notes and drafts". A different
 pending request must finish before another can be queued. The task database
 is at schema 22 (each grant records its kind and the grant it widens).
@@ -541,8 +543,8 @@ sends it; `steed_browser_tabs` gives each tab's `summary` too, so the agent
 may skip its first look; Steed's look costs its grant nothing, and once the
 page changes there is no summary until the next look), and with another when
 they are taken back, so
-it works in those tabs instead of opening a private window. While it holds
-them it can still read other sites in a private window of its own, or other
+it works in those tabs instead of opening its own window. While it holds
+them it can still read other sites in its own window, or other
 sites in your profile: each is a grant of its own beside the tabs' (round
 12/13 had one per chat, so a private read beside held tabs meant giving them
 back, in a popup saying "Codex stops using your tab"; that popup is gone).
@@ -1296,7 +1298,7 @@ and page fetch are asked in plain words ("Let Claude Code search the web for
 …?", "Let Claude Code read https://…?"), with why Steed asks (they happen
 outside your browser) and the reason Claude Code gave. Steed's own request to
 open a site says the same way what it is for ("Let Claude Code open
-weather.gc.ca to read it?": a private window, no sign-ins, how long), with the
+weather.gc.ca to read it?": its own window, no sign-ins, how long), with the
 exact terms below. Claude Code's
 questions appear as answerable prompts. Replies stream into the sidebar; text
 from subagents is not shown as the reply. A failed turn, an exit or an MCP
@@ -1589,7 +1591,7 @@ preserves that task page.
    "Open a website first". Anything that goes wrong is said in plain words.
 3. **Give control** (then **Cancel**) is the approval; no second permission screen follows.
    The chat's earlier access to your tabs is replaced by a fresh scope (its
-   pages close); its other grants (private windows, pages in your profile)
+   pages close); its other grants (its own windows, pages in your profile)
    stay as they are. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 

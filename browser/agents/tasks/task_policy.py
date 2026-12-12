@@ -258,7 +258,7 @@ def browses(actions):
     )
 
 
-# Reading public websites, in a private window: open, read, follow links and
+# Reading public websites, in the agent's own window: open, read, follow links and
 # let the site's scripts run, nothing more.
 PUBLIC_READING = frozenset({"read", "navigate", "inspect", "scroll", "attach", "live"})
 
@@ -276,7 +276,7 @@ def reading_only(scope):
 
 
 def public_reading(scope):
-    """Reading public websites in a private window, without your sign-ins:
+    """Reading public websites in the agent's own window, without your sign-ins:
     what agents may do without a popup unless you chose Ask every time."""
     return (
         scope.profile == "private"
@@ -381,7 +381,7 @@ class TaskScope:
             ("max_operations", 100, 10000),
             ("max_requests", 1000, 100000),
             # Your own tabs handed over (a named profile) may be more than
-            # the private windows an agent opens for itself.
+            # the windows an agent opens for itself.
             (
                 "max_sessions",
                 1,

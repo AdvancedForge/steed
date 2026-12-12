@@ -88,7 +88,7 @@ class AgentPagesTests(unittest.TestCase):
         )
         self.assertEqual(
             panel.label.text(),
-            "The agent's page · a private window, none of your sign-ins",
+            "The agent's page · its own window, none of your sign-ins",
         )
         self.assertIn("/private", window.address_bar.address_input.text())
         # Read-only to you until you take over.
@@ -297,7 +297,7 @@ class AgentPagesTests(unittest.TestCase):
         sidebar._task_id = task
         _, session = self.private_window(task)
         (note,) = sidebar._reads_out_of_sight(task, "Codex", [])
-        self.assertEqual(note["text"], "Codex opened 127.0.0.1 in a private window.")
+        self.assertEqual(note["text"], "Codex opened 127.0.0.1 in its own window.")
         self.assertEqual((note["watch"], note["watching"]), (session, False))
         sidebar.watch_page(session)
         tab = agent_pages.shown(session).tab

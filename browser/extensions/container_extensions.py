@@ -31,7 +31,10 @@ extension is removed or installed again (its files go).
 
 The setting, and an extension switched on, off, added or removed in the
 profile, reach containers in use at once; a tab already open picks a newly
-loaded copy's scripts up when it loads again.
+loaded copy's scripts up when it loads again. A container's first tab (its
+engine profile just made, its copies asked to load) waits for them before it
+loads its page, so their content scripts reach it (extension_copies.when_loaded:
+3 s at most); a container with nothing to load doesn't wait.
 """
 
 from browser.extensions import extension_copies

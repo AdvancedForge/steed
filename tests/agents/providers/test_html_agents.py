@@ -633,7 +633,7 @@ class HtmlAgentTests(HtmlAgentFixture, unittest.TestCase):
                 " return [note.textContent, link.dataset.action]; })()",
             ),
             [
-                "The agent read books.example in a private window. See which pages",
+                "The agent read books.example in its own window. See which pages",
                 "steps",
             ],
         )

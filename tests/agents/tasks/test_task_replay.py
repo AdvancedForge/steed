@@ -78,7 +78,7 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(
             [sentence for _, sentence, _ in replay.steps("task")],
             [
-                "Opened a private window",
+                "Opened its own window",
                 "Went to https://www.rei.com",
                 "Read the page on www.rei.com",
                 "Started using your tab on ddg.example",

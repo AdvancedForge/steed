@@ -52,7 +52,7 @@ class RoutineProposalTests(unittest.TestCase):
         )
         self.assertEqual(receipt.routine["days"], [0, 1, 2, 3, 4])
         self.assertEqual(self.service.messages.summary(task.task_id)["pending"], 1)
-        self.assertEqual(self.registry.routines.list(), [])
+        self.assertEqual(self.registry.automations.list(), [])
         future = client.submit("routine.resolve", request_id="one", approve=True)
         self.app.processEvents()
         with self.assertRaises(TaskPermissionError):

@@ -70,7 +70,7 @@ class TaskApprovalTests(unittest.TestCase):
         lead = dialog.layout().itemAt(0).widget()
         self.assertEqual(
             lead.text(),
-            f"It opens {host} in a private window, with none of your sign-ins, "
+            f"It opens {host} in its own window, with none of your sign-ins, "
             "and can read its pages and follow links there, for 10 minutes.",
         )
         # Allowing once, every time or on this profile is one of the terms.

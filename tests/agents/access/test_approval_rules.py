@@ -368,7 +368,7 @@ class ApprovalRuleTests(unittest.TestCase):
             popup.windowTitle(), "Let Claude Code open weather.gc.ca to read it?"
         )
         first = popup.findChildren(QLabel)[0].text()
-        self.assertIn("in a private window, with none of your sign-ins", first)
+        self.assertIn("in its own window, with none of your sign-ins", first)
         self.assertIn("for 10 minutes", first)
         # The rest is behind Show details.
         terms = " ".join(label.text() for label in popup.findChildren(QLabel))
@@ -387,5 +387,5 @@ class ApprovalRuleTests(unittest.TestCase):
         self.assertFalse(popup.remember.model().item(2).isEnabled())
         popup.remember.setCurrentIndex(1)
         self.assertIn(
-            "in every profile, private windows included", popup.remember_notice.text()
+            "in every profile and in agents' own windows", popup.remember_notice.text()
         )

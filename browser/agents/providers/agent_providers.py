@@ -1117,7 +1117,7 @@ class AgentProviders(QObject):
         if lookup is not None and self._public_lookups(task_id, lookup):
             # The agent's own web search, or its fetch of a public page: no
             # sign-ins go with it, so it is reading public sites (your mode
-            # and site rules decide, as for Steed's private windows).
+            # and site rules decide, as for an agent's own window in Steed).
             chat["driver"].respond(
                 request_id, {"permissions": payload["params"]["permissions"]}
             )
@@ -1137,7 +1137,7 @@ class AgentProviders(QObject):
 
     def _public_lookups(self, task_id, lookup):
         """Whether the agent's own search or fetch of a public page goes
-        without a popup: as reading public sites in a private window (your
+        without a popup: as reading public sites in its own window (your
         mode and site rules decide)."""
         from urllib.parse import urlsplit
 

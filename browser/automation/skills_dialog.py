@@ -92,14 +92,6 @@ class SkillEditor(HtmlSettingsDialog):
         self.keep_steps.setChecked(True)
         if self.steps:
             layout.addWidget(self.keep_steps)
-        self.routines = QComboBox()
-        self.routines.addItem("Take saved steps from a routine…", None)
-        for routine in window.profile_manager.registry.routines.list():
-            if routine.get("steps"):
-                self.routines.addItem(routine["name"], routine["steps"])
-        self.routines.currentIndexChanged.connect(self._take_steps)
-        if self.routines.count() > 1:
-            layout.addWidget(self.routines)
         self.status = QLabel("")
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
@@ -113,13 +105,6 @@ class SkillEditor(HtmlSettingsDialog):
         row.addWidget(cancel)
         layout.addLayout(row)
         self.finished.connect(lambda _: self.asking and self.asking.stop())
-
-    def _take_steps(self, *_):
-        steps = self.routines.currentData()
-        if steps:
-            self.steps = list(steps)
-            self.keep_steps.setChecked(True)
-            self.status.setText(f"Takes the routine's {len(steps)} saved steps.")
 
     def write_for_me(self):
         from browser.agents.providers.assistant_choice import ensure

@@ -1,11 +1,11 @@
 """An agent's own pages as tabs you can watch (round 15).
 
-Agents read sites in private windows of their own, out of sight (round 13,
-ai: Codex opened a search result in a private window without a heads-up).
+Agents read sites in windows of their own, out of sight (round 13, ai: Codex
+opened a search result in one without a heads-up).
 Those pages can show as tabs in your window: in a group of the agent's own
 ("Codex's pages", in the agent's colour), read-only to you until you take
 over with a click, live while it works. They stay its pages, shown and never
-moved into your profile: its private window, with none of your sign-ins, and
+moved into your profile: its own window, with none of your sign-ins, and
 nothing of them goes into your history, your saved session or Recently
 closed. A tab closes when the agent closes its page, its access ends or the
 chat ends; a chat shows a few at most (memory), the oldest making room.
@@ -13,11 +13,11 @@ chat ends; a chat shows a few at most (memory), the oldest making room.
 Settings → Agents → New chats → The agent's pages (config agent_pages):
 
 - "offer" (the default): the chat's line "Codex is reading hikeseeker.com in
-  a private window…" has Show the page. The least surprising: nothing joins
+  its own window…" has Show the page. The least surprising: nothing joins
   your tab strip unless you ask, as in Chrome and Firefox, where work done
   out of sight adds no tabs, and the page is one click away when you want it.
-- "tabs": each private page shows as a tab as the agent opens it, in the
-  background (the tab you are on stays in front).
+- "tabs": each page in its own window shows as a tab as the agent opens it,
+  in the background (the tab you are on stays in front).
 - "off": neither.
 
 agent_pages_most: how many of a chat's pages show at once (3; your own number
@@ -224,7 +224,10 @@ class AgentPagePanel(QWidget):
         elif owned:
             words = f"You have {self.who}'s page · it waits until you give it back"
         elif self.profile == "private":
-            words = f"{self.name}'s page · a private window, none of your sign-ins"
+            words = fill(
+                tr("{name}'s page · its own window, none of your sign-ins"),
+                name=self.name,
+            )
         else:
             words = (
                 f"{self.name}'s page · your {self.profile} profile, with your "
@@ -337,11 +340,11 @@ def update_tab(panel):
 
 
 def show(window, task_id, session_id, *, background=False):
-    """Show an agent's private page as a tab in window: in its group, after
+    """Show an agent's page as a tab in window: in its group, after
     the group's other tabs, in front unless background (the tab you are on
     stays). The tab already showing it comes to the front instead. Returns
-    the tab, or None when it can't be shown (ValueError: not a private page
-    of this chat)."""
+    the tab, or None when it can't be shown (ValueError: not a page of this
+    chat)."""
     panel = shown(session_id)
     if (
         panel is not None

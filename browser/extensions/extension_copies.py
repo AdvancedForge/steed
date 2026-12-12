@@ -18,6 +18,11 @@ back.
 """
 
 from PyQt6 import sip
+from PyQt6.QtCore import QTimer
+
+# A page opening in an engine profile whose copies are still loading waits for
+# them (when_loaded) this long at most: a copy that never says it loaded.
+LOAD_WAIT_MS = 3000
 
 
 def going(registry) -> set:
@@ -63,6 +68,38 @@ def keep(registry, engine, want, settle, *, owner, changed=None, before_unload=N
     manager.loadFinished.connect(lambda info: _loaded(registry, engine, info))
     manager.unloadFinished.connect(lambda _info: _unloaded(registry, engine))
     sync_engine(registry, engine)
+
+
+def loading(engine) -> bool:
+    """Whether copies asked to load into engine haven't loaded yet."""
+    return alive(engine) and bool(getattr(engine, "steed_loading", None))
+
+
+def when_loaded(engine, then, wait_ms=LOAD_WAIT_MS) -> bool:
+    """Call then() once the copies loading into engine have loaded (switched
+    on, so their content scripts apply), or failed to, or after wait_ms at
+    most; False, and then() not called, when none is loading."""
+    if not loading(engine):
+        return False
+    done = []
+
+    def once():
+        if not done:
+            done.append(True)
+            then()
+
+    engine.steed_waiting = [*getattr(engine, "steed_waiting", []), once]
+    QTimer.singleShot(wait_ms, once)
+    return True
+
+
+def _all_loaded(engine):
+    """Those waiting for engine's copies go on once none is loading."""
+    if not alive(engine) or getattr(engine, "steed_loading", None):
+        return
+    waiting, engine.steed_waiting = getattr(engine, "steed_waiting", []), []
+    for then in waiting:
+        then()
 
 
 def held(engine) -> dict:
@@ -125,8 +162,16 @@ def _let_go(engine, extension_id):
 
 
 def _loaded(registry, engine, info):
-    """A copy loaded: switch it on and watch it start. info is valid only
+    """A copy loaded: switch it on and watch it start, then let those waiting
+    for engine's copies go on once none is still loading. info is valid only
     during this call."""
+    try:
+        _switch_on(registry, engine, info)
+    finally:
+        _all_loaded(engine)
+
+
+def _switch_on(registry, engine, info):
     if not alive(engine):
         return
     loading = engine.steed_loading

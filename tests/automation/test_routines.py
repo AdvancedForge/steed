@@ -130,27 +130,26 @@ class RoutineTests(unittest.TestCase):
         self.fail("Timed out")
 
     def test_a_run_reads_its_pages_and_starts_a_new_conversation(self):
-        self.window._watch_alerts()  # Connects routine delivery too.
+        self.window._watch_alerts()  # Connects automations' delivery too.
         routine = self.service.add(
             {"name": "Morning", "ask": "What matters today?", "pages": [self.url]}
         )
-        self.assertIsNone(self.service.due())  # Not before its time.
+        automations = self.window.profile_manager.registry.automations
         with (
             patch.object(
                 BrowserWindow, "agent_message", return_value="task"
             ) as message,
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
+            automations.run(routine["id"])
             self.wait(lambda: message.called)
         text = message.call_args.args[0]
-        self.assertTrue(text.startswith("Routine “Morning”: What matters today?"))
+        self.assertTrue(text.startswith("Automation “Morning”: What matters today?"))
         self.assertIn("rent due Friday", text)
         self.assertEqual(message.call_args.kwargs, {"send": True, "new_chat": True})
-        self.assertIn("is running", notify.call_args.args[0])
+        self.assertIn("started a chat", notify.call_args.args[0])
         # A routine is kept as the automation it is: on its schedule, reading
         # its pages, then a chat with the ask.
-        automations = self.window.profile_manager.registry.automations
         (kept,) = [a for a in automations.list() if a["name"] == "Morning"]
         self.assertEqual(kept["trigger"]["kind"], "schedule")
         self.assertEqual([s["do"] for s in kept["steps"]], ["gather", "chat"])
@@ -163,42 +162,57 @@ class RoutineTests(unittest.TestCase):
         self.assertEqual(
             self.window.address_bar.paused_btn.text(), "⏸ Agents paused · Resume"
         )
-        self.assertFalse(self.service.run(routine))
+        self.assertFalse(automations.run(routine["id"]))
         self.window.pause_agents_action.setChecked(False)
         self.assertFalse(self.window.address_bar.paused_btn.isVisibleTo(self.window))
         automations.pause(routine["id"])
         self.assertTrue(automations.get(routine["id"])["paused"])
 
     def test_a_page_that_asks_you_to_sign_in_comes_to_you(self):
+        # A routine runs as the automation it is: the agent is told Steed
+        # told you (SIGNED_OUT), so Steed does (only routines' old runner
+        # did, and it never ran any more).
         self.window._watch_alerts()
         mail = self.url.replace("/inbox", "/mail")
         routine = self.service.add(
             {"name": "Mail", "ask": "Anything new?", "pages": [mail, self.url]}
         )
+        automations = self.window.profile_manager.registry.automations
         with (
             patch.object(
                 BrowserWindow, "agent_message", return_value="task"
             ) as message,
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
+            automations.run(routine["id"])
             self.wait(lambda: message.called)
         text = message.call_args.args[0]
         self.assertIn(routines.SIGNED_OUT, text)
         self.assertNotIn("Secret mail list", text)
         self.assertIn("rent due Friday", text)
-        titles = [call.args[0] for call in notify.call_args_list]
-        self.assertIn("Routine “Mail” needs you to sign in", titles)
+        said = {call.args[0]: call for call in notify.call_args_list}
+        self.assertIn("Automation “Mail” needs you to sign in", said)
+        note = said["Automation “Mail” needs you to sign in"]
+        self.assertIn("127.0.0.1 asks you to sign in", note.args[1])
+        # Clicking it opens the page that asked.
+        opened = len(self.window.tabs)
+        note.kwargs["on_click"]()
+        self.assertEqual(len(self.window.tabs), opened + 1)
+        self.assertEqual(self.window.tabs[-1].url().toString(), mail)
 
     def run_and_wait(self, routine):
+        """Run a routine as the automation it is, until it is done."""
+        automations = self.window.profile_manager.registry.automations
+        outcomes = []
+        automations.finished.connect(lambda _a, outcome: outcomes.append(outcome))
         with (
             patch.object(
                 BrowserWindow, "agent_message", return_value="task"
             ) as message,
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
-            self.wait(lambda: self.service.running is None)
+            self.assertTrue(automations.run(routine["id"]))
+            self.wait(lambda: outcomes)
         return message, notify
 
     def test_saved_steps_run_without_a_model_and_hand_over_when_they_break(self):
@@ -232,6 +246,7 @@ class RoutineTests(unittest.TestCase):
         text = message.call_args.args[0]
         self.assertIn("stopped at step 2, “Click “No such link””", text)
         self.assertIn("could not find it on the page", text)
+        self.assertIn("Do this part yourself", text)
 
     def test_tell_me_of_changes_needs_no_assistant(self):
         self.window._watch_alerts()
@@ -253,21 +268,20 @@ class RoutineTests(unittest.TestCase):
             self.service.add({"name": "Nothing", "tell": "changes"})
 
     def test_a_morning_brief_adds_what_steed_noticed(self):
-        from browser.automation.routines_dialog import RoutinesDialog
+        from browser.automation.routines import BRIEF_ASK
 
         self.window._watch_alerts()
-        dialog = RoutinesDialog(self.window)
-        shown = []
-        with patch.object(
-            BrowserWindow, "_present_dialog", lambda s, d, **_: shown.append(d)
-        ):
-            editor = dialog.add_brief()
-        values = editor.values()
-        self.assertTrue(values["brief"])
-        self.assertEqual(values["days"], [0, 1, 2, 3, 4])
-        self.assertIn("what you read", values["ask"])
-        values["pages"] = [self.url]
-        routine = self.service.add(values)
+        routine = self.service.add(
+            {
+                "name": "Morning brief",
+                "ask": BRIEF_ASK,
+                "kind": "daily",
+                "at": "08:00",
+                "days": [0, 1, 2, 3, 4],
+                "pages": [self.url],
+                "brief": True,
+            }
+        )
         watches = self.window.profile_manager.registry.watches
         with patch.object(
             type(watches),
@@ -292,19 +306,55 @@ class RoutineTests(unittest.TestCase):
         self.assertIn("rent due Friday", text)
         self.assertIn("Rent portal (https://rent.example/): Payment due moved", text)
         self.assertNotIn("ancient", text)
-        editor.deleteLater()
-        dialog.deleteLater()
 
     def test_without_an_agent_you_are_told(self):
+        # As the automation it is: its chat can't start without an agent.
         self.window._watch_alerts()
         routine = self.service.add({"name": "Brief", "ask": "Hi"})
+        automations = self.window.profile_manager.registry.automations
         with (
             patch.object(BrowserWindow, "agent_message", return_value=None),
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
+            automations.run(routine["id"])
             self.wait(lambda: notify.called)
-        self.assertIn("could not start", notify.call_args.args[0])
+        self.assertEqual(
+            notify.call_args.args[0], "Automation “Brief” could not start a chat"
+        )
+        self.assertIn("Add an assistant", notify.call_args.args[1])
+
+    def test_routines_are_kept_only_as_automations(self):
+        # Phase 3 removed the conversion of routines.json into automations,
+        # which left routines' old runner (list, run, pause, the timer…)
+        # over a list that always started empty, still writing that file. A
+        # routine is added as the automation it is and runs as one; nothing
+        # writes routines.json.
+        for gone in (
+            "list",
+            "update",
+            "remove",
+            "pause",
+            "due",
+            "tick",
+            "run",
+            "add_routine",
+        ):
+            self.assertFalse(hasattr(self.service, gone), gone)
+        routine = self.service.add(
+            {"name": "Morning", "ask": "Hi", "pages": [self.url]}
+        )
+        automations = self.window.profile_manager.registry.automations
+        with (
+            patch.object(
+                BrowserWindow, "agent_message", return_value="task"
+            ) as message,
+            patch.object(DesktopNotifier, "notify"),
+        ):
+            self.assertTrue(automations.run(routine["id"]))
+            self.wait(lambda: message.called)
+        folder = self.window.config.config_dir
+        self.assertTrue((folder / "automations.json").exists())
+        self.assertFalse((folder / "routines.json").exists())
 
     def test_the_editor_saves_and_explains_mistakes(self):
         editor = RoutineEditor(self.service, "global", parent=self.window)

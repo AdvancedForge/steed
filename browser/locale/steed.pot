@@ -66,6 +66,51 @@ msgstr ""
 msgid "{choice} (yours)"
 msgstr ""
 
+#: browser/agents/chat/agent_pages.py
+#, python-brace-format
+msgid "{name}'s page · its own window, none of your sign-ins"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own window"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own windows"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "a window with your sign-ins"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "windows with your sign-ins"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own windows, some with your sign-ins"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+#, python-brace-format
+msgid "{name} is opening {where}…"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+#, python-brace-format
+msgid "{name} is reading {sites} in {where}…"
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+#, python-brace-format
+msgid "{name} read {sites} in {where}."
+msgstr ""
+
+#: browser/agents/chat/agent_sidebar.py
+#, python-brace-format
+msgid "{name} opened {sites} in {where}."
+msgstr ""
+
 #: browser/agents/chat/new_chat_settings.py
 msgid "Offer to add it"
 msgstr ""
@@ -6924,7 +6969,7 @@ msgid "An agent left unused this long stops, to free its memory. The chat stays:
 msgstr ""
 
 #: browser/web/settings.html
-msgid "Pages an agent reads in a private window of its own, with none of your sign-ins: shown as tabs in its own group, live as it works, read-only until you take over. They close when it closes them or the chat ends, and are never saved with your tabs or history."
+msgid "Pages an agent reads in its own window, with none of your sign-ins: shown as tabs in its own group, live as it works, read-only until you take over. They close when it closes them or the chat ends, and are never saved with your tabs or history."
 msgstr ""
 
 #: browser/web/settings.html

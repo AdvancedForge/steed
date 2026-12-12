@@ -167,6 +167,12 @@ class TabsPart:
         if defer and not workspace and not agent_panel:
             tab.pending_url = qurl
             tab.pending_title = title or qurl.toString()
+        elif engine is not None and qurl.scheme() != "about":
+            # A container's tab loads once its copies of extensions have
+            # (at once when it has none, or they loaded already).
+            tab.pending_url = qurl
+            tab.pending_title = title or qurl.toString()
+            tab.load_pending()
         else:
             self.navigation.navigate(tab, qurl)
         if agent_panel:

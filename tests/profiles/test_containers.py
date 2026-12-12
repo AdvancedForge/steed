@@ -1017,7 +1017,7 @@ class ContainerExtensionTests(WindowHarness):
         while not read() and time.monotonic() < end:
             time.sleep(0.05)
         if not found or not found[0]:
-            # Loaded before its copy was (a container's very first tab can).
+            # Loaded before its copy was (a tab open before the setting).
             tab.reload()
         self.wait(read, "the extension never ran")
         return found[0]
@@ -1101,6 +1101,45 @@ class ContainerExtensionTests(WindowHarness):
         self.wait(lambda: not self.copies() and not self.copies("personal"))
         self.wait(lambda: not self.extensions.installed("global"))
 
+    def test_a_containers_first_tab_waits_for_its_copies(self):
+        # Round 21 left: a container's first tab could load before the
+        # container's copies of extensions were ready, so their content
+        # scripts missed that page until it loaded again. It waits for them.
+        from browser.extensions import extension_copies
+
+        self.choose(True)
+        work = self.open("/echo?work", "work")
+        # The container's engine profile was just made and its copy asked to
+        # load (the engine says when, later): the page isn't asked for yet,
+        # and the tab shows its address meanwhile.
+        self.assertTrue(extension_copies.loading(work.page().profile()))
+        self.assertTrue(work.page().url().isEmpty())
+        self.assertEqual(work.url().toString(), self.origin + "/echo?work")
+        self.titled(work, "cookie none")
+        found = []
+
+        def ran():
+            found.clear()
+            work.page().runJavaScript(
+                "document.documentElement.dataset.first || ''", found.append
+            )
+            end = time.monotonic() + 2
+            while not found and time.monotonic() < end:
+                self.app.processEvents()
+            return bool(found and found[0])
+
+        self.wait(ran, "the copy missed the container's first page")
+        self.assertIn("/echo?work", found[0])
+        self.wait(lambda: not self.extensions.unsettled())
+
+    def test_a_container_without_extensions_loads_at_once(self):
+        # Nothing to wait for (extensions in containers off, the default):
+        # it goes to its page at once, as before.
+        work = self.open("/echo?work", "work")
+        self.assertIsNone(work.pending_url)
+        self.assertEqual(work.page().url().toString(), self.origin + "/echo?work")
+        self.titled(work, "cookie none")
+
     def test_its_popup_from_a_container_tab_is_that_containers_copy(self):
         self.choose(True)
         work = self.open("/echo?work", "work")
@@ -1150,6 +1189,50 @@ class ContainerExtensionTests(WindowHarness):
         # Started: it goes, and so does the window.
         self.wait(lambda: not self.window.isVisible())
         self.assertEqual(self.extensions.settling, {})
+
+
+class CopiesWaitTests(unittest.TestCase):
+    """A page waiting for an engine profile's copies of extensions
+    (extension_copies.when_loaded) goes on once they have loaded, or after a
+    while when one never says so; with none loading it doesn't wait."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = application()
+
+    def test_it_waits_for_the_copies_but_not_for_ever(self):
+        from browser.extensions import extension_copies
+
+        engine = QObject()
+        self.addCleanup(engine.deleteLater)
+        went = []
+        self.assertFalse(
+            extension_copies.when_loaded(engine, lambda: went.append("none"))
+        )
+        engine.steed_loading = {"/a": "a"}
+        self.assertTrue(
+            extension_copies.when_loaded(
+                engine, lambda: went.append("a"), wait_ms=60000
+            )
+        )
+        extension_copies._all_loaded(engine)  # Still loading: it waits.
+        self.assertEqual(went, [])
+        engine.steed_loading.clear()
+        extension_copies._all_loaded(engine)
+        self.assertEqual(went, ["a"])
+        # A copy that never says it loaded: the page goes on after a while.
+        engine.steed_loading = {"/b": "b"}
+        self.assertTrue(
+            extension_copies.when_loaded(engine, lambda: went.append("b"), wait_ms=50)
+        )
+        end = time.monotonic() + WAIT_SECONDS
+        while went == ["a"] and time.monotonic() < end:
+            self.app.processEvents()
+            time.sleep(0.01)
+        self.assertEqual(went, ["a", "b"])
+        engine.steed_loading.clear()
+        extension_copies._all_loaded(engine)  # Once only.
+        self.assertEqual(went, ["a", "b"])
 
 
 class ContainerLanguageTests(WindowHarness):

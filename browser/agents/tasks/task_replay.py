@@ -104,7 +104,8 @@ def _plain_url(value):
 def describe(event, operations, *, site="", private=False):
     """A plain sentence for a journal event, or None for bookkeeping. site:
     the address the step's page is on, when known; private: the page is in
-    a private window of the agent's own."""
+    the agent's own window (never "private" in what it says: that is
+    incognito's and the private profile's word)."""
     payload = event.payload if isinstance(event.payload, dict) else {}
     if event.kind == "page.action_finished":
         operation = operations.get(payload.get("action_id"))
@@ -121,9 +122,7 @@ def describe(event, operations, *, site="", private=False):
         under = f", under its access to {under}" if under else ""
         if not url:
             # A new page, blank until it goes somewhere ("Went to" follows).
-            return (
-                "Opened a private window" if private else "Opened a new page"
-            ) + under
+            return ("Opened its own window" if private else "Opened a new page") + under
         url = urlsplit(url)._replace(path="", query="", fragment="").geturl()
         return template.format(url=_words(url) or "a page") + under
     host = (urlsplit(site).hostname or "") if site else ""
@@ -142,8 +141,8 @@ SITE_KINDS = (*SITE_EVENTS, "session.open_requested")
 
 def with_sites(events):
     """Each journal event with the address its session's page was on (""
-    when unknown) and its window: "private" (a private window the agent
-    opened), "own" (one it opened in a profile of yours), "tab" (a tab you
+    when unknown) and its window: "private" (its own window, which the
+    agent opened), "own" (one it opened in a profile of yours), "tab" (a tab you
     handed it) or "" (no session)."""
     sites, windows, opening = {}, {}, None
     for event in events:

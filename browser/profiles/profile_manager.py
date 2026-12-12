@@ -628,7 +628,7 @@ class ProfileRegistry(QObject):
 
     @property
     def routines(self):
-        """Agent tasks on a schedule (browser.automation.routines)."""
+        """Adds routines, kept as automations (browser.automation.routines)."""
         if getattr(self, "_routines", None) is None:
             from browser.automation.routines import Routines
 
@@ -1307,8 +1307,6 @@ class ProfileRegistry(QObject):
         if self._watches is not None:
             self._watches.close()  # Its page goes before the profiles.
         self.safe_browsing.close()
-        if getattr(self, "_routines", None) is not None:
-            self._routines.close()  # Its page goes before the profiles.
         if getattr(self, "_automations", None) is not None:
             self._automations.close()  # Its page goes before the profiles.
         self.updates.close()

@@ -45,7 +45,8 @@ class ChatbotRelayDialog(HtmlSettingsDialog):
         self.status.setWordWrap(True)
         if is_private(self.profile):
             self.status.setText(
-                "Switch to a regular profile to start a chatbot relay. Private task sessions remain available through approved tools."
+                "Switch to a regular profile to start a chatbot relay. Agents can "
+                "still work in their own windows through approved tools."
             )
         self.status.setProperty("htmlStatus", True)
         layout.addWidget(self.status)

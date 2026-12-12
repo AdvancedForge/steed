@@ -543,7 +543,7 @@ function messageNode(log, previous, message, agentName) {
     const line = node.querySelector(".message-body");
     line.textContent = message.text;
     if (message.watch) {
-      // Its page, still open in a private window: a tab you watch, in its
+      // Its page, still open in its own window: a tab you watch, in its
       // group, read-only until you take over (round 15).
       const link = document.createElement("button");
       link.type = "button"; link.className = "link-button note-link";
@@ -554,7 +554,7 @@ function messageNode(log, previous, message, agentName) {
       line.append(" ", link);
     }
     if (message.steps) {
-      // Pages read where you don't see them (a private window): which ones,
+      // Pages read where you don't see them (its own window): which ones,
       // in order, are in Approvals → Steps.
       const link = document.createElement("button");
       link.type = "button"; link.className = "link-button note-link";

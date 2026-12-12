@@ -112,7 +112,8 @@ def request(service, task_id, request_id, selection="current_tab"):
     if service.profiles is None:
         raise AgentRequestError(
             "browser_unavailable",
-            "Live takeover needs the desktop browser. Use a private task session instead.",
+            "Live takeover needs the desktop browser. Use a session in your own "
+            "window (session.open with profile='private') instead.",
         )
     if any(
         owner == task_id and r.state == "requested"

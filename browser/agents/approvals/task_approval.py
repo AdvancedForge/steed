@@ -78,7 +78,7 @@ def plain_ask(objective, scope):
     seconds = scope["duration_seconds"]
     minutes = f"{seconds // 60} minutes" if seconds >= 120 else f"{seconds} seconds"
     where = (
-        "in a private window, with none of your sign-ins"
+        "in its own window, with none of your sign-ins"
         if private
         else "with your sign-ins in your "
         + scope["profile"].removeprefix("existing:")
@@ -182,7 +182,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 + scope["profile"].removeprefix("existing:")
                 + " profile, with its sign-ins and cookies"
                 if existing
-                else "Where: a private window, with none of your sign-ins"
+                else "Where: its own window, with none of your sign-ins"
             )
             + "\n"
             + "\n".join("• " + ACTION_LABELS[action] for action in scope["actions"])
@@ -194,7 +194,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
         layout.addWidget(summary)
         if "live" in scope["actions"] and not existing:
             private_notice = WrappedLabel(
-                "It opens new pages of its own in a private window, where sites run their scripts as usual. It doesn't take over your tabs."
+                "It opens new pages in its own window, where sites run their scripts as usual. It doesn't take over your tabs."
             )
             private_notice.setWordWrap(True)
             layout.addWidget(private_notice)
@@ -288,7 +288,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
                 "browsing. What it changes on a site stays changed and can affect "
                 "your account. "
                 if existing
-                else "It uses a private window with none of your sign-ins. "
+                else "It uses its own window, with none of your sign-ins. "
             )
             + (
                 "These sites may also reach devices on your own network, such as "
@@ -378,7 +378,7 @@ class TaskApprovalDialog(HtmlSettingsDialog):
             message = "Only this time, for this chat."
         else:
             where = (
-                "in every profile, private windows included"
+                "in every profile and in agents' own windows"
                 if mode == "global"
                 else "in this profile only"
             )

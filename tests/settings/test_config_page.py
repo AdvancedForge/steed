@@ -257,6 +257,35 @@ def _dynamic():
 
 
 class DescriptionTests(unittest.TestCase):
+    def test_where_a_setting_is_in_settings_needs_no_widgets(self):
+        # Read from settings.html (pure parsing): config_settings takes it
+        # from browser/settings/settings_index.py, not from the quick palette,
+        # a widgets module (the phase 3 layers note's cheap candidate).
+        def imported(path):
+            tree = ast.parse((ROOT / path).read_text(encoding="utf-8"))
+            return {
+                name
+                for node in ast.walk(tree)
+                for name in (
+                    [node.module or ""]
+                    if isinstance(node, ast.ImportFrom)
+                    else [alias.name for alias in node.names]
+                    if isinstance(node, ast.Import)
+                    else []
+                )
+            }
+
+        self.assertNotIn(
+            "browser.menus.command_palette",
+            imported("browser/settings/config_settings.py"),
+        )
+        index = imported("browser/settings/settings_index.py")
+        self.assertFalse([name for name in index if name.startswith("PyQt6")])
+        section, element, name, _ = config_settings.settings_place(
+            config_settings.BY_KEY["incognito_mode"]
+        )
+        self.assertEqual((element, name), ("incognito_mode", "Private browsing"))
+
     def test_every_config_key_the_code_reads_has_a_row(self):
         # A setting added to the code without a row on steed:config would be
         # invisible there and to agents: name it in browser/settings/config_settings.

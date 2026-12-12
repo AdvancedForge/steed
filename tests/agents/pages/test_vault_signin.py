@@ -198,9 +198,8 @@ class VaultSigninTests(unittest.TestCase):
         self.assertIn(b"Synthetic-Bw-Passw0rd", posted["/p"])
 
     def test_a_routine_you_allowed_signs_itself_in(self):
-        routines = self.registry.routines
-        outcomes = []
-        routines.signed_in.connect(lambda r, site, outcome: outcomes.append(outcome))
+        # Run as the automation it is (its reading step signs in).
+        routines, automations = self.registry.routines, self.registry.automations
         routine = routines.add(
             {
                 "name": "Stay signed in",
@@ -212,14 +211,12 @@ class VaultSigninTests(unittest.TestCase):
             "work",
         )
         delivered = []
-        routines.ran.connect(lambda r, text: delivered.append(text))
-        routines.run(routine)
-        self.wait_for(lambda: outcomes)
-        self.assertEqual(outcomes, ["signed_in"])
+        automations.chat.connect(lambda a, text: delivered.append(text))
+        self.assertTrue(automations.run(routine["id"]))
+        self.wait_for(lambda: delivered)
         posted = {path: body for path, body, _ in self.posted}
         self.assertIn(PASSWORD.encode(), posted["/p"])
         self.assertRegex(posted["/c"].decode(), r"otp=\d{6}")
-        self.wait_for(lambda: delivered)
         # Nothing of the login goes to the agent.
         self.assertNotIn(PASSWORD, delivered[0])
 

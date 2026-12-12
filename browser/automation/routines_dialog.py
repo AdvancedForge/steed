@@ -1,6 +1,7 @@
-"""Agents → Routines…: what your agent does on a schedule."""
-
-import time
+"""A routine's editor: a new one of yours, or an agent's suggestion to review
+(RoutineReviewDialog); either is added as the automation it is
+(browser.automation.routines.Routines.add). Agents → Routines… opens
+Automations, where routines are listed with the rest."""
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
@@ -11,12 +12,10 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QPlainTextEdit,
     QPushButton,
-    QTableWidget,
-    QTableWidgetItem,
     QVBoxLayout,
 )
 
-from browser.automation.routines import DAYS, EVERY_HOURS, describe
+from browser.automation.routines import DAYS, EVERY_HOURS
 from browser.surfaces.html_dialog import HtmlSettingsDialog
 
 EXAMPLE = (
@@ -28,8 +27,8 @@ EXAMPLE = (
 class RoutineEditor(HtmlSettingsDialog):
     def __init__(self, service, profile, routine=None, parent=None):
         super().__init__(parent)
-        self.service, self.profile, self.routine = service, profile, routine
-        self.setWindowTitle("Edit routine" if routine else "New routine")
+        self.service, self.profile = service, profile
+        self.setWindowTitle("New routine")
         routine = routine or {}
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel("Name"))
@@ -152,156 +151,11 @@ class RoutineEditor(HtmlSettingsDialog):
 
     def save(self):
         try:
-            if self.routine:
-                self.service.update(self.routine["id"], self.values())
-            else:
-                self.service.add(self.values(), self.profile)
+            self.service.add(self.values(), self.profile)
         except ValueError as error:
             self.status.setText(str(error))
             return
         self.accept()
-
-
-class RoutinesDialog(HtmlSettingsDialog):
-    def __init__(self, window):
-        super().__init__(window)
-        self.browser = window
-        self.service = window.profile_manager.registry.routines
-        self.setWindowTitle("Routines")
-        layout = QVBoxLayout(self)
-        intro = QLabel(
-            "Things your agent does on a schedule, like a morning brief of your "
-            "inbox and calendar. Steed must be running; a missed run happens when "
-            "it next starts (within a day)."
-        )
-        intro.setWordWrap(True)
-        intro.setProperty("role", "note")
-        layout.addWidget(intro)
-        self.table = QTableWidget(0, 3)
-        self.table.setProperty(
-            "empty", "No routines yet. Start with a morning brief, or make your own."
-        )
-        self.table.setHorizontalHeaderLabels(["Routine", "When", "Last run"])
-        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self.table.itemDoubleClicked.connect(lambda _: self.edit_selected())
-        layout.addWidget(self.table)
-        row = QHBoxLayout()
-        self.selection_buttons = []
-        for text, callback, needs in (
-            ("New routine…", self.add, False),
-            ("Morning brief…", self.add_brief, False),
-            ("Edit…", self.edit_selected, True),
-            ("Run now", self.run_selected, True),
-            ("Pause", self.pause_selected, True),
-            ("Remove", self.remove_selected, True),
-        ):
-            button = QPushButton(text)
-            if text == "New routine…":
-                button.setProperty("primary", True)
-            if text == "Remove":
-                row.addStretch()  # Apart from the things that make or run.
-            button.clicked.connect(callback)
-            row.addWidget(button)
-            if needs:
-                self.selection_buttons.append(button)
-        self.pause_button = self.selection_buttons[2]
-        layout.addLayout(row)
-        self.table.itemSelectionChanged.connect(self._selection_changed)
-        self.service.changed.connect(self.refresh)
-        self.finished.connect(lambda _: self.service.changed.disconnect(self.refresh))
-        self.refresh()
-
-    def refresh(self):
-        routines = self.service.list()
-        self.table.setRowCount(len(routines))
-        for index, routine in enumerate(routines):
-            last = routine.get("last_run", 0)
-            shown = (
-                "Paused"
-                if routine.get("paused")
-                else time.strftime("%b %d %H:%M", time.localtime(last))
-                if last and last - routine.get("created", 0) > 1
-                else "Not yet"
-            )
-            for column, value in enumerate((routine["name"], describe(routine), shown)):
-                item = QTableWidgetItem(value)
-                item.setData(Qt.ItemDataRole.UserRole, routine["id"])
-                self.table.setItem(index, column, item)
-        self._selection_changed()
-
-    def _selection_changed(self):
-        routine = self.selected()
-        for button in self.selection_buttons:
-            button.setEnabled(routine is not None)
-        self.pause_button.setText(
-            "Resume" if routine is not None and routine.get("paused") else "Pause"
-        )
-
-    def selected(self):
-        item = (
-            self.table.item(self.table.currentRow(), 0)
-            if self.table.rowCount()
-            else None
-        )
-        found = item.data(Qt.ItemDataRole.UserRole) if item else None
-        return next((r for r in self.service.list() if r["id"] == found), None)
-
-    def _editor(self, routine=None):
-        editor = RoutineEditor(
-            self.service,
-            self.browser.profile_manager.current_profile_name,
-            routine,
-            self.browser,
-        )
-        self.browser._present_dialog(editor, modal=False)
-        return editor
-
-    def add(self):
-        return self._editor()
-
-    def add_brief(self):
-        """A morning brief, ready to go: add the pages you want read."""
-        from browser.automation.routines import BRIEF_ASK
-
-        editor = self._editor(
-            {
-                "name": "Morning brief",
-                "ask": BRIEF_ASK,
-                "kind": "daily",
-                "at": "08:00",
-                "days": [0, 1, 2, 3, 4],
-                "pages": [],
-                "brief": True,
-            }
-        )
-        editor.routine = None  # A new routine, not an edit.
-        editor.setWindowTitle("New morning brief")
-        editor.status.setText(
-            "Add the pages to read first, such as your calendar and inbox."
-        )
-        return editor
-
-    def edit_selected(self):
-        routine = self.selected()
-        if routine is not None:
-            return self._editor(routine)
-        return None
-
-    def run_selected(self):
-        routine = self.selected()
-        if routine is not None:
-            self.service.run(routine)
-
-    def pause_selected(self):
-        routine = self.selected()
-        if routine is not None:
-            self.service.pause(routine["id"], not routine.get("paused"))
-
-    def remove_selected(self):
-        routine = self.selected()
-        if routine is not None:
-            self.service.remove(routine["id"])
 
 
 class RoutineReviewDialog(RoutineEditor):

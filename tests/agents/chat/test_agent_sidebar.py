@@ -381,7 +381,7 @@ class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
                 ("user", "Open the top 3 results"),
                 (
                     "note",
-                    "The agent read rei.com and gearjunkie.com in private windows.",
+                    "The agent read rei.com and gearjunkie.com in its own windows.",
                 ),
             ],
         )
@@ -390,7 +390,7 @@ class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
         sidebar.refresh()
         self.assertEqual(
             sidebar.state["messages"][-1]["text"],
-            "The agent read rei.com in a private window.",
+            "The agent read rei.com in its own window.",
         )
         # Round 11 (ai): the line leads to the steps, to see which pages.
         self.assertTrue(sidebar.state["messages"][-1]["steps"])
@@ -400,9 +400,9 @@ class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
         opened.assert_called_once_with("Steps")
 
     def test_a_page_read_out_of_sight_is_said_as_it_starts(self):
-        # Round 13 (ai): Codex opened a search result in a private window and
+        # Round 13 (ai): Codex opened a search result in its own window and
         # the chat said so only afterwards ("Codex read hikeseeker.com in a
-        # private window"). While the reply is under way, the line comes as
+        # private window", as it was called then). While the reply is under way, the line comes as
         # it starts: opening the window, then the site it reads.
         _, sidebar = self.sidebar()
         task = self.connect_task(sidebar)
@@ -427,9 +427,9 @@ class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
         self.assertEqual(
             lines,
             [
-                "The agent is opening a private window…",
-                "The agent is reading hikeseeker.com in a private window…",
-                "The agent read hikeseeker.com in a private window.",
+                "The agent is opening its own window…",
+                "The agent is reading hikeseeker.com in its own window…",
+                "The agent read hikeseeker.com in its own window.",
             ],
         )
         # One line throughout, which changes as it goes.
@@ -447,8 +447,45 @@ class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
         sidebar.refresh()
         self.assertEqual(
             sidebar.state["messages"][-1]["text"],
-            "The agent opened trails.example in a private window.",
+            "The agent opened trails.example in its own window.",
         )
+
+    def test_pages_read_with_your_sign_ins_are_told_apart(self):
+        # Round 21 left the notes calling an agent's own window "a private
+        # window" (incognito's and the private profile's word since round
+        # 20). Its own window is named as Settings names it, and a page it
+        # opened in a profile of yours says so, not "a window of its own".
+        _, sidebar = self.sidebar()
+        task = self.connect_task(sidebar)
+        self.service.messages.post_user(task, "Check my orders")
+        record = self.service.store.record_event
+        for session, profile, address in (
+            ("w", "existing:work", "https://shop.example/orders"),
+            ("p", "private", "https://news.example"),
+        ):
+            record(task, "session.open_requested", {"profile": profile})
+            record(task, "session.opened", {"session_id": session, "url": ""})
+            record(
+                task,
+                "session.navigation_requested",
+                {"session_id": session, "url": address},
+            )
+            record(task, "page.inspected", {"session_id": session})
+            sidebar.refresh()
+        self.assertEqual(
+            sidebar.state["messages"][-1]["text"],
+            "The agent read shop.example and news.example in its own windows, "
+            "some with your sign-ins.",
+        )
+        self.service.messages.post_user(task, "And the invoice?")
+        record(task, "page.inspected", {"session_id": "w"})
+        sidebar.refresh()
+        self.assertEqual(
+            sidebar.state["messages"][-1]["text"],
+            "The agent read shop.example in a window with your sign-ins.",
+        )
+        texts = " ".join(m["text"] for m in sidebar.state["messages"])
+        self.assertNotIn("private", texts)
 
     def test_a_chat_shows_only_in_its_own_profiles_windows(self):
         work_window, work_sidebar = self.sidebar()

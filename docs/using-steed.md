@@ -2372,16 +2372,18 @@ asked, then a chat with its ask, or a note when it changed. **Agents → Automat
 brief…** starts the brief. What follows describes what a routine does.
 
 
-**Agents → Routines…**: things your agent does on a schedule, such as a
-morning brief. A routine has a name, what to ask, when (every day at a time on
+A routine is something your agent does on a schedule, such as a morning
+brief (**Agents → Routines…** opens Automations, where routines are listed
+with the rest). A routine has a name, what to ask, when (every day at a time on
 the days you choose, or every 1–12 hours), and up to five pages to read first.
 At its time Steed reads those pages in the background with the profile's
 sign-ins, starts a new conversation in the agent sidebar with your request and
 the pages' text, and shows a notification; the agent's answer raises the usual
 "replied" notification. Anything more the agent wants to do in the browser
-still asks for your permission. **Run now** runs one at once. Steed must be
-running; a run missed while it was closed happens once at the next start, if
-within a day. Kept in `routines.json`; never in incognito.
+still asks for your permission. **Run now** in Automations runs one at once.
+Steed must be running; a run missed while it was closed happens once at the
+next start, if within a day. Kept with your automations
+(`automations.json`); never in incognito.
 
 Agents can suggest a routine when you ask for something regular ("every
 weekday morning, tell me what's on my calendar"): `steed_routine_capabilities`,
@@ -2437,11 +2439,11 @@ writing `{last}`:
 | Step | What it does |
 | --- | --- |
 | Read a page | the page's text, read in the background with your sign-ins |
-| Read pages, signing in | a routine's reading: saved steps, then pages, signing in with your saved login if a page asks |
+| Read pages, signing in | a routine's reading: saved steps, then pages, signing in with your saved login if a page asks; a page that still asks you to sign in is left out, and a notification says so (clicking it opens the page) |
 | Add what Steed noticed | the watched pages that changed since the last run |
 | Fetch a web address | the response, without cookies |
 | Ask your assistant | a one-off answer from the assistant you chose, with no tools |
-| Start a chat | a new agent chat with the text, which may act with your approvals |
+| Start a chat | a new agent chat with the text, which may act with your approvals; with no agent set up, a notification says so |
 | Run a skill | one of your skills, with the text |
 | Notify me | a desktop notification: a short result whole; of a longer one, its first lines and how many more, and clicking it shows it all (the run in History) |
 | Open a page | a new tab |
