@@ -18,7 +18,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 from browser.extensions import extension_copies, extensions_from
 from browser.extensions import extensions as ext
 from browser.window.browser_window import BrowserWindow
-from extensions.test_extensions import (
+from extensions.extension_support import (
     BRIDGE_BACKGROUND,
     BRIDGE_CONTENT,
     FIXTURES,

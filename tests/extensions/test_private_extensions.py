@@ -17,7 +17,7 @@ from browser import incognito
 from browser.extensions import extension_copies, extensions_from
 from browser.extensions import extensions as ext
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME
-from extensions.test_extensions import (
+from extensions.extension_support import (
     BRIDGE_BACKGROUND,
     BRIDGE_CONTENT,
     FIXTURES,

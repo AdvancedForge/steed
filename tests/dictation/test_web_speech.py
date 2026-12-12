@@ -214,7 +214,7 @@ class WebSpeechTests(unittest.TestCase):
         self.assertEqual(self.asked, [])
 
     def test_extension_pages_and_popups_are_answered(self):
-        from extensions.test_extensions import write_extension
+        from extensions.extension_support import write_extension
 
         from browser.extensions.extension_popup import ExtensionPopup
 
@@ -280,7 +280,7 @@ class WebSpeechTests(unittest.TestCase):
         them itself, one per extension, and answers their speech recognition."""
         import json
 
-        from extensions.test_extensions import write_extension
+        from extensions.extension_support import write_extension
 
         folder = write_extension(
             Path(self.directory.name) / "recorder",
