@@ -18,51 +18,17 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
 )
-from settings.html_settings_support import HtmlSettingsFixture
 
 from browser.downloads.download_dialog import choose_download_destination
 from browser.privacy.adblock_dialog import AdBlockDialog
-from browser.window.browser_window import BrowserWindow
+from surfaces.html_menus_support import HtmlMenuFixture
 
 
 def selector(attribute, value):
     return json.dumps(f'[{attribute}="{value}"]')
 
 
-class HtmlMenuTests(unittest.TestCase):
-    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
-    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
-    setUp = HtmlSettingsFixture.setUp
-    tearDown = HtmlSettingsFixture.tearDown
-    wait_for = HtmlSettingsFixture.wait_for
-    value = HtmlSettingsFixture.value
-
-    def window(self):
-        window = BrowserWindow()
-        self.windows.append(window)
-        window.show()
-        return window
-
-    def ready(self, host):
-        self.wait_for(lambda: host.surface.ready)
-        self.wait_for(lambda: self.value(host, "!!state"))
-        self.wait_for(lambda: host.surface.stack.currentWidget() is host.surface.view)
-
-    def present(self, source, window):
-        host = window._present_dialog(source, modal=False, force_html=True)
-        self.ready(host)
-        return host
-
-    def control(self, host, widget):
-        return next(key for key, obj in host.objects.items() if obj is widget)
-
-    def click(self, host, widget):
-        key = self.control(host, widget)
-        self.value(
-            host,
-            f"document.querySelector({json.dumps('[data-control=' + chr(34) + key + chr(34) + ']')}).click(); true",
-        )
-
+class HtmlMenuTests(HtmlMenuFixture, unittest.TestCase):
     def test_a_check_box_is_a_switch_whatever_its_words_end_with(self):
         # Export settings drew "Site permissions: … per-site zoom, JavaScript…"
         # as a plain button, its on/off state unseen, as its words end with

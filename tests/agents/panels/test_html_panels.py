@@ -6,7 +6,7 @@ import unittest
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
-from surfaces import test_html_menus as html
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from agents.panels import test_data_panel_inputs as inputs
 from agents.panels import test_panel_accounts as accounts
@@ -27,10 +27,10 @@ class HtmlPanelTests(unittest.TestCase):
     source = library.LibraryPanelTests.source
     prepare = library.LibraryPanelTests.prepare
     access = library.LibraryPanelTests.access
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def contains(self, host, text):
         return self.value(
@@ -136,10 +136,10 @@ class HtmlPanelFormTests(unittest.TestCase):
     approve = inputs.PanelInputTests.approve
     proposal = inputs.PanelInputTests.proposal
     enabled = inputs.PanelInputTests.enabled
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def test_background_draft_update_preserves_html_input_value_and_focus(self):
         task = self.task()
@@ -211,10 +211,10 @@ class HtmlPanelAccountTests(unittest.TestCase):
     wait_for = accounts.AccountPanelTests.wait_for
     window = accounts.AccountPanelTests.window
     propose = accounts.AccountPanelTests.propose
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def test_only_explicit_html_refresh_fetches_and_revocation_clears_account_data(
         self,

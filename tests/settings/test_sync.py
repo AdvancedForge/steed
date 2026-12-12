@@ -11,7 +11,7 @@ import nacl.pwhash
 import nacl.utils
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
-from surfaces import test_html_menus as menus
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from browser.bookmarks.reading_list import ReadingList
 from browser.passwords import password_vault as pv
@@ -493,17 +493,17 @@ class SyncDialogPageTests(unittest.TestCase):
     """The Sync dialog as Steed shows it (its HTML page), at the size of the
     walk's screen."""
 
-    setUpClass = classmethod(menus.HtmlMenuTests.setUpClass.__func__)
-    tearDownClass = classmethod(menus.HtmlMenuTests.tearDownClass.__func__)
-    setUp = menus.HtmlMenuTests.setUp
-    tearDown = menus.HtmlMenuTests.tearDown
-    wait_for = menus.HtmlMenuTests.wait_for
-    value = menus.HtmlMenuTests.value
-    window = menus.HtmlMenuTests.window
-    ready = menus.HtmlMenuTests.ready
-    present = menus.HtmlMenuTests.present
-    control = menus.HtmlMenuTests.control
-    click = menus.HtmlMenuTests.click
+    setUpClass = classmethod(HtmlMenuFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlMenuFixture.tearDownClass.__func__)
+    setUp = HtmlMenuFixture.setUp
+    tearDown = HtmlMenuFixture.tearDown
+    wait_for = HtmlMenuFixture.wait_for
+    value = HtmlMenuFixture.value
+    window = HtmlMenuFixture.window
+    ready = HtmlMenuFixture.ready
+    present = HtmlMenuFixture.present
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def test_ticking_history_shows_what_it_waits_for_without_scrolling(self):
         # Round 19 (walk): the note came below the fold; ticking History

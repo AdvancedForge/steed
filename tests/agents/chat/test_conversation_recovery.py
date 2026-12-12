@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import repo
 from PyQt6.QtWidgets import QApplication
-from surfaces import test_html_menus as menus
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from agents.providers import test_html_agents as agents
 from browser.agents.chat.conversation_recovery import recent_context
@@ -26,8 +26,8 @@ class ConversationRecoveryTests(unittest.TestCase):
     wait_for = agents.HtmlAgentTests.wait_for
     command = agents.HtmlAgentTests.command
     connect_task = agents.HtmlAgentTests.connect_task
-    control = menus.HtmlMenuTests.control
-    ready = menus.HtmlMenuTests.ready
+    control = HtmlMenuFixture.control
+    ready = HtmlMenuFixture.ready
 
     def click(self, host, widget):
         token = self.control(host, widget)
@@ -36,7 +36,7 @@ class ConversationRecoveryTests(unittest.TestCase):
                 host, f"!document.querySelector('[data-control=\"{token}\"]').disabled"
             )
         )
-        menus.HtmlMenuTests.click(self, host, widget)
+        HtmlMenuFixture.click(self, host, widget)
 
     def prepare(self):
         window, sidebar = self.loaded()

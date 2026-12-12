@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from surfaces import test_html_menus as html
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from agents.chat import test_web_chat as chats
 
@@ -16,10 +16,10 @@ class HtmlWebChatTests(unittest.TestCase):
     window = chats.WebChatTests.window
     chat = chats.WebChatTests.chat
     wait_for = chats.WebChatTests.wait_for
-    value = html.HtmlMenuTests.value
-    ready = html.HtmlMenuTests.ready
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    value = HtmlMenuFixture.value
+    ready = HtmlMenuFixture.ready
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def docked(self):
         window = self.window()

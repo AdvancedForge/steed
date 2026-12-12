@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from surfaces import test_html_menus as html
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from agents.chat import test_web_chat as chats
 from agents.gateway.test_chatbot_protocol import call, response
@@ -19,9 +19,9 @@ class HtmlChatbotRelayTests(unittest.TestCase):
     window = chats.WebChatTests.window
     chat = chats.WebChatTests.chat
     wait_for = chats.WebChatTests.wait_for
-    value = html.HtmlMenuTests.value
-    ready = html.HtmlMenuTests.ready
-    control = html.HtmlMenuTests.control
+    value = HtmlMenuFixture.value
+    ready = HtmlMenuFixture.ready
+    control = HtmlMenuFixture.control
 
     def click(self, host, widget):
         self.wait_for(lambda: widget in host.objects.values())
@@ -33,7 +33,7 @@ class HtmlChatbotRelayTests(unittest.TestCase):
                 + " + '\"]');return !!e&&!e.disabled})()",
             )
         )
-        html.HtmlMenuTests.click(self, host, widget)
+        HtmlMenuFixture.click(self, host, widget)
 
     def dialog(self, target=False):
         window = self.window()
