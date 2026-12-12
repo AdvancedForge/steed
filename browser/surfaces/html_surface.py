@@ -30,6 +30,7 @@ from PyQt6.QtWidgets import (
 
 from browser import paths, webengine
 from browser.config import Config
+from browser.surfaces.popups import show_context_menu
 
 # Whether you typed into the page since it loaded, and the fields you typed
 # into; and where a field is (__steedPlace): its id, or its place under the
@@ -730,8 +731,6 @@ class HtmlSurface(QWidget):
                 else:
                     menu.addAction(webengine.menu_action(self.page, name))
             self.context_menu = menu
-            from browser.surfaces.html_menu import show_context_menu
-
             if show_context_menu(menu, self, where) is menu:
                 # A Qt menu (no browser window here), freed once it closes.
                 menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)

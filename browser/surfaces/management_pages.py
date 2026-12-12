@@ -601,7 +601,7 @@ class HistoryDialog(HtmlSettingsDialog):
         menu.addAction(tr("Copy address"), self.copy_selected)
         menu.addSeparator()
         menu.addAction(tr("Remove from history"), self.remove_selected)
-        from browser.surfaces.html_menu import show_context_menu
+        from browser.surfaces.popups import show_context_menu
 
         self.menu = menu
         show_context_menu(

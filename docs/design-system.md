@@ -206,7 +206,7 @@ for sub-menus, and the zoom row's −, 100% and + as 28 px targets.
 Icons go on every row of a panel or on none: a panel shows its icons only
 when each of its rows has one (`ICONS` in `browser/menus/menu_layout.py`), so the ☰
 menu has an icon on every row and right-click menus have none, as in
-Chrome. `browser.surfaces.html_menu.show_context_menu(menu, widget, point)` shows any
+Chrome. `browser.surfaces.popups.show_context_menu(menu, widget, point)` shows any
 `QMenu` as this component from inside a browser window, and
 `browser.surfaces.html_menu.attach(button, menu, window)` opens one under a toolbar
 button.

@@ -522,7 +522,7 @@ class BookmarksDialog(HtmlSettingsDialog):
         )
         menu.addSeparator()
         menu.addAction(tr("Remove"), self.remove)
-        from browser.surfaces.html_menu import show_context_menu
+        from browser.surfaces.popups import show_context_menu
 
         self.menu = menu
         show_context_menu(

@@ -12,6 +12,7 @@ from browser.menus.menu_layout import icon, label
 from browser.menus.shortcuts import shown
 from browser.surfaces.html_dialog import place_popup
 from browser.surfaces.html_surface import HtmlSurface
+from browser.surfaces.popups import behind, paint_rounded
 
 # A compact popup: rows and separators in pixels (menu.css: --row-menu),
 # inside 6 pixels of padding.
@@ -21,8 +22,6 @@ WIDTH, ROW, SEPARATOR = 290, 32, 11
 DETAIL = 20
 # Row heights by density (root.css --row-menu): Compact, Comfortable, Airy.
 ROWS = {"compact": 28, "comfortable": ROW, "airy": 38}
-# The panel's corners (menu.css: --radius-card).
-RADIUS = 14
 # A panel grows to fit its longest label and shortcut, up to this.
 MAX_WIDTH = 440
 # The ☰ menu itself is as tall as its rows (up to the screen): it holds
@@ -30,67 +29,6 @@ MAX_WIDTH = 440
 ROOT_MAX_HEIGHT = 760
 # The ☰ menu's zoom row: its buttons, and the step each takes.
 ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
-
-
-def behind(popup, owner, fill):
-    """What a window shows behind a frameless popup (its corners, outside
-    its rounded panel), and a frosted copy for inside it. Rounded panels
-    without asking the desktop for see-through windows (not every desktop
-    draws one)."""
-    from PyQt6.QtGui import QColor, QPainter, QPixmap
-
-    from browser.look.chrome_style import blurred
-
-    backdrop = QPixmap(popup.size())
-    backdrop.fill(QColor(fill))
-    area = QRect(owner.mapFromGlobal(popup.pos()), popup.size())
-    shown = area.intersected(owner.rect())
-    if not shown.isEmpty():
-        painter = QPainter(backdrop)
-        painter.drawPixmap(shown.topLeft() - area.topLeft(), owner.grab(shown))
-        painter.end()
-    return backdrop, blurred(backdrop)
-
-
-def paint_rounded(popup, backdrop, frosted, radius=None):
-    """Paint behind(): the window's own corners, frosted glass in the
-    rounded panel (its page draws the panel's tint over it)."""
-    from PyQt6.QtCore import QRectF
-    from PyQt6.QtGui import QPainter, QPainterPath
-
-    radius = RADIUS if radius is None else radius
-    painter = QPainter(popup)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.drawPixmap(0, 0, backdrop)  # The corners: what is behind.
-    shape = QPainterPath()
-    shape.addRoundedRect(
-        QRectF(popup.rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
-    )
-    painter.setClipPath(shape)
-    painter.drawPixmap(0, 0, frosted)
-    painter.end()
-
-
-def browser_window_of(widget):
-    """The browser window a widget is in (the one that shows Steed's
-    menus), or None for a widget on its own."""
-    while widget is not None and not hasattr(widget, "_show_html_menu"):
-        widget = widget.parentWidget()
-    return widget
-
-
-def show_context_menu(menu, widget, point):
-    """A right-click menu (a History row's, a download's, a Steed page's
-    Copy and Select All) at point, on the screen: Steed's one menu
-    component in a browser window (it was a small square Qt menu: design
-    review), else a Qt menu. Returns what shows it."""
-    window = browser_window_of(widget)
-    modal = QApplication.activeModalWidget()
-    if window is None or (modal is not None and modal is not window):
-        # A modal dialog blocks the window's own popups: a Qt menu, beside it.
-        menu.popup(point)
-        return menu
-    return window._show_html_menu(menu, point, context=True)
 
 
 def attach(button, menu, window):

@@ -315,7 +315,7 @@ class CommandPalette(QDialog):
     def _frost(self):
         if getattr(self, "backdrop", False) is False or self.native:
             return
-        from browser.surfaces.html_menu import behind
+        from browser.surfaces.popups import behind
 
         colors = getattr(getattr(self.browser, "address_bar", None), "colors", {})
         self.backdrop, self.frosted = behind(
@@ -325,7 +325,7 @@ class CommandPalette(QDialog):
     def paintEvent(self, event):
         if getattr(self, "backdrop", None) is None:
             return super().paintEvent(event)
-        from browser.surfaces.html_menu import paint_rounded
+        from browser.surfaces.popups import paint_rounded
 
         paint_rounded(self, self.backdrop, self.frosted)
 
