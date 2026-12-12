@@ -9,7 +9,12 @@ from unittest.mock import patch
 from recipe_support import TOKEN, recipe_data
 
 from agents.connectors import test_connector_recipes as recipes
-from agents.connectors import test_recipe_oauth as oauth
+from agents.connectors.recipe_oauth_support import (
+    REFRESH,
+    ROTATED,
+    SECRET,
+    RecipeOAuthFixture,
+)
 from browser.agents.connectors.app_accounts import AccountError
 from browser.agents.connectors.connector_recipes import (
     RECIPE_IDENTITY_EXAMPLE,
@@ -166,14 +171,14 @@ class RecipeIdentityInterpreterTests(unittest.TestCase):
 
 
 class RecipeIdentityOAuthTests(unittest.TestCase):
-    setUp = oauth.RecipeOAuthTests.setUp
-    authorize = oauth.RecipeOAuthTests.authorize
-    connect = oauth.RecipeOAuthTests.connect
-    connector = oauth.RecipeOAuthTests.connector
-    read = oauth.RecipeOAuthTests.read
+    setUp = RecipeOAuthFixture.setUp
+    authorize = RecipeOAuthFixture.authorize
+    connect = RecipeOAuthFixture.connect
+    connector = RecipeOAuthFixture.connector
+    read = RecipeOAuthFixture.read
 
     def test_cached_and_refreshed_identity_reject_all_known_credential_echoes(self):
-        for reflected in (oauth.REFRESH, oauth.ROTATED, oauth.SECRET):
+        for reflected in (REFRESH, ROTATED, SECRET):
             self.setUp()
             source = json.loads(self.recipe.raw)
             source.update(version=6)

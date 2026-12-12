@@ -11,7 +11,7 @@ from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import WriteRecipeHttp, write_recipe
 
-from agents.connectors.test_recipe_oauth import AUTH, OAuthHttp
+from agents.connectors.recipe_oauth_support import AUTH, OAuthHttp
 from agents.proposals import test_recipe_proposals as fixtures
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.connector_recipes import (

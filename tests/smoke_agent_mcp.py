@@ -25,7 +25,7 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.connectors.test_recipe_oauth import OAuthHttp
+from agents.connectors.recipe_oauth_support import OAuthHttp
 from agents.tasks.task_profile_support import TaskProfileFixture
 from app_connector_support import MemorySecrets
 from mock_app_connector import register_mock_apps

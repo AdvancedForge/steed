@@ -15,7 +15,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application
 from recipe_support import TOKEN, SyntheticRecipeHttp, recipe
 
-from agents.connectors.test_recipe_oauth import OAuthHttp, oauth_recipe
+from agents.connectors.recipe_oauth_support import OAuthHttp, oauth_recipe
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.connectors.app_accounts import AccountStore, ClientSetupRequired
 from browser.agents.connectors.app_connections import AppConnections
