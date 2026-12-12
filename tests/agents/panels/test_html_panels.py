@@ -8,9 +8,9 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
 from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.panels import test_data_panel_inputs as inputs
 from agents.panels import test_panel_accounts as accounts
 from agents.panels import test_panel_library as library
+from agents.panels.panel_input_support import PanelInputFixture
 
 
 class HtmlPanelTests(unittest.TestCase):
@@ -123,19 +123,19 @@ class HtmlPanelTests(unittest.TestCase):
 
 
 class HtmlPanelFormTests(unittest.TestCase):
-    setUpClass = classmethod(inputs.PanelInputTests.setUpClass.__func__)
-    tearDownClass = classmethod(inputs.PanelInputTests.tearDownClass.__func__)
-    setUp = inputs.PanelInputTests.setUp
-    tearDown = inputs.PanelInputTests.tearDown
-    command = inputs.PanelInputTests.command
-    request = inputs.PanelInputTests.request
-    wait_for = inputs.PanelInputTests.wait_for
-    task = inputs.PanelInputTests.task
-    artifact = inputs.PanelInputTests.artifact
-    window = inputs.PanelInputTests.window
-    approve = inputs.PanelInputTests.approve
-    proposal = inputs.PanelInputTests.proposal
-    enabled = inputs.PanelInputTests.enabled
+    setUpClass = classmethod(PanelInputFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PanelInputFixture.tearDownClass.__func__)
+    setUp = PanelInputFixture.setUp
+    tearDown = PanelInputFixture.tearDown
+    command = PanelInputFixture.command
+    request = PanelInputFixture.request
+    wait_for = PanelInputFixture.wait_for
+    task = PanelInputFixture.task
+    artifact = PanelInputFixture.artifact
+    window = PanelInputFixture.window
+    approve = PanelInputFixture.approve
+    proposal = PanelInputFixture.proposal
+    enabled = PanelInputFixture.enabled
     ready = HtmlMenuFixture.ready
     value = HtmlMenuFixture.value
     control = HtmlMenuFixture.control
