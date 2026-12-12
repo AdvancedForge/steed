@@ -687,26 +687,37 @@ class AccessibilityTests(unittest.TestCase):
         window = self.window
         window._new_tab(url="about:blank")
         page = window.tab_bar.surface.page
+        # The ring as drawn, once its tab has settled: a new tab grows in
+        # from 94% (tab-in), and read meanwhile under load it measured 18.8.
         ring = (
-            "(b => b ? [Math.round(b.getBoundingClientRect().width * 10) / 10,"
-            " Math.round(b.getBoundingClientRect().height * 10) / 10,"
-            " parseFloat(getComputedStyle(b).fontSize)] : null)"
+            "(b => { if (!b) return null;"
+            " if (b.closest('.tab').getAnimations().some(a =>"
+            " a.playState === 'running' || a.pending)) return null;"
+            " const box = b.getBoundingClientRect();"
+            " return [Math.round(box.width * 10) / 10,"
+            " Math.round(box.height * 10) / 10,"
+            " parseFloat(getComputedStyle(b).fontSize)]; })"
             "(document.querySelector('.tab.active .close'))"
         )
-        self.wait(lambda: self.run_js(page, ring) is not None)
-        self.assertEqual(self.run_js(page, ring), [20, 20, 15])
+
+        def settled():
+            found = []
+            self.wait(lambda: found.append(self.run_js(page, ring)) or found[-1])
+            return found[-1]
+
+        self.assertEqual(settled(), [20, 20, 15])
         with patch.object(lumen, "desktop_text_scale", return_value=1.5):
             window._settings_changed()
-            self.wait(lambda: self.run_js(page, ring)[2] == 22.5)
-            self.assertEqual(self.run_js(page, ring), [30, 30, 22.5])
+            self.wait(lambda: settled()[2] == 22.5)
+            self.assertEqual(settled(), [30, 30, 22.5])
         # A size you choose, as before, smaller ones too.
         window.config.set("text_size", "150")
         window._settings_changed()
-        self.wait(lambda: self.run_js(page, ring) == [30, 30, 22.5])
+        self.wait(lambda: settled() == [30, 30, 22.5])
         window.config.set("text_size", "90")
         window._settings_changed()
-        self.wait(lambda: self.run_js(page, ring)[2] == 13.5)
-        self.assertEqual(self.run_js(page, ring)[:2], [18, 18])
+        self.wait(lambda: settled()[2] == 13.5)
+        self.assertEqual(settled()[:2], [18, 18])
 
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,
