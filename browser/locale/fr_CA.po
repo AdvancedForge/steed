@@ -2924,18 +2924,6 @@ msgid "Fill a form for me"
 msgstr ""
 
 #: browser/newtab/start_pages.py
-msgid "Show the sites you visit most here?"
-msgstr ""
-
-#: browser/newtab/start_pages.py
-msgid "Show them"
-msgstr ""
-
-#: browser/newtab/start_pages.py
-msgid "No thanks"
-msgstr ""
-
-#: browser/newtab/start_pages.py
 msgid "The sites you visit most will appear here."
 msgstr ""
 
@@ -4299,10 +4287,6 @@ msgstr ""
 
 #: browser/window/menus_part.py
 msgid "Open link in private profile window"
-msgstr ""
-
-#: browser/window/newtab_part.py
-msgid "Top sites stay off. Customize on New Tab turns them on."
 msgstr ""
 
 #: browser/window/page_tools_part.py

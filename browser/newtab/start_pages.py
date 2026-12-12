@@ -58,10 +58,6 @@ DEFAULT_SETTINGS = {
     # Your most visited sites under the search box (or a line saying they
     # will appear there), and the ones you removed from it.
     "top_sites": True,
-    # Whether New Tab has asked about top sites, or you chose since: those
-    # saved before November 30, 2026 (when they were off by default) were
-    # kept off without anyone choosing it, so New Tab offers them once.
-    "top_sites_offered": False,
     "hidden_sites": [],
     # Sites pinned to the top sites, first and in this order, whatever your
     # history says ([site, address] each; Firefox's Pin).
@@ -540,9 +536,6 @@ def clean_settings(value):
     top_sites = value.get("top_sites", True)
     if type(top_sites) is not bool:
         raise ValueError("Choose whether New Tab shows your top sites")
-    top_sites_offered = value.get("top_sites_offered", False)
-    if type(top_sites_offered) is not bool:
-        raise ValueError("Choose whether New Tab has offered your top sites")
     search_hint = value.get("search_hint", True)
     if type(search_hint) is not bool:
         raise ValueError("Choose whether New Tab's search box shows its hint")
@@ -592,7 +585,6 @@ def clean_settings(value):
         "gear_in_menu": gear_in_menu,
         "errands": errands,
         "top_sites": top_sites,
-        "top_sites_offered": top_sites_offered,
         "hidden_sites": list(dict.fromkeys(site_host(site) for site in hidden_sites)),
         "pinned_sites": [[site, address] for site, address in pinned.items()],
         "search_hint": search_hint,
@@ -876,15 +868,7 @@ class StartPages(QObject):
         self, profile, settings, html=None, *, page="newtab", welcome_html=None
     ):
         state = self.state(profile)
-        before = state["settings"]
         state["settings"] = clean_settings(settings)
-        if "top_sites_offered" not in settings:
-            state["settings"]["top_sites_offered"] = before.get(
-                "top_sites_offered", False
-            )
-        if state["settings"]["top_sites"] != before.get("top_sites"):
-            # Turned on or off: your choice, so New Tab never asks.
-            state["settings"]["top_sites_offered"] = True
         if html is not None:
             if page not in ("newtab", "welcome"):
                 raise ValueError("Choose New Tab or Welcome")
@@ -1408,11 +1392,8 @@ class StartPages(QObject):
         )
 
     def _top_sites(self, profile, settings, private):
-        """New Tab's top sites, with the icons known; off and never offered
-        (saved before they were on by default), the offer to show them."""
-        if not private and not settings.get("top_sites"):
-            return "" if settings.get("top_sites_offered") else top_sites_offer()
-        if private:
+        """New Tab's top sites, with the icons known."""
+        if private or not settings.get("top_sites"):
             return ""
         entries = self.registry.get_history(profile).entries()
         return top_sites_row(settings, entries, private, self.icons(profile))
@@ -1561,16 +1542,6 @@ class StartPages(QObject):
             # Chosen (on Welcome, say): the photo is on its way before the
             # first New Tab asks for it.
             self.refresh_photo(settings)
-
-    def answer_top_sites_offer(self, profile, show):
-        """New Tab's offer answered: top sites on (show) or left off, and
-        never offered again."""
-        settings = self.state(profile)["settings"]
-        self.configure(
-            profile,
-            {**settings, "top_sites": bool(show) or settings["top_sites"]}
-            | {"top_sites_offered": True},
-        )
 
     def hide_site(self, profile, site):
         """Leave a site out of New Tab's top sites (its history stays), pinned
@@ -2802,18 +2773,6 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 html:not([data-effects=minimal]) .ghost-tile > span::after {
   animation: ghost-shimmer 3.2s var(--ease-enter) calc(var(--i) * 140ms) infinite; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
-/* Asked once, where the tiles would be: top sites, off since before they were
-   on by default. */
-.top-sites-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px;
-  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 26px auto 0; padding-block: 8px; padding-inline: 16px 10px;
-  border-radius: 999px; border: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
-  background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(10px);
-  color: var(--ink); font-size: calc(14px * var(--text-scale)); }
-.top-sites-offer a { padding: 5px 12px; border-radius: 999px; text-decoration: none; color: var(--ink);
-  border: 1px solid var(--border); }
-.top-sites-offer a:hover { background: var(--soft); }
-.top-sites-offer .offer-yes { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.top-sites-offer .offer-yes:hover { background: var(--accent); filter: brightness(1.08); }
 /* No icon known: its letter on a colour from its name. */
 .top-sites .letter.initial { color: hsl(var(--hue) 55% 30%);
   background: color-mix(in srgb, hsl(var(--hue) 70% 62%) 34%, var(--surface));
@@ -3548,22 +3507,6 @@ def site_hue(site):
     from zlib import crc32
 
     return crc32(site.encode()) % 360
-
-
-def top_sites_offer():
-    """Where top sites would be, for a profile whose New Tab settings were
-    saved while they were off by default: a one-time offer to show them,
-    answered by Show them or No thanks (Customize turns them on or off
-    later too)."""
-    question = tr_html("Show the sites you visit most here?")
-    return (
-        '<div class="top-sites-offer" role="group" aria-labelledby="top-sites-offer">'
-        f'<span id="top-sites-offer">{question}</span>'
-        '<a class="offer-yes" href="steed://action/topsites-offer?show=1">'
-        f"{tr_html('Show them')}</a>"
-        '<a class="offer-no" href="steed://action/topsites-offer?show=0">'
-        f"{tr_html('No thanks')}</a></div>"
-    )
 
 
 def top_sites_row(settings, entries, private, icons=None):

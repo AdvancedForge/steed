@@ -10,7 +10,6 @@ from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtWidgets import QFileDialog
 
 from browser import webengine
-from browser.i18n import tr
 from browser.newtab.start_pages import NEW_TAB, WELCOME, action_page, page_name
 
 # New Tab's errands (each asks its questions in a dialog of its own).
@@ -464,23 +463,6 @@ class NewTabPart:
             self.status_bar.showMessage(
                 f"Removed {params[0][1]} from top sites. Your history keeps it.", 5000
             )
-        elif action == "topsites-offer" and params in (
-            [("show", "1")],
-            [("show", "0")],
-        ):
-            # New Tab's one-time offer (profiles that saved its settings
-            # while top sites were off by default).
-            show = params[0][1] == "1"
-            try:
-                pages.answer_top_sites_offer(profile, show)
-            except (ValueError, OSError) as error:
-                self.status_bar.showMessage(str(error), 5000)
-                return
-            if not show:
-                self.status_bar.showMessage(
-                    tr("Top sites stay off. Customize on New Tab turns them on."),
-                    5000,
-                )
         elif action in ("topsite-pin", "topsite-unpin") and params:
             # A tile's Pin keeps it on New Tab, first; Unpin lets it go back
             # to its place by your visits.

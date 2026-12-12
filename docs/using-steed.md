@@ -855,13 +855,7 @@ In the panel you can choose:
   order you pinned them, whatever your history says, show their pin all the
   time, and stay without visits (up to eight, `pinned_sites` in the New Tab
   settings); the pin again unpins one, and its × removes it. Not in incognito.
-  **All New Tab settings…** has the same switch. A profile that saved New
-  Tab's settings before November 30, 2026 (when top sites were off by
-  default) kept them off without anyone choosing it, so its New Tab asks once
-  where the tiles would be: *Show the sites you visit most here?* with
-  **Show them** and **No thanks**. Either answer is kept
-  (`top_sites_offered`), and turning top sites on or off in Customize counts
-  as an answer too.
+  **All New Tab settings…** has the same switch.
 - **Hint in the search box** (shown): *Search or enter a web address* in the
   box until you type; *Hidden* leaves it empty over the picture. The box is
   nearly solid and frosted (smoked glass with Liquid glass), so the hint
