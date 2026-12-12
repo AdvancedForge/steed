@@ -7,9 +7,11 @@ import unittest
 from unittest.mock import patch
 
 from PyQt6 import sip
+from PyQt6.QtWidgets import QPlainTextEdit
 
 from agents.connectors import test_recipe_http as transport
-from agents.connectors import test_recipe_writes as writes
+from agents.connectors.recipe_write_support import RecipeWriteFixture
+from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.app_oauth import ApiError
 from browser.agents.connectors.connector_recipes import (
     RECIPE_NESTED_EXAMPLE,
@@ -17,6 +19,7 @@ from browser.agents.connectors.connector_recipes import (
     parse_recipe,
 )
 from browser.agents.connectors.recipe_oauth import token_http
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 from browser.agents.tasks.task_service import TaskService
 
 
@@ -133,16 +136,19 @@ class RecipePlanTransportTests(unittest.TestCase):
 
 
 class RecipePlanTests(unittest.TestCase):
-    setUpClass = writes.RecipeWriteTests.__dict__["setUpClass"]
-    tearDown = writes.RecipeWriteTests.tearDown
-    wait_for = writes.RecipeWriteTests.wait_for
-    call = writes.RecipeWriteTests.call
-    task = writes.RecipeWriteTests.task
-    write_task = writes.RecipeWriteTests.write_task
+    setUpClass = RecipeWriteFixture.__dict__["setUpClass"]
+    tearDown = RecipeWriteFixture.tearDown
+    wait_for = RecipeWriteFixture.wait_for
+    call = RecipeWriteFixture.call
+    task = RecipeWriteFixture.task
+    write_task = RecipeWriteFixture.write_task
 
     def setUp(self):
-        with patch.object(writes, "write_recipe", side_effect=plan_recipe):
-            writes.RecipeWriteTests.setUp(self)
+        with patch(
+            "agents.connectors.recipe_write_support.write_recipe",
+            side_effect=plan_recipe,
+        ):
+            RecipeWriteFixture.setUp(self)
         self.fail_at = 0
         self.created_id = "created-note"
         original = self.http.request
@@ -177,14 +183,14 @@ class RecipePlanTests(unittest.TestCase):
         return self.parent(client)
 
     def test_two_reviews_materialize_previous_id_and_never_replay_parent(self):
-        source = writes.RecipeReviewDialog(self.manager, self.recipe)
+        source = RecipeReviewDialog(self.manager, self.recipe)
         self.dialogs.append(source)
         source.show()
         self.app.processEvents()
         source.grab().save("/tmp/steed-plan-source-preview.png")
         self.assertIn(
             "Sequential plan (separate review and receipt per POST)",
-            source.findChildren(writes.QPlainTextEdit)[0].toPlainText(),
+            source.findChildren(QPlainTextEdit)[0].toPlainText(),
         )
         client, args = self.write_task()
         first = self.review(client)
@@ -199,7 +205,7 @@ class RecipePlanTests(unittest.TestCase):
             details["url"], "https://api.fixture.example/notes/created-note/comments"
         )
         self.assertEqual(json.loads(second.before_text)["note_id"], "created-note")
-        dialog = writes.AppReviewDialog(
+        dialog = AppReviewDialog(
             self.service, self.service.store.get(client.task_id), second
         )
         self.dialogs.append(dialog)
