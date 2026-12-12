@@ -224,7 +224,11 @@ engine means another version of that one module. It provides:
   closing a window while a page in another window logged in a loop for a
   second held every window 1.6 to 2 s. What still deletes one: an incognito
   session ending (its own profile, after its last window), forgetting the
-  private profile, deleting a profile, and Steed quitting.
+  private profile, deleting a profile, and Steed quitting. The first two go
+  with `delete_profile_later`, which also waits (at most 15 s) until Qt's
+  thread has been calm for two looks in a row (busy under 20% of the time):
+  an incognito profile deleted while a page in another window logged in a
+  loop held every window until the loop ended (seconds).
 
 Pages' everyday methods and signals (`url`, `title`, `setUrl`, `load`, `back`,
 `history`, zoom, `loadFinished`, `urlChanged`, `titleChanged` and the like) are
@@ -515,8 +519,8 @@ same way; extensions are the one difference.
   session goes and its downloads end, `reset_search_profile(engine)` drops
   the session and lets go of its engine profile with
   `webengine.delete_profile_later`: the profile goes once the engine can no
-  longer ask its cookie filter, polled every 50 ms (at most 3 s), while
-  events and input go on. Deleting it at once (`delete_profiles`) held every
+  longer ask its cookie filter, polled every 50 ms (at most 3 s), and the
+  engine is calm (at most 15 s), while events and input go on. Deleting it at once (`delete_profiles`) held every
   window about 0.3 s after an incognito window closed, longer with a busy
   page; closing one now leaves the others' event loop free (longest gap
   measured 23–39 ms, the same as closing a normal window).

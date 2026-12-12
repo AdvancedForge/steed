@@ -446,6 +446,59 @@ class HistoryTests(unittest.TestCase):
         self.run_sync("a" * 32, a, start + 501)
         self.assertEqual(self.pages(a), {})
 
+    def test_a_deletion_counts_from_when_you_made_it(self):
+        # Dated at the next sync, a deletion made while this computer couldn't
+        # sync beat a visit made elsewhere before that sync, and the page
+        # went from there too.
+        day = 24 * 3600
+        start = 100 * day
+        a = self.history("a", ("https://x.example/", "X", start + 10))
+        b = self.history("b")
+        self.run_sync("a" * 32, a, start + 100)
+        self.run_sync("b" * 32, b, start + 101)
+        self.assertIn("https://x.example/", self.pages(b))
+        # Deleted on a, then visited again on b, then a syncs.
+        a.remove("https://x.example/")
+        b.merge_synced({"https://x.example/": (start + 300, "X again")})
+        self.run_sync("b" * 32, b, start + 301)
+        result = sync.sync_folder(
+            self.folder,
+            "a" * 32,
+            "a" * 32,
+            {
+                "profiles": {"global": {}},
+                "history": {"global": a},
+                "history_deleted": {"global": {"https://x.example/": start + 200}.get},
+            },
+            key=self.key,
+            now=start + 400,
+        )
+        self.run_sync("b" * 32, b, start + 401)
+        # The visit on b came after the deletion: it stays, and comes back.
+        for history in (a, b):
+            self.assertEqual(
+                self.pages(history).get("https://x.example/"),
+                ("X again", start + 300),
+            )
+        # Merged, so the service can let go of its note of the deletion.
+        self.assertEqual(result["history_synced"], ["global"])
+        # Deleted on a after that visit: it goes from b too.
+        a.remove("https://x.example/")
+        sync.sync_folder(
+            self.folder,
+            "a" * 32,
+            "a" * 32,
+            {
+                "profiles": {"global": {}},
+                "history": {"global": a},
+                "history_deleted": {"global": {"https://x.example/": start + 500}.get},
+            },
+            key=self.key,
+            now=start + 600,
+        )
+        self.run_sync("b" * 32, b, start + 601)
+        self.assertNotIn("https://x.example/", self.pages(b))
+
     def test_only_recent_pages_travel_and_growing_old_deletes_nothing(self):
         day = 24 * 3600
         now = 400 * day
@@ -487,6 +540,36 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(
             json.loads(own.read_text())["profiles"]["global"]["history"], sealed
         )
+
+
+class DeletionNotesTests(unittest.TestCase):
+    """What history sync keeps of a deletion until it carries it: when, and a
+    keyed hash of the address, never the address."""
+
+    def test_notes_hold_no_address_and_each_install_hashes_its_own_way(self):
+        url = "https://private.example/page?q=secret"
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            notes = [
+                sync.DeletionNotes(Path(folder) / sync.DELETIONS_FILE)
+                for folder in (one, two)
+            ]
+            for each in notes:
+                each.note("global", [url], 1000.0)
+                written = each.path.read_bytes()
+                for said in (url, "private.example", "secret"):
+                    self.assertNotIn(said.encode(), written)
+            keys = [list(each.read()[1]["global"]) for each in notes]
+            self.assertNotEqual(keys[0], keys[1])
+            # Found again by the address sync sent, and only by it.
+            salt, found = notes[0].read()
+            find = sync.DeletionNotes.lookups(salt, found)["global"]
+            self.assertEqual(find(url), 1000.0)
+            self.assertIsNone(find("https://private.example/other"))
+            # Carried by a sync, the note goes, and the file with it.
+            notes[0].forget(found, ["global"], {"global"})
+            self.assertFalse(notes[0].path.exists())
+            notes[1].drop()
+            self.assertFalse(notes[1].path.exists())
 
 
 class SyncDialogPageTests(unittest.TestCase):
@@ -697,6 +780,71 @@ class WindowTests(unittest.TestCase):
             self.assertIsNone(self.service.key.get())
         finally:
             dialog.deleteLater()
+
+    def test_a_history_deletion_is_noted_when_you_delete_while_history_syncs(self):
+        from browser.history.browsing_history import BrowsingHistory
+
+        name = self.window.profile_manager.current_profile_name
+        history = self.registry.get_history(name)
+        url = "https://here.example/"
+        noted = self.registry.config.config_dir / sync.DELETIONS_FILE
+        # Not syncing history: nothing is kept of what you delete.
+        history.record(url, "Here")
+        history.remove(url)
+        self.assertFalse(noted.exists())
+        key = sync.passphrase_key(self.folder, "correct horse", *FAST)
+        self.service.key.store(key)
+        self.service.set_folder(self.folder)
+        self.service.set_kinds([*sync.DEFAULT_KINDS, "history"])
+        now = time.time()
+        history.merge_synced({url: (now - 200, "Here")})
+        self.service.run()
+        # Deleted here 100 s ago...
+        self.service.settle.stop()
+        with patch("time.time", return_value=now - 100):
+            history.remove(url)
+        # ...noted with its time, but not what it was: no address, no site...
+        written = noted.read_bytes()
+        for said in (url, "here.example"):
+            self.assertNotIn(said.encode(), written)
+        self.assertEqual(
+            list(json.loads(written)["profiles"][name].values()), [now - 100]
+        )
+        # ...and the folder in reach, a sync comes soon to carry it...
+        self.assertTrue(self.service.settle.isActive())
+        # ...visited again on another computer since...
+        other = BrowsingHistory(None)
+        self.addCleanup(other.close)
+        other.merge_synced({url: (now - 50, "Here again")})
+        sync.sync_folder(
+            self.folder,
+            "f" * 32,
+            "laptop",
+            {"profiles": {name: {}}, "history": {name: other}},
+            key=key,
+            now=now - 40,
+        )
+        # ...so the visit, made after the deletion, comes back here.
+        self.service.run()
+        self.assertEqual(
+            [(e.url, e.title) for e in history.entries()], [(url, "Here again")]
+        )
+        # Carried by the sync, the note goes.
+        self.assertFalse(noted.exists())
+        # Unticked, or without a folder, nothing is kept any more.
+        history.remove(url)
+        self.assertTrue(noted.exists())
+        self.service.set_kinds(sync.DEFAULT_KINDS)
+        self.assertFalse(noted.exists())
+        history.record(url, "Here")
+        history.remove(url)
+        self.assertFalse(noted.exists())
+        self.service.set_kinds([*sync.DEFAULT_KINDS, "history"])
+        history.record(url, "Here")
+        history.remove(url)
+        self.assertTrue(noted.exists())
+        self.service.set_folder("")
+        self.assertFalse(noted.exists())
 
     def test_the_history_note_shows_under_its_switch(self):
         # Round 19 (walk): the note said "below" under the passphrase field,

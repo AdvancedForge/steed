@@ -1,6 +1,7 @@
 """Per-site zoom, JavaScript, autoplay and pop-ups."""
 
 import json
+import os
 import tempfile
 import threading
 import time
@@ -45,6 +46,49 @@ class Page(BaseHTTPRequestHandler):
 
 
 class StoreTests(unittest.TestCase):
+    def test_a_frames_grant_lasts_until_its_time(self):
+        from browser.profiles.site_settings import GRANT_SECONDS, storage_access
+
+        self.assertEqual(GRANT_SECONDS, 30 * 24 * 3600)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "site_settings.json"
+            store = SiteSettings(path)
+            now = time.time()
+            store.set("rp.example", "storage_access", {"idp.example": now + 10})
+            self.assertEqual(
+                store.get("rp.example")["storage_access"], {"idp.example": now + 10}
+            )
+            self.assertEqual(
+                storage_access(store.sites), [("idp.example", "rp.example", now + 10)]
+            )
+            with patch("time.time", return_value=now + 11):
+                self.assertEqual(store.get("rp.example")["storage_access"], {})
+                self.assertEqual(storage_access(store.sites), [])
+            for wrong in ({"idp.example": "soon"}, {"bad host!": now}):
+                with self.assertRaises(ValueError):
+                    store.set("rp.example", "storage_access", wrong)
+            # One kept before grants ended (a list of sites) ends 30 days
+            # after the file last changed.
+            day = 24 * 3600
+            path.write_text(
+                json.dumps(
+                    {
+                        "version": 1,
+                        "sites": {"rp.example": {"storage_access": ["idp.example"]}},
+                    }
+                )
+            )
+            os.utime(path, (now - 10 * day, now - 10 * day))
+            until = SiteSettings(path).get("rp.example")["storage_access"][
+                "idp.example"
+            ]
+            self.assertAlmostEqual(until, now + 20 * day, delta=5)
+            os.utime(path, (now - 31 * day, now - 31 * day))
+            self.assertEqual(SiteSettings(path).get("rp.example")["storage_access"], {})
+            # Ended, a grant is gone from the store, and a site with nothing
+            # else with it.
+            self.assertEqual(SiteSettings(path).sites, {})
+
     def test_values_defaults_validation_and_persistence(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "site_settings.json"
@@ -347,9 +391,21 @@ class WindowTests(unittest.TestCase):
         self.store.set("a.example", "third_party_cookies", "allow")
         self.store.set("a.example", "zoom", 1.25)
         self.store.set("b.example", "popups", "block")
+        # A frame's grant that ended while Steed ran lists nothing.
+        self.store.sites["c.example"] = {"storage_access": {"x.example": 1.0}}
         self.assertEqual(
             describe_site_settings(self.store.sites["a.example"]),
             "JavaScript blocked · third-party cookies allowed · zoom 125%",
+        )
+        # A frame's grant says until when.
+        from datetime import date
+
+        from browser import i18n
+
+        until = time.mktime((2031, 1, 11, 12, 0, 0, 0, 0, -1))
+        self.assertEqual(
+            describe_site_settings({"storage_access": {"idp.example": until}}),
+            f"cookies allowed for idp.example until {i18n.date(date(2031, 1, 11))}",
         )
         tab = self.window._new_tab(url="steed:permissions", return_tab=True)
         self.wait(lambda: tab.workspace_controller is not None)

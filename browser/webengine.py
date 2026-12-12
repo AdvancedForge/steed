@@ -23,6 +23,8 @@ reaching past it):
   page actions, find, tab sleep states and crash reasons, as functions here.
 """
 
+import functools
+import math
 import os
 import re
 import time
@@ -38,6 +40,7 @@ from PyQt6.QtCore import (
     QUrl,
     pyqtSlot,
 )
+from PyQt6.QtNetwork import QHostAddress, QNetworkCookie, QNetworkCookieJar
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
@@ -444,6 +447,36 @@ def _within(host: str, site: str) -> bool:
     return host == site or host.endswith("." + site)
 
 
+class _SuffixList(QNetworkCookieJar):
+    """Qt's public-suffix list, built into Qt and so offline: its cookie jar
+    refuses a cookie for a whole public suffix (co.uk, github.io) by it."""
+
+
+_SUFFIXES = _SuffixList()
+
+
+@functools.lru_cache(maxsize=4096)
+def registrable_domain(host: str) -> str:
+    """A host's site, as browsers key cookies and Storage Access grants:
+    its registrable domain by the public-suffix list (accounts.google.com is
+    google.com, www.bbc.co.uk bbc.co.uk; alice.github.io stays, github.io
+    being a suffix). A name the list doesn't know ends in a suffix of one
+    label (idp.example is its own); an address, a one-word name or a suffix
+    itself is its own site."""
+    host = host.lower().rstrip(".")
+    labels = host.split(".")
+    if len(labels) < 3 or not QHostAddress(host).isNull():
+        return host
+    url = QUrl(f"https://{host}/")
+    for start in range(len(labels) - 2, 0, -1):
+        domain = ".".join(labels[start:])
+        cookie = QNetworkCookie(b"s", b"1")
+        cookie.setDomain("." + domain)
+        if _SUFFIXES.validateCookie(cookie, url):
+            return domain
+    return host
+
+
 # Every cookie filter Steed installed, kept for the life of the process. The
 # engine calls a cookie store's filter on its IO thread; a filter freed while
 # it did (replaced with setCookieFilter, or let go with its store) crashed
@@ -464,8 +497,9 @@ ALLOW_ALL = (False, frozenset(), frozenset())
 
 class CookieFilter:
     """One cookie store's third-party cookie filter. rules: (block, sites
-    whose pages keep third-party cookies, (frame's site, page's site) pairs
-    whose frames keep theirs), each a frozenset of hosts without www."""
+    whose pages keep third-party cookies (hosts without www), (frame's site,
+    page's site, until) grants whose frames keep theirs until then (each
+    site a registrable domain))."""
 
     __slots__ = ("rules", "asked")
 
@@ -486,15 +520,29 @@ class CookieFilter:
         if not pairs:
             return False
         embedded = _site(request.origin.host())
-        return any(_within(embedded, e) and _within(site, top) for e, top in pairs)
+        return any(
+            _within(embedded, e)
+            and _within(site, top)
+            and time.time() < until
+            and registrable_domain(embedded) == e
+            and registrable_domain(site) == top
+            for e, top, until in pairs
+        )
+
+
+def _until(rest) -> float:
+    """A grant's end, if it has one."""
+    until = rest[0] if rest else math.inf
+    return float(until) if isinstance(until, (int, float)) else math.inf
 
 
 def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> None:
     """Refuse cookies another site sets or reads inside a page (ads, trackers,
     embeds); the page's own site keeps its cookies, and pages on a site in
     allowed (host names, as the site menu keeps them) keep third-party ones
-    too. pairs: (frame's site, page's site) whose frames keep their cookies
-    on that site's pages only, as Chrome's Storage Access grants. Steed's
+    too. pairs: (frame's host, page's host, until: time.time() it ends)
+    grants whose frame's site keeps its cookies on the page's site only, as
+    Chrome's Storage Access grants (each site its registrable domain). Steed's
     own cookie writes (sharing, restoring) are not filtered.
 
     A profile that never blocked has no filter at all (no Python call per
@@ -502,7 +550,12 @@ def block_third_party_cookies(profile, block: bool, allowed=(), pairs=()) -> Non
     from then on only the filter's rules change (see COOKIE_FILTERS)."""
     allowed = frozenset(_site(host) for host in allowed) if block else frozenset()
     pairs = (
-        frozenset((_site(e), _site(top)) for e, top in pairs) if block else frozenset()
+        frozenset(
+            (registrable_domain(e), registrable_domain(top), _until(rest))
+            for e, top, *rest in pairs
+        )
+        if block
+        else frozenset()
     )
     state = (block, allowed, pairs)
     if getattr(profile, "steed_third_party", ALLOW_ALL) == state:
@@ -941,15 +994,27 @@ def delete_profile(profile) -> None:
 
 # How often delete_profile_later looks whether the engine is done with one.
 QUIET_POLL_MS = 50
+# delete_profile_later waits for the engine to be calm too: Qt WebEngine's
+# profile destructor runs every task the engine has ready, and goes on while
+# more come (WebEngineContext::flushMessages), so an incognito window's
+# profile deleted while a page in another window flooded the engine (logging
+# in a loop) held every window until the flood ended (seconds). Busy: Qt's
+# thread at work more than BUSY_SHARE of the time since the last look (such a
+# flood keeps it at 40 to 90%; idle, under 5%). Calm: two looks in a row. At
+# most BUSY_WAIT_S, then it goes all the same.
+BUSY_SHARE = 0.2
+BUSY_WAIT_S = 15.0
 
 
 def delete_profile_later(profile, gone=None) -> None:
     """delete_profiles for one, without holding up Steed's windows: it goes
-    once the engine can no longer ask it (or after FILTER_WAIT_S), while
-    events, timers and input go on (an incognito window's profile, closing
-    with its window, held every window 0.3 s for its renderer to end).
-    gone() is called once it went. The caller must not let anything use it
-    meanwhile, and deletes it with delete_profiles if it quits first."""
+    once the engine can no longer ask it (or after FILTER_WAIT_S) and the
+    engine is calm (or after BUSY_WAIT_S), while events, timers and input go
+    on (an incognito window's profile, closing with its window, held every
+    window 0.3 s for its renderer to end, and seconds while a page elsewhere
+    flooded the engine). gone() is called once it went. The caller must not
+    let anything use it meanwhile, and deletes it with delete_profiles if it
+    quits first."""
     if profile is None or sip.isdeleted(profile):
         if gone is not None:
             gone()
@@ -962,18 +1027,30 @@ def delete_profile_later(profile, gone=None) -> None:
             watch.left() if watch is not None and not sip.isdeleted(watch) else []
         ):
             sip.delete(page)
-    end = time.monotonic() + FILTER_WAIT_S
+    start = time.monotonic()
+    end, calm_end = start + FILTER_WAIT_S, start + BUSY_WAIT_S
+    # When Steed last looked, Qt's thread's time then, and calm looks in a row.
+    looked = [start, time.thread_time(), 0]
+
+    def calm():
+        now, spent = time.monotonic(), time.thread_time()
+        share = (spent - looked[1]) / max(now - looked[0], 1e-3)
+        looked[:] = [now, spent, looked[2] + 1 if share <= BUSY_SHARE else 0]
+        return looked[2] >= 2 or now >= calm_end
 
     def check():
         if not sip.isdeleted(profile):
-            if holder is not None and time.monotonic() < end and not _quiet(profile):
+            settled = calm()
+            if not settled or (
+                holder is not None and time.monotonic() < end and not _quiet(profile)
+            ):
                 QTimer.singleShot(QUIET_POLL_MS, check)
                 return
             sip.delete(profile)
         if gone is not None:
             gone()
 
-    check()
+    QTimer.singleShot(QUIET_POLL_MS, check)
 
 
 # Profiles kept for the life of Steed, or of a browsing profile

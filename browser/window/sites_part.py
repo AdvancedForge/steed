@@ -3,13 +3,15 @@ certificates, permissions and storage access, zoom and site settings."""
 
 import logging
 import secrets
+import time
+from datetime import date
 from urllib.parse import parse_qsl
 
 from PyQt6 import sip
 from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtWidgets import QDialog
 
-from browser import webengine
+from browser import i18n, webengine
 from browser.i18n import fill, tr
 from browser.newtab.start_pages import NEW_TAB
 from browser.profiles.media_dialog import DesktopMediaDialog
@@ -168,31 +170,33 @@ class SitesPart:
                 "Allowed on every site: Block third-party cookies is off in "
                 "Settings → Privacy & security"
             )
-        if (
-            self.config.get("block_third_party_cookies", False)
-            and (values["storage_access"])
-        ):
-            # Sites you let use their cookies here when they asked (Storage
-            # Access): one item each, by its name alone (a long one fits), to
-            # take it back.
+        grants = site_settings.grants_on(store.sites, host)
+        if self.config.get("block_third_party_cookies", False) and grants:
+            # Sites you let use their cookies on this site when they asked
+            # (Storage Access): one item each, by its name alone (a long one
+            # fits), and until when (30 days from then), to take it back.
             frames = menu.addMenu(tr("Frames allowed their cookies"))
-            for embedded in values["storage_access"]:
+            for where, embedded, until in grants:
+                ends = i18n.date(date.fromtimestamp(until))
                 granted = frames.addAction(embedded)
                 granted.setProperty("steed_user_text", True)
+                granted.setProperty("steed_detail", fill(tr("Until {date}"), date=ends))
                 granted.setCheckable(True)
                 granted.setChecked(True)
                 granted.setStatusTip(
                     fill(
                         tr(
-                            "{site}'s frames may use its cookies here: you allowed "
-                            "it when it asked. Uncheck to take it back"
+                            "{site}'s frames may use its cookies on this site until "
+                            "{date}: you allowed it when it asked. Uncheck to take "
+                            "it back"
                         ),
                         site=embedded,
+                        date=ends,
                     )
                 )
                 granted.toggled.connect(
-                    lambda on, embedded=embedded: self._set_storage_access(
-                        tab, host, embedded, on
+                    lambda on, where=where, embedded=embedded: self._set_storage_access(
+                        tab, where, embedded, on
                     )
                 )
         zoom = round(values["zoom"] * 100)
@@ -513,15 +517,24 @@ class SitesPart:
         host = site_key(tab.url())
         if host is None or site == host:
             return
+        # Both by site (registrable domain), as Chrome grants: the provider's
+        # other hosts, on any page of this site. A frame of this site is no
+        # other site's.
+        grant = webengine.registrable_domain(site)
+        page_site = webengine.registrable_domain(host)
+        if grant == page_site:
+            return
         # Only a site with a frame in the page, whatever the message says.
         frames = webengine.frames(tab.page())[1:]
         if not any(frame.url().host().lower() == site for frame in frames):
             return
-        values = self._site_settings().get(host)
+        from browser.profiles.site_settings import grants_on
+
+        store = self._site_settings()
         if (
             not self.config.get("block_third_party_cookies", False)
-            or values["third_party_cookies"] == "allow"
-            or site in values["storage_access"]
+            or store.get(host)["third_party_cookies"] == "allow"
+            or any(embedded == grant for _, embedded, _ in grants_on(store.sites, host))
         ):
             return
         dismiss_toasts(self, "storage-access")
@@ -531,22 +544,34 @@ class SitesPart:
             fill(
                 tr(
                     "It may need them to sign you in on {host}. Click to let it "
-                    "use them here: only {site}, only on {host}. The site menu "
-                    "takes it back."
+                    "use them here for 30 days: only {site}, only on {page_site}. "
+                    "The site menu takes it back."
                 ),
-                site=site,
+                site=grant,
                 host=host,
+                page_site=page_site,
             ),
-            on_click=lambda: self._set_storage_access(tab, host, site, True),
+            on_click=lambda: self._set_storage_access(tab, host, grant, True),
             about="storage-access",
         )
 
     def _set_storage_access(self, tab, host, site, allowed):
-        """Let site's frames use their cookies on host's pages (allowed), or
-        no longer; the page loads again."""
-        sites = set(self._site_settings().get(host)["storage_access"])
-        sites = sites | {site} if allowed else sites - {site}
-        self._set_site_setting(tab, host, "storage_access", sorted(sites))
+        """Let site's frames use their cookies on host's site for 30 days
+        (allowed), or no longer; the page loads again."""
+        from browser.profiles.site_settings import GRANT_SECONDS
+
+        sites = dict(self._site_settings().get(host)["storage_access"])
+        if allowed:
+            sites[site] = time.time() + GRANT_SECONDS
+        else:
+            sites.pop(site, None)
+        self._site_settings().set(host, "storage_access", sites)
+        # The page loaded with the old setting; reload so it takes effect.
+        url = site_key(tab.url()) if tab in self.tabs else None
+        if url is not None and webengine.registrable_domain(
+            url
+        ) == webengine.registrable_domain(host):
+            tab.reload()
 
     def _page_closed_itself(self, tab):
         """window.close() from a page the engine lets close: one a script

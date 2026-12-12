@@ -3147,6 +3147,10 @@ msgstr ""
 msgid "cookies allowed for {sites}"
 msgstr ""
 
+#: browser/profiles/site_permissions_ui.py
+msgid "{site} until {date}"
+msgstr ""
+
 #: browser/settings/settings_dialog.py
 msgid "Profiles could not be loaded. Close and reopen settings to try again."
 msgstr "Les profils n'ont pas pu être chargés. Fermez et rouvrez les paramètres pour réessayer."
@@ -4378,7 +4382,11 @@ msgid "Frames allowed their cookies"
 msgstr ""
 
 #: browser/window/sites_part.py
-msgid "{site}'s frames may use its cookies here: you allowed it when it asked. Uncheck to take it back"
+msgid "Until {date}"
+msgstr ""
+
+#: browser/window/sites_part.py
+msgid "{site}'s frames may use its cookies on this site until {date}: you allowed it when it asked. Uncheck to take it back"
 msgstr ""
 
 #: browser/window/sites_part.py
@@ -4390,7 +4398,7 @@ msgid "{site} asks to use its cookies here"
 msgstr ""
 
 #: browser/window/sites_part.py
-msgid "It may need them to sign you in on {host}. Click to let it use them here: only {site}, only on {host}. The site menu takes it back."
+msgid "It may need them to sign you in on {host}. Click to let it use them here for 30 days: only {site}, only on {page_site}. The site menu takes it back."
 msgstr ""
 
 #: browser/window/tab.py

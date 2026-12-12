@@ -63,6 +63,19 @@ class PersistenceTests(unittest.TestCase):
                 save_json(config.config_file, [])
                 self.assertEqual(Config().default_profile, "global")
 
+    def test_a_profile_named_default_and_a_search_home_page_stick(self):
+        # Conversions from older defaults ran on every load: a default
+        # profile named "default" became Global, and Google's or DuckDuckGo's
+        # front page as home page became New Tab, so neither could be chosen.
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("pathlib.Path.home", return_value=Path(directory)):
+                config = Config()
+                for home in ("https://www.google.com", "https://www.duckduckgo.com"):
+                    config.update({"default_profile": "default", "home_page": home})
+                    restored = Config()
+                    self.assertEqual(restored.default_profile, "default")
+                    self.assertEqual(restored.get("home_page"), home)
+
     def test_a_new_install_blocks_third_party_cookies(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch("pathlib.Path.home", return_value=Path(directory)):

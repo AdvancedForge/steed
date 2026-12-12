@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from PyQt6 import sip
-from PyQt6.QtCore import QCoreApplication, QEvent, QTimer, QUrl
+from PyQt6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer, QUrl
 from PyQt6.QtWidgets import QApplication
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
@@ -210,6 +210,41 @@ class IncognitoWindowTests(unittest.TestCase):
             self.wait(lambda: self.registry.session(profile) is None)
             self.assertFalse(sip.isdeleted(profile))
             self.wait(lambda: sip.isdeleted(profile))
+        ticks.append(time.monotonic())  # The wait that ended it counts too.
+        timer.stop()
+        longest = max(b - a for a, b in zip(ticks, ticks[1:], strict=False))
+        self.assertLess(longest, 1.0)
+
+    def test_an_incognito_profile_waits_out_a_busy_engine_before_it_goes(self):
+        # Qt WebEngine's profile destructor runs every task the engine has
+        # ready, and goes on while more come: the incognito profile, deleted
+        # as a page in another window logged in a loop, held every window
+        # until the loop ended. It waits for the engine to calm down first.
+        busy = self.load(self.window, "/busy")
+        first = self.incognito()
+        self.load(first, "/page")
+        profile = first.profile_manager.current_profile
+        ticks = [time.monotonic()]
+        timer = QTimer()
+        timer.timeout.connect(lambda: ticks.append(time.monotonic()))
+        timer.start(20)
+        busy.page().runJavaScript(
+            "{ const end = performance.now() + 6000; let i = 0;"
+            " while (performance.now() < end) console.log('busy ' + i++); }"
+        )
+        first.close()
+        # In Qt's event loop, as Steed runs (no sleep between turns).
+        loop, poll, limit = QEventLoop(), QTimer(), QTimer()
+        poll.timeout.connect(lambda: sip.isdeleted(profile) and loop.quit())
+        poll.start(10)
+        limit.setSingleShot(True)
+        limit.timeout.connect(loop.quit)
+        limit.start(30000)
+        loop.exec()
+        poll.stop()
+        limit.stop()
+        self.assertTrue(sip.isdeleted(profile))
+        ticks.append(time.monotonic())  # A wait that ended it counts too.
         timer.stop()
         longest = max(b - a for a, b in zip(ticks, ticks[1:], strict=False))
         self.assertLess(longest, 1.0)

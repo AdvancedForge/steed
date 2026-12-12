@@ -27,6 +27,9 @@ class BrowsingHistory(QObject):
     """Shared by windows using the same profile; private history has no path."""
 
     changed = pyqtSignal()
+    # Pages you deleted (their addresses), as you delete them: history sync
+    # dates each deletion then (browser.settings.sync). Not what sync removes.
+    deleted = pyqtSignal(list)
 
     def __init__(self, path: Path | None, parent=None, limit=HISTORY_LIMIT):
         super().__init__(parent)
@@ -120,10 +123,13 @@ class BrowsingHistory(QObject):
     def clear(self) -> None:
         if self._closed:
             return
+        gone = list(self._entries)
         self._entries.clear()
         self.memory.forget(0)
         self._changed()
         self.flush()
+        if gone:
+            self.deleted.emit(gone)
 
     def remove(self, url: str) -> bool:
         """Forget one page (and any text remembered from it)."""
@@ -135,6 +141,7 @@ class BrowsingHistory(QObject):
             forget(url)
         self._changed()
         self.flush()
+        self.deleted.emit([url])
         return True
 
     def remove_since(self, since: float) -> list[str]:
@@ -148,6 +155,7 @@ class BrowsingHistory(QObject):
         if gone:
             self._changed()
             self.flush()
+            self.deleted.emit(gone)
         return gone
 
     def remove_between(self, start: float, end: float) -> list[str]:
@@ -163,6 +171,7 @@ class BrowsingHistory(QObject):
         if gone:
             self._changed()
             self.flush()
+            self.deleted.emit(gone)
         return gone
 
     def merge_synced(self, visits, removed=()) -> None:
