@@ -13,7 +13,7 @@ from page_tools import test_writing_help as fixture
 
 from browser.agents.providers import local_models, quick_jobs
 from browser.history.history_find import find_prompt, parse_matches
-from browser.history.history_topics import parse_topics, topics_prompt
+from browser.history.topic_groups import parse_topics, topics_prompt
 from browser.tabs.tab_organizer import organize_prompt, parse_plan
 from browser.watches import watches
 

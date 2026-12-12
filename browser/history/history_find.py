@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from browser.history.history_topics import SENSITIVE
+from browser.history.topic_groups import SENSITIVE
 from browser.surfaces.html_dialog import HtmlSettingsDialog, needs_selection
 
 # Words that describe a page without being in it ("that article last week").

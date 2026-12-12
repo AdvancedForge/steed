@@ -360,13 +360,13 @@ def _plan_answer(reply, task):
 
 
 def _topics_prompt(task, small):
-    from browser.history.history_topics import topics_prompt
+    from browser.history.topic_groups import topics_prompt
 
     return topics_prompt([(p["title"], p["url"]) for p in task["pages"]], small=small)
 
 
 def _topics_answer(reply, task):
-    from browser.history.history_topics import parse_topics
+    from browser.history.topic_groups import parse_topics
 
     topics = parse_topics(reply, len(task["pages"]))
     return {

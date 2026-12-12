@@ -358,7 +358,7 @@ class HardSetTests(unittest.TestCase):
             _when,
             question_prompt,
         )
-        from browser.history import history_find, history_topics
+        from browser.history import history_find, topic_groups
         from browser.tabs import tab_organizer
         from browser.watches.watches import SMALL_JUDGE_CHARS
 
@@ -375,7 +375,7 @@ class HardSetTests(unittest.TestCase):
                     self.assertIn(n - 1, shown)  # Still listed in a small prompt.
         for task in self.tasks["history_topics"]:
             pages, topics = task["input"]["pages"], task["expected"]["topics"]
-            self.assertLessEqual(len(pages), history_topics.SMALL_PAGES, task["id"])
+            self.assertLessEqual(len(pages), topic_groups.SMALL_PAGES, task["id"])
             self.assertLessEqual(len(topics), 8, task["id"])
         for task in self.tasks["organize_tabs"]:
             tabs, expected = task["input"]["tabs"], task["expected"]
