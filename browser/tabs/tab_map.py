@@ -489,7 +489,7 @@ class TabMap(QWidget):
         self.used = once_words(report) if isinstance(report, dict) else ""
 
     def _suggested(self, reply, ids):
-        from browser.tabs.tab_organizer import parse_plan
+        from browser.tabs.tab_plan import parse_plan
 
         self.asking = None
         plan = parse_plan(reply, len(ids))

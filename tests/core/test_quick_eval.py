@@ -359,7 +359,7 @@ class HardSetTests(unittest.TestCase):
             question_prompt,
         )
         from browser.history import find_pages, topic_groups
-        from browser.tabs import tab_organizer
+        from browser.tabs import tab_plan
         from browser.watches.watches import SMALL_JUDGE_CHARS
 
         for task in self.tasks["find_page"]:
@@ -379,9 +379,9 @@ class HardSetTests(unittest.TestCase):
             self.assertLessEqual(len(topics), 8, task["id"])
         for task in self.tasks["organize_tabs"]:
             tabs, expected = task["input"]["tabs"], task["expected"]
-            self.assertLessEqual(len(tabs), tab_organizer.SMALL_TABS, task["id"])
+            self.assertLessEqual(len(tabs), tab_plan.SMALL_TABS, task["id"])
             self.assertTrue(all(len(t["title"]) <= 80 for t in tabs), task["id"])
-            self.assertLessEqual(len(expected["groups"]), tab_organizer.MAX_GROUPS)
+            self.assertLessEqual(len(expected["groups"]), tab_plan.MAX_GROUPS)
             grouped = {n for group in expected["groups"] for n in group}
             self.assertFalse(grouped & set(expected["duplicates"]), task["id"])
         for task in self.tasks["watch_check"]:

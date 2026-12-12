@@ -341,13 +341,13 @@ def _find_answer(reply, task):
 
 
 def _plan_prompt(task, small):
-    from browser.tabs.tab_organizer import organize_prompt
+    from browser.tabs.tab_plan import organize_prompt
 
     return organize_prompt([(t["title"], t["url"]) for t in task["tabs"]], small=small)
 
 
 def _plan_answer(reply, task):
-    from browser.tabs.tab_organizer import parse_plan
+    from browser.tabs.tab_plan import parse_plan
 
     plan = parse_plan(reply, len(task["tabs"]))
     if plan is None:
