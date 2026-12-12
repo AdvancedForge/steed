@@ -1,4 +1,4 @@
-"""A task service on a real signed-in profile (work), for tests that drive pages in it."""
+"""A task service on a synthetic "work" profile, for tests that drive pages in it."""
 
 import tempfile
 from pathlib import Path
