@@ -12,7 +12,7 @@ import repo
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from agents.chat.test_ask_agent import FakeSidebar
+from agents.chat.ask_agent_support import FakeSidebar
 from browser.agents.chat.agent_sidebar import AgentSidebar
 from browser.agents.providers import agent_once
 from browser.desktop.desktop_notify import DesktopNotifier
