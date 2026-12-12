@@ -810,7 +810,7 @@ def label(setting):
 
 def settings_place(setting):
     """(section, element, name, heading) of its switch in Settings, or None."""
-    from browser.menus.command_palette import settings_index
+    from browser.settings.settings_index import settings_index
 
     element = ELEMENTS.get(setting.key, setting.key)
     for section, heading, found, name, _ in settings_index():

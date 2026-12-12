@@ -34,17 +34,17 @@ class PathsTests(unittest.TestCase):
     def test_pages_assets_and_data_are_read_through_paths(self):
         from browser import i18n, webengine
         from browser.look import page_style
-        from browser.menus import command_palette
         from browser.navigation import error_page
         from browser.privacy import cookie_banners, link_cleaning, scriptlets
         from browser.reading import reader_engines
+        from browser.settings import settings_index
 
         self.assertEqual(webengine.FONTS, paths.FONTS)
         self.assertTrue((webengine.FONTS / "fonts.conf").is_file())
         self.assertEqual(i18n.RUNTIME, paths.WEB / "i18n.js")
         self.assertEqual(page_style.ROOT_CSS, paths.WEB / "root.css")
         self.assertEqual(error_page.ASSETS, paths.WEB)
-        self.assertEqual(command_palette.SETTINGS_PAGE, paths.WEB / "settings.html")
+        self.assertEqual(settings_index.SETTINGS_PAGE, paths.WEB / "settings.html")
         self.assertEqual(cookie_banners.DATA, paths.DATA)
         self.assertEqual(scriptlets.LIBRARY, paths.DATA / "scriptlets.js")
         self.assertEqual(link_cleaning.CLEARURLS, paths.DATA / "clearurls.json")
@@ -52,7 +52,7 @@ class PathsTests(unittest.TestCase):
         for path in (
             i18n.RUNTIME,
             page_style.ROOT_CSS,
-            command_palette.SETTINGS_PAGE,
+            settings_index.SETTINGS_PAGE,
             scriptlets.LIBRARY,
             link_cleaning.CLEARURLS,
             paths.ASSETS / "start_page.css",
