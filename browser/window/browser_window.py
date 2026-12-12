@@ -136,7 +136,7 @@ class BrowserWindow(
         """incognito: the incognito window's engine profile this window
         shares (one opened from it); else an incognito window starts empty."""
         super().__init__()
-        from browser.look.chrome_style import quick_tooltips
+        from browser.look.tooltip_style import quick_tooltips
 
         # Tooltips after 400 ms, not Qt's 700 (design reviews).
         quick_tooltips(QApplication.instance())
