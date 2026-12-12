@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from recipe_support import TOKEN, recipe_data
 
-from agents.connectors import test_connector_recipes as recipes
+from agents.connectors.connector_recipe_support import RecipeStoreFixture
 from agents.connectors.recipe_oauth_support import (
     REFRESH,
     ROTATED,
@@ -84,10 +84,10 @@ class RecipeIdentityGrammarTests(unittest.TestCase):
 
 
 class RecipeIdentityInterpreterTests(unittest.TestCase):
-    connect = recipes.RecipeStoreAndInterpreterTests.connect
+    connect = RecipeStoreFixture.connect
 
     def setUp(self):
-        recipes.RecipeStoreAndInterpreterTests.setUp(self)
+        RecipeStoreFixture.setUp(self)
         self.recipe = identity_recipe()
         self.catalog.install(self.recipe)
         self.document = {
