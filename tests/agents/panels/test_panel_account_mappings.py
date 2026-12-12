@@ -7,7 +7,7 @@ from copy import deepcopy
 
 from PyQt6.QtWidgets import QListWidget, QTableWidget
 
-from agents.panels import test_panel_accounts as accounts_fixture
+from agents.panels.panel_account_support import AccountPanelFixture
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog, source_caption
 from browser.agents.panels.panel_mapping import project_result
@@ -76,21 +76,19 @@ class MappingFormatTests(unittest.TestCase):
 
 
 class AccountMappingTests(unittest.TestCase):
-    setUpClass = classmethod(accounts_fixture.AccountPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        accounts_fixture.AccountPanelTests.tearDownClass.__func__
-    )
-    tearDown = accounts_fixture.AccountPanelTests.tearDown
-    command = accounts_fixture.AccountPanelTests.command
-    wait_for = accounts_fixture.AccountPanelTests.wait_for
-    window = accounts_fixture.AccountPanelTests.window
-    propose = accounts_fixture.AccountPanelTests.propose
-    view = accounts_fixture.AccountPanelTests.view
-    refresh = accounts_fixture.AccountPanelTests.refresh
-    finished = accounts_fixture.AccountPanelTests.finished
+    setUpClass = classmethod(AccountPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AccountPanelFixture.tearDownClass.__func__)
+    tearDown = AccountPanelFixture.tearDown
+    command = AccountPanelFixture.command
+    wait_for = AccountPanelFixture.wait_for
+    window = AccountPanelFixture.window
+    propose = AccountPanelFixture.propose
+    view = AccountPanelFixture.view
+    refresh = AccountPanelFixture.refresh
+    finished = AccountPanelFixture.finished
 
     def setUp(self):
-        accounts_fixture.AccountPanelTests.setUp(self)
+        AccountPanelFixture.setUp(self)
         self.source["version"] = 7
         self.source["widgets"][0].update(kind="table", mapping=deepcopy(MAPPING))
         self.http.body["body"] = [

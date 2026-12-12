@@ -8,8 +8,8 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
 from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.panels import test_panel_accounts as accounts
 from agents.panels import test_panel_library as library
+from agents.panels.panel_account_support import AccountPanelFixture
 from agents.panels.panel_input_support import PanelInputFixture
 
 
@@ -203,14 +203,14 @@ class HtmlPanelFormTests(unittest.TestCase):
 
 
 class HtmlPanelAccountTests(unittest.TestCase):
-    setUpClass = classmethod(accounts.AccountPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(accounts.AccountPanelTests.tearDownClass.__func__)
-    setUp = accounts.AccountPanelTests.setUp
-    tearDown = accounts.AccountPanelTests.tearDown
-    command = accounts.AccountPanelTests.command
-    wait_for = accounts.AccountPanelTests.wait_for
-    window = accounts.AccountPanelTests.window
-    propose = accounts.AccountPanelTests.propose
+    setUpClass = classmethod(AccountPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AccountPanelFixture.tearDownClass.__func__)
+    setUp = AccountPanelFixture.setUp
+    tearDown = AccountPanelFixture.tearDown
+    command = AccountPanelFixture.command
+    wait_for = AccountPanelFixture.wait_for
+    window = AccountPanelFixture.window
+    propose = AccountPanelFixture.propose
     ready = HtmlMenuFixture.ready
     value = HtmlMenuFixture.value
     control = HtmlMenuFixture.control
