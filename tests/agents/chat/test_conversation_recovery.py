@@ -10,22 +10,22 @@ import repo
 from PyQt6.QtWidgets import QApplication
 from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.providers import test_html_agents as agents
+from agents.providers.html_agents_support import HtmlAgentFixture
 from browser.agents.chat.conversation_recovery import recent_context
 from browser.agents.providers.codex_provider import CodexProvider
 
 
 class ConversationRecoveryTests(unittest.TestCase):
-    setUpClass = classmethod(agents.HtmlAgentTests.setUpClass.__func__)
-    tearDownClass = classmethod(agents.HtmlAgentTests.tearDownClass.__func__)
-    setUp = agents.HtmlAgentTests.setUp
-    tearDown = agents.HtmlAgentTests.tearDown
-    sidebar = agents.HtmlAgentTests.sidebar
-    loaded = agents.HtmlAgentTests.loaded
-    value = agents.HtmlAgentTests.value
-    wait_for = agents.HtmlAgentTests.wait_for
-    command = agents.HtmlAgentTests.command
-    connect_task = agents.HtmlAgentTests.connect_task
+    setUpClass = classmethod(HtmlAgentFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlAgentFixture.tearDownClass.__func__)
+    setUp = HtmlAgentFixture.setUp
+    tearDown = HtmlAgentFixture.tearDown
+    sidebar = HtmlAgentFixture.sidebar
+    loaded = HtmlAgentFixture.loaded
+    value = HtmlAgentFixture.value
+    wait_for = HtmlAgentFixture.wait_for
+    command = HtmlAgentFixture.command
+    connect_task = HtmlAgentFixture.connect_task
     control = HtmlMenuFixture.control
     ready = HtmlMenuFixture.ready
 

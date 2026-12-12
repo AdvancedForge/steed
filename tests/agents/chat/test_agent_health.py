@@ -4,23 +4,23 @@ import time
 import unittest
 
 from agents.gateway import test_agent_gateway as gateway
-from agents.providers import test_html_agents as html
+from agents.providers.html_agents_support import HtmlAgentFixture
 from browser.agents.chat.agent_sidebar import AgentSidebar
 
 
 class AgentHealthTests(unittest.TestCase):
-    setUpClass = classmethod(html.HtmlAgentTests.setUpClass.__func__)
-    tearDownClass = classmethod(html.HtmlAgentTests.tearDownClass.__func__)
-    setUp = html.HtmlAgentTests.setUp
-    tearDown = html.HtmlAgentTests.tearDown
-    wait_for = html.HtmlAgentTests.wait_for
-    command = html.HtmlAgentTests.command
-    sidebar = html.HtmlAgentTests.sidebar
-    connect_task = html.HtmlAgentTests.connect_task
-    loaded = html.HtmlAgentTests.loaded
-    value = html.HtmlAgentTests.value
-    input = html.HtmlAgentTests.input
-    click = html.HtmlAgentTests.click
+    setUpClass = classmethod(HtmlAgentFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlAgentFixture.tearDownClass.__func__)
+    setUp = HtmlAgentFixture.setUp
+    tearDown = HtmlAgentFixture.tearDown
+    wait_for = HtmlAgentFixture.wait_for
+    command = HtmlAgentFixture.command
+    sidebar = HtmlAgentFixture.sidebar
+    connect_task = HtmlAgentFixture.connect_task
+    loaded = HtmlAgentFixture.loaded
+    value = HtmlAgentFixture.value
+    input = HtmlAgentFixture.input
+    click = HtmlAgentFixture.click
 
     def test_read_is_not_working_and_offline_drafts_survive_reconnection_without_send(
         self,
