@@ -2,20 +2,25 @@
 
 import base64
 import sys
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.tasks.test_task_workspace import WorkspaceTests  # noqa: E402
+from agents.tasks.task_workspace_support import WorkspaceFixture  # noqa: E402
 from PyQt6 import sip  # noqa: E402
 
 from browser.agents.approvals.task_dialog import TaskDialog  # noqa: E402
 
 
+class WorkspaceCase(WorkspaceFixture, unittest.TestCase):
+    """The workspace fixture, as one case this script drives by hand."""
+
+
 def check():
-    WorkspaceTests.setUpClass()
-    case = WorkspaceTests()
+    WorkspaceCase.setUpClass()
+    case = WorkspaceCase()
     case.setUp()
     dialog = None
     try:
