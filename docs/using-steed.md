@@ -2437,11 +2437,11 @@ writing `{last}`:
 | Step | What it does |
 | --- | --- |
 | Read a page | the page's text, read in the background with your sign-ins |
-| Read pages, signing in | a routine's reading: saved steps, then pages, signing in with your saved login if a page asks |
+| Read pages, signing in | a routine's reading: saved steps, then pages, signing in with your saved login if a page asks; a page that still asks you to sign in is left out, and a notification says so (clicking it opens the page) |
 | Add what Steed noticed | the watched pages that changed since the last run |
 | Fetch a web address | the response, without cookies |
 | Ask your assistant | a one-off answer from the assistant you chose, with no tools |
-| Start a chat | a new agent chat with the text, which may act with your approvals |
+| Start a chat | a new agent chat with the text, which may act with your approvals; with no agent set up, a notification says so |
 | Run a skill | one of your skills, with the text |
 | Notify me | a desktop notification: a short result whole; of a longer one, its first lines and how many more, and clicking it shows it all (the run in History) |
 | Open a page | a new tab |

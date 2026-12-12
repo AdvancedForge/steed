@@ -792,14 +792,20 @@ class AgentToolsPart:
 
         def automation_chat(automation, text):
             window = window_for(automation)
-            if (
-                window is not None
-                and window.agent_message(text, send=True, new_chat=True) is not None
-            ):
+            if window is None:
+                return
+            if window.agent_message(text, send=True, new_chat=True) is None:
+                # As routines said before they ran as automations.
                 notifier.notify(
-                    f"Automation “{automation['name']}” started a chat",
-                    "Your agent's answer will be in the agent sidebar.",
+                    f"Automation “{automation['name']}” could not start a chat",
+                    "No agent is set up. Choose Agents → Add an assistant…",
+                    kind="needs_me",
                 )
+                return
+            notifier.notify(
+                f"Automation “{automation['name']}” started a chat",
+                "Your agent's answer will be in the agent sidebar.",
+            )
 
         def automation_skill(automation, skill, text):
             window = window_for(automation)
@@ -833,6 +839,26 @@ class AgentToolsPart:
 
         automations.notified.connect(automation_notified)
         automations.open_page.connect(automation_open)
+
+        def automation_needs_you(automation, url):
+            # A page its reading step left out: what it gives on says Steed
+            # told you (routines.SIGNED_OUT).
+            def open_it():
+                window = window_for(automation)
+                if window is not None:
+                    window._new_tab(url=url)
+                    window.raise_()
+                    window.activateWindow()
+
+            notifier.notify(
+                f"Automation “{automation['name']}” needs you to sign in",
+                f"{QUrl(url).host()} asks you to sign in, so this run goes on "
+                "without it. Sign in and the next run will read it.",
+                on_click=open_it,
+                kind="needs_me",
+            )
+
+        automations.needs_you.connect(automation_needs_you)
 
         def routine_needs_you(routine, url):
             def open_it():

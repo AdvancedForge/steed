@@ -170,25 +170,36 @@ class RoutineTests(unittest.TestCase):
         self.assertTrue(automations.get(routine["id"])["paused"])
 
     def test_a_page_that_asks_you_to_sign_in_comes_to_you(self):
+        # A routine runs as the automation it is: the agent is told Steed
+        # told you (SIGNED_OUT), so Steed does (only routines' old runner
+        # did, and it never ran any more).
         self.window._watch_alerts()
         mail = self.url.replace("/inbox", "/mail")
         routine = self.service.add(
             {"name": "Mail", "ask": "Anything new?", "pages": [mail, self.url]}
         )
+        automations = self.window.profile_manager.registry.automations
         with (
             patch.object(
                 BrowserWindow, "agent_message", return_value="task"
             ) as message,
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
+            automations.run(routine["id"])
             self.wait(lambda: message.called)
         text = message.call_args.args[0]
         self.assertIn(routines.SIGNED_OUT, text)
         self.assertNotIn("Secret mail list", text)
         self.assertIn("rent due Friday", text)
-        titles = [call.args[0] for call in notify.call_args_list]
-        self.assertIn("Routine “Mail” needs you to sign in", titles)
+        said = {call.args[0]: call for call in notify.call_args_list}
+        self.assertIn("Automation “Mail” needs you to sign in", said)
+        note = said["Automation “Mail” needs you to sign in"]
+        self.assertIn("127.0.0.1 asks you to sign in", note.args[1])
+        # Clicking it opens the page that asked.
+        opened = len(self.window.tabs)
+        note.kwargs["on_click"]()
+        self.assertEqual(len(self.window.tabs), opened + 1)
+        self.assertEqual(self.window.tabs[-1].url().toString(), mail)
 
     def run_and_wait(self, routine):
         with (
@@ -296,15 +307,20 @@ class RoutineTests(unittest.TestCase):
         dialog.deleteLater()
 
     def test_without_an_agent_you_are_told(self):
+        # As the automation it is: its chat can't start without an agent.
         self.window._watch_alerts()
         routine = self.service.add({"name": "Brief", "ask": "Hi"})
+        automations = self.window.profile_manager.registry.automations
         with (
             patch.object(BrowserWindow, "agent_message", return_value=None),
             patch.object(DesktopNotifier, "notify") as notify,
         ):
-            self.service.run(routine)
+            automations.run(routine["id"])
             self.wait(lambda: notify.called)
-        self.assertIn("could not start", notify.call_args.args[0])
+        self.assertEqual(
+            notify.call_args.args[0], "Automation “Brief” could not start a chat"
+        )
+        self.assertIn("Add an assistant", notify.call_args.args[1])
 
     def test_the_editor_saves_and_explains_mistakes(self):
         editor = RoutineEditor(self.service, "global", parent=self.window)
