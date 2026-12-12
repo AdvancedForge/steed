@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QPlainTextEdit
 from qt_test_support import application
 from recipe_support import TOKEN
 
-from agents.proposals import test_recipe_proposals as fixtures
+from agents.proposals.recipe_proposal_support import RecipeProposalFixture
 from browser.agents.connectors.app_accounts import AccountError, AccountStore
 from browser.agents.connectors.app_oauth import ApiError
 from browser.agents.connectors.connector_recipes import (
@@ -604,14 +604,14 @@ if __name__ == "__main__":
 class TypedReadServiceTests(unittest.TestCase):
     """Typed inputs travel through the real app.call_tool receipt pipeline."""
 
-    setUpClass = fixtures.RecipeProposalTests.__dict__["setUpClass"]
-    tearDown = fixtures.RecipeProposalTests.tearDown
-    wait_for = fixtures.RecipeProposalTests.wait_for
-    call = fixtures.RecipeProposalTests.call
-    task = fixtures.RecipeProposalTests.task
+    setUpClass = RecipeProposalFixture.__dict__["setUpClass"]
+    tearDown = RecipeProposalFixture.tearDown
+    wait_for = RecipeProposalFixture.wait_for
+    call = RecipeProposalFixture.call
+    task = RecipeProposalFixture.task
 
     def setUp(self):
-        fixtures.RecipeProposalTests.setUp(self)
+        RecipeProposalFixture.setUp(self)
         self.http = QueryRecipeHttp()
         self.recipe = parse(query_data())
         self.manager.install_recipe(self.recipe)

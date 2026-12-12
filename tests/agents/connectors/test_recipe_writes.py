@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import WriteRecipeHttp, write_recipe
 
 from agents.connectors.recipe_oauth_support import AUTH, OAuthHttp
-from agents.proposals import test_recipe_proposals as fixtures
+from agents.proposals.recipe_proposal_support import RecipeProposalFixture
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.connector_recipes import (
     RECIPE_WRITE_EXAMPLE,
@@ -98,14 +98,14 @@ class RecipeWriteGrammarTests(unittest.TestCase):
 
 
 class RecipeWriteTests(unittest.TestCase):
-    setUpClass = fixtures.RecipeProposalTests.__dict__["setUpClass"]
-    tearDown = fixtures.RecipeProposalTests.tearDown
-    wait_for = fixtures.RecipeProposalTests.wait_for
-    call = fixtures.RecipeProposalTests.call
-    upload = fixtures.RecipeProposalTests.upload
+    setUpClass = RecipeProposalFixture.__dict__["setUpClass"]
+    tearDown = RecipeProposalFixture.tearDown
+    wait_for = RecipeProposalFixture.wait_for
+    call = RecipeProposalFixture.call
+    upload = RecipeProposalFixture.upload
 
     def setUp(self):
-        fixtures.RecipeProposalTests.setUp(self)
+        RecipeProposalFixture.setUp(self)
         self.http = WriteRecipeHttp()
         self.recipe = write_recipe()
         self.manager.install_recipe(self.recipe)
