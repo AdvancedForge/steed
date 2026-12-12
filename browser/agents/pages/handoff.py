@@ -14,8 +14,8 @@ from uuid import uuid4
 
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 # What the agent needs, in words the person reads first.

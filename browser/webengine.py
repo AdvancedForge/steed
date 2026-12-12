@@ -42,6 +42,7 @@ from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
     QWebEngineDownloadRequest,
     QWebEnginePage,
+    QWebEnginePermission,
     QWebEngineProfile,
     QWebEngineScript,
     QWebEngineSettings,
@@ -530,38 +531,18 @@ def attach_devtools(page, tools) -> None:
     page.setDevToolsPage(tools)
 
 
-# Newer engines hand permissions over as an object; older ones as a feature
-# enum on the page (Qt before 6.8).
-_PERMISSION = getattr(QtWebEngineCore, "QWebEnginePermission", None)
-# The engine's permission request type, for tests and type checks (or None).
-Permission = _PERMISSION
-MODERN_PERMISSIONS = _PERMISSION is not None
+# The engine's permission request type, for tests and type checks.
+Permission = QWebEnginePermission
 
 
-def on_permission(page, modern, legacy, *, modern_available=None) -> None:
-    """modern(permission) or legacy(page, origin, feature) for each request."""
-    if modern_available is None:
-        modern_available = MODERN_PERMISSIONS
-    if modern_available and hasattr(page, "permissionRequested"):
-        page.permissionRequested.connect(modern)
-    else:
-        page.featurePermissionRequested.connect(
-            lambda origin, feature: legacy(page, origin, feature)
-        )
+def on_permission(page, handler) -> None:
+    """handler(permission) for each permission request the page makes."""
+    page.permissionRequested.connect(handler)
 
 
 def keep_permission(permission):
     """A copy of a permission request that outlives the signal delivering it."""
-    return _PERMISSION(permission)
-
-
-def answer_legacy_permission(page, origin, feature, allowed: bool) -> None:
-    policy = QWebEnginePage.PermissionPolicy
-    page.setFeaturePermission(
-        origin,
-        feature,
-        policy.PermissionGrantedByUser if allowed else policy.PermissionDeniedByUser,
-    )
+    return QWebEnginePermission(permission)
 
 
 def on_download(profile, handler) -> None:

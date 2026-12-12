@@ -325,7 +325,6 @@ class TabMenuPart:
         "audioMutedChanged",
         "zoomFactorChanged",
         "permissionRequested",
-        "featurePermissionRequested",
         "desktopMediaRequested",
         "fullScreenRequested",
     )

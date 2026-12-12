@@ -1,4 +1,4 @@
-"""Configuration management for the custom browser."""
+"""Configuration management for Steed."""
 
 import os
 from pathlib import Path

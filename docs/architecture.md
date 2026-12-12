@@ -176,11 +176,10 @@ engine means another version of that one module. It provides:
   later (a QTimer), never with `exec()` in the handler.
 - **Frames, cookies, developer tools:** `frames(page)`, `main_frame`,
   `cookie_store(profile)`, `devtools_of(page)`, `attach_devtools(page, tools)`.
-- **Permissions and downloads:** `on_permission(page, modern, legacy)`,
-  `keep_permission`, `answer_legacy_permission`, `MODERN_PERMISSIONS`,
-  `on_download(profile, handler)`, `save_page(page, path, "single" |
-  "complete" | "mhtml")`, `Channel` (the bridge to Steed's own pages) and
-  `WebAuthRequest` (passkey prompts).
+- **Permissions and downloads:** `on_permission(page, handler)`,
+  `keep_permission`, `on_download(profile, handler)`, `save_page(page, path,
+  "single" | "complete" | "mhtml")`, `Channel` (the bridge to Steed's own pages)
+  and `WebAuthRequest` (passkey prompts).
 - **Tab lifecycle and crashes:** `tab_state(page)` (`"active"`, `"frozen"`,
   `"unloaded"`), `set_tab_state`, `wake`, `lightest_state`, `deeper`, and
   `crash_reason(status)`.

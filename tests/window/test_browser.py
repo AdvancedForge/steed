@@ -380,7 +380,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.home_patch.start()
         config = Config()
-        self.local_page = (repo.ROOT / "codec_test.html").as_uri()
+        self.local_page = (repo.FIXTURES / "codec_test.html").as_uri()
         config.update(
             {
                 "home_page": self.local_page,
@@ -1438,6 +1438,8 @@ class BrowserTests(unittest.TestCase):
 
     def test_tabs_and_profile_switching(self):
         self.window._new_tab(self.local_page, "Codec")
+        # The local page itself, not the engine's "file not found" page.
+        self.wait_for(lambda: self.window.tabs[-1].title() == "Codec test")
         self.window.tabs[-1].group = "Media"
         self.window._save_current_tabs()
         self.assertEqual(len(self.window.tab_manager.get_saved_tabs()), 2)
@@ -1541,7 +1543,6 @@ class BrowserTests(unittest.TestCase):
         bar.dispose()
         bar.deleteLater()
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_permission_response_uses_request_object(self):
         permission = Mock()
         permission.permissionType.return_value = (
@@ -1581,7 +1582,6 @@ class BrowserTests(unittest.TestCase):
         dialog = self.bubble(index)
         next(b for b in dialog.findChildren(QPushButton) if b.text() == text).click()
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_website_permission_uses_requesting_page_profile_and_is_reusable(self):
         page = self.quiet_page(self.window.tabs[0])
         original = self.window.profile_manager.registry.site_permission_context(
@@ -1608,7 +1608,6 @@ class BrowserTests(unittest.TestCase):
         )
         self.assertEqual(self.window.permission_bubbles.waiting, [])
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_allow_once_and_closing_the_question_never_save_website_rules(self):
         feature = QWebEnginePermission.PermissionType.Geolocation
         answers = []
@@ -1626,7 +1625,6 @@ class BrowserTests(unittest.TestCase):
         self.assertFalse(self.window._ask_permission(origin, feature))
         self.assertEqual(self.window.permission_bubbles.waiting, [])
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_a_blocked_site_is_refused_without_asking_again(self):
         feature = QWebEnginePermission.PermissionType.Geolocation
         page = self.quiet_page(self.window.tabs[0])
@@ -1650,7 +1648,6 @@ class BrowserTests(unittest.TestCase):
         store = self.window.profile_manager.registry.site_permissions
         self.assertEqual(store.rules()[0]["decision"], "block")
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_the_bubble_leaves_the_keyboard_and_the_window_to_you(self):
         from PyQt6.QtWidgets import QApplication
 
@@ -1687,7 +1684,6 @@ class BrowserTests(unittest.TestCase):
         permission.deny.assert_not_called()
         self.assertFalse(host.isVisible())
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_a_bubble_goes_with_its_tab_and_waits_while_you_are_elsewhere(self):
         first = self.window.tabs[0]
         second = self.window._new_tab(url="about:blank", return_tab=True)
@@ -1730,7 +1726,6 @@ class BrowserTests(unittest.TestCase):
         self.assertEqual(bubbles.waiting, [])
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_a_tab_that_loads_another_page_takes_its_question_with_it(self):
         tab = self.window.tabs[0]
         self.quiet_page(tab)
@@ -1748,7 +1743,6 @@ class BrowserTests(unittest.TestCase):
         self.assertTrue(sip.isdeleted(shown) or not shown.isVisible())
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_website_persistence_failure_denies_engine_request(self):
         permission = Mock()
         permission.permissionType.return_value = (
@@ -1770,7 +1764,6 @@ class BrowserTests(unittest.TestCase):
         permission.grant.assert_not_called()
         self.assertFalse(self.window.profile_manager.registry.site_permissions.rules())
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_native_permission_policy_always_defers_to_steed_choices(self):
         registry = self.window.profile_manager.registry
         for profile in (*registry.profiles.values(), registry.search_profile):
@@ -1792,7 +1785,6 @@ class BrowserTests(unittest.TestCase):
             )["key"],
         )
 
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_shutdown_during_website_prompt_does_not_persist_choice(self):
         feature = QWebEnginePermission.PermissionType.MediaVideoCapture
         answers = []

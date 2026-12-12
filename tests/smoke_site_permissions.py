@@ -18,13 +18,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qt_test_support import application, keep_directory  # noqa: E402
 
 from browser.config import Config  # noqa: E402
-from browser.webengine import Permission as QWebEnginePermission  # noqa: E402
 from browser.window.browser_window import BrowserWindow  # noqa: E402
 
 
 def check():
-    if QWebEnginePermission is None:
-        raise RuntimeError("This smoke check requires Qt 6.8 or newer")
     app = application()
 
     class Handler(BaseHTTPRequestHandler):

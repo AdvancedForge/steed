@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point for the custom browser."""
+"""Entry point for Steed."""
 
 import logging
 import os
