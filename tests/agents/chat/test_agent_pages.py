@@ -5,6 +5,7 @@ import unittest
 from PyQt6.QtCore import QCoreApplication, QEvent
 
 from agents.pages import test_live_tabs as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.chat import agent_pages
 from browser.agents.tasks.task_policy import TaskPermissionError
 
@@ -348,7 +349,7 @@ class TaskNotificationTests(unittest.TestCase):
             b"</script>"
         )
         task = self.task()
-        grant = fixtures.fixtures.TaskProfileTests.request(
+        grant = TaskProfileFixture.request(
             self, task, actions=["navigate", "read", "live", "inspect"]
         )
         self.service.approve_grant(task, grant.grant_id)

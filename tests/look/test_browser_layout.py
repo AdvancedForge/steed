@@ -11,7 +11,7 @@ profile in test_layout_preferences.py.
 import json
 import unittest
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6.QtCore import Qt
 from settings import test_html_settings as html
 
@@ -27,11 +27,11 @@ from browser.window.browser_window import BrowserWindow
 
 
 class BrowserLayoutTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
     value = html.HtmlSettingsTests.value
 
     def window(self) -> BrowserWindow:

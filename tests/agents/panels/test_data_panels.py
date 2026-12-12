@@ -10,7 +10,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.panels.data_panel_format import (
     PANEL_EXAMPLE,
@@ -79,13 +79,13 @@ class PanelFormatTests(unittest.TestCase):
 
 
 class DataPanelTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
-    command = profiles.TaskProfileTests.command
-    request = profiles.TaskProfileTests.request
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
 
     def task(self, *, grant=True):
         task = self.command("task.create", objective="Synthetic profile dashboard")

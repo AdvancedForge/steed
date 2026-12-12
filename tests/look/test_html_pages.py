@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from agents.tasks import test_task_profiles as task_fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
@@ -24,7 +24,7 @@ class HtmlPageTests(unittest.TestCase):
     wait_for = fixtures.HtmlSettingsTests.wait_for
     value = fixtures.HtmlSettingsTests.value
     click = fixtures.HtmlSettingsTests.click
-    command = task_fixtures.TaskProfileTests.command
+    command = TaskProfileFixture.command
 
     def loaded(self, name="style"):
         window = BrowserWindow()

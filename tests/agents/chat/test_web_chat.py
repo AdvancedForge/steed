@@ -6,18 +6,18 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QApplication, QLabel
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.chat.web_chat import WebChatPromptDialog
 from browser.window.browser_window import BrowserWindow
 
 
 class WebChatTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
-    wait_for = fixtures.TaskProfileTests.wait_for
-    command = fixtures.TaskProfileTests.command
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
 
     def window(self):
         window = BrowserWindow()

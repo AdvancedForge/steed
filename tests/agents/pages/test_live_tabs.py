@@ -9,7 +9,7 @@ from PyQt6.QtCore import QEvent, QPoint, QRect, Qt, QUrl
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWebEngineCore import QWebEngineSettings
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.gateway.agent_tools import json_value
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_client import TaskClient
@@ -57,12 +57,12 @@ VALUES = (
 
 
 class LiveTabsTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
-    wait_for = fixtures.TaskProfileTests.wait_for
-    command = fixtures.TaskProfileTests.command
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
 
     def window(self, profile="work"):
         window = BrowserWindow()

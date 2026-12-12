@@ -8,21 +8,21 @@ from prompt_pattern import check_prompt
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QScrollArea
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.window.browser_window import BrowserWindow
 
 
 class TaskApprovalTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
-    command = profiles.TaskProfileTests.command
-    request = profiles.TaskProfileTests.request
-    named_request = profiles.TaskProfileTests.named_request
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
+    named_request = TaskProfileFixture.named_request
 
     def window(self):
         window = BrowserWindow()

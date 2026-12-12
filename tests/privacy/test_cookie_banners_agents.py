@@ -3,6 +3,7 @@
 import unittest
 
 from agents.pages import test_live_tabs as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 
 from browser.privacy import cookie_banners
 from privacy import test_cookie_banners as banners
@@ -23,7 +24,7 @@ class AgentPageTests(unittest.TestCase):
         config.set("cookie_banners_agents", agents)
         self.page_fixtures["/consent"] = banners.COOKIEBOT.encode()
         task = self.task()
-        grant = fixtures.fixtures.TaskProfileTests.request(
+        grant = TaskProfileFixture.request(
             self, task, actions=["navigate", "read", "live", "inspect"]
         )
         self.service.approve_grant(task, grant.grant_id)

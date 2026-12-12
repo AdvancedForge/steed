@@ -9,7 +9,7 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
 from agents.pages import test_page_inspection as fixtures
-from agents.tasks import test_task_profiles as shared_fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.tasks.task_downloads import DownloadDestination
 from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
 
@@ -366,10 +366,10 @@ class TaskDownloadTests(unittest.TestCase):
 
 
 class SharedTaskDownloadTests(unittest.TestCase):
-    setUpClass = classmethod(shared_fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(shared_fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = shared_fixtures.TaskProfileTests.setUp
-    tearDown = shared_fixtures.TaskProfileTests.tearDown
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
     command = TaskDownloadTests.command
     load = TaskDownloadTests.load
     inspect = TaskDownloadTests.inspect

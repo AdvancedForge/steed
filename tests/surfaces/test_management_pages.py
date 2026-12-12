@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from agents.tasks import test_task_profiles as task_fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import (
@@ -36,8 +36,8 @@ class ManagementPageTests(unittest.TestCase):
     ready = fixtures.HtmlMenuTests.ready
     control = fixtures.HtmlMenuTests.control
     click = fixtures.HtmlMenuTests.click
-    command = task_fixtures.TaskProfileTests.command
-    request = task_fixtures.TaskProfileTests.request
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
 
     def opened(self, name):
         window = self.window()

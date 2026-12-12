@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QAction
@@ -34,11 +34,11 @@ def themed(window):
 
 
 class HtmlSettingsTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
-    wait_for = fixtures.TaskProfileTests.wait_for
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
 
     def loaded(self, *, section="general"):
         window = BrowserWindow()

@@ -5,7 +5,7 @@ import unittest
 
 from PyQt6.QtWidgets import QPushButton
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.automation.routines_dialog import RoutineReviewDialog
 
@@ -20,11 +20,11 @@ BRIEF = {
 
 
 class RoutineProposalTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
 
     def command(self, command_name, *, client=None, **arguments):
         future = (client or self.service.broker).submit(command_name, **arguments)

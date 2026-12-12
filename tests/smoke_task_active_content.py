@@ -11,6 +11,7 @@ import socketserver
 import sys
 import threading
 import time
+import unittest
 from pathlib import Path
 
 from PyQt6.QtCore import qVersion
@@ -18,7 +19,7 @@ from PyQt6.QtWebEngineCore import QWebEngineSettings, qWebEngineChromiumVersion
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.tasks.test_task_profiles import TaskProfileTests  # noqa: E402
+from agents.tasks.task_profile_support import TaskProfileFixture  # noqa: E402
 
 
 def fixture(origin, denied, udp_port, *, tcp_port=None, csp=False):
@@ -107,9 +108,13 @@ def fixture(origin, denied, udp_port, *, tcp_port=None, csp=False):
     </script>""".encode()
 
 
+class TaskProfileCase(TaskProfileFixture, unittest.TestCase):
+    """The task-profile fixture, as one case this script drives by hand."""
+
+
 def audit(*, prepare_task=None, report_label="baseline"):
-    case = TaskProfileTests(methodName="runTest")
-    TaskProfileTests.setUpClass()
+    case = TaskProfileCase(methodName="runTest")
+    TaskProfileCase.setUpClass()
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     udp.bind(("127.0.0.1", 0))
     udp.settimeout(0.1)
@@ -305,7 +310,7 @@ def audit(*, prepare_task=None, report_label="baseline"):
         tcp.shutdown()
         tcp.server_close()
         tcp_listener.join()
-        TaskProfileTests.tearDownClass()
+        TaskProfileCase.tearDownClass()
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtNetwork import QLocalSocket
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.gateway.agent_gateway import AgentGateway
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -77,11 +77,11 @@ class PortableLayoutTests(unittest.TestCase):
 
 
 class LayoutProposalTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
 
     def command(self, name, *, client=None, **arguments):
         submitter = client if client is not None else self.service.broker

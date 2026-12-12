@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from passwords.test_passkeys import FakeKeys
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.access import access_levels
 from browser.agents.approvals.signin_review import SigninReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -42,16 +42,16 @@ STEPS = {"/u": "/password", "/p": "/code", "/c": "/home"}
 
 
 class VaultSigninTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    wait_for = profiles.TaskProfileTests.wait_for
-    request = profiles.TaskProfileTests.request
-    navigate = profiles.TaskProfileTests.navigate
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    wait_for = TaskProfileFixture.wait_for
+    request = TaskProfileFixture.request
+    navigate = TaskProfileFixture.navigate
 
     def setUp(self):
         self.keys = patch("browser.passwords.password_service.KeyStore", FakeKeys)
         self.keys.start()
-        profiles.TaskProfileTests.setUp(self)
+        TaskProfileFixture.setUp(self)
         type(self).page_fixtures = dict(PAGES)
         type(self).post_responses = {
             path: (303, target, b"") for path, target in STEPS.items()
@@ -61,7 +61,7 @@ class VaultSigninTests(unittest.TestCase):
         self.vault.save(self.origin, USERNAME, PASSWORD, totp=TOTP)
 
     def tearDown(self):
-        profiles.TaskProfileTests.tearDown(self)
+        TaskProfileFixture.tearDown(self)
         self.keys.stop()
 
     def command(self, command_name, *, client=None, **arguments):

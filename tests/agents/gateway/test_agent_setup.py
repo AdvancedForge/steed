@@ -8,16 +8,16 @@ from unittest.mock import patch
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.gateway.agent_setup import AGENT_PROMPT, launch_config
 from browser.window.browser_window import BrowserWindow
 
 
 class AgentSetupTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
 
     def window(self):
         window = BrowserWindow()
