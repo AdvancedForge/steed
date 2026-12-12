@@ -802,12 +802,15 @@ class Extensions(QObject):
 
     def why_not_installed(self, name) -> str:
         """Why nothing can be installed in a profile, in words."""
+        from browser.i18n import tr
+
         if name == PRIVATE_NAME:
-            return (
+            return tr(
                 "The private profile runs only extensions you bring into it from "
-                "your profiles (Settings → Privacy & security → Private windows)."
+                "your profiles (Settings → Privacy & security → Incognito and the "
+                "private profile)."
             )
-        return "Incognito windows have no extensions."
+        return tr("Incognito windows have no extensions.")
 
     def installed(self, name) -> list[dict]:
         """Extensions you added (Qt's built-in PDF viewer and others left out)."""

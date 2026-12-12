@@ -167,9 +167,10 @@ class ExtensionsPart:
             self._refresh_extension_shortcuts()
 
     def open_private_extensions(self):
-        """Bring in extensions from your profiles… for the private profile (Settings → Privacy &
-        security → Private windows): your profiles' extensions, a switch
-        each. Incognito windows never run any."""
+        """Bring in extensions from your profiles… for the private profile
+        (Settings → Privacy & security → Incognito and the private profile):
+        your profiles' extensions, a switch each. Incognito windows never run
+        any."""
         return self.open_extensions_from(PRIVATE_NAME)
 
     def open_extensions_from(self, name):

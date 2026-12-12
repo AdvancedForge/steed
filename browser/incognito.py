@@ -1,7 +1,7 @@
 """Incognito windows and the private profile.
 
-Settings → Privacy & security → Incognito windows (config.json's
-incognito_mode) chooses which are offered:
+Settings → Privacy & security → Incognito and the private profile → Private
+browsing (config.json's incognito_mode) chooses which are offered:
 
 - "fresh" (the default): every new incognito window starts empty, with an
   off-the-record engine profile of its own. Tabs and windows opened from it

@@ -217,7 +217,8 @@ class ProfileRegistry(QObject):
         )
         self.extensions.brought_in = lambda name: extensions_from.entries(self, name)
         # The private profile runs those you bring into it (Settings →
-        # Privacy & security → Private windows); incognito windows none.
+        # Privacy & security → Incognito and the private profile); incognito
+        # windows none.
         self.private_profile_made.connect(self._private_extensions)
         self.private_profile_going.connect(
             lambda engine: extensions_from.going(self, PRIVATE_NAME, engine)

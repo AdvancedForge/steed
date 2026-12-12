@@ -127,7 +127,7 @@ class ProfilesPart:
             self._switch_to_profile(kind)
 
     def _apply_incognito_mode(self, keys=True):
-        """Settings → Privacy → Incognito windows: the menus offer incognito,
+        """Settings → Privacy & security → Private browsing: the menus offer incognito,
         the private profile or both, each under its own words, with Steed's
         keys for that choice (yours replace them: keys applies them now)."""
         from browser.menus import commands

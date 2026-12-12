@@ -763,6 +763,14 @@ msgstr ""
 msgid "It goes in your {profile} profile; your other profiles can bring it in."
 msgstr ""
 
+#: browser/extensions/extensions.py
+msgid "The private profile runs only extensions you bring into it from your profiles (Settings → Privacy & security → Incognito and the private profile)."
+msgstr ""
+
+#: browser/extensions/extensions.py
+msgid "Incognito windows have no extensions."
+msgstr ""
+
 #: browser/extensions/extensions_dialog.py
 #, python-brace-format
 msgid "Extensions in your {profile} profile: its own, and any it brings in from your other profiles. Some Chrome features are missing here, so a few extensions may not work."
