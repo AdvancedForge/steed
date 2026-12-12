@@ -11,9 +11,9 @@ from browser.agents.gateway.command_broker import require_owner_thread
 from browser.agents.panels.data_panel_format import (
     form_values,
     parse_panel,
-    stable_id,
     widget_content,
 )
+from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_artifacts import artifact_input
 from browser.agents.tasks.task_messages import MESSAGE_BYTES
 from browser.agents.tasks.task_policy import TaskPermissionError

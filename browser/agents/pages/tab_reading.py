@@ -30,8 +30,8 @@ from PyQt6 import sip
 
 from browser.agents.access import access_levels
 from browser.agents.pages.page_sections import outline, passages, passages_text
-from browser.agents.panels.data_panel_format import stable_id
 from browser.agents.tasks.agent_errors import AgentRequestError
+from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError, everyday_origin
 
 # Told to every agent Steed runs (their instructions) and to outside ones

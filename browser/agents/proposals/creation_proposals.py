@@ -12,7 +12,7 @@ no access. Proposals are kept in memory.
 import time
 from dataclasses import dataclass, field
 
-from browser.agents.panels.data_panel_format import stable_id
+from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 KINDS = ("page", "automation")

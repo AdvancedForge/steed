@@ -2,10 +2,10 @@
 
 import hashlib
 import json
-import re
 from copy import deepcopy
 from dataclasses import dataclass
 
+from browser.agents.tasks.ids import stable_id
 from browser.look.layout_preferences import clean_name
 
 MAX_PANEL_SOURCE_BYTES = 16384
@@ -51,13 +51,6 @@ PANEL_EXAMPLE = {
         },
     ],
 }
-
-
-def stable_id(value, limit=64):
-    return (
-        isinstance(value, str)
-        and re.fullmatch(r"[A-Za-z0-9_-]{1," + str(limit) + r"}", value) is not None
-    )
 
 
 def _object(pairs):

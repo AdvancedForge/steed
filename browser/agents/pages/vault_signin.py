@@ -20,7 +20,7 @@ from PyQt6.QtCore import QTimer
 from browser import webengine
 from browser.agents.access import access_levels
 from browser.agents.pages.page_inspector import PageInspectionError
-from browser.agents.panels.data_panel_format import stable_id
+from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.incognito import is_private
 from browser.passwords.bitwarden import Logins
