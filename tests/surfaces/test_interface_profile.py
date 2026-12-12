@@ -184,6 +184,43 @@ class InterfaceProfileTests(unittest.TestCase):
         # The server answers nothing: a request let through still knocks.
         self.assertEqual(Knocks.seen, [])
 
+    def test_an_answer_after_a_steed_pages_widgets_went_does_nothing(self):
+        # A render check's answer came after the window holding the page had
+        # gone without disposing it (its widgets deleted with it, its page
+        # answering what it still owed): it reached for the deleted
+        # QStackedLayout inside the engine's callback
+        # (profiles.test_incognito_modes under load, December 12). Answers
+        # arriving then do nothing.
+        host = QWidget()
+        QVBoxLayout(host)
+        surface = HtmlSurface("memory", host, label="memory")
+        host.layout().addWidget(surface)
+        host.show()
+        self.wait(lambda: surface.ready)
+        answers = []
+        real = webengine.run_in
+
+        def keep(target, source, *arguments):
+            if arguments and callable(arguments[-1]):
+                answers.append(webengine._answer(arguments[-1]))
+            else:
+                real(target, source, *arguments)
+
+        with patch.object(webengine, "run_in", keep):
+            surface.publish({"answer": "late"}, force=True)
+            surface._context_menu(surface.rect().center())
+        answers.append(webengine._answer(surface._match_background))
+        self.assertEqual(len(answers), 3)
+        sip.delete(host)
+        self.assertTrue(sip.isdeleted(surface))
+        for answer in answers:
+            for value in (False, True, None, ["Copy"], "rgb(1, 2, 3)"):
+                answer(value)  # Nothing raised, nothing shown.
+        # A load or the page's process ending, reported then, does nothing
+        # either.
+        surface._loaded(False)
+        surface._renderer_ended(None)
+
     def test_a_download_from_a_steed_page_is_cancelled_whoever_accepts_it(self):
         window = self.window(pages=False)
         page = self.surfaces(window)[0].page

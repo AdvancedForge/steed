@@ -311,6 +311,14 @@ class HtmlSurface(QWidget):
         self.reload()
 
     @property
+    def gone(self):
+        """Disposed, or its widgets deleted with what held them (a window
+        that went without disposing it): an engine answer arriving after
+        that (its page, deleted with them, answers what it still owed) does
+        nothing."""
+        return self.disposed or sip.isdeleted(self) or sip.isdeleted(self.stack)
+
+    @property
     def transparent(self):
         """A see-through page (glass), drawn over what is behind it."""
         return self._transparent
@@ -484,7 +492,7 @@ class HtmlSurface(QWidget):
             self.close_button.show()
 
     def _ready(self, generation):
-        if self.disposed or generation != self.generation:
+        if self.gone or generation != self.generation:
             return
         self.ready = True
         self.timeout.stop()
@@ -551,7 +559,7 @@ class HtmlSurface(QWidget):
 
         def rendered(ok):
             if (
-                not self.disposed
+                not self.gone
                 and self.ready
                 and generation == self.generation
                 and payload == self._last_payload
@@ -609,7 +617,7 @@ class HtmlSurface(QWidget):
         editable = bool(request is not None and request.isContentEditable())
 
         def show(items):
-            if self.disposed or not self.ready:
+            if self.gone or not self.ready:
                 return
             menu = QMenu(self.view)
             items = items if isinstance(items, list) else []
@@ -758,7 +766,7 @@ class HtmlSurface(QWidget):
         found = re.fullmatch(
             r"rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)", str(value or "")
         )
-        if self.disposed or found is None or found[4] not in (None, "1"):
+        if self.gone or found is None or found[4] not in (None, "1"):
             return
         self._painted = QColor(*(int(found[i]) for i in (1, 2, 3)))
         self.page.setBackgroundColor(self._painted)
@@ -783,7 +791,7 @@ class HtmlSurface(QWidget):
         with another of Steed's pages: they share a profile, so the engine
         can put them in one process), it loads again by itself when next
         shown, rather than waiting there on a Try again you never saw."""
-        if self.asleep:
+        if self.asleep or self.gone:
             return
         self._failed(webengine.crash_reason(status))
         if not self.disposed and not self.isVisible():
@@ -793,7 +801,7 @@ class HtmlSurface(QWidget):
         """Its page failed (FAILURES' reason): say so in plain words, with
         Try again (and Close, for one that can be closed); nothing is sent
         again on its own."""
-        if self.disposed:
+        if self.gone:
             return
         self.ready = False
         self.failure = reason if reason in FAILURES else "load"
