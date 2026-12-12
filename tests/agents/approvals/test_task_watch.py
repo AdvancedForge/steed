@@ -10,30 +10,13 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from agents.pages.page_inspection_support import PageInspectionFixture
+from agents.approvals.task_watch_support import HTML, TaskWatchFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.pages.page_inspector import INSPECTION_WORLD, PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 
-HTML = """<html><title>Watch fixture</title><body style="height:3000px">
-<a href="/next">Next page</a><input id="field" aria-label="Message" value="OLD_SECRET">
-<input type="checkbox" aria-label="Confirm"><input type="password" aria-label="Password">
-<form action="/submitted" method="post"><button>Send</button></form>
-</body></html>"""
 
-
-class TaskWatchTests(unittest.TestCase):
-    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
-    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
-    setUp = PageInspectionFixture.setUp
-    tearDown = PageInspectionFixture.tearDown
-    session = PageInspectionFixture.session
-    command = PageInspectionFixture.command
-    request = PageInspectionFixture.request
-    load = PageInspectionFixture.load
-    inspect = PageInspectionFixture.inspect
-    wait_for = PageInspectionFixture.wait_for
-
+class TaskWatchTests(TaskWatchFixture, unittest.TestCase):
     def opened(self, actions=None):
         task, grant, session, page = self.session(
             actions=actions
