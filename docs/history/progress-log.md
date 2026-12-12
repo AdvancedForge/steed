@@ -8,6 +8,40 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Bugs left from round 21, and what fixing them found — December 12,
+2026.** The open bugs on the roadmap and the restructure's follow-ups, one
+commit each, each with a test that failed first.
+- *Window and look*: switching a window to another profile and back keeps each
+  tab's Back and Forward (incognito tabs keep nothing); a desktop font change
+  applies while Steed runs, leaving a typeface or text size you chose alone; a
+  tab's close ring grows with the desktop's larger text; in right-to-left
+  languages the progress sweeps, Welcome's slides and the other sideways
+  animations run the other way, and a test keeps new ones honest.
+- *Privacy and profiles*: a profile named "default" can be the default
+  profile, and Google's or DuckDuckGo's front page can be the home page (two
+  old conversions rewrote them); renaming a profile carries the startup
+  profile, site rules and open windows with it; a history deletion counts from
+  when you made it, noted only as keyed hashes until a sync carries it, and
+  synced about five seconds later when the folder is reachable; a frame's
+  cookie grant covers the provider's site by the public-suffix list and ends
+  after 30 days, as the offer, the site menu and Website permissions say; an
+  incognito profile waits for a busy engine to calm down before it goes, so
+  closing its window no longer freezes Steed for seconds; New Tab's one-time
+  top sites offer is retired (it only ever showed for profiles carrying an old
+  default).
+- *Agents and extensions*: the agent's window is "its own window" everywhere,
+  not "a private window", and pages opened in your profile say "with your
+  sign-ins"; a container's first tab, and a profile's first tab with extensions
+  brought in from your other profiles, waits for those extensions (3 s at
+  most); a new scheduled automation runs at its next time, not within 30
+  seconds; automations again say when a page needs you to sign in or no agent
+  can take the chat; the private profile's note points at the Settings heading
+  as it is named now.
+- *Tidying*: Routines' old runner is gone, so nothing writes routines.json;
+  where each setting sits in Settings moved out of the command palette; a
+  Steed page's late answers from the engine do nothing once its window is gone.
+- 3,742 tests and all the smokes pass; French has 1,117 of 1,746 texts.
+
 **Tidying after the move — December 12, 2026.** The restructure's last
 phase: what the moves turned up, fixed without changing what Steed does.
 - *Tests check what they meant to*: test_browser's local page pointed at a file
