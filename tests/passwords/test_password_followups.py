@@ -171,24 +171,6 @@ class FollowupTests(unittest.TestCase):
         index = self.window.tabs.index(kept)
         self.assertTrue(self.window.tab_bar.records[index]["keep_loaded"])
 
-    def test_old_keepassxc_files_are_removed_once_when_allowed(self):
-        config = self.window.config
-        files = [
-            config.config_dir / "global_profile" / "password_manager.json",
-            config.profiles_dir / "work" / "password_manager.json",
-        ]
-        for path in files:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("{}")
-        with patch.object(
-            MessageBox, "question", return_value=MessageBox.StandardButton.Yes
-        ) as asked:
-            self.window._offer_old_pairing_cleanup()
-            self.window._offer_old_pairing_cleanup()
-        asked.assert_called_once()
-        self.assertFalse(any(path.exists() for path in files))
-        self.assertTrue(config.get("keepassxc_cleanup_asked"))
-
 
 if __name__ == "__main__":
     unittest.main()

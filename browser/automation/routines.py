@@ -22,7 +22,7 @@ from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
 from browser import webengine
 from browser.incognito import is_private
-from browser.utils import load_json, save_json
+from browser.utils import save_json
 
 TICK_MS = 30000
 MAX_ROUTINES = 30
@@ -383,18 +383,7 @@ class Routines(QObject):
         super().__init__(registry)
         self.registry = registry
         self.path = registry.config.config_dir / "routines.json"
-        raw = load_json(self.path, [])
-        self.routines = (
-            [r for r in raw if isinstance(r, dict) and "id" in r][:MAX_ROUTINES]
-            if isinstance(raw, list)
-            else []
-        )
-        if self.routines:
-            # Routines are automations now: hand them over once, keeping the
-            # old file beside them.
-            registry.automations.adopt_routines(self.routines)
-            self.path.replace(self.path.with_name("routines.migrated.json"))
-            self.routines = []
+        self.routines = []
         self.running = None  # The Gatherer reading for a run.
         self.stopped = None  # Where saved steps stopped, this run.
         self.closed = False

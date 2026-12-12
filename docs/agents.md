@@ -447,8 +447,7 @@ no page (notes, files, apps) uses the narrowest grant that allows it. Approvals
 → Steps says which: "Opened a private window, under its access to
 wikipedia.org", "Used its access to save notes and drafts". A different
 pending request must finish before another can be queued. The task database
-migrates to schema 22 (each grant records its kind and the grant it widens;
-earlier grants get their kind from their profile).
+is at schema 22 (each grant records its kind and the grant it widens).
 Migrations only go forward, and Steed first copies an older database aside,
 beside it (`tasks.sqlite.schema21.bak`, private to you, kept as it was before
 any change); if it can't make the copy it changes nothing and says so. A

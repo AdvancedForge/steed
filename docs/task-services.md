@@ -1075,8 +1075,6 @@ the entire maintained lock and selected wheel hashes. Receipts and remembered
 decisions bind that hash to the source package and live task grant. An environment
 change before approval is rejected; tampered wheels fail before generated code or
 broker calls. Missing or failing document support leaves stdlib workers available.
-Schema 13 preserves legacy receipt history, labels it stdlib with an unknown old
-environment, and discards legacy package approvals; it never restores execution.
 
 The maintained wheel selection covers CPython 3.10–3.14 on Linux glibc 2.28+
 x86-64/ARM64. Actual native-library acceptance was on CPython 3.12/x86-64 here;

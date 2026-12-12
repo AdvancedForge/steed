@@ -157,31 +157,6 @@ class PageEventsPart:
             elif media.tab is tab:
                 media.refresh()
 
-    def _offer_old_pairing_cleanup(self):
-        """Once: remove KeePassXC pairing files the built-in vault replaced."""
-        from browser.passwords.password_service import old_pairings
-
-        if self._closing or self.config.get("keepassxc_cleanup_asked", False):
-            return
-        files = old_pairings(self.config)
-        if not files:
-            return
-        self.config.set("keepassxc_cleanup_asked", True)
-        reply = QMessageBox.question(
-            self,
-            "Old KeePassXC connection",
-            "Steed now keeps passwords in its own encrypted vault. Remove the old "
-            f"KeePassXC connection files ({len(files)})? Your KeePassXC database "
-            "is not touched. To bring its passwords over, export a CSV from "
-            "KeePassXC and use Import on steed:passwords.",
-        )
-        if reply == QMessageBox.StandardButton.Yes:
-            for path in files:
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
-
     def _warn_codecs_replaced(self):
         """Say so when a pip update put back the engine without H.264/AAC."""
         from browser import build_codecs
