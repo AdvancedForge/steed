@@ -6,7 +6,7 @@ from agents.pages.live_tabs_support import LiveTabsFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 
 from browser.privacy import cookie_banners
-from privacy import test_cookie_banners as banners
+from privacy.cookie_banner_support import COOKIEBOT
 
 
 class AgentPageTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class AgentPageTests(unittest.TestCase):
         config = self.service.backend.browser_config
         config.set("cookie_banners", "leave")
         config.set("cookie_banners_agents", agents)
-        self.page_fixtures["/consent"] = banners.COOKIEBOT.encode()
+        self.page_fixtures["/consent"] = COOKIEBOT.encode()
         task = self.task()
         grant = TaskProfileFixture.request(
             self, task, actions=["navigate", "read", "live", "inspect"]
