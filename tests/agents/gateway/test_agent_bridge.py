@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from agent_mcp import BrowserConnection
-from agents.gateway import test_agent_http as http_fixture
+from agents.gateway.agent_http_support import AgentHTTPFixture
 from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.access import access_levels
 from browser.agents.gateway.agent_bridge import AgentBridge, clean_base, read_endpoint
@@ -25,8 +25,8 @@ SECRET = "s" * 43
 class PairingAppTests(unittest.IsolatedAsyncioTestCase):
     """The pairing app on its own, with a stand-in browser connection."""
 
-    setUp = http_fixture.AgentHTTPTests.setUp
-    tearDown = http_fixture.AgentHTTPTests.tearDown
+    setUp = AgentHTTPFixture.setUp
+    tearDown = AgentHTTPFixture.tearDown
 
     @asynccontextmanager
     async def paired(self):
