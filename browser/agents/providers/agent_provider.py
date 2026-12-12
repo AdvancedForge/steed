@@ -64,7 +64,7 @@ TOOL_WORDS = {
     "browser.tabs": "the tabs you shared",
     "browser.ask_person": "a request for your help",
     "browser.context": "what's open in your browser",
-    "session.open": "a private window",
+    "session.open": "a window of my own",
     "session.adopt": "your shared tab",
     "page.fill": "form filling",
     "page.inspect": "a look at the page",
@@ -109,14 +109,14 @@ STEED_ROUTES = (
     "browser.request_control (its answer lists them, with each session_id; "
     "browser.tabs when a message says they handed you tabs). Other "
     "sites: grant.request an exact scope, then session.open(profile='private'), "
-    "a private window the person doesn't see. "
+    "your own window, which the person doesn't see. "
 )
 
 # Said to the agents Steed starts: people don't know the tools' names.
 PLAIN_WORDS = (
     " When you tell the person what you can do or did, describe Steed's tools "
-    "in plain words (read the page you have open, use your tab, open a private "
-    "window), never by their names such as browser.read_tab."
+    "in plain words (read the page you have open, use your tab, open a window "
+    "of my own), never by their names such as browser.read_tab."
 )
 
 

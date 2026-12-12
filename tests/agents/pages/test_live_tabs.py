@@ -1102,10 +1102,10 @@ class LiveTabsTests(LiveTabsFixture, unittest.TestCase):
                 set(rows),
                 {
                     "May use your tabs on 127.0.0.1",
-                    "May read 127.0.0.1 in a private window",
+                    "May read 127.0.0.1 in its own window",
                 },
             )
-            dialog.table.selectRow(rows["May read 127.0.0.1 in a private window"])
+            dialog.table.selectRow(rows["May read 127.0.0.1 in its own window"])
             self.assertEqual(dialog.selection()[1].grant_id, private_id)
             self.assertIn("Profile: private", dialog.details.toPlainText())
             dialog.perform("revoke")

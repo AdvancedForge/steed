@@ -416,7 +416,7 @@ class QtBrowserBackend(QObject):
 
     def session_grant(self, session_id):
         """The grant a session was opened or handed over with: a chat may
-        hold one for your tabs and one for a private window side by side."""
+        hold one for your tabs and one for its own window side by side."""
         return self._session(session_id).grant
 
     def open_session(self, task_id, *, grant, profile="private", mode="restricted"):

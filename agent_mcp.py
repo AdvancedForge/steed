@@ -34,7 +34,7 @@ CHAT_INSTRUCTIONS = (
     "them; else browser.request_control (its answer lists them, with each "
     "session_id). "
     "Other sites: grant.request an exact scope, then session.open "
-    "(profile='private': a private window without their sign-ins, which they "
+    "(profile='private': your own window without their sign-ins, which they "
     "don't see: asked to open tabs, say you read the pages there). A link or "
     "button: page.inspect with find (its words); then={} on an action returns "
     "the page. "

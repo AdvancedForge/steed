@@ -79,7 +79,7 @@ ALWAYS_SHOWN = ("Permissions", "Activity", "Steps")
 
 def access_words(grant):
     """A grant in Approvals' Access column, in plain words: "May read
-    wikipedia.org in a private window · 10 min left", "Asks to fill in forms
+    wikipedia.org in its own window · 10 min left", "Asks to fill in forms
     on rei.com…", or how it ended ("Taken back")."""
     from browser.agents.access.chat_grants import grant_words, time_left
 
@@ -586,7 +586,7 @@ class TaskDialog(HtmlSettingsDialog):
             self.saved_rules.setRowCount(len(self._saved_rows))
             for row, rule in enumerate(self._saved_rows):
                 where = (
-                    "All profiles (including private)"
+                    "Every profile and agents' own windows"
                     if rule.mode == "global"
                     else rule.scope["profile"].removeprefix("existing:")
                 )
@@ -738,7 +738,8 @@ class TaskDialog(HtmlSettingsDialog):
                     "Task pages bypass background service workers and keep document scripts disabled. "
                     "Your tabs and other approved tasks can use this profile at the same time.\n"
                     if scope["profile"] != "private"
-                    else "Storage: a separate private profile for each session.\n"
+                    else "Storage: its own window, a new profile kept in memory for "
+                    "each session.\n"
                 )
                 + f"Actions: {', '.join(scope['actions']) or 'None'}\n"
                 + (

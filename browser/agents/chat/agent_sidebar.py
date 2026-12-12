@@ -41,6 +41,7 @@ from browser.agents.providers.agent_provider import plain_tool_names
 from browser.agents.providers.agent_providers import BUSY_MESSAGE, LIMIT_MESSAGE
 from browser.agents.tasks.task_messages import MESSAGE_BYTES
 from browser.agents.tasks.task_store import ACTIVE_STATUSES
+from browser.i18n import N_, fill, tr
 from browser.menus.menu_layout import AGENT_PLACES
 from browser.surfaces.html_surface import HtmlSurface
 
@@ -63,6 +64,18 @@ ERRANDS = (
     "Errands",
     "New Tab's one-click starts: watch a price, sum up your tabs, fill a form",
 )
+# Where an agent read pages out of sight, in its notes ("Codex read rei.com in
+# its own window."), by its windows' kind (browser/agents/tasks/task_replay.
+# with_sites) and whether there were several: its own, as Settings names it
+# ("private" is incognito's and the private profile's word), or one it opened
+# in a profile of yours.
+WHERE_READ = {
+    ("private", False): N_("its own window"),
+    ("private", True): N_("its own windows"),
+    ("own", False): N_("a window with your sign-ins"),
+    ("own", True): N_("windows with your sign-ins"),
+    ("both", True): N_("its own windows, some with your sign-ins"),
+}
 # What agents used so far (the chat list) is worked out again at most this
 # often, or when a chat finishes a reply.
 SPENT_SECONDS = 20
@@ -441,8 +454,8 @@ class AgentSidebar(QDockWidget):
         return dialog
 
     def watch_page(self, session_id):
-        """A chat line's Show the page: the agent's page in a private window,
-        as a tab here (browser/agents/chat/agent_pages), or its tab in front."""
+        """A chat line's Show the page: the agent's page in its own window, as
+        a tab here (browser/agents/chat/agent_pages), or its tab in front."""
         from browser.agents.chat import agent_pages
 
         task_id = self._task_id
@@ -461,7 +474,7 @@ class AgentSidebar(QDockWidget):
             self._publish()
 
     def _agent_page_opened(self, task_id, session_id):
-        """Its agent opened a private window: with "Show them as tabs as it
+        """Its agent opened its own window: with "Show them as tabs as it
         works" it joins its group here, behind the tab you are on."""
         from browser.agents.chat import agent_pages
 
@@ -1539,7 +1552,7 @@ class AgentSidebar(QDockWidget):
             if not page["has_more"]:
                 break
         # Each of its grants, in plain words (browser/agents/access/chat_access): "Codex may
-        # read wikipedia.org in a private window · 10 min left".
+        # read wikipedia.org in its own window · 10 min left".
         from browser.agents.access.chat_access import access_entries
 
         try:
@@ -2042,10 +2055,12 @@ class AgentSidebar(QDockWidget):
 
     def _reads_out_of_sight(self, task_id, name, said):
         """Notes for pages the agent read in windows of its own, where you
-        don't see them: "Codex read rei.com and gearjunkie.com in private
+        don't see them: "Codex read rei.com and gearjunkie.com in its own
         windows." (round 10: the page in front got its line, the three
-        sites read in private windows none). Reads with nothing said
-        between them share one note."""
+        sites read out of sight none). Reads with nothing said between them
+        share one note. Its own window is named as Settings names it, never
+        "private" (incognito's and the private profile's word since round
+        20); one opened in a profile of yours, "with your sign-ins"."""
         from urllib.parse import urlsplit
 
         from browser.agents.tasks.task_replay import SITE_KINDS, with_sites
@@ -2079,8 +2094,8 @@ class AgentSidebar(QDockWidget):
             if host and event.kind == "page.inspected":
                 last[4].add(host)
         # The line comes as the agent starts, not only once it has read
-        # (round 13, ai: Codex opened a search result in a private window and
-        # said so only afterwards): "is reading … in a private window…"
+        # (round 13, ai: Codex opened a search result out of sight and said
+        # so only afterwards): "is reading … in its own window…"
         # while its reply is under way, "read …" once it has.
         working = self._reply_under_way(task_id)
         from browser.agents.chat import agent_pages
@@ -2103,21 +2118,37 @@ class AgentSidebar(QDockWidget):
                 if shown
                 else ""
             )
-            where = (
-                ("a private window" if len(shown) < 2 else "private windows")
+            several = len(shown) > 1
+            where = tr(
+                WHERE_READ["private", several]
                 if windows == {"private"}
-                else "a window of its own"
-                if len(shown) < 2
-                else "windows of its own"
+                else WHERE_READ["own", several]
+                if windows == {"own"}
+                else WHERE_READ["both", True]
             )
             if under_way and not shown:
-                text = f"{name} is opening {where}…"
+                text = fill(tr("{name} is opening {where}…"), name=name, where=where)
             elif under_way and unread:
-                text = f"{name} is reading {sites} in {where}…"
+                text = fill(
+                    tr("{name} is reading {sites} in {where}…"),
+                    name=name,
+                    sites=sites,
+                    where=where,
+                )
             elif read:
-                text = f"{name} read {sites} in {where}."
+                text = fill(
+                    tr("{name} read {sites} in {where}."),
+                    name=name,
+                    sites=sites,
+                    where=where,
+                )
             elif shown:
-                text = f"{name} opened {sites} in {where}."
+                text = fill(
+                    tr("{name} opened {sites} in {where}."),
+                    name=name,
+                    sites=sites,
+                    where=where,
+                )
             else:
                 continue  # A window it opened and left blank: nothing to say.
             note = {

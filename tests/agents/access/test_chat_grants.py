@@ -89,8 +89,8 @@ class ChatGrantsTests(unittest.TestCase):
         self.assertEqual(unknown.exception.code, "grant_not_found")
         # Approvals → Steps says which grant each page opened under.
         steps = [s for _, s, _ in self.service.replay.steps(task)]
-        self.assertIn("Opened a private window, under its access to 127.0.0.1", steps)
-        self.assertIn("Opened a private window, under its access to localhost", steps)
+        self.assertIn("Opened its own window, under its access to 127.0.0.1", steps)
+        self.assertIn("Opened its own window, under its access to localhost", steps)
 
     def test_a_page_opens_at_its_address_under_the_narrowest_grant_for_it(self):
         # Asked by r15-pagetools: grant, open and navigate in fewer calls.
@@ -224,7 +224,7 @@ class ChatGrantsTests(unittest.TestCase):
             dialog.deleteLater()
         self.assertEqual(len(said), 2)
         self.assertRegex(
-            said[0], r"^May read 127\.0\.0\.1 in a private window · \d+ min left$"
+            said[0], r"^May read 127\.0\.0\.1 in its own window · \d+ min left$"
         )
         self.assertRegex(said[1], r"^May use your tabs on 127\.0\.0\.1 · \d+ min left$")
         # The chat's own view, from the banner over its tab.
@@ -235,7 +235,7 @@ class ChatGrantsTests(unittest.TestCase):
             lines = [
                 label.text() for label in access.list.findChildren(type(access.status))
             ]
-            self.assertIn("The agent may read 127.0.0.1 in a private window", lines)
+            self.assertIn("The agent may read 127.0.0.1 in its own window", lines)
             self.assertIn("The agent may use your tabs on 127.0.0.1", lines)
             details = " ".join(lines)
             self.assertIn("1 page open", details)
@@ -258,7 +258,7 @@ class ChatGrantsTests(unittest.TestCase):
         self.grant(task, self.other())
         sidebar.refresh()
         self.assertIn(
-            "The agent may read localhost in a private window",
+            "The agent may read localhost in its own window",
             sidebar.state["status"],
         )
         sidebar._on_command({"action": "access", "context": sidebar._context})

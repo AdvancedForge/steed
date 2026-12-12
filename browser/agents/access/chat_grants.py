@@ -6,8 +6,8 @@ popup, rounds 12-13). Now a chat holds several grants side by side, each
 with its own sites, kind, actions and limits, and each revoked on its own:
 
 - kinds: "tabs" (the tabs you handed over, one grant for them all), "profile"
-  (pages in your signed-in profile the agent opens itself) and "private" (a
-  private window, and the chat's files, apps and code);
+  (pages in your signed-in profile the agent opens itself) and "private" (its
+  own window, and the chat's files, apps and code);
 - a request of the same kind for the same sites widens that grant (its pages
   go on under the wider scope, with fresh time); any other request adds a
   grant of its own, so no grant reaches beyond what was asked;
@@ -227,8 +227,8 @@ def sites_words(origins, most=3):
 
 
 def grant_words(scope, kind, name="The agent"):
-    """A grant in one plain sentence: "Codex may read wikipedia.org in a
-    private window". scope: the grant's scope (a dict, as the store keeps
+    """A grant in one plain sentence: "Codex may read wikipedia.org in its
+    own window". scope: the grant's scope (a dict, as the store keeps
     it, or a TaskScope)."""
     get = (
         scope.get
@@ -250,7 +250,7 @@ def grant_words(scope, kind, name="The agent"):
         else:
             verb = "open"
         where = (
-            " in a private window"
+            " in its own window"
             if profile == "private"
             else ""
             if kind == TABS

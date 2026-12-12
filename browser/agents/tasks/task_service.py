@@ -127,8 +127,8 @@ class TaskService(QObject):
     # An agent's call through its connection was answered (task id, command,
     # refusal code; "" when it was done): a chat's runaway guard counts them.
     call_answered = pyqtSignal(str, str, str)
-    # A chat's agent opened a page of its own (task id, session id), in a
-    # private window or your profile: browser/agents/chat/agent_pages may show it as a tab.
+    # A chat's agent opened a page of its own (task id, session id), in its
+    # own window or your profile: browser/agents/chat/agent_pages may show it as a tab.
     page_opened = pyqtSignal(str, str)
 
     def __init__(
@@ -176,7 +176,7 @@ class TaskService(QObject):
         )
         self._clock = clock
         self._sessions = {}
-        # Each chat's live grants: its tabs' and its private window's, side
+        # Each chat's live grants: its tabs' and its own window's, side
         # by side (browser/agents/access/chat_grants).
         self._grants = ChatGrants()
         # (task, action) -> the grant it last used, when several would do.
@@ -2781,10 +2781,10 @@ class TaskService(QObject):
 
     def watch_view(self, task_id, session_id):
         """Trusted UI, never an agent command: a view of one of a chat's own
-        pages, in a private window or in your signed-in profile, for you to
+        pages, in its own window or in your signed-in profile, for you to
         watch as a tab (browser/agents/chat/agent_pages), read-only until you take over.
-        Showing it gives the agent nothing: the page stays where it is (a
-        private window, with none of your sign-ins, or your own profile).
+        Showing it gives the agent nothing: the page stays where it is (its
+        own window, with none of your sign-ins, or your own profile).
         Tabs you handed over are already yours to see."""
         require_owner_thread(self)
         self._usable()

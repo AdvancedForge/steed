@@ -25,7 +25,7 @@ a scope but cannot approve it through the command broker.
 
 Task popups show the requested sites, actions, profile, app account/tool/effect
 and destination, files, duration and budgets. Choose **Allow once** for this task,
-**Allow every time** for all profiles (including private tasks), or **Allow every
+**Allow every time** for every profile and agents' own windows, or **Allow every
 time on this profile** for one existing named profile. Profile-specific choices
 are unavailable for private task profiles. A saved approval can be used by any
 connected agent; enabling local agent access is still required after startup.

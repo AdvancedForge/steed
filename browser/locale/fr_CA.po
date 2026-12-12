@@ -66,6 +66,46 @@ msgstr "{choice} (par défaut)"
 msgid "{choice} (yours)"
 msgstr "{choice} (le vôtre)"
 
+#: browser/agents/chat/agent_pages.py
+msgid "{name}'s page · its own window, none of your sign-ins"
+msgstr "Page de {name} · sa propre fenêtre, sans aucune de vos connexions"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own window"
+msgstr "sa propre fenêtre"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own windows"
+msgstr "ses propres fenêtres"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "a window with your sign-ins"
+msgstr "une fenêtre avec vos connexions"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "windows with your sign-ins"
+msgstr "des fenêtres avec vos connexions"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "its own windows, some with your sign-ins"
+msgstr "ses propres fenêtres, certaines avec vos connexions"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "{name} is opening {where}…"
+msgstr "{name} ouvre {where}…"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "{name} is reading {sites} in {where}…"
+msgstr "{name} lit {sites} dans {where}…"
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "{name} read {sites} in {where}."
+msgstr "{name} a lu {sites} dans {where}."
+
+#: browser/agents/chat/agent_sidebar.py
+msgid "{name} opened {sites} in {where}."
+msgstr "{name} a ouvert {sites} dans {where}."
+
 #: browser/agents/chat/new_chat_settings.py
 msgid "Offer to add it"
 msgstr "Proposer de l'ajouter"
@@ -6732,8 +6772,8 @@ msgid "An agent left unused this long stops, to free its memory. The chat stays:
 msgstr "Un agent inutilisé pendant ce temps s'arrête pour libérer sa mémoire. La conversation reste : votre prochain message y relance l'agent là où il s'était arrêté."
 
 #: browser/web/settings.html
-msgid "Pages an agent reads in a private window of its own, with none of your sign-ins: shown as tabs in its own group, live as it works, read-only until you take over. They close when it closes them or the chat ends, and are never saved with your tabs or history."
-msgstr "Les pages qu'un agent lit dans sa propre fenêtre privée, sans aucune de vos connexions : affichées en onglets dans son propre groupe, en direct pendant qu'il travaille, en lecture seule jusqu'à ce que vous preniez le relais. Elles se ferment quand il les ferme ou que la conversation se termine, et ne sont jamais enregistrées avec vos onglets ou votre historique."
+msgid "Pages an agent reads in its own window, with none of your sign-ins: shown as tabs in its own group, live as it works, read-only until you take over. They close when it closes them or the chat ends, and are never saved with your tabs or history."
+msgstr "Les pages qu'un agent lit dans sa propre fenêtre, sans aucune de vos connexions : affichées en onglets dans son propre groupe, en direct pendant qu'il travaille, en lecture seule jusqu'à ce que vous preniez le relais. Elles se ferment quand il les ferme ou que la conversation se termine, et ne sont jamais enregistrées avec vos onglets ou votre historique."
 
 #: browser/web/settings.html
 msgid "The oldest of its pages makes room for a new one: each open page uses memory."

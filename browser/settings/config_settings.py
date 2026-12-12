@@ -498,7 +498,7 @@ SETTINGS = (
       "How the page you're on comes to a message for your agent.",
       choices=_module_choices("browser.agents.chat.agent_sidebar", "PAGE_OFFERS"), page="agents"),
     S("agent_pages", "choice", "offer",
-      "An agent's pages in its private windows: offered in the chat, shown as tabs as it works, or not.",
+      "An agent's pages in its own windows: offered in the chat, shown as tabs as it works, or not.",
       choices=_module_choices("browser.agents.chat.agent_pages", "SHOW_CHOICES"), agents=True),
     S("agent_pages_most", "int", 3,
       "How many of a chat's pages show as tabs at once; the oldest makes room.",

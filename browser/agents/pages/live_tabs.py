@@ -223,7 +223,7 @@ class LiveTabs:
         """A line for the agent's next message when the tabs the person
         handed it changed since it was last told (told: the tab IDs it was
         told of, updated here), else "". Without it, an agent handed a tab
-        went looking for the page in a private window of its own."""
+        went looking for the page in a window of its own."""
         held = self.controlled(task_id)
         ids = {view.agent_tab_id for view in held}
         if ids == told:
@@ -264,7 +264,7 @@ class LiveTabs:
             + ("it" if len(held) == 1 else "them")
             + ": browser.tabs gives each one's session (session.adopt if it has "
             "none); you can follow links on the same sites. No grant request is "
-            "needed for them. Other access (a private window, or other sites in "
+            "needed for them. Other access (your own window, or other sites in "
             "their profile) is a grant of its own beside them: you keep the tabs. "
             + (
                 "You may press buttons and send forms."
