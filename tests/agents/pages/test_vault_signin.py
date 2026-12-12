@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from passwords.test_passkeys import FakeKeys
+from passwords.passkey_support import FakeKeys
 
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.access import access_levels
