@@ -2416,8 +2416,10 @@ routine asks your agent on a schedule; an automation is the general form,
 and many need no AI at all.
 
 **What starts it:** you (Agents → Automations, the command palette, or a button
-on one of your pages), a schedule (every day at a time, or every few hours), a
-watched page changing (with what changed), Steed starting, or:
+on one of your pages), a schedule (every day at a time, or every few hours;
+one you add, or an agent's you accept, first runs at its next time, not at
+once, and Automations says *Not yet* until it has run), a watched page
+changing (with what changed), Steed starting, or:
 
 - **a download finishing**, optionally only files named like `.pdf` (its name,
   where it was saved and where it came from become `{last}`);

@@ -4,7 +4,7 @@ import json
 import threading
 import time
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
@@ -259,7 +259,10 @@ class RunTests(unittest.TestCase):
                 "steps": [{"do": "notify", "value": "{last}"}],
             }
         )
-        due = service.due(datetime.now().replace(hour=23, minute=59))
+        # From its next time (tomorrow's midnight), not at once.
+        due = service.due(
+            datetime.now().replace(hour=23, minute=59) + timedelta(days=1)
+        )
         self.assertIn(daily["id"], [a["id"] for a in due])
         self.assertNotIn(watched["id"], [a["id"] for a in due])
         service.watch_changed({"id": "w1", "title": "Rent"}, "due Friday")
@@ -269,6 +272,66 @@ class RunTests(unittest.TestCase):
         time.sleep(0.2)
         self.app.processEvents()
         self.assertEqual(len(self.notes), 1)
+
+    def test_a_new_scheduled_automation_waits_for_its_next_time(self):
+        # One added (yours, a routine, an agent's you accepted) ran within
+        # the next tick: never run, its last time today (or yesterday's,
+        # within a day) counted as missed. It starts from its next time, as
+        # routines did, and says "Not yet" until it has run.
+        from browser.automation.automations_dialog import AutomationsDialog
+
+        service = self.automations()
+        now = datetime.now()
+        earlier = (now - timedelta(minutes=1)).strftime("%H:%M")
+        daily = service.add(
+            {
+                "name": "Daily",
+                "trigger": {"kind": "schedule", "at": earlier},
+                "steps": [{"do": "notify", "value": "hi"}],
+            }
+        )
+        hourly = service.add(
+            {
+                "name": "Hourly",
+                "trigger": {"kind": "schedule", "every": 2},
+                "steps": [{"do": "notify", "value": "hi"}],
+            }
+        )
+        routine = self.window.profile_manager.registry.routines.add(
+            {
+                "name": "Mail",
+                "ask": "Anything new?",
+                "kind": "daily",
+                "at": earlier,
+                "days": list(range(7)),
+            }
+        )
+        self.assertEqual(service.due(), [])
+        self.assertEqual(service.due(now + timedelta(minutes=5)), [])
+        service.tick()
+        time.sleep(0.2)
+        self.app.processEvents()
+        self.assertEqual((self.notes, self.outcomes), ([], []))
+        for item in (daily, hourly, routine):
+            self.assertEqual(service.get(item["id"])["last_run"], 0)
+        dialog = AutomationsDialog(self.window)
+        self.addCleanup(dialog.deleteLater)
+        self.assertEqual(
+            [dialog.table.item(row, 2).text() for row in range(3)], ["Not yet"] * 3
+        )
+        # Their next times: tomorrow's, and two hours after it was added.
+        tomorrow = [a["id"] for a in service.due(now + timedelta(days=1))]
+        self.assertIn(daily["id"], tomorrow)
+        self.assertIn(routine["id"], tomorrow)
+        later = [a["id"] for a in service.due(now + timedelta(hours=2, minutes=1))]
+        self.assertEqual(later, [hourly["id"]])
+        # Once it has run, from its last run as before.
+        service.run(daily["id"])
+        self.wait(lambda: self.outcomes)
+        ran = service.get(daily["id"])["last_run"]
+        self.assertGreater(ran, 0)
+        self.assertNotIn(daily["id"], [a["id"] for a in service.due()])
+        self.assertNotEqual(dialog.table.item(0, 2).text(), "Not yet")
 
     def test_a_routine_is_kept_as_the_automation_it_is(self):
         from browser.automation.automations import from_routine

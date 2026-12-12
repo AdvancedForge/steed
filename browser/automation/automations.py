@@ -487,9 +487,12 @@ class Automations(QObject):
                 "created": item["created"],
             }
             when = last_due(timing, now)
+            # From its last run, or from when it was added (never run): a new
+            # one starts with its next time, not one already gone by today.
+            since = max(item["last_run"], item["created"])
             if (
                 when is not None
-                and when.timestamp() > item["last_run"]
+                and when.timestamp() > since
                 and now.timestamp() - when.timestamp() <= CATCH_UP
             ):
                 found.append(item)
