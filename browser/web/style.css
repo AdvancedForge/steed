@@ -173,7 +173,7 @@ fieldset.panel legend { font-weight: 650; color: var(--ink); padding: 0 6px; }
 .talk-status.thinking { background: linear-gradient(90deg, var(--text-secondary) 0 35%, var(--agent) 50%, var(--text-secondary) 65% 100%);
   background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
   animation: talk-shimmer 1.6s linear infinite; }
-@keyframes talk-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes talk-shimmer { from { background-position: calc(50% + 50% * var(--inline-sign, 1)) 0; } to { background-position: calc(50% - 50% * var(--inline-sign, 1)) 0; } }
 .talk-moved { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; }
 .talk-moved li { display: flex; align-items: baseline; gap: 8px; color: var(--text-secondary); font-size: var(--text-sm); }
 .talk-moved li.new { animation: talk-in var(--motion-popover) var(--ease-enter); }

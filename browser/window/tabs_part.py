@@ -362,13 +362,7 @@ class TabsPart:
         remember = remember and getattr(tab, "agent_page", None) is None
         if remember and not self._blank_new_tab(tab, typing=tab is active):
             # Its Back and Forward come back with it (Ctrl+Shift+T).
-            pages = (
-                b""
-                if tab.workspace_name
-                or getattr(tab, "agent_panel", False)
-                or tab.pending_url is not None
-                else self._saved_history(tab)
-            )
+            pages = self._kept_history(tab)
             self.closed_tabs.push(
                 profile_name, state, index, pages, self._steed_kept(tab)
             )

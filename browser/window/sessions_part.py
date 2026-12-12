@@ -282,14 +282,26 @@ class SessionsPart:
         try:
             if saved:
                 for state in saved:
+                    # Kept with its Back and Forward (a switch of profile):
+                    # it has them again, now or once selected.
+                    kept = self.tab_manager.take_pages(state.tab_id)
+                    pages = kept[0] if kept else b""
+                    count = len(self.tabs)
                     self._new_tab(
                         url=state.url,
                         title=state.title,
                         index=len(self.tabs),
-                        defer=lazy,
+                        defer=lazy or bool(pages),
                         scroll=state.scroll,
                         container=state.container,
                     )
+                    if kept and len(self.tabs) > count:
+                        tab = self.tabs[-1]
+                        if tab.pending_url is not None:
+                            tab.pending_history = pages
+                            if not lazy:
+                                tab.load_pending()
+                        self._steed_restored(tab, kept[1])
                     self.tabs[-1].group = state.group
                     self.tabs[-1].tab_id = state.tab_id
                     self.tabs[-1].group_id = state.group_id

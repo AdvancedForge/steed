@@ -355,7 +355,7 @@
   font-size: var(--text-sm); font-weight: 550; text-align: start; cursor: pointer;
   transition: background var(--motion-micro) var(--ease-enter), border-color var(--motion-micro) var(--ease-enter), transform var(--motion-micro) var(--ease-enter); }
 .workspace :is(.suggestion, .handshake-ask)::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--agent); opacity: .75; }
-.workspace :is(.suggestion, .handshake-ask):hover:enabled { background: var(--agent-soft); border-color: var(--agent); transform: translateX(2px); }
+.workspace :is(.suggestion, .handshake-ask):hover:enabled { background: var(--agent-soft); border-color: var(--agent); transform: translateX(calc(2px * var(--inline-sign, 1))); }
 @media (prefers-reduced-motion: reduce) { .workspace :is(.suggestion, .handshake-ask):hover:enabled { transform: none; } }
 /* Started from Welcome: the agent and Steed meet (a line runs between
    their marks while it connects), then one question to start with. */
@@ -379,7 +379,7 @@
 .workspace .handshake.connected .mark { animation: handshake-meet var(--motion-panel) var(--ease-enter); }
 .workspace .handshake-text { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-label); color: var(--ink); }
 @keyframes handshake-in { from { opacity: 0; transform: translateY(6px) scale(var(--popover-scale)); } }
-@keyframes handshake-travel { from { transform: translateX(-16px); } to { transform: translateX(56px); } }
+@keyframes handshake-travel { from { transform: translateX(calc(-16px * var(--inline-sign, 1))); } to { transform: translateX(calc(56px * var(--inline-sign, 1))); } }
 @keyframes handshake-meet { 50% { transform: scale(1.08); } }
 :root[data-effects=minimal] .workspace .handshake-line i { animation: none; inset-inline-start: 20px; }
 @media (prefers-reduced-motion: reduce) { .workspace .handshake, .workspace .handshake .mark, .workspace .handshake-line i { animation: none; } }

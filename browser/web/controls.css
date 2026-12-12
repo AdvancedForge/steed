@@ -41,9 +41,9 @@ input[type="checkbox"][role="switch"]:disabled { opacity: .55; cursor: default; 
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: var(--elevation-2); color: var(--text-primary); font-family: var(--font-ui); font-size: var(--text-sm);
-  opacity: 0; transform: translate(-50%, 8px) scale(var(--popover-scale));
+  opacity: 0; transform: translate(-50%, 8px) scale(var(--popover-scale)); /* centred: both directions */
   transition: opacity var(--motion-popover) var(--ease-enter), transform var(--motion-popover) var(--ease-enter); }
-.steed-toast.shown { opacity: 1; transform: translate(-50%, 0); }
+.steed-toast.shown { opacity: 1; transform: translate(-50%, 0); /* centred: both directions */ }
 .steed-toast.leaving { opacity: 0; transition-duration: var(--motion-exit); transition-timing-function: var(--ease-exit); }
 .steed-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .steed-toast > button { flex: none; min-height: calc(var(--row) - 6px); padding: 0 12px; border: 0; border-radius: var(--radius-control);

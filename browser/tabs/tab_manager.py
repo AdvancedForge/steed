@@ -189,6 +189,11 @@ class ClosedTabHistory:
 _OPEN: dict[str, dict[str, list[TabState]]] = {}
 # When each "away:ID" entry left its window (time.time()), by session file.
 _AWAY_AT: dict[str, dict[str, float]] = {}
+# The Back and Forward of the tabs kept for a window that switched to another
+# profile, by session file and tab ID: (webengine history bytes, its Steed
+# pages as BrowserWindow._steed_kept gives them). In memory only, as Reopen
+# Closed Tab keeps them; never written to the session file.
+_PAGES: dict[str, dict[str, tuple[bytes, dict]]] = {}
 # Each entry's window frame (see _frame), by session file, under the same keys
 # as _OPEN: where the window was and its size, so it comes back there.
 _FRAMES: dict[str, dict[str, dict]] = {}
@@ -430,12 +435,13 @@ class TabManager(QObject):
         if old in frames:
             frames[new] = frames.pop(old)
 
-    def park(self) -> int:
+    def park(self, pages: dict[str, tuple[bytes, dict]] | None = None) -> int:
         """The window shows another profile now: its tabs stay in this
         profile's session, kept for when it switches back (or for this
         profile's next window, or the next start), never dropped (a window of
         10 tabs was lost switching back and forth: power review, round 13).
-        Returns how many tabs were kept."""
+        pages: each tab's Back and Forward by tab ID, kept in memory until
+        the tab shows again (take_pages). Returns how many tabs were kept."""
         if self.private:
             return 0
         windows = self._windows()
@@ -447,8 +453,19 @@ class TabManager(QObject):
         key = f"away:{self.window_id}"
         self._rename(self.window_id, key)
         _AWAY_AT.setdefault(str(self.tabs_file), {})[key] = time.time()
+        kept = _PAGES.setdefault(str(self.tabs_file), {})
+        kept.update(pages or {})
+        # Only for tabs this session still keeps somewhere.
+        here = {state.tab_id for entry in windows.values() for state in entry}
+        for tab_id in [tab_id for tab_id in kept if tab_id not in here]:
+            del kept[tab_id]
         self._write()
         return len(states)
+
+    def take_pages(self, tab_id: str) -> tuple[bytes, dict] | None:
+        """A kept tab's Back and Forward (see park), for the tab that shows
+        it again; None when none were kept."""
+        return _PAGES.get(str(self.tabs_file), {}).pop(tab_id, None)
 
     def take_parked(self) -> list[TabState] | None:
         """This window's tabs, kept when it switched away: its own again

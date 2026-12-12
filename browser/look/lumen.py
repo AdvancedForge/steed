@@ -154,6 +154,26 @@ def desktop_text_scale():
     return min(2.0, max(0.75, round(steps * 0.05, 2)))
 
 
+def follow_desktop_font(app):
+    """The desktop's font as it is now (its family and size in GNOME's,
+    Cinnamon's or KDE's settings), as a key to compare. Changed while Steed
+    runs (Qt reads it again when the desktop says its look changed), it
+    becomes app.desktop_font, which Steed's own parts follow (apply_font,
+    apply_text_size, desktop_text_scale); the fonts you chose stay."""
+    from PyQt6.QtGui import QFont, QFontDatabase
+
+    font = QFontDatabase.systemFont(QFontDatabase.SystemFont.GeneralFont)
+    key = (font.family(), font.pointSizeF(), font.pixelSize())
+    known = getattr(app, "desktop_font", None)
+    if known is not None and key != (
+        known.family(),
+        known.pointSizeF(),
+        known.pixelSize(),
+    ):
+        app.desktop_font = QFont(font)
+    return key
+
+
 def text_scale(config):
     """Settings → View → Text size as a factor (1: Steed's own size)."""
     value = str(config.get("text_size", "auto"))

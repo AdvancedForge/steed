@@ -126,7 +126,9 @@ Browser menu…), with their tooltips as descriptions.
   points is 110%, and the list says what the desktop's comes to now. Qt
   folds a desktop's text scaling (GNOME's Large text, Cinnamon's text
   scaling) into the whole window's scale, so pages already follow that part;
-  the desktop's font is read when Steed starts. Layouts hold at 200%: rows,
+  a change to the desktop's font (its typeface or size) applies at once, to
+  Steed's pages and its own Qt parts as far as they follow it (Style's
+  typeface and a size you choose stay). Layouts hold at 200%: rows,
   cards and the palette's choices wrap rather than run off. The tab strip
   follows it too: its titles grow, and its rows grow with them from the
   height Style → Tab size gives (along the top or at the side). Websites
@@ -136,9 +138,10 @@ Browser menu…), with their tooltips as descriptions.
   tooltips and Qt's dialogs (150% is 15 points), and the toolbar's buttons
   and icons and the tab strip's icons, + and close buttons grow with it
   (the strip's rows too); following the desktop, they keep the desktop's
-  font and their own size. The command palette widens with the text so its
-  hint still fits. (The small icons inside the address field, the site
-  button and the star, keep Qt's size.)
+  font and their own size, but a tab's close button and speaker, being
+  text, grow with the desktop's text, their hover ring too. The command
+  palette widens with the text so its hint still fits. (The small icons
+  inside the address field, the site button and the star, keep Qt's size.)
 - **Your own CSS.** Style → Your own CSS reaches every Steed page: any token
   can be set there (`:root { --text-scale: 1.4; }` for text at 140%, or one
   size alone: `:root { --text-xs: 14px; }`, your own colours, a thicker

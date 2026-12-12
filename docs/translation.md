@@ -81,13 +81,15 @@ One mechanism for the Qt side and Steed's HTML pages (`browser/i18n.py`):
   Welcome's in `browser/newtab/start_pages.py`) say start and end, never left or
   right (`margin-inline-start`, `inset-inline-end`, `text-align: start`), so
   they mirror with it; what logical properties can't say (an inset shadow's
-  side, a switch's slide) turns with `--inline-sign` (`root.css`), and
-  arrows along the line (a sub-menu's chevron, Back) face the other way.
+  side, a switch's slide, an animation along the line: a progress bar's
+  sweep, Welcome's slides, New Tab's shimmer) turns with `--inline-sign`
+  (`root.css`), and arrows along the line (a sub-menu's chevron, Back) face
+  the other way.
   Steed's menus put labels on the right and shortcuts on the left, open
   sub-menus (and right-click menus) leftwards, and ← opens a sub-menu.
   A rule that is the same both ways (a centred notice, a tab's two flares)
-  keeps `left`/`right` with a `/* … both directions */` comment;
-  `tests/core/test_translation_guard.py` fails on any other.
+  keeps `left`/`right` (or its `translate`) with a `/* … both directions */`
+  comment; `tests/core/test_translation_guard.py` fails on any other.
 - **Key names** are Qt's for the language (`Ctrl+Maj+N` in French), the
   same in menus, the command palette, tooltips and Steed's pages
   (`shortcuts.shown()`: `QKeySequence`'s native text); saved shortcuts stay
@@ -229,7 +231,6 @@ scripts and Access (about 55). The agent sidebar's Python
 modules (`browser/watches/keep_checking.py`, `background_watches.how_it_looks`, which
 agents read too) are the next most seen. Translating is
 then about 50,000 words per language, plus review. Right to left: Steed's
-pages and menus mirror (above); Qt widgets mirror on their own, except what
-Steed draws itself, and a few animations (a progress bar's sweep, Welcome's
-slides) still run left to right. Known traps for later: the closed-windows list's dates
+pages and menus mirror (above), their animations too; Qt widgets mirror on
+their own, except what Steed draws itself. Known traps for later: the closed-windows list's dates
 (`strftime`), and English grammar built from pieces in some messages.

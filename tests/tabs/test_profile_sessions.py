@@ -78,6 +78,7 @@ class ProfileSessionTests(unittest.TestCase):
         tab_manager._OPEN.clear()
         getattr(tab_manager, "_AWAY_AT", {}).clear()
         getattr(tab_manager, "_FRAMES", {}).clear()
+        getattr(tab_manager, "_PAGES", {}).clear()
         self.window = BrowserWindow()
         self.window.show()
         opened = [self.window, *self.window._child_windows]

@@ -430,10 +430,16 @@ class BrowserWindow(
         self.address_bar.container_requested.connect(self._container_label_clicked)
         # The desktop's high-contrast setting as last seen: turned while
         # Steed runs, it arrives as a theme change (see event()).
-        from browser.look.lumen import desktop_contrast, desktop_text_scale
+        from browser.look.lumen import (
+            desktop_contrast,
+            desktop_text_scale,
+            follow_desktop_font,
+        )
 
         self._desktop_contrast = desktop_contrast()
-        # And its text size (Settings → View → Text size: Follow the desktop).
+        # And its font and text size (Settings → View → Text size: Follow the
+        # desktop), changed in its settings while Steed runs.
+        self._desktop_font = follow_desktop_font(QApplication.instance())
         self._desktop_text = desktop_text_scale()
         self.address_bar.bookmark_requested.connect(self._bookmark_current)
         self.address_bar.reader_requested.connect(self._toggle_reader)

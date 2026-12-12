@@ -565,6 +565,69 @@ class AccessibilityTests(unittest.TestCase):
         self.assertEqual(QFontInfo(field.font()).pixelSize(), desktop)
         self.assertEqual(tip_px(), tip)
 
+    def test_a_desktop_font_change_applies_while_steed_runs(self):
+        # Left after round 21: a desktop font change (its family or size, in
+        # GNOME's or Cinnamon's settings) applied only at Steed's next start.
+        # Qt says so with a theme change: Steed's own parts follow it now,
+        # and the fonts you chose in Steed stay as chosen.
+        from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo, QGuiApplication
+
+        from browser.look import lumen
+        from browser.webengine import UI_FONT
+
+        window = self.window
+        app = QApplication.instance()
+        lumen.apply_font(app, "mona")
+        before_app, before_desktop = QFont(app.font()), QFont(app.desktop_font)
+
+        def restore():
+            app.desktop_font = before_desktop
+            app.setFont(before_app)
+
+        self.addCleanup(restore)
+        field = window.address_bar.address_input
+        tab, host = self.in_tab("memory")
+        page = host.surface.page
+        size = "getComputedStyle(document.documentElement).fontSize"
+        self.assertEqual(self.run_js(page, size), "13px")
+        larger = QFont(before_desktop)
+        larger.setFamily("DejaVu Serif")
+        larger.setPointSizeF(15)
+
+        def desktop_changed():
+            QApplication.sendEvent(window, QEvent(QEvent.Type(210)))  # ThemeChange
+            self.settle(0.3)
+
+        with (
+            patch.object(QFontDatabase, "systemFont", return_value=larger),
+            patch.object(QGuiApplication, "platformName", return_value="xcb"),
+        ):
+            desktop_changed()
+            # Text size follows the desktop: 15 points, in Steed's typeface.
+            self.assertEqual(app.desktop_font.pointSizeF(), 15)
+            self.assertEqual(app.font().family(), UI_FONT)
+            self.assertEqual(app.font().pointSizeF(), 15)
+            self.assertEqual(QFontInfo(field.font()).pixelSize(), 20)
+            scale = lumen.desktop_text_scale()
+            self.assertGreater(scale, 1)
+            self.wait(lambda: self.run_js(page, size) == f"{round(13 * scale, 2):g}px")
+            # The desktop's typeface, where Style says to use it.
+            lumen.apply_font(app, "system")
+            self.assertEqual(app.font().family(), "DejaVu Serif")
+            lumen.apply_font(app, "mona")
+            # A text size you chose stays.
+            window.config.set("text_size", "130")
+            window._settings_changed()
+            smaller = QFont(larger)
+            smaller.setPointSizeF(9)
+            with patch.object(QFontDatabase, "systemFont", return_value=smaller):
+                desktop_changed()
+                self.assertEqual(app.desktop_font.pointSizeF(), 9)
+                self.assertEqual(app.font().pointSizeF(), 13)
+                self.assertEqual(app.font().family(), UI_FONT)
+                self.assertEqual(self.run_js(page, size), "16.9px")
+        window._close_tab_object(tab)
+
     def test_a_chosen_text_size_grows_the_toolbar_and_tab_icons(self):
         # Sandbox walk, round 19: at Text size 150% the toolbar's and tabs'
         # icons stayed small, and the tab strip's + looked tiny beside the
@@ -615,6 +678,35 @@ class AccessibilityTests(unittest.TestCase):
         self.wait(lambda: shown()[2] > before[2])
         self.settle(0.3)
         self.assertEqual(shown(), [round(n * 1.5) for n in before])
+
+    def test_a_tabs_close_ring_grows_with_the_text(self):
+        # Left after round 21: following a desktop with larger text, a tab's
+        # x grew with the words but its hover ring stayed 20 px around it.
+        from browser.look import lumen
+
+        window = self.window
+        window._new_tab(url="about:blank")
+        page = window.tab_bar.surface.page
+        ring = (
+            "(b => b ? [Math.round(b.getBoundingClientRect().width * 10) / 10,"
+            " Math.round(b.getBoundingClientRect().height * 10) / 10,"
+            " parseFloat(getComputedStyle(b).fontSize)] : null)"
+            "(document.querySelector('.tab.active .close'))"
+        )
+        self.wait(lambda: self.run_js(page, ring) is not None)
+        self.assertEqual(self.run_js(page, ring), [20, 20, 15])
+        with patch.object(lumen, "desktop_text_scale", return_value=1.5):
+            window._settings_changed()
+            self.wait(lambda: self.run_js(page, ring)[2] == 22.5)
+            self.assertEqual(self.run_js(page, ring), [30, 30, 22.5])
+        # A size you choose, as before, smaller ones too.
+        window.config.set("text_size", "150")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, ring) == [30, 30, 22.5])
+        window.config.set("text_size", "90")
+        window._settings_changed()
+        self.wait(lambda: self.run_js(page, ring)[2] == 13.5)
+        self.assertEqual(self.run_js(page, ring)[:2], [18, 18])
 
     def test_steeds_pages_keep_their_layout_at_200_percent_text(self):
         # Text size up to 200%: nothing on Steed's pages scrolls sideways,

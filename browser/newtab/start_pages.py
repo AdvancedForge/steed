@@ -2743,7 +2743,7 @@ body.scrim .wordmark { text-shadow: 0 2px 24px #0006; }
 body { transition: padding-left var(--motion-panel) var(--ease-enter), padding-right var(--motion-panel) var(--ease-enter); }
 body:has(.corner > .customize[open]) { padding-inline-end: calc(var(--customize-width) + 42px);
   --band-shift: calc((var(--customize-width) + 42px) / -2); }
-@keyframes customize-in { from { opacity: 0; transform: translateX(12px); } }
+@keyframes customize-in { from { opacity: 0; transform: translateX(calc(12px * var(--inline-sign, 1))); } }
 html:not([data-effects=minimal]) .corner > .customize[open]:not(.kept) > .panel {
   animation: customize-in var(--motion-panel) var(--ease-enter); }
 @media (max-width: 719px) {
@@ -2796,9 +2796,9 @@ body.scrim .top-sites .name { text-shadow: 0 1px 6px #0009; }
 .ghost-tile .face { width: 52px; height: 52px; border-radius: var(--radius-card); }
 .ghost-tile .label { width: 46px; height: 8px; border-radius: var(--radius-full); }
 /* The shimmer moves (on the compositor), then rests a while. */
-.ghost-tile > span::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+.ghost-tile > span::after { content: ""; position: absolute; inset: 0; transform: translateX(calc(-100% * var(--inline-sign, 1)));
   background: linear-gradient(105deg, transparent 20%, color-mix(in srgb, var(--sheen) 30%, transparent) 50%, transparent 80%); }
-@keyframes ghost-shimmer { from { transform: translateX(-100%); } 55%, to { transform: translateX(100%); } }
+@keyframes ghost-shimmer { from { transform: translateX(calc(-100% * var(--inline-sign, 1))); } 55%, to { transform: translateX(calc(100% * var(--inline-sign, 1))); } }
 html:not([data-effects=minimal]) .ghost-tile > span::after {
   animation: ghost-shimmer 3.2s var(--ease-enter) calc(var(--i) * 140ms) infinite; }
 .top-sites .letter img { width: 28px; height: 28px; border-radius: 6px; }
@@ -2853,7 +2853,7 @@ body.glass .search::before { content: ""; position: absolute; inset: 0; pointer-
   background: radial-gradient(120% 90% at 18% -30%, #ffffff73, transparent 55%),
     linear-gradient(105deg, transparent 38%, #ffffff2e 48%, transparent 58%);
   background-size: 100% 100%, 260% 100%; animation: steed-sheen 9s ease-in-out infinite; }
-@keyframes steed-sheen { 0%, 100% { background-position: 0 0, 120% 0; } 50% { background-position: 0 0, -20% 0; } }
+@keyframes steed-sheen { 0%, 100% { background-position: 0 0, calc(50% + 70% * var(--inline-sign, 1)) 0; } 50% { background-position: 0 0, calc(50% - 70% * var(--inline-sign, 1)) 0; } }
 body.glass .search input { color: inherit; position: relative; }
 body.glass .search input::placeholder { color: inherit; opacity: .86; }
 /* Glass, but smoked in the page's own colour under the gloss, so the hint
@@ -2961,7 +2961,7 @@ body.glass .more-options > summary { color: inherit; border-color: var(--glass-e
 @keyframes mark-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes field-in { from { opacity: 0; transform: translateY(14px) scaleX(.9); } }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes drift { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.07) translate3d(-1.2%, -.8%, 0); } }
+@keyframes drift { from { transform: scale(1.0) translate3d(0, 0, 0); } to { transform: scale(1.07) translate3d(-1.2%, -.8%, 0); } } /* the photo, unmirrored: both directions */
 html[data-effects=full] .wordmark { animation: mark-in .35s cubic-bezier(.22, 1, .36, 1) both; }
 html[data-effects=full] .search { animation: field-in .35s .05s cubic-bezier(.22, 1, .36, 1) both; }
 html[data-effects=full] .corner, html[data-effects=full] .credit { animation: fade-in .3s .1s both; }
@@ -3003,10 +3003,11 @@ html:has(body.onboarding) { scrollbar-gutter: stable; }
 /* A screen opens at the top of the page, not scrolled to its heading. */
 .step { display: none; scroll-margin-top: 100vh; }
 .step:target, .onboard:not(:has(.step:target)) #look { display: block; }
-/* Forward slides in from the right, back from the left (Steed's script
-   world says which); shown again after an answer, a screen stays put. */
-@keyframes slide-next { from { opacity: 0; transform: translateX(var(--slide)); } }
-@keyframes slide-back { from { opacity: 0; transform: translateX(calc(var(--slide) * -1)); } }
+/* Forward slides in from the line's end (the right; the left right to left),
+   back from its start (Steed's script world says which); shown again after
+   an answer, a screen stays put. */
+@keyframes slide-next { from { opacity: 0; transform: translateX(calc(var(--slide) * var(--inline-sign, 1))); } }
+@keyframes slide-back { from { opacity: 0; transform: translateX(calc(var(--slide) * -1 * var(--inline-sign, 1))); } }
 html[data-slide=next] .step:target { animation: slide-next var(--motion-panel) var(--ease-enter) both; }
 html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) var(--ease-enter) both; }
 .step h1 { margin: 0 0 10px; }
@@ -3118,8 +3119,8 @@ html[data-slide=back] .step:target { animation: slide-back var(--motion-panel) v
 .mini-tabs i { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .mini-tabs::before { content: ""; position: absolute; inset-inline-start: 0; top: 0; background: var(--canvas);
   box-shadow: inset 0 2px 0 var(--accent); animation: mini-tabs 7.5s var(--ease-enter) infinite; }
-@keyframes mini-tabs { 0%, 28% { transform: none; } 33%, 61% { transform: translateX(58px); }
-  66%, 94% { transform: translateX(116px); } 100% { transform: none; } }
+@keyframes mini-tabs { 0%, 28% { transform: none; } 33%, 61% { transform: translateX(calc(58px * var(--inline-sign, 1))); }
+  66%, 94% { transform: translateX(calc(116px * var(--inline-sign, 1))); } 100% { transform: none; } }
 html[data-effects=minimal] .mini-tabs::before { animation: none; }
 .mini-plus { width: 12px; height: 12px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .mini-bar { padding: 6px 10px 8px; background: var(--canvas); border-bottom: 1px solid var(--line-subtle); }

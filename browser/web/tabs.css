@@ -82,11 +82,13 @@ button:hover:enabled { background: none; border-color: transparent; }
 .favicon.letter { background: var(--soft); color: var(--tab-accent); font-size: calc(10px * var(--text-scale)); font-weight: 700; }
 .favicon.loading { border: 2px solid var(--soft); border-top-color: var(--tab-accent); border-radius: 50%; width: calc(14px * var(--icon-scale)); height: calc(14px * var(--icon-scale)); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.close, .audio { flex: none; width: calc(20px * var(--icon-scale)); height: calc(20px * var(--icon-scale)); display: grid; place-items: center; font-size: calc(15px * var(--text-scale)); line-height: 1; color: var(--muted); border-radius: 50%; }
+/* The x and the speaker are words: their ring grows with the text, as they
+   do (following a desktop with larger text too, where icons keep theirs). */
+.close, .audio { flex: none; width: calc(20px * max(var(--icon-scale), var(--text-scale))); height: calc(20px * max(var(--icon-scale), var(--text-scale))); display: grid; place-items: center; font-size: calc(15px * var(--text-scale)); line-height: 1; color: var(--muted); border-radius: 50%; }
 .audio { font-size: calc(11px * var(--text-scale)); }
 .close:hover, .audio:hover { background: var(--soft) !important; color: var(--ink); }
 .close-hover .tab:not(:hover) .close, .close-never .close, .close-active .tab:not(.active) .close { visibility: hidden; width: 0; margin-inline-start: -7px; }
-.close-hover .tab.active .close { visibility: visible; width: calc(20px * var(--icon-scale)); margin-inline-start: 0; }
+.close-hover .tab.active .close { visibility: visible; width: calc(20px * max(var(--icon-scale), var(--text-scale))); margin-inline-start: 0; }
 
 /* ---- Styles ---- */
 .style-rounded.horizontal .tab { border-radius: 10px 10px 0 0; }
