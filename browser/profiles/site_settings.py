@@ -160,6 +160,11 @@ class SiteSettings(QObject):
                 # Kept before grants ended: from the file's last change.
                 until = self.path.stat().st_mtime + GRANT_SECONDS
                 kept["storage_access"] = dict.fromkeys(kept["storage_access"], until)
+            if "storage_access" in kept:
+                # Those that ended are gone.
+                kept["storage_access"] = live_grants(kept["storage_access"])
+                if not kept["storage_access"]:
+                    del kept["storage_access"]
             if kept:
                 result[host] = kept
         return result

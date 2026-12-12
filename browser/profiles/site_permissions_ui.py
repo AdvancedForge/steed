@@ -349,7 +349,15 @@ class SitePermissionsDialog(HtmlSettingsDialog):
         self.refresh()
 
     def refresh_sites(self, *_):
-        hosts = sorted(self.site_settings.sites)
+        from browser.profiles.site_settings import live_grants
+
+        # Not a site whose only setting was a frame's grant that has ended.
+        hosts = sorted(
+            host
+            for host, values in self.site_settings.sites.items()
+            if set(values) != {"storage_access"}
+            or live_grants(values["storage_access"])
+        )
         self.sites.setRowCount(len(hosts))
         for row, host in enumerate(hosts):
             self.sites.setItem(row, 0, QTableWidgetItem(host))

@@ -85,6 +85,9 @@ class StoreTests(unittest.TestCase):
             self.assertAlmostEqual(until, now + 20 * day, delta=5)
             os.utime(path, (now - 31 * day, now - 31 * day))
             self.assertEqual(SiteSettings(path).get("rp.example")["storage_access"], {})
+            # Ended, a grant is gone from the store, and a site with nothing
+            # else with it.
+            self.assertEqual(SiteSettings(path).sites, {})
 
     def test_values_defaults_validation_and_persistence(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -388,6 +391,8 @@ class WindowTests(unittest.TestCase):
         self.store.set("a.example", "third_party_cookies", "allow")
         self.store.set("a.example", "zoom", 1.25)
         self.store.set("b.example", "popups", "block")
+        # A frame's grant that ended while Steed ran lists nothing.
+        self.store.sites["c.example"] = {"storage_access": {"x.example": 1.0}}
         self.assertEqual(
             describe_site_settings(self.store.sites["a.example"]),
             "JavaScript blocked · third-party cookies allowed · zoom 125%",
