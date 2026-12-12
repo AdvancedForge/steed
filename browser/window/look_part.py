@@ -421,7 +421,7 @@ class LookPart:
         return [card for card in cards if card.width() > 0 and card.height() > 0]
 
     def _place_card_corners(self):
-        from browser.look.lumen import CardCorner
+        from browser.look.lumen_widgets import CardCorner
 
         cards = self._cards() if getattr(self, "_cards_on", False) else []
         radius = self.card_radius

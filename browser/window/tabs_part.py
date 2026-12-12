@@ -564,9 +564,10 @@ class TabsPart:
             and getattr(self, "_lumen", False)
         ):
             from browser.look import lumen
+            from browser.look.lumen_widgets import Dissolve
 
             if lumen.level(self.config) == "full":
-                lumen.Dissolve(self.tab_container, self.tab_container.grab())
+                Dissolve(self.tab_container, self.tab_container.grab())
         # Another tab: the video in full screen leaves it.
         if getattr(self, "_was_fullscreen", False) and (
             self._fullscreen_view(self._fullscreen_page) is not self.tabs[index]
