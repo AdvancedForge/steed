@@ -8,7 +8,7 @@ import unittest
 from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QImage
 
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.panels.panel_images import decode_image
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -26,13 +26,13 @@ def png(width=80, height=50, color=0xFFEEDD):
 
 
 class WorkspacePanelTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
-    command = profiles.TaskProfileTests.command
-    request = profiles.TaskProfileTests.request
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
 
     def task(self, actions=("workspace",), operations=1000):
         task = self.command("task.create", objective="Show generated files")

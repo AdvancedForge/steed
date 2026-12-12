@@ -4,32 +4,19 @@ import asyncio
 import importlib.util
 import json
 import stat
-import tempfile
 import unittest
 from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from agent_mcp import BrowserConnection
+from agents.gateway.agent_http_support import AgentHTTPFixture
 from browser.agents.gateway.agent_http import create_http_app, publish_endpoint
 from browser.agents.gateway.agent_tools import REQUEST_LIMIT
 
 
 @unittest.skipUnless(importlib.util.find_spec("mcp"), "Optional MCP SDK not installed")
-class AgentHTTPTests(unittest.IsolatedAsyncioTestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        self.discovery = Path(self.directory.name) / "browser.json"
-        self.discovery.write_text(
-            json.dumps({"version": 1, "socket": "/unused", "token": "synthetic"})
-        )
-        self.discovery.chmod(0o600)
-        self.connections = []
-        self.pending = asyncio.Event()
-
-    def tearDown(self):
-        self.directory.cleanup()
-
+class AgentHTTPTests(AgentHTTPFixture, unittest.IsolatedAsyncioTestCase):
     @asynccontextmanager
     async def running(self, idle_timeout=60):
         import httpx

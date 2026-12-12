@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPushButton
 
-from agents.tasks import test_task_profiles as profiles
+from agents.proposals.start_page_proposal_support import PageProposalFixture
 from browser.agents.approvals.start_page_review import StartPageReviewDialog
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.proposals.start_page_format import EXAMPLE, parse_page, state_digest
@@ -64,29 +64,7 @@ class PageFormatTests(unittest.TestCase):
             parse_page(json.dumps(document))
 
 
-class PageProposalTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
-    wait_for = profiles.TaskProfileTests.wait_for
-    request = profiles.TaskProfileTests.request
-
-    def command(self, name, *, client=None, **arguments):
-        future = (client or self.service.broker).submit(name, **arguments)
-        self.wait_for(future.done)
-        return future.result()
-
-    def propose(self, task=None, request="one", source=None):
-        task = task or self.command("task.create", objective="Design my new-tab page")
-        receipt = self.command(
-            "start_page.propose",
-            task_id=task.task_id,
-            request_id=request,
-            source=source or json.dumps(EXAMPLE),
-        )
-        return task, receipt
-
+class PageProposalTests(PageProposalFixture, unittest.TestCase):
     def apply(self, task, receipt, profile="work", **overrides):
         arguments = {
             "approve": True,

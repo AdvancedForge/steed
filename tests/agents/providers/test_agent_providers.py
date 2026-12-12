@@ -2,97 +2,21 @@
 
 import json
 import sqlite3
-import sys
 import unittest
 import unittest.mock
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import repo
 from PyQt6.QtCore import QProcess
 from PyQt6.QtWidgets import QLabel
 
-from agents.tasks import test_task_services as fixtures
+from agents.providers.agent_provider_support import AgentProviderFixture
 from browser.agents.chat.agent_sidebar import AgentSidebar
-from browser.agents.gateway.agent_gateway import AgentGateway
-from browser.agents.providers.agent_providers import AgentProviders
 from browser.agents.providers.codex_provider import CodexProvider
 
 
-class AgentProviderTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-
-    def setUp(self):
-        fixtures.TaskServiceTests.setUp(self)
-        self.gateway = AgentGateway(self.service, self.directory.name)
-        self.access = []
-        registry = SimpleNamespace(
-            tasks=self.service,
-            agent_gateway=self.gateway,
-            set_agent_access=lambda *on, **how: self.access.append((on, how)),
-        )
-        self.mode = "normal"
-        self.drivers = []
-
-        def factory(parent):
-            driver = CodexProvider(
-                parent,
-                command=[
-                    sys.executable,
-                    str(repo.FIXTURES / "fake_codex_server.py"),
-                    self.mode,
-                ],
-            )
-            self.drivers.append(driver)
-            return driver
-
-        self.manager = AgentProviders(registry, factory=factory)
-        self.sidebar = AgentSidebar(self.service, providers=self.manager)
-
-    def tearDown(self):
-        self.sidebar.detach()
-        self.sidebar.close()
-        self.manager.close()
-        self.gateway.close()
-        self.manager.deleteLater()
-        fixtures.TaskServiceTests.tearDown(self)
-
-    def chat(self, mode="normal", model=None):
-        self.mode = mode
-        task = self.manager.new_chat(model=model)
-        self.sidebar.select_task(task)
-        self.wait_for(
-            lambda: (
-                self.manager.status(task) == "Codex ready"
-                or task not in self.manager.chats
-            )
-        )
-        return task
-
-    def send(self, text):
-        self.sidebar.set_draft(text)
-        self.sidebar.send_message()
-
-    def complete(self, task, count=1):
-        self.wait_for(
-            lambda: (
-                len(
-                    [
-                        m
-                        for m in self.messages(task)
-                        if m["role"] == "agent" and m["state"] == "complete"
-                    ]
-                )
-                == count
-            )
-        )
-
-    def messages(self, task):
-        return self.service.messages.read(task)["messages"]
-
+class AgentProviderTests(AgentProviderFixture, unittest.TestCase):
     def test_a_page_the_chat_already_had_goes_as_a_note(self):
         from browser.reading.page_text import attached_pages
 

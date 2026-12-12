@@ -9,23 +9,23 @@ from PyQt6.QtCore import QBuffer, QIODevice
 from PyQt6.QtGui import QImage
 
 from agent_mcp import tool_result
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.pages.page_capture import image_payload
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
 
 
 class PageCaptureTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    window = fixtures.LiveTabsTests.window
-    share = fixtures.LiveTabsTests.share
-    task = fixtures.LiveTabsTests.task
-    value = fixtures.LiveTabsTests.value
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    share = LiveTabsFixture.share
+    task = LiveTabsFixture.task
+    value = LiveTabsFixture.value
 
     def capture(self, task, session):
         return self.command("page.capture", task_id=task, session_id=session)

@@ -6,7 +6,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
-from agents.tasks import test_task_store as fixtures
+from agents.tasks.task_store_support import TaskStoreFixture
 from browser.agents.gateway.agent_tools import RESPONSE_LIMIT
 from browser.agents.tasks.task_messages import (
     MESSAGE_BYTES,
@@ -17,8 +17,8 @@ from browser.agents.tasks.task_store import TaskStore
 
 
 class TaskMessageTests(unittest.TestCase):
-    setUp = fixtures.TaskStoreTests.setUp
-    tearDown = fixtures.TaskStoreTests.tearDown
+    setUp = TaskStoreFixture.setUp
+    tearDown = TaskStoreFixture.tearDown
 
     def conversation(self):
         return self.store.create("Synthetic conversation").task_id, TaskMessages(

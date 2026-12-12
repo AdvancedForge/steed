@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from agents.tasks import test_task_profiles as task_fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6.QtCore import QTimer, QUrl
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtWidgets import (
@@ -22,22 +22,22 @@ from PyQt6.QtWidgets import (
 from browser.newtab.start_pages import WORKSPACES, workspace_name
 from browser.surfaces.management_pages import PAGES, SHARED_PAGES
 from browser.surfaces.prompts import InputDialog, MessageBox
-from surfaces import test_html_menus as fixtures
+from surfaces.html_menus_support import HtmlMenuFixture
 
 
 class ManagementPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlMenuTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlMenuTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlMenuTests.setUp
-    tearDown = fixtures.HtmlMenuTests.tearDown
-    wait_for = fixtures.HtmlMenuTests.wait_for
-    value = fixtures.HtmlMenuTests.value
-    window = fixtures.HtmlMenuTests.window
-    ready = fixtures.HtmlMenuTests.ready
-    control = fixtures.HtmlMenuTests.control
-    click = fixtures.HtmlMenuTests.click
-    command = task_fixtures.TaskProfileTests.command
-    request = task_fixtures.TaskProfileTests.request
+    setUpClass = classmethod(HtmlMenuFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlMenuFixture.tearDownClass.__func__)
+    setUp = HtmlMenuFixture.setUp
+    tearDown = HtmlMenuFixture.tearDown
+    wait_for = HtmlMenuFixture.wait_for
+    value = HtmlMenuFixture.value
+    window = HtmlMenuFixture.window
+    ready = HtmlMenuFixture.ready
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
 
     def opened(self, name):
         window = self.window()

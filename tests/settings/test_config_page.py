@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import repo
-from surfaces import test_html_menus as fixtures
+from surfaces.html_menus_support import HtmlMenuFixture
 
 from browser.settings import config_settings
 
@@ -424,14 +424,14 @@ class DescriptionTests(unittest.TestCase):
 
 
 class ConfigPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlMenuTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlMenuTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlMenuTests.setUp
-    tearDown = fixtures.HtmlMenuTests.tearDown
-    wait_for = fixtures.HtmlMenuTests.wait_for
-    value = fixtures.HtmlMenuTests.value
-    window = fixtures.HtmlMenuTests.window
-    ready = fixtures.HtmlMenuTests.ready
+    setUpClass = classmethod(HtmlMenuFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlMenuFixture.tearDownClass.__func__)
+    setUp = HtmlMenuFixture.setUp
+    tearDown = HtmlMenuFixture.tearDown
+    wait_for = HtmlMenuFixture.wait_for
+    value = HtmlMenuFixture.value
+    window = HtmlMenuFixture.window
+    ready = HtmlMenuFixture.ready
 
     def opened(self):
         window = self.window()

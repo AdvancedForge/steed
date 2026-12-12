@@ -5,7 +5,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import patch
 
-from newtab import test_start_pages as pages_fixture
+from newtab.start_page_support import StartPageFixture
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog, QPushButton
@@ -93,12 +93,12 @@ class BookmarkFormatTests(unittest.TestCase):
 
 
 class BookmarkWorkflowTests(unittest.TestCase):
-    setUpClass = classmethod(pages_fixture.StartPageTests.setUpClass.__func__)
-    setUp = pages_fixture.StartPageTests.setUp
-    tearDown = pages_fixture.StartPageTests.tearDown
-    wait = pages_fixture.StartPageTests.wait
-    js = pages_fixture.StartPageTests.js
-    loaded = pages_fixture.StartPageTests.loaded
+    setUpClass = classmethod(StartPageFixture.setUpClass.__func__)
+    setUp = StartPageFixture.setUp
+    tearDown = StartPageFixture.tearDown
+    wait = StartPageFixture.wait
+    js = StartPageFixture.js
+    loaded = StartPageFixture.loaded
 
     def test_import_preserves_existing_merges_duplicates_and_is_profile_local(self):
         self.pages.add_bookmark(

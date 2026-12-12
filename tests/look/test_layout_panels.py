@@ -5,7 +5,7 @@ import unittest
 from copy import deepcopy
 
 import qt_test_support
-from agents.tasks import test_task_profiles as profiles
+from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6 import sip
 from PyQt6.QtGui import QAction
 from PyQt6.QtWebEngineCore import QWebEngineSettings
@@ -128,10 +128,10 @@ class NativePanelTests(unittest.TestCase):
 
 
 class BrowserPanelTests(unittest.TestCase):
-    setUpClass = classmethod(profiles.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(profiles.TaskProfileTests.tearDownClass.__func__)
-    setUp = profiles.TaskProfileTests.setUp
-    tearDown = profiles.TaskProfileTests.tearDown
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
 
     def window(self):
         window = BrowserWindow()

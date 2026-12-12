@@ -6,9 +6,8 @@ from unittest.mock import patch
 
 from PyQt6 import sip
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit
-from qt_test_support import application
 
-from agents.connectors import test_connectors as fixtures
+from agents.connectors.archived_probe_support import ArchivedProbeFixture
 from browser.agents.approvals.task_approval import TaskApprovalDialog
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.connectors.connectors import ConnectorOutcome, ConnectorTool
@@ -16,72 +15,7 @@ from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 
 
-class ArchivedProbeTests(unittest.TestCase):
-    setUp = fixtures.ConnectorTests.setUp
-    tearDown = fixtures.ConnectorTests.tearDown
-    execute = fixtures.ConnectorTests.execute
-    reconcile = fixtures.ConnectorTests.reconcile
-    wait_for = fixtures.ConnectorTests.wait_for
-    resolve = fixtures.ConnectorTests.resolve
-    client = fixtures.ConnectorTests.client
-    call = fixtures.ConnectorTests.call
-    finished = fixtures.ConnectorTests.finished
-    gate = fixtures.ConnectorTests.gate
-
-    @classmethod
-    def setUpClass(cls):
-        cls.app = application()
-
-    def source(self):
-        self.behavior = lambda request, cancel: ConnectorOutcome("uncertain")
-        client, _, artifact = self.client()
-        self.call(client, artifact)
-        receipt = self.finished(client)
-        self.service._finish_task(client.task_id)
-        return client, artifact, receipt
-
-    def followup(self, source, artifact=None, *, evidence=True, approve=True, **limits):
-        task = self.service._create("Check a previous result")
-        self.service._request_recovery(task.task_id)
-        self.service.approve_recovery(
-            task.task_id,
-            source.task_id,
-            [artifact.artifact_id] if artifact else [],
-            evidence=evidence,
-        )
-        if approve:
-            self.authorize(task.task_id, **limits)
-        return self.service.client(task.task_id)
-
-    def authorize(self, task_id, **limits):
-        grant = self.service._request_grant(
-            task_id,
-            {
-                "actions": ["app"],
-                "connector_permissions": [
-                    {
-                        "connector": "documents",
-                        "tool": "create",
-                        "effect": "read",
-                        "destination": "workspace-a",
-                    }
-                ],
-                **limits,
-            },
-        )
-        self.assertEqual(grant.status, "requested")
-        self.service.approve_grant(task_id, grant.grant_id)
-        return grant
-
-    def probe(self, client, request_id="history-check", source_request_id="document-1"):
-        return self.resolve(
-            client.submit(
-                "app.reconcile_history",
-                request_id=request_id,
-                source_request_id=source_request_id,
-            )
-        )
-
+class ArchivedProbeTests(ArchivedProbeFixture, unittest.TestCase):
     def test_read_only_check_uses_original_identity_and_never_reads_draft_or_writes(
         self,
     ):

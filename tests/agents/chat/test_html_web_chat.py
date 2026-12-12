@@ -3,23 +3,23 @@
 import unittest
 from unittest.mock import patch
 
-from surfaces import test_html_menus as html
+from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.chat import test_web_chat as chats
+from agents.chat.web_chat_support import WebChatFixture
 
 
 class HtmlWebChatTests(unittest.TestCase):
-    setUpClass = classmethod(chats.WebChatTests.setUpClass.__func__)
-    tearDownClass = classmethod(chats.WebChatTests.tearDownClass.__func__)
-    setUp = chats.WebChatTests.setUp
-    tearDown = chats.WebChatTests.tearDown
-    window = chats.WebChatTests.window
-    chat = chats.WebChatTests.chat
-    wait_for = chats.WebChatTests.wait_for
-    value = html.HtmlMenuTests.value
-    ready = html.HtmlMenuTests.ready
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    setUpClass = classmethod(WebChatFixture.setUpClass.__func__)
+    tearDownClass = classmethod(WebChatFixture.tearDownClass.__func__)
+    setUp = WebChatFixture.setUp
+    tearDown = WebChatFixture.tearDown
+    window = WebChatFixture.window
+    chat = WebChatFixture.chat
+    wait_for = WebChatFixture.wait_for
+    value = HtmlMenuFixture.value
+    ready = HtmlMenuFixture.ready
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def docked(self):
         window = self.window()
@@ -44,7 +44,7 @@ class HtmlWebChatTests(unittest.TestCase):
         self.wait_for(lambda: dock.view is None)
         self.assertIs(view.page(), page)
         self.assertEqual(
-            chats.WebChatTests.value(
+            WebChatFixture.value(
                 self, view, "document.querySelector('textarea').value"
             ),
             "UNSENT_WEBSITE_DRAFT",
@@ -75,7 +75,7 @@ class HtmlWebChatTests(unittest.TestCase):
             self.wait_for(lambda: share.called)
             share.assert_called_once_with(replacement)
         self.assertEqual(
-            chats.WebChatTests.value(
+            WebChatFixture.value(
                 self, view, "document.querySelector('textarea').value"
             ),
             "UNSENT_WEBSITE_DRAFT",

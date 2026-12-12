@@ -16,7 +16,7 @@ from urllib.request import Request, build_opener
 
 from app_connector_support import MemorySecrets, SyntheticGoogle, install_account
 
-from agents.connectors.test_google_connector import draft
+from agents.connectors.google_connector_support import draft
 from browser.agents.connectors.app_accounts import AccountError, AccountStore
 from browser.agents.connectors.app_oauth import ApiError, NoRedirect
 from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest

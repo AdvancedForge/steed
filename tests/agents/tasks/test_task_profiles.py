@@ -1,7 +1,6 @@
 """Real engine checks for collaborative access to synthetic signed-in profiles."""
 
 import sqlite3
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -10,64 +9,17 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from PyQt6.QtWebEngineCore import (
     QWebEngineHttpRequest,
-    QWebEnginePage,
     QWebEngineSettings,
 )
-from qt_test_support import keep_directory
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
-from browser.config import Config
 from browser.profiles.profile_manager import ProfileManager
 from browser.window.browser_window import BrowserWindow
 
 
-class TaskProfileTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-    command = fixtures.TaskServiceTests.command
-    request = fixtures.TaskServiceTests.request
-
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        keep_directory(self.directory)
-        self.home = patch.object(Path, "home", return_value=Path(self.directory.name))
-        self.home.start()
-        self.config = Config()
-        self.config.update(
-            {"home_page": "about:blank", "restore_tabs_on_startup": False}
-        )
-        self.manager = ProfileManager(self.config)
-        self.manager.create_profile("work")
-        self.registry = self.manager.registry
-        self.profile = self.registry.get("work")
-        self.service = self.registry.tasks
-        self.pages = []
-        self.windows = []
-        self.requests.clear()
-        type(self).page_fixtures = {}
-        type(self).post_responses = {}
-        type(self).posted = []
-
-    def tearDown(self):
-        for page in self.pages:
-            if not sip.isdeleted(page):
-                sip.delete(page)
-        for window in self.windows:
-            window.close()
-            sip.delete(window)
-        self.manager.close()
-        sip.delete(self.manager)
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        self.home.stop()
-
-    def named_request(self):
-        task = self.command("task.create", objective="Read synthetic signed-in content")
-        grant = self.request(task.task_id, profile="existing:work")
-        return task.task_id, grant.grant_id
-
+class TaskProfileTests(TaskProfileFixture, unittest.TestCase):
     def test_remembered_permission_identity_survives_rename_not_recreation(self):
         key = self.registry.approval_profile_key("existing:work", create=True)
         identity = self.config.profiles_dir / "work" / ".steed_permission_id"
@@ -143,32 +95,6 @@ class TaskProfileTests(unittest.TestCase):
             "session.open", task_id=task_id, profile="existing:work"
         )
         return task_id, grant_id, snapshot.session_id
-
-    def page(self):
-        page = QWebEnginePage(self.profile)
-        self.pages.append(page)
-        return page
-
-    def load(self, page, path, success=True):
-        finished = []
-        page.loadFinished.connect(finished.append)
-        try:
-            page.setUrl(QUrl(self.origin + path))
-            self.wait_for(lambda: bool(finished))
-            self.assertEqual(finished[-1], success)
-        finally:
-            page.loadFinished.disconnect(finished.append)
-
-    def navigate(self, task_id, session_id, path, success=True):
-        self.command(
-            "session.navigate",
-            task_id=task_id,
-            session_id=session_id,
-            url=self.origin + path,
-        )
-        self.wait_for(
-            lambda: self.service.backend.inspect(session_id).load_success is success
-        )
 
     def test_signed_in_cookies_and_storage_use_the_same_profile_and_survive_finish(
         self,

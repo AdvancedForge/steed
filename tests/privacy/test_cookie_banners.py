@@ -25,24 +25,8 @@ from browser.privacy.cookie_banners import (
     start_reply,
     wanted,
 )
+from privacy.cookie_banner_support import COOKIEBOT
 
-# A page with Cookiebot, which autoconsent recognises through the page's own
-# JavaScript (Steed runs those checks).
-COOKIEBOT = """<title>start</title>
-<script>
-window.Cookiebot = {hasResponse: false, dialog: {visible: true}, declined: false,
-  withdraw() { return true; }, hide() { return true; }};
-</script>
-<div id=CybotCookiebotDialog
-  style="position:fixed;bottom:0;left:0;right:0;padding:20px;background:#eee">
-We use cookies.
-<button id=CybotCookiebotDialogBodyLevelButtonLevelOptinDeclineAll
-  onclick="Cookiebot.declined=true;Cookiebot.hasResponse=true;
-  document.title='rejected';this.parentNode.remove()">Decline</button>
-<button id=CybotCookiebotDialogBodyLevelButtonAccept
-  onclick="Cookiebot.hasResponse=true;document.title='accepted';
-  this.parentNode.remove()">Allow all</button>
-</div><p>Article</p>"""
 # A banner no rule knows, with your own rule for it.
 OWN = """<title>start</title><p>Article</p>
 <div id=steed-banner style="position:fixed;bottom:0;padding:20px;background:#eee">
@@ -382,9 +366,12 @@ class WindowTests(unittest.TestCase):
     """Every profile, incognito too, follows the setting when it changes."""
 
     def setUp(self):
-        from page_tools import test_writing_help as fixture
+        from page_tools.writing_help_support import WritingHelpFixture
 
-        self.fixture = fixture.WritingHelpTests("setUp")
+        class WritingHelp(WritingHelpFixture, unittest.TestCase):
+            pass
+
+        self.fixture = WritingHelp("setUp")
         self.fixture.setUpClass()
         self.fixture.setUp()
         self.addCleanup(self.fixture.tearDown)

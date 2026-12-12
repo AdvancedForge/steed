@@ -9,7 +9,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtWidgets import QDialogButtonBox, QLineEdit, QPlainTextEdit, QPushButton
 
-from agents.panels import test_data_panels as panels
+from agents.panels.panel_input_support import PanelInputFixture
 from browser.agents.panels.data_panel_format import (
     FORM_EXAMPLE,
     form_values,
@@ -68,46 +68,7 @@ class InputFormatTests(unittest.TestCase):
                 widget_content("table", json.dumps(value))
 
 
-class PanelInputTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    setUp = panels.DataPanelTests.setUp
-    tearDown = panels.DataPanelTests.tearDown
-    command = panels.DataPanelTests.command
-    request = panels.DataPanelTests.request
-    wait_for = panels.DataPanelTests.wait_for
-    task = panels.DataPanelTests.task
-    artifact = panels.DataPanelTests.artifact
-    window = panels.DataPanelTests.window
-    approve = panels.DataPanelTests.approve
-
-    def proposal(self, task, artifact=None):
-        document = deepcopy(FORM_EXAMPLE)
-        if artifact:
-            document["widgets"].insert(
-                0,
-                {
-                    "id": "summary",
-                    "kind": "text",
-                    "title": "Summary",
-                    "artifact_id": artifact.artifact_id,
-                },
-            )
-        return self.command(
-            "panel.propose",
-            task_id=task.task_id,
-            request_id="inputs",
-            source=json.dumps(document),
-        )
-
-    def enabled(self):
-        task = self.task(grant=False)
-        receipt = self.proposal(task)
-        self.assertEqual(self.service.messages.summary(task.task_id)["pending"], 1)
-        self.approve(receipt)
-        self.service.external_connection(task.task_id, True)
-        return task, self.service.data_panels.profile_key("work")
-
+class PanelInputTests(PanelInputFixture, unittest.TestCase):
     def submit(self, task, key, *, submission="first", values=None):
         return self.service.data_panels.submit_form(
             task.task_id,

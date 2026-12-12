@@ -7,9 +7,10 @@ import time
 import unittest
 from unittest.mock import patch
 
-from settings import test_html_settings as settings
+from settings.html_settings_support import HtmlSettingsFixture
 
-from agents.providers import test_agent_providers as fixture
+from agents.providers.agent_provider_support import AgentProviderFixture
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat import new_chat_settings
 from browser.agents.providers import agent_providers
 
@@ -20,17 +21,15 @@ class Config(dict):
 
 
 class KeepOneChatReadyTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        fixture.fixtures.TaskServiceTests.tearDownClass.__func__
-    )
-    wait_for = fixture.AgentProviderTests.wait_for
-    setUp = fixture.AgentProviderTests.setUp
-    tearDown = fixture.AgentProviderTests.tearDown
-    chat = fixture.AgentProviderTests.chat
-    send = fixture.AgentProviderTests.send
-    complete = fixture.AgentProviderTests.complete
-    messages = fixture.AgentProviderTests.messages
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = AgentProviderFixture.wait_for
+    setUp = AgentProviderFixture.setUp
+    tearDown = AgentProviderFixture.tearDown
+    chat = AgentProviderFixture.chat
+    send = AgentProviderFixture.send
+    complete = AgentProviderFixture.complete
+    messages = AgentProviderFixture.messages
 
     def configure(self, **values):
         self.config = Config(new_chat_agent="codex", **values)
@@ -131,13 +130,13 @@ class KeepOneChatReadyTests(unittest.TestCase):
 
 
 class KeepReadySettingsTests(unittest.TestCase):
-    setUpClass = classmethod(settings.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(settings.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = settings.HtmlSettingsTests.setUp
-    tearDown = settings.HtmlSettingsTests.tearDown
-    wait_for = settings.HtmlSettingsTests.wait_for
-    loaded = settings.HtmlSettingsTests.loaded
-    value = settings.HtmlSettingsTests.value
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    loaded = HtmlSettingsFixture.loaded
+    value = HtmlSettingsFixture.value
 
     def test_new_chats_card_turns_it_on_and_says_the_memory_it_costs(self):
         window, dialog = self.loaded(section="agents")

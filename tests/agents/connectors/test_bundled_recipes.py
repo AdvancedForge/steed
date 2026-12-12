@@ -8,7 +8,7 @@ from pathlib import Path
 
 from recipe_support import recipe
 
-from agents.proposals import test_recipe_proposals as fixtures
+from agents.proposals.recipe_proposal_support import RecipeProposalFixture
 from browser.agents.connectors.app_connections_ui import AppConnectionsDialog
 from browser.agents.connectors.bundled_recipes import (
     MAX_BUNDLED_RECIPES,
@@ -64,13 +64,13 @@ class BundledRecipeFilesTests(unittest.TestCase):
 
 
 class BundledRecipeDialogTests(unittest.TestCase):
-    setUpClass = fixtures.RecipeProposalTests.__dict__["setUpClass"]
-    tearDown = fixtures.RecipeProposalTests.tearDown
-    wait_for = fixtures.RecipeProposalTests.wait_for
-    task = fixtures.RecipeProposalTests.task
+    setUpClass = RecipeProposalFixture.__dict__["setUpClass"]
+    tearDown = RecipeProposalFixture.tearDown
+    wait_for = RecipeProposalFixture.wait_for
+    task = RecipeProposalFixture.task
 
     def setUp(self):
-        fixtures.RecipeProposalTests.setUp(self)
+        RecipeProposalFixture.setUp(self)
         self.packaged = self.root / "packaged"
         self.packaged.mkdir()
         self.manager.bundled_recipes = BundledRecipes(self.packaged)

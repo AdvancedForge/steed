@@ -7,8 +7,8 @@ from unittest.mock import patch
 from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import recipe_data
 
-from agents.connectors import test_recipe_http as transport
-from agents.connectors import test_recipe_writes as writes
+from agents.connectors.recipe_http_support import RecipeHttpFixture
+from agents.connectors.recipe_write_support import RecipeWriteFixture
 from browser.agents.connectors.connector_recipes import (
     RECIPE_HEADERS_EXAMPLE,
     RECIPE_NESTED_EXAMPLE,
@@ -129,11 +129,11 @@ class RecipeHeaderGrammarTests(unittest.TestCase):
 
 
 class RecipeHeaderHttpTests(unittest.TestCase):
-    setUpClass = transport.RecipeHttpTests.__dict__["setUpClass"]
-    tearDownClass = transport.RecipeHttpTests.__dict__["tearDownClass"]
-    setUp = transport.RecipeHttpTests.setUp
-    close = transport.RecipeHttpTests.close
-    request = transport.RecipeHttpTests.request
+    setUpClass = RecipeHttpFixture.__dict__["setUpClass"]
+    tearDownClass = RecipeHttpFixture.__dict__["tearDownClass"]
+    setUp = RecipeHttpFixture.setUp
+    close = RecipeHttpFixture.close
+    request = RecipeHttpFixture.request
 
     def test_exact_reviewed_headers_are_sent_on_get_and_json_post(self):
         self.http = RecipeHttp(
@@ -246,18 +246,21 @@ class RecipeHeaderHttpTests(unittest.TestCase):
 
 
 class RecipeHeaderJourneyTests(unittest.TestCase):
-    setUpClass = writes.RecipeWriteTests.__dict__["setUpClass"]
-    tearDown = writes.RecipeWriteTests.tearDown
-    wait_for = writes.RecipeWriteTests.wait_for
-    call = writes.RecipeWriteTests.call
-    task = writes.RecipeWriteTests.task
-    write_task = writes.RecipeWriteTests.write_task
-    review = writes.RecipeWriteTests.review
-    decide = writes.RecipeWriteTests.decide
+    setUpClass = RecipeWriteFixture.__dict__["setUpClass"]
+    tearDown = RecipeWriteFixture.tearDown
+    wait_for = RecipeWriteFixture.wait_for
+    call = RecipeWriteFixture.call
+    task = RecipeWriteFixture.task
+    write_task = RecipeWriteFixture.write_task
+    review = RecipeWriteFixture.review
+    decide = RecipeWriteFixture.decide
 
     def setUp(self):
-        with patch.object(writes, "write_recipe", side_effect=header_recipe):
-            writes.RecipeWriteTests.setUp(self)
+        with patch(
+            "agents.connectors.recipe_write_support.write_recipe",
+            side_effect=header_recipe,
+        ):
+            RecipeWriteFixture.setUp(self)
 
     def test_source_payload_identity_write_and_reconciliation_share_reviewed_headers(
         self,

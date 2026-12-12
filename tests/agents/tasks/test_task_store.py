@@ -2,24 +2,14 @@
 
 import json
 import sqlite3
-import tempfile
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
+from agents.tasks.task_store_support import TaskStoreFixture
 from browser.agents.tasks.task_store import TaskStore
 
 
-class TaskStoreTests(unittest.TestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        self.path = Path(self.directory.name) / "tasks.sqlite"
-        self.store = TaskStore(self.path)
-
-    def tearDown(self):
-        self.store.close()
-        self.directory.cleanup()
-
+class TaskStoreTests(TaskStoreFixture, unittest.TestCase):
     def test_transitions_events_and_restart_recovery(self):
         interrupted = self.store.create("Visit a fixture")
         completed = self.store.create("Finished fixture")

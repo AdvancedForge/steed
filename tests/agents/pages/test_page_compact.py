@@ -3,7 +3,7 @@
 import json
 import unittest
 
-from agents.pages import test_page_inspection as fixtures
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.gateway.agent_tools import json_value
 from browser.agents.pages.page_inspector import PageSnapshot
 
@@ -18,15 +18,15 @@ HTML = """<html><title>Compact fixture</title><body>
 
 
 class CompactSnapshotTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.PageInspectionTests.tearDownClass.__func__)
-    setUp = fixtures.PageInspectionTests.setUp
-    tearDown = fixtures.PageInspectionTests.tearDown
-    session = fixtures.PageInspectionTests.session
-    command = fixtures.PageInspectionTests.command
-    request = fixtures.PageInspectionTests.request
-    load = fixtures.PageInspectionTests.load
-    wait_for = fixtures.PageInspectionTests.wait_for
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    session = PageInspectionFixture.session
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    load = PageInspectionFixture.load
+    wait_for = PageInspectionFixture.wait_for
 
     def client(self, task, **arguments):
         future = self.service.client(task).submit("page.inspect", **arguments)

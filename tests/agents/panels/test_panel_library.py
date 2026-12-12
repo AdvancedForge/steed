@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 from PyQt6 import sip
 
-from agents.panels import test_data_panels as panels
+from agents.panels.data_panel_support import DataPanelFixture
+from agents.panels.panel_library_support import LibraryPanelFixture
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -18,67 +19,9 @@ from browser.look.layout_preferences import preferences_from_config
 from browser.surfaces.prompts import MessageBox as QMessageBox
 
 
-class LibraryPanelTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    setUp = panels.DataPanelTests.setUp
-    tearDown = panels.DataPanelTests.tearDown
-    command = panels.DataPanelTests.command
-    wait_for = panels.DataPanelTests.wait_for
-    request = panels.DataPanelTests.request
-    task = panels.DataPanelTests.task
-    window = panels.DataPanelTests.window
-    artifact = panels.DataPanelTests.artifact
-
-    def source(self, *, kind="text", extra=()):
-        return json.dumps(
-            {
-                "version": 4,
-                "name": "Linked daily notes",
-                "widgets": [
-                    {
-                        "id": "notes",
-                        "kind": kind,
-                        "title": "Daily notes",
-                        "library": {"folder_id": self.folder, "path": "notes.txt"},
-                    },
-                    *extra,
-                ],
-            }
-        )
-
-    def prepare(
-        self, *, allow=True, content=b"SYNTHETIC_LINKED_NOTES", kind="text", extra=()
-    ):
-        self.folder = self.service.library.create_folder(
-            f"Fixture folder {len(self.service.library.folders()) + 1}"
-        )
-        self.service.library.import_files(self.folder, [("notes.txt", content)])
-        self.service.library.enable(self.folder, True)
-        self.owner = self.task(grant=False)
-        self.receipt = self.command(
-            "panel.propose",
-            task_id=self.owner.task_id,
-            request_id="linked",
-            source=self.source(kind=kind, extra=extra),
-        )
-        self.key = self.service.data_panels.profile_key("work", create=True)
-        self.service.data_panels.resolve(
-            self.owner.task_id,
-            "linked",
-            approve=True,
-            profile="work",
-            profile_key=self.key,
-            library_access=allow,
-        )
-
+class LibraryPanelTests(LibraryPanelFixture, unittest.TestCase):
     def view(self):
         return self.service.data_panels.view(self.owner.task_id, "linked")[0]
-
-    def access(self, enabled, key=None):
-        self.service.data_panels.set_source_access(
-            self.owner.task_id, "linked", profile_key=key or self.key, enabled=enabled
-        )
 
     def test_old_grammars_and_exact_source_fields(self):
         self.prepare()
@@ -407,7 +350,7 @@ class LibraryPanelTests(unittest.TestCase):
             "panel.propose",
             task_id=saved_owner.task_id,
             request_id="saved",
-            source=panels.DataPanelTests.source(self, saved),
+            source=DataPanelFixture.source(self, saved),
         )
         self.service.data_panels.resolve(
             saved_owner.task_id, "saved", approve=True, profile="work"

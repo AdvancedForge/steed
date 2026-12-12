@@ -4,8 +4,8 @@ import unittest
 
 from PyQt6.QtCore import QUrl
 
-from agents.pages import test_live_tabs as live
-from agents.tasks import test_task_profiles as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.window.browser_window import BrowserWindow
 
@@ -46,16 +46,16 @@ list.querySelector('li').addEventListener('click', () => {
 
 
 class PageSemanticsTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
-    wait_for = fixtures.TaskProfileTests.wait_for
-    command = fixtures.TaskProfileTests.command
-    task = live.LiveTabsTests.task
-    share = live.LiveTabsTests.share
-    value = live.LiveTabsTests.value
-    inspect = live.LiveTabsTests.inspect
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
+    task = LiveTabsFixture.task
+    share = LiveTabsFixture.share
+    value = LiveTabsFixture.value
+    inspect = LiveTabsFixture.inspect
 
     def window(self):
         window = BrowserWindow()

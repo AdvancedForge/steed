@@ -17,6 +17,7 @@ from urllib.request import urlopen
 
 from app_connector_support import MemorySecrets, SyntheticGoogle, install_account
 
+from agents.connectors.google_connector_support import draft
 from browser.agents.connectors.app_accounts import AccountError, AccountStore
 from browser.agents.connectors.app_oauth import ApiError, AppHttp, desktop_authorization
 from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest
@@ -29,22 +30,6 @@ from browser.agents.connectors.google_connector import (
     connect_google,
     email_destination,
 )
-from browser.agents.tasks.task_artifacts import TaskArtifact, artifact_input
-
-
-def draft(content="SYNTHETIC_DRAFT_BODY", title="Synthetic draft"):
-    _, size, sha, sources = artifact_input(title, content)
-    return TaskArtifact(
-        "artifact-1",
-        "task-1",
-        title,
-        "markdown",
-        size,
-        sha,
-        sources,
-        "fixture-time",
-        content,
-    )
 
 
 class GoogleConnectorTests(unittest.TestCase):

@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import application, keep_directory
 
-from agents.tasks.test_task_replay import local_zone
+from agents.tasks.task_replay_support import local_zone
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.window.browser_window import BrowserWindow
 

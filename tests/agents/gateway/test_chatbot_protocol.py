@@ -3,6 +3,7 @@
 import json
 import unittest
 
+from agents.gateway.chatbot_protocol_support import call, response
 from browser.agents.gateway.chatbot_protocol import (
     RELAY_TOOLS,
     RelayError,
@@ -10,16 +11,6 @@ from browser.agents.gateway.chatbot_protocol import (
     parse_response,
 )
 from browser.agents.tasks.task_client import CLIENT_COMMANDS
-
-
-def response(*calls, exchange="current", **extra):
-    return json.dumps(
-        {"version": 1, "exchange_id": exchange, "calls": list(calls), **extra}
-    )
-
-
-def call(tool="steed_task_status", arguments=None, identity="one"):
-    return {"id": identity, "tool": tool, "arguments": arguments or {}}
 
 
 class ChatbotProtocolTests(unittest.TestCase):

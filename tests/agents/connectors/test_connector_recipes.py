@@ -7,10 +7,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app_connector_support import MemorySecrets
-from recipe_support import TOKEN, SyntheticRecipeHttp, recipe, recipe_data
+from recipe_support import TOKEN, recipe, recipe_data
 
-from browser.agents.connectors.app_accounts import AccountError, AccountStore
+from agents.connectors.connector_recipe_support import RecipeStoreFixture
+from browser.agents.connectors.app_accounts import AccountError
 from browser.agents.connectors.connector_recipes import (
     RecipeError,
     RecipeStore,
@@ -19,7 +19,7 @@ from browser.agents.connectors.connector_recipes import (
     select,
 )
 from browser.agents.connectors.connectors import ConnectorRequest
-from browser.agents.connectors.recipe_connector import RecipeConnector, connect_recipe
+from browser.agents.connectors.recipe_connector import RecipeConnector
 
 
 class RecipeValidationTests(unittest.TestCase):
@@ -140,29 +140,7 @@ class RecipeValidationTests(unittest.TestCase):
                 select({"a/b": [1]}, value)
 
 
-class RecipeStoreAndInterpreterTests(unittest.TestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        self.root = Path(self.directory.name)
-        self.addCleanup(self.directory.cleanup)
-        self.catalog = RecipeStore(self.root / "recipes.json")
-        self.recipe = recipe()
-        self.catalog.install(self.recipe)
-        self.secrets = MemorySecrets()
-        self.accounts = AccountStore(self.root / "accounts.json", self.secrets)
-        self.http = SyntheticRecipeHttp()
-
-    def connect(self):
-        return connect_recipe(
-            self.recipe,
-            self.catalog,
-            self.accounts,
-            TOKEN,
-            ("read_note",),
-            threading.Event(),
-            http=self.http,
-        )
-
+class RecipeStoreAndInterpreterTests(RecipeStoreFixture, unittest.TestCase):
     def test_installs_are_immutable_idempotent_and_restart_hash_checked(self):
         self.catalog.install(self.recipe)
         changed = recipe(name="Changed recipe")

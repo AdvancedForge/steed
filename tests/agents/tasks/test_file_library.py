@@ -14,7 +14,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from qt_test_support import WAIT_SECONDS, application
 
-from agents.tasks import test_task_profiles as profile_fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.tasks.file_library import CHUNK_BYTES, FileLibrary, read_import
 from browser.agents.tasks.file_library_ui import FileLibraryDialog
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -876,12 +876,10 @@ class FileLibraryServiceTests(unittest.TestCase):
 
 
 class FileLibraryBrowserTests(unittest.TestCase):
-    setUpClass = classmethod(profile_fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        profile_fixtures.TaskProfileTests.tearDownClass.__func__
-    )
-    setUp = profile_fixtures.TaskProfileTests.setUp
-    tearDown = profile_fixtures.TaskProfileTests.tearDown
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    tearDown = TaskProfileFixture.tearDown
 
     def window(self):
         window = BrowserWindow()

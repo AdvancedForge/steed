@@ -6,31 +6,31 @@ import unittest
 from PyQt6.QtCore import Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
-from surfaces import test_html_menus as html
+from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.panels import test_data_panel_inputs as inputs
-from agents.panels import test_panel_accounts as accounts
-from agents.panels import test_panel_library as library
+from agents.panels.panel_account_support import AccountPanelFixture
+from agents.panels.panel_input_support import PanelInputFixture
+from agents.panels.panel_library_support import LibraryPanelFixture
 
 
 class HtmlPanelTests(unittest.TestCase):
-    setUpClass = classmethod(library.LibraryPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(library.LibraryPanelTests.tearDownClass.__func__)
-    setUp = library.LibraryPanelTests.setUp
-    tearDown = library.LibraryPanelTests.tearDown
-    command = library.LibraryPanelTests.command
-    request = library.LibraryPanelTests.request
-    wait_for = library.LibraryPanelTests.wait_for
-    task = library.LibraryPanelTests.task
-    window = library.LibraryPanelTests.window
-    artifact = library.LibraryPanelTests.artifact
-    source = library.LibraryPanelTests.source
-    prepare = library.LibraryPanelTests.prepare
-    access = library.LibraryPanelTests.access
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    setUpClass = classmethod(LibraryPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LibraryPanelFixture.tearDownClass.__func__)
+    setUp = LibraryPanelFixture.setUp
+    tearDown = LibraryPanelFixture.tearDown
+    command = LibraryPanelFixture.command
+    request = LibraryPanelFixture.request
+    wait_for = LibraryPanelFixture.wait_for
+    task = LibraryPanelFixture.task
+    window = LibraryPanelFixture.window
+    artifact = LibraryPanelFixture.artifact
+    source = LibraryPanelFixture.source
+    prepare = LibraryPanelFixture.prepare
+    access = LibraryPanelFixture.access
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def contains(self, host, text):
         return self.value(
@@ -123,23 +123,23 @@ class HtmlPanelTests(unittest.TestCase):
 
 
 class HtmlPanelFormTests(unittest.TestCase):
-    setUpClass = classmethod(inputs.PanelInputTests.setUpClass.__func__)
-    tearDownClass = classmethod(inputs.PanelInputTests.tearDownClass.__func__)
-    setUp = inputs.PanelInputTests.setUp
-    tearDown = inputs.PanelInputTests.tearDown
-    command = inputs.PanelInputTests.command
-    request = inputs.PanelInputTests.request
-    wait_for = inputs.PanelInputTests.wait_for
-    task = inputs.PanelInputTests.task
-    artifact = inputs.PanelInputTests.artifact
-    window = inputs.PanelInputTests.window
-    approve = inputs.PanelInputTests.approve
-    proposal = inputs.PanelInputTests.proposal
-    enabled = inputs.PanelInputTests.enabled
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    setUpClass = classmethod(PanelInputFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PanelInputFixture.tearDownClass.__func__)
+    setUp = PanelInputFixture.setUp
+    tearDown = PanelInputFixture.tearDown
+    command = PanelInputFixture.command
+    request = PanelInputFixture.request
+    wait_for = PanelInputFixture.wait_for
+    task = PanelInputFixture.task
+    artifact = PanelInputFixture.artifact
+    window = PanelInputFixture.window
+    approve = PanelInputFixture.approve
+    proposal = PanelInputFixture.proposal
+    enabled = PanelInputFixture.enabled
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def test_background_draft_update_preserves_html_input_value_and_focus(self):
         task = self.task()
@@ -203,18 +203,18 @@ class HtmlPanelFormTests(unittest.TestCase):
 
 
 class HtmlPanelAccountTests(unittest.TestCase):
-    setUpClass = classmethod(accounts.AccountPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(accounts.AccountPanelTests.tearDownClass.__func__)
-    setUp = accounts.AccountPanelTests.setUp
-    tearDown = accounts.AccountPanelTests.tearDown
-    command = accounts.AccountPanelTests.command
-    wait_for = accounts.AccountPanelTests.wait_for
-    window = accounts.AccountPanelTests.window
-    propose = accounts.AccountPanelTests.propose
-    ready = html.HtmlMenuTests.ready
-    value = html.HtmlMenuTests.value
-    control = html.HtmlMenuTests.control
-    click = html.HtmlMenuTests.click
+    setUpClass = classmethod(AccountPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AccountPanelFixture.tearDownClass.__func__)
+    setUp = AccountPanelFixture.setUp
+    tearDown = AccountPanelFixture.tearDown
+    command = AccountPanelFixture.command
+    wait_for = AccountPanelFixture.wait_for
+    window = AccountPanelFixture.window
+    propose = AccountPanelFixture.propose
+    ready = HtmlMenuFixture.ready
+    value = HtmlMenuFixture.value
+    control = HtmlMenuFixture.control
+    click = HtmlMenuFixture.click
 
     def test_only_explicit_html_refresh_fetches_and_revocation_clears_account_data(
         self,

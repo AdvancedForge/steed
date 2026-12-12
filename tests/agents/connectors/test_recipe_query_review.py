@@ -5,7 +5,7 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from agents.connectors.test_recipe_queries import parse, query_data
+from agents.connectors.recipe_query_support import parse, query_data
 from browser.agents.connectors.connector_recipes import RecipeError
 from browser.agents.connectors.connector_store import request_fingerprint
 from browser.agents.connectors.recipe_connector import RecipeConnector

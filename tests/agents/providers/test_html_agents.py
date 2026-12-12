@@ -9,43 +9,10 @@ from unittest.mock import patch
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtTest import QTest
 
-from agents.chat import test_agent_sidebar as fixtures
+from agents.providers.html_agents_support import HtmlAgentFixture
 
 
-class HtmlAgentTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.AgentSidebarTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.AgentSidebarTests.tearDownClass.__func__)
-    setUp = fixtures.AgentSidebarTests.setUp
-    tearDown = fixtures.AgentSidebarTests.tearDown
-    wait_for = fixtures.AgentSidebarTests.wait_for
-    command = fixtures.AgentSidebarTests.command
-    sidebar = fixtures.AgentSidebarTests.sidebar
-    connect_task = fixtures.AgentSidebarTests.connect_task
-
-    def value(self, sidebar, script):
-        results = []
-        sidebar.surface.page.runJavaScript(script, results.append)
-        self.wait_for(lambda: bool(results))
-        return results[0]
-
-    def loaded(self):
-        window, sidebar = self.sidebar()
-        self.wait_for(lambda: sidebar.surface.ready)
-        self.wait_for(lambda: self.value(sidebar, "!!state"))
-        return window, sidebar
-
-    def input(self, sidebar, text):
-        self.value(
-            sidebar,
-            f"composer.value = {json.dumps(text)}; composer.dispatchEvent(new Event('input')); true",
-        )
-        self.wait_for(lambda: sidebar.draft == text)
-
-    def click(self, sidebar, identifier):
-        self.value(
-            sidebar, f"document.getElementById({json.dumps(identifier)}).click(); true"
-        )
-
+class HtmlAgentTests(HtmlAgentFixture, unittest.TestCase):
     def test_a_page_sent_with_a_message_is_a_chip_not_a_wall(self):
         _, sidebar = self.loaded()
         found = self.value(

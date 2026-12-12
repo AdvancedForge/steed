@@ -4,10 +4,12 @@ import time
 import unittest
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
+from PyQt6.QtCore import QObject, QTimer
 
 from browser.history.browsing_history import HistoryEntry
 from browser.history.topic_groups import parse_topics, recent_pages, topics_prompt
+from browser.window.browser_window import BrowserWindow
 
 NOW = time.time()
 
@@ -34,17 +36,17 @@ class TopicFunctionTests(unittest.TestCase):
 
 
 class TopicDialogTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_topics_reopen_their_pages(self):
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 self.running = True
-                fixture.QTimer.singleShot(
+                QTimer.singleShot(
                     0,
                     lambda: self.answered.emit(
                         '[{"topic": "Lisbon trip", "pages": [1]}]'
@@ -60,7 +62,7 @@ class TopicDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),

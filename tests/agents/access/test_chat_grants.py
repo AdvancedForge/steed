@@ -2,7 +2,7 @@
 
 import unittest
 
-from agents.pages import test_live_tabs as fixtures
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.tasks.agent_errors import AgentRequestError
 from browser.agents.tasks.task_policy import TaskPermissionError
 
@@ -10,16 +10,16 @@ PAGE = b"<html><title>Grant fixture</title><body>Read me</body></html>"
 
 
 class ChatGrantsTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.LiveTabsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.LiveTabsTests.tearDownClass.__func__)
-    setUp = fixtures.LiveTabsTests.setUp
-    tearDown = fixtures.LiveTabsTests.tearDown
-    wait_for = fixtures.LiveTabsTests.wait_for
-    command = fixtures.LiveTabsTests.command
-    window = fixtures.LiveTabsTests.window
-    task = fixtures.LiveTabsTests.task
-    share = fixtures.LiveTabsTests.share
-    title = fixtures.LiveTabsTests.title
+    setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
+    setUp = LiveTabsFixture.setUp
+    tearDown = LiveTabsFixture.tearDown
+    wait_for = LiveTabsFixture.wait_for
+    command = LiveTabsFixture.command
+    window = LiveTabsFixture.window
+    task = LiveTabsFixture.task
+    share = LiveTabsFixture.share
+    title = LiveTabsFixture.title
 
     def grant(self, task, origin, actions=("navigate", "inspect", "read", "live")):
         record = self.command(

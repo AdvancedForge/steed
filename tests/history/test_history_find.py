@@ -4,10 +4,12 @@ import time
 import unittest
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
+from PyQt6.QtCore import QObject, QTimer
 
 from browser.history.browsing_history import HistoryEntry
 from browser.history.find_pages import candidates, find_prompt, parse_matches
+from browser.window.browser_window import BrowserWindow
 
 NOW = time.time()
 
@@ -53,20 +55,20 @@ class FindFunctionTests(unittest.TestCase):
 
 
 class FindDialogTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_describing_a_page_finds_and_opens_it(self):
         prompts = []
 
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 prompts.append(prompt)
                 self.running = True
-                fixture.QTimer.singleShot(0, lambda: self.answered.emit("[1]"))
+                QTimer.singleShot(0, lambda: self.answered.emit("[1]"))
 
         self.window.history.record(
             "https://news.example/heat-pumps", "Heat pumps, explained"
@@ -79,7 +81,7 @@ class FindDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),
@@ -100,13 +102,11 @@ class FindDialogTests(unittest.TestCase):
         # out of the dialog below the matches (everyday review).
         from PyQt6.QtWidgets import QDialogButtonBox
 
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 self.running = True
-                fixture.QTimer.singleShot(
-                    0, lambda: self.answered.emit("[1, 2, 3, 4, 5]")
-                )
+                QTimer.singleShot(0, lambda: self.answered.emit("[1, 2, 3, 4, 5]"))
 
         for number in range(6):
             self.window.history.record(
@@ -120,7 +120,7 @@ class FindDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),
@@ -187,9 +187,9 @@ class FindDialogTests(unittest.TestCase):
 
     def test_find_says_what_its_agent_used(self):
         # Round 13: what the agent reported using, and whose plan it said.
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 self.running = True
 
                 def answer():
@@ -205,7 +205,7 @@ class FindDialogTests(unittest.TestCase):
                     )
                     self.answered.emit("[1]")
 
-                fixture.QTimer.singleShot(0, answer)
+                QTimer.singleShot(0, answer)
 
         self.window.history.record(
             "https://news.example/heat-pumps", "Heat pumps, explained"
@@ -218,7 +218,7 @@ class FindDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),
@@ -236,11 +236,11 @@ class FindDialogTests(unittest.TestCase):
         dialog.close()
 
     def test_remembered_text_finds_pages_on_this_computer(self):
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **_):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 self.running = True
-                fixture.QTimer.singleShot(0, lambda: self.answered.emit("[]"))
+                QTimer.singleShot(0, lambda: self.answered.emit("[]"))
 
         memory = self.window.history.memory
         if memory is None:
@@ -258,7 +258,7 @@ class FindDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),

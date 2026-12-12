@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 
-from agents.pages import test_page_inspection as inspection
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import INSPECTION_WORLD, PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 
@@ -28,17 +28,17 @@ FIXTURE = """<!doctype html><html><body style="height:5000px">
 
 
 class PageActionTests(unittest.TestCase):
-    setUpClass = classmethod(inspection.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(inspection.PageInspectionTests.tearDownClass.__func__)
-    setUp = inspection.PageInspectionTests.setUp
-    tearDown = inspection.PageInspectionTests.tearDown
-    session = inspection.PageInspectionTests.session
-    load = inspection.PageInspectionTests.load
-    inspect = inspection.PageInspectionTests.inspect
-    script = inspection.PageInspectionTests.script
-    command = inspection.PageInspectionTests.command
-    request = inspection.PageInspectionTests.request
-    wait_for = inspection.PageInspectionTests.wait_for
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    session = PageInspectionFixture.session
+    load = PageInspectionFixture.load
+    inspect = PageInspectionFixture.inspect
+    script = PageInspectionFixture.script
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    wait_for = PageInspectionFixture.wait_for
 
     def opened(self, *, actions=None):
         task_id, grant_id, session_id, page = self.session(

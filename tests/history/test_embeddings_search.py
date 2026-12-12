@@ -11,11 +11,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 from qt_test_support import application
 
 from browser.history import embeddings
 from browser.history.embeddings import Embedder, VectorCache, cosine_rank
+from browser.window.browser_window import BrowserWindow
 
 DIMENSIONS = 64
 
@@ -116,7 +117,7 @@ class EmbedderTests(unittest.TestCase):
         embedder.done.connect(self.result.done.append)
         embedder.failed.connect(self.result.failed.append)
         embedder.embed(texts)
-        fixture.WritingHelpTests.wait(
+        WritingHelpFixture.wait(
             SimpleNamespace(app=self.app, fail=self.fail),
             lambda: self.result.done or self.result.failed,
         )
@@ -170,10 +171,10 @@ class EmbedderTests(unittest.TestCase):
 
 
 class FindByMeaningTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_no_assistant_needed_and_the_closest_page_comes_first(self):
         url = start_service(self)
@@ -189,7 +190,7 @@ class FindByMeaningTests(unittest.TestCase):
                 side_effect=AssertionError,
             ),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),

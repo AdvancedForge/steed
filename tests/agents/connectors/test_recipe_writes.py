@@ -9,10 +9,10 @@ from unittest.mock import patch
 
 from PyQt6 import sip
 from PyQt6.QtWidgets import QPlainTextEdit
-from recipe_support import WriteRecipeHttp, write_recipe
+from recipe_support import write_recipe
 
-from agents.connectors.test_recipe_oauth import AUTH, OAuthHttp
-from agents.proposals import test_recipe_proposals as fixtures
+from agents.connectors.recipe_oauth_support import AUTH, OAuthHttp
+from agents.connectors.recipe_write_support import RecipeWriteFixture
 from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.connector_recipes import (
     RECIPE_WRITE_EXAMPLE,
@@ -97,83 +97,7 @@ class RecipeWriteGrammarTests(unittest.TestCase):
                 write_recipe().tools[2].destination(address)
 
 
-class RecipeWriteTests(unittest.TestCase):
-    setUpClass = fixtures.RecipeProposalTests.__dict__["setUpClass"]
-    tearDown = fixtures.RecipeProposalTests.tearDown
-    wait_for = fixtures.RecipeProposalTests.wait_for
-    call = fixtures.RecipeProposalTests.call
-    upload = fixtures.RecipeProposalTests.upload
-
-    def setUp(self):
-        fixtures.RecipeProposalTests.setUp(self)
-        self.http = WriteRecipeHttp()
-        self.recipe = write_recipe()
-        self.manager.install_recipe(self.recipe)
-        self.manager.connect_recipe_account(
-            self.recipe.provider,
-            "SYNTHETIC_RECIPE_TOKEN",
-            [t.name for t in self.recipe.tools],
-        )
-        self.wait_for(lambda: not self.manager.busy)
-        self.assertFalse(self.manager.failure)
-        self.account = self.accounts.list()[0]
-        self.adapter = RecipeConnector(
-            self.recipe,
-            self.manager.recipes,
-            self.account,
-            self.accounts,
-            http=self.http,
-        )
-
-    def task(self, actions=None, **scope):
-        task = self.service._create("Synthetic recipe action")
-        grant = self.service._request_grant(
-            task.task_id, {"actions": actions or ["workspace", "connector"], **scope}
-        )
-        if grant.status == "requested":
-            self.service.approve_grant(task.task_id, grant.grant_id)
-        return self.service.client(task.task_id)
-
-    def write_task(
-        self, tool="create_note", destination="account", effect="write", *, probe=False
-    ):
-        permissions = [
-            {
-                "connector": self.account.connector,
-                "tool": tool,
-                "effect": effect,
-                "destination": destination,
-            }
-        ]
-        if probe:
-            permissions.append({**permissions[0], "effect": "read"})
-        client = self.task(["app", "artifact"], connector_permissions=permissions)
-        artifact = self.call(
-            "artifact.store",
-            client=client,
-            title='A "quoted" title',
-            content='Draft with "quotes", <html> and\nnewlines',
-            format="text",
-        )
-        args = {
-            "connector": self.account.connector,
-            "tool": tool,
-            "destination": destination,
-            "request_id": "write-1",
-            "artifact_id": artifact.artifact_id,
-        }
-        self.call("app.call_tool", client=client, **args)
-        self.wait_for(lambda: not self.service._connector_jobs)
-        return client, args
-
-    def review(self, client):
-        return self.service.app_reviews.get(client.task_id, "write-1")
-
-    def decide(self, client, approve=True):
-        self.service.resolve_app_review(client.task_id, "write-1", approve=approve)
-        self.wait_for(lambda: not self.service._connector_jobs)
-        return self.call("app.status", client=client, request_id="write-1")
-
+class RecipeWriteTests(RecipeWriteFixture, unittest.TestCase):
     def test_create_payload_popup_then_single_dispatch_and_replay_receipt(self):
         client, args = self.write_task(probe=True)
         review = self.review(client)

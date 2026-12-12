@@ -14,7 +14,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from agents.chat.test_ask_agent import FakeSidebar, Request
+from agents.chat.ask_agent_support import FakeSidebar, Request
 from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QUrl, pyqtSignal
 from PyQt6.QtWidgets import QMenu
 from qt_test_support import WAIT_SECONDS, application, keep_directory

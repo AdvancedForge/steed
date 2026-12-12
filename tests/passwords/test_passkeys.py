@@ -11,13 +11,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-import nacl.utils
 from PyQt6.QtCore import QCoreApplication, QEvent
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
 from browser.passwords import passkeys
 from browser.window.browser_window import BrowserWindow
+from passwords.passkey_support import FakeKeys
 
 
 class Page(BaseHTTPRequestHandler):
@@ -31,13 +31,6 @@ class Page(BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass
-
-
-class FakeKeys:
-    key_value = nacl.utils.random(32)
-
-    def key(self, create=True):
-        return self.key_value
 
 
 def unpadded(data: bytes) -> bytes:

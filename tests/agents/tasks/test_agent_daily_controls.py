@@ -5,8 +5,8 @@ import unittest
 
 from PyQt6 import sip
 
-from agents.gateway import test_agent_gateway as gateway_fixture
-from agents.pages import test_page_inspection as page_fixture
+from agents.gateway.agent_gateway_support import AgentGatewayFixture
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
@@ -19,14 +19,14 @@ canvas.getContext('2d').fillRect(20,20,80,40); document.title='Scripts running';
 
 
 class PrivateComputerTests(unittest.TestCase):
-    setUpClass = classmethod(page_fixture.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(page_fixture.PageInspectionTests.tearDownClass.__func__)
-    setUp = page_fixture.PageInspectionTests.setUp
-    tearDown = page_fixture.PageInspectionTests.tearDown
-    wait_for = page_fixture.PageInspectionTests.wait_for
-    command = page_fixture.PageInspectionTests.command
-    request = page_fixture.PageInspectionTests.request
-    load = page_fixture.PageInspectionTests.load
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    wait_for = PageInspectionFixture.wait_for
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    load = PageInspectionFixture.load
 
     def session(self, *, computer=True, html=HTML):
         task = self.command("task.create", objective="Use a normal private website")
@@ -365,17 +365,15 @@ class PrivateComputerTests(unittest.TestCase):
 
 
 class GrantDiagnosticTests(unittest.TestCase):
-    setUpClass = classmethod(gateway_fixture.AgentGatewayTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        gateway_fixture.AgentGatewayTests.tearDownClass.__func__
-    )
-    setUp = gateway_fixture.AgentGatewayTests.setUp
-    tearDown = gateway_fixture.AgentGatewayTests.tearDown
-    wait_for = gateway_fixture.AgentGatewayTests.wait_for
-    receive = gateway_fixture.AgentGatewayTests.receive
-    connect = gateway_fixture.AgentGatewayTests.connect
-    call = gateway_fixture.AgentGatewayTests.call
-    start = gateway_fixture.AgentGatewayTests.start
+    setUpClass = classmethod(AgentGatewayFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AgentGatewayFixture.tearDownClass.__func__)
+    setUp = AgentGatewayFixture.setUp
+    tearDown = AgentGatewayFixture.tearDown
+    wait_for = AgentGatewayFixture.wait_for
+    receive = AgentGatewayFixture.receive
+    connect = AgentGatewayFixture.connect
+    call = AgentGatewayFixture.call
+    start = AgentGatewayFixture.start
 
     def test_invalid_origin_names_field_and_fix_without_echoing_sensitive_value(self):
         socket = self.connect()

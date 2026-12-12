@@ -17,14 +17,14 @@ from browser import incognito
 from browser.extensions import extension_copies, extensions_from
 from browser.extensions import extensions as ext
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME
-from extensions.test_extensions import (
+from extensions.extension_support import (
     BRIDGE_BACKGROUND,
     BRIDGE_CONTENT,
     FIXTURES,
     FakeMenuRequest,
     write_extension,
 )
-from extensions.test_extensions_from import Harness, write_marker
+from extensions.extensions_from_support import Harness, write_marker
 
 
 class PrivateHarness(Harness):

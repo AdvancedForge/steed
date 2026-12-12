@@ -1,6 +1,5 @@
 """Typed v7 recipe reads: bounded inputs, exact bodies and honest HTTP-200 errors."""
 
-import copy
 import json
 import tempfile
 import threading
@@ -12,15 +11,18 @@ from PyQt6.QtWidgets import QPlainTextEdit
 from qt_test_support import application
 from recipe_support import TOKEN
 
-from agents.proposals import test_recipe_proposals as fixtures
+from agents.connectors.recipe_query_support import (
+    QueryRecipeHttp,
+    TypedReadFixture,
+    parse,
+    query_data,
+)
+from agents.proposals.recipe_proposal_support import RecipeProposalFixture
 from browser.agents.connectors.app_accounts import AccountError, AccountStore
-from browser.agents.connectors.app_oauth import ApiError
 from browser.agents.connectors.connector_recipes import (
     RECIPE_EXAMPLE,
-    RECIPE_QUERY_EXAMPLE,
     RecipeError,
     RecipeStore,
-    parse_recipe,
     read_inputs,
 )
 from browser.agents.connectors.connectors import ConnectorRegistry, ConnectorRequest
@@ -30,61 +32,6 @@ from browser.agents.connectors.recipe_connector import (
     input_schema,
 )
 from browser.agents.connectors.recipe_review import RecipeReviewDialog
-
-
-def query_data(**changes):
-    data = copy.deepcopy(RECIPE_QUERY_EXAMPLE)
-    data.update(changes)
-    return data
-
-
-def parse(data):
-    return parse_recipe(json.dumps(data).encode())
-
-
-class QueryRecipeHttp:
-    """Synthetic typed read endpoint; every request body is recorded exactly."""
-
-    def __init__(self):
-        self.calls, self.bodies, self.subject, self.label = [], [], "u-1", "a@b.test"
-        self.pages = [
-            {"items": [{"id": "n1"}], "cursor": "PAGE-2"},
-            {"items": [], "cursor": ""},
-        ]
-        self.error = None
-        self.gate = None
-        self.entered = threading.Event()
-        self.graphql = {"data": {"note": {"id": "n1", "title": "T", "body": "B"}}}
-        self.fail = False
-
-    def request(self, method, url, *, headers=None, body=None, cancelled=None):
-        if cancelled is not None and cancelled.is_set():
-            raise ApiError()
-        self.calls.append((method, url, headers, body))
-        assert headers["Authorization"] == "Bearer " + TOKEN
-        if method == "GET":
-            return {"id": self.subject, "email": self.label}
-        assert headers["Content-Type"] == "application/json"
-        payload = json.loads(body)
-        self.bodies.append(payload)
-        if self.fail:
-            raise ApiError()
-        if url.endswith("/graphql"):
-            return copy.deepcopy(self.graphql)
-        if self.error is not None:
-            return self.error
-        # Independent clients can repeat a read: paging follows the request
-        # cursor, rather than consuming this fixture's process-wide call count.
-        cursor = payload.get("cursor")
-        index = next(
-            (
-                i + 1
-                for i, page in enumerate(self.pages[:-1])
-                if cursor and page["cursor"] == cursor
-            ),
-            0,
-        )
-        return copy.deepcopy(self.pages[index])
 
 
 class PostIdentityRecipeHttp(QueryRecipeHttp):
@@ -281,47 +228,7 @@ class TypedInputResolutionTests(unittest.TestCase):
                 read_inputs(values, self.tool.inputs)
 
 
-class TypedReadExecutionTests(unittest.TestCase):
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        self.root = Path(self.directory.name)
-        self.addCleanup(self.directory.cleanup)
-        self.catalog = RecipeStore(self.root / "recipes.json")
-        self.recipe = parse(query_data())
-        self.catalog.install(self.recipe)
-        self.secrets = MemorySecrets()
-        self.accounts = AccountStore(self.root / "accounts.json", self.secrets)
-        self.http = QueryRecipeHttp()
-        self.account = self.connect()
-        self.tools = {
-            tool.tool: tool
-            for tool in RecipeConnector(
-                self.recipe, self.catalog, self.account, self.accounts, http=self.http
-            ).tools()
-        }
-
-    def connect(self, capabilities=("search_notes", "read_note_graphql"), http=None):
-        return connect_recipe(
-            self.recipe,
-            self.catalog,
-            self.accounts,
-            TOKEN,
-            capabilities,
-            threading.Event(),
-            http=http or self.http,
-        )
-
-    def request(self, tool="search_notes", destination="account", inputs=None):
-        return ConnectorRequest(
-            "read-1",
-            self.account.connector,
-            tool,
-            "read",
-            destination,
-            None,
-            inputs=inputs,
-        )
-
+class TypedReadExecutionTests(TypedReadFixture, unittest.TestCase):
     def test_typed_read_posts_the_exact_reviewed_body_with_default_inputs(self):
         outcome = self.tools["search_notes"].execute(
             self.request(inputs={"query": "budget"}), threading.Event()
@@ -604,14 +511,14 @@ if __name__ == "__main__":
 class TypedReadServiceTests(unittest.TestCase):
     """Typed inputs travel through the real app.call_tool receipt pipeline."""
 
-    setUpClass = fixtures.RecipeProposalTests.__dict__["setUpClass"]
-    tearDown = fixtures.RecipeProposalTests.tearDown
-    wait_for = fixtures.RecipeProposalTests.wait_for
-    call = fixtures.RecipeProposalTests.call
-    task = fixtures.RecipeProposalTests.task
+    setUpClass = RecipeProposalFixture.__dict__["setUpClass"]
+    tearDown = RecipeProposalFixture.tearDown
+    wait_for = RecipeProposalFixture.wait_for
+    call = RecipeProposalFixture.call
+    task = RecipeProposalFixture.task
 
     def setUp(self):
-        fixtures.RecipeProposalTests.setUp(self)
+        RecipeProposalFixture.setUp(self)
         self.http = QueryRecipeHttp()
         self.recipe = parse(query_data())
         self.manager.install_recipe(self.recipe)

@@ -8,8 +8,8 @@ from unittest.mock import patch
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from agents.approvals import test_task_watch as watch
-from agents.pages import test_live_tabs as live
+from agents.approvals.task_watch_support import HTML, TaskWatchFixture
+from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.gateway.agent_tools import TOOLS
 from browser.agents.pages.handoff_prompt import HandoffPrompt
 from browser.agents.pages.page_inspector import PageInspectionError
@@ -17,7 +17,7 @@ from browser.agents.tasks.task_client import CLIENT_COMMANDS
 from browser.agents.tasks.task_policy import TaskPermissionError
 
 
-class AdoptedTabHandoffTests(live.LiveTabsTests):
+class AdoptedTabHandoffTests(LiveTabsFixture, unittest.TestCase):
     """The agent works in one of the person's own tabs."""
 
     def ask(self, task, session, request="h1", reason="captcha", **extra):
@@ -138,13 +138,7 @@ class AdoptedTabHandoffTests(live.LiveTabsTests):
         self.assertFalse(window.handoff_bar.isVisible())
 
 
-# Keep only this file's own tests in the subclass above.
-for _name in [n for n in dir(live.LiveTabsTests) if n.startswith("test_")]:
-    if _name not in AdoptedTabHandoffTests.__dict__:
-        setattr(AdoptedTabHandoffTests, _name, None)
-
-
-class WatchedPageHandoffTests(watch.TaskWatchTests):
+class WatchedPageHandoffTests(TaskWatchFixture, unittest.TestCase):
     """A task page that is not one of the person's tabs opens in the watch
     window, already in their hands."""
 
@@ -152,7 +146,7 @@ class WatchedPageHandoffTests(watch.TaskWatchTests):
         task, _, session, page = self.session(
             actions=["navigate", "inspect", "read", "attach"]
         )
-        self.load(session, page, watch.HTML)
+        self.load(session, page, HTML)
         # This fixture's service has no browser windows: show it as Steed would.
         registry = SimpleNamespace(
             config={"agent_notifications": False},
@@ -192,11 +186,6 @@ class WatchedPageHandoffTests(watch.TaskWatchTests):
             )
         self.assertEqual(getattr(refused.exception, "code", ""), "attach_needed")
         self.assertFalse(self.service._watchers)
-
-
-for _name in [n for n in dir(watch.TaskWatchTests) if n.startswith("test_")]:
-    if _name not in WatchedPageHandoffTests.__dict__:
-        setattr(WatchedPageHandoffTests, _name, None)
 
 
 class WiringTests(unittest.TestCase):

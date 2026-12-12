@@ -11,7 +11,7 @@ from pathlib import Path
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 
 # The engine resolves these names to the local fixture server, as a public
 # name pointing at (or rebinding to) this computer would. Set before the
@@ -27,10 +27,10 @@ PUBLIC = "93.184.215.14"
 
 
 class TaskAddressTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskServiceTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskServiceTests.tearDownClass.__func__)
-    wait_for = fixtures.TaskServiceTests.wait_for
-    command = fixtures.TaskServiceTests.command
+    setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
+    wait_for = TaskServiceFixture.wait_for
+    command = TaskServiceFixture.command
 
     def setUp(self):
         import tempfile

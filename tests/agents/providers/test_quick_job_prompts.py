@@ -9,13 +9,15 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
+from PyQt6.QtCore import QObject, QTimer
 
 from browser.agents.providers import local_models, quick_jobs
 from browser.history.find_pages import find_prompt, parse_matches
 from browser.history.topic_groups import parse_topics, topics_prompt
 from browser.tabs.tab_plan import organize_prompt, parse_plan
 from browser.watches import watches
+from browser.window.browser_window import BrowserWindow
 
 NOW = time.mktime((2026, 11, 20, 12, 0, 0, 0, 0, -1))
 LOCAL = local_models.entry("local:qwen3:4b@http://127.0.0.1:11434/v1")
@@ -117,9 +119,9 @@ class QuickJobPromptTests(unittest.TestCase):
     def test_a_watch_asks_a_small_model_for_its_shape(self):
         asked = []
 
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **options):
-                fixture.QObject.__init__(self)
+                QObject.__init__(self)
                 asked.append((command, prompt, options))
 
         holder = SimpleNamespace(agent=lambda: LOCAL, closed=False, judge=None)
@@ -202,20 +204,20 @@ class QuickJobPromptTests(unittest.TestCase):
 
 
 class QuickJobDialogTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_dialogs_ask_for_their_shape_and_say_who_answers_instead(self):
         asked = []
 
-        class Once(fixture.FakeOnce):
+        class Once(FakeOnce):
             def __init__(self, command, prompt, parent=None, **options):
-                fixture.QObject.__init__(self, parent)
+                QObject.__init__(self, parent)
                 asked.append((prompt, options))
                 self.running = True
-                fixture.QTimer.singleShot(
+                QTimer.singleShot(
                     0,
                     lambda: self.fell_back.emit(
                         "qwen3:4b on this computer gave an answer Steed couldn't "
@@ -231,7 +233,7 @@ class QuickJobDialogTests(unittest.TestCase):
             ),
             patch("browser.agents.providers.agent_once.AgentOnce", Once),
             patch.object(
-                fixture.BrowserWindow,
+                BrowserWindow,
                 "_present_dialog",
                 lambda self, dialog, **_: shown.append(dialog),
             ),

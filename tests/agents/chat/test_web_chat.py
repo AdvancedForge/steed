@@ -6,39 +6,11 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWidgets import QApplication, QLabel
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.chat.web_chat_support import WebChatFixture
 from browser.agents.chat.web_chat import WebChatPromptDialog
-from browser.window.browser_window import BrowserWindow
 
 
-class WebChatTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    tearDown = fixtures.TaskProfileTests.tearDown
-    wait_for = fixtures.TaskProfileTests.wait_for
-    command = fixtures.TaskProfileTests.command
-
-    def window(self):
-        window = BrowserWindow()
-        self.windows.append(window)
-        window.show()
-        return window
-
-    def chat(self, window, html="<textarea></textarea>"):
-        view = window._new_tab(url="about:blank", return_tab=True)
-        loaded = []
-        view.loadFinished.connect(loaded.append)
-        view.setHtml(html, QUrl("https://chatgpt.com/"))
-        self.wait_for(lambda: loaded and view.url().host() == "chatgpt.com")
-        return view
-
-    def value(self, view, script):
-        result = []
-        view.page().runJavaScript(script, result.append)
-        self.wait_for(lambda: bool(result))
-        return result[0]
-
+class WebChatTests(WebChatFixture, unittest.TestCase):
     def test_native_chat_moves_without_losing_unsent_draft_or_task(self):
         window = self.window()
         window._toggle_agent_sidebar(True)

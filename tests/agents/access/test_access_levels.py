@@ -12,7 +12,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
-from agents.tasks import test_task_profiles as fixtures
+from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.access import access_levels
 from browser.agents.tasks.agent_errors import AgentRequestError
 from browser.window.browser_window import BrowserWindow
@@ -71,18 +71,18 @@ class AgentDecisionTests(unittest.TestCase):
 
 
 class AgentGrantTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskProfileTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskProfileTests.tearDownClass.__func__)
-    setUp = fixtures.TaskProfileTests.setUp
-    wait_for = fixtures.TaskProfileTests.wait_for
-    command = fixtures.TaskProfileTests.command
-    request = fixtures.TaskProfileTests.request
+    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
+    setUp = TaskProfileFixture.setUp
+    wait_for = TaskProfileFixture.wait_for
+    command = TaskProfileFixture.command
+    request = TaskProfileFixture.request
 
     def tearDown(self):
         access_levels.apply_preset(self.registry.config, "agents", "ask")
         self.set_mode("public")
         self.registry.config.set(access_levels.SITES_KEY, None)
-        fixtures.TaskProfileTests.tearDown(self)
+        TaskProfileFixture.tearDown(self)
 
     def set_mode(self, mode):
         """As Settings does (YOLO's confirmation is the window's)."""

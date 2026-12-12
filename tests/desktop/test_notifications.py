@@ -4,7 +4,7 @@ Steed or none; every time, gathered into one, or only when needed."""
 import unittest
 from unittest.mock import patch
 
-from page_tools import test_writing_help as fixture
+from page_tools.writing_help_support import WritingHelpFixture
 from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtTest import QTest
 from qt_test_support import application
@@ -140,10 +140,10 @@ class PolicyTests(unittest.TestCase):
 
 
 class InSteedTests(unittest.TestCase):
-    setUpClass = classmethod(fixture.WritingHelpTests.setUpClass.__func__)
-    setUp = fixture.WritingHelpTests.setUp
-    tearDown = fixture.WritingHelpTests.tearDown
-    wait = fixture.WritingHelpTests.wait
+    setUpClass = classmethod(WritingHelpFixture.setUpClass.__func__)
+    setUp = WritingHelpFixture.setUp
+    tearDown = WritingHelpFixture.tearDown
+    wait = WritingHelpFixture.wait
 
     def test_only_inside_steed_shows_a_note_in_the_window(self):
         registry = self.window.profile_manager.registry

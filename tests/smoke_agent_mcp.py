@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 import traceback
+import unittest
 from contextlib import asynccontextmanager
 from pathlib import Path
 from unittest.mock import patch
@@ -24,8 +25,8 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.connectors.test_recipe_oauth import OAuthHttp
-from agents.tasks.test_task_profiles import TaskProfileTests
+from agents.connectors.recipe_oauth_support import OAuthHttp
+from agents.tasks.task_profile_support import TaskProfileFixture
 from app_connector_support import MemorySecrets
 from mock_app_connector import register_mock_apps
 from PyQt6.QtCore import Qt, QUrl
@@ -2013,8 +2014,12 @@ def raw_http_client(endpoint, foreign_session, foreign_http_session, origin, sha
                 pass
 
 
+class TaskProfileCase(TaskProfileFixture, unittest.TestCase):
+    """The task-profile fixture, as one case this script drives by hand."""
+
+
 def check(transport="stdio", require_documents=False, require_recipes=False):
-    case = TaskProfileTests("runTest")
+    case = TaskProfileCase("runTest")
     case.setUpClass()
     case.setUp()
     worker = None
@@ -2073,7 +2078,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
             manager.store.secrets = MemorySecrets()
             oauth_http = OAuthHttp()
             write_http = WriteRecipeHttp()
-            from agents.connectors.test_recipe_queries import QueryRecipeHttp
+            from agents.connectors.recipe_query_support import QueryRecipeHttp
 
             class MCPQueryHttp(QueryRecipeHttp):
                 def request(self, *args, **kwargs):

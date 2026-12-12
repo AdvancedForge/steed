@@ -15,7 +15,7 @@ from app_connector_support import (
     synthetic_document_tab,
 )
 
-from agents.connectors.test_google_connector import draft
+from agents.connectors.google_connector_support import draft
 from browser.agents.connectors.app_accounts import AccountError, AccountStore
 from browser.agents.connectors.app_oauth import ApiError
 from browser.agents.connectors.connectors import ConnectorProbe, ConnectorRequest

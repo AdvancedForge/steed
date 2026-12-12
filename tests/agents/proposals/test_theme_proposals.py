@@ -5,19 +5,19 @@ import unittest
 
 from PyQt6 import sip
 
-from agents.proposals import test_start_page_proposals as fixtures
+from agents.proposals.start_page_proposal_support import PageProposalFixture
 from browser.agents.approvals.start_page_review import StartPageReviewDialog
 from browser.agents.proposals.start_page_format import parse_page, state_digest
 
 
 class ThemeProposalTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.PageProposalTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.PageProposalTests.tearDownClass.__func__)
-    setUp = fixtures.PageProposalTests.setUp
-    tearDown = fixtures.PageProposalTests.tearDown
-    wait_for = fixtures.PageProposalTests.wait_for
-    command = fixtures.PageProposalTests.command
-    propose = fixtures.PageProposalTests.propose
+    setUpClass = classmethod(PageProposalFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageProposalFixture.tearDownClass.__func__)
+    setUp = PageProposalFixture.setUp
+    tearDown = PageProposalFixture.tearDown
+    wait_for = PageProposalFixture.wait_for
+    command = PageProposalFixture.command
+    propose = PageProposalFixture.propose
 
     def theme(self, **patch):
         return json.dumps(

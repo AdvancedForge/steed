@@ -5,10 +5,12 @@ import json
 import unittest
 from unittest.mock import patch
 
+from PyQt6.QtWidgets import QPlainTextEdit
 from recipe_support import TOKEN
 
-from agents.connectors import test_recipe_http as transport
-from agents.connectors import test_recipe_writes as writes
+from agents.connectors.recipe_http_support import RecipeHttpFixture
+from agents.connectors.recipe_write_support import RecipeWriteFixture
+from browser.agents.approvals.app_review import AppReviewDialog
 from browser.agents.connectors.app_oauth import ApiError
 from browser.agents.connectors.connector_recipes import (
     RECIPE_NESTED_EXAMPLE,
@@ -16,6 +18,7 @@ from browser.agents.connectors.connector_recipes import (
     parse_recipe,
 )
 from browser.agents.connectors.recipe_http import RecipeHttp
+from browser.agents.connectors.recipe_review import RecipeReviewDialog
 from browser.agents.connectors.recipe_templates import json_template
 
 
@@ -87,12 +90,11 @@ class RecipeTemplateGrammarTests(unittest.TestCase):
 
 
 class RecipeTemplateTransportTests(unittest.TestCase):
-    setUpClass = transport.RecipeHttpTests.__dict__["setUpClass"]
-    tearDownClass = transport.RecipeHttpTests.__dict__["tearDownClass"]
-    setUp = transport.RecipeHttpTests.setUp
-    tearDown = transport.RecipeHttpTests.tearDown
-    request = transport.RecipeHttpTests.request
-    close = transport.RecipeHttpTests.close
+    setUpClass = RecipeHttpFixture.__dict__["setUpClass"]
+    tearDownClass = RecipeHttpFixture.__dict__["tearDownClass"]
+    setUp = RecipeHttpFixture.setUp
+    request = RecipeHttpFixture.request
+    close = RecipeHttpFixture.close
 
     def test_nested_wire_payload_requires_a_reviewed_nested_post_rule(self):
         headers = {
@@ -138,18 +140,21 @@ class RecipeTemplateTransportTests(unittest.TestCase):
 
 
 class RecipeTemplateWriteTests(unittest.TestCase):
-    setUpClass = writes.RecipeWriteTests.__dict__["setUpClass"]
-    tearDown = writes.RecipeWriteTests.tearDown
-    wait_for = writes.RecipeWriteTests.wait_for
-    call = writes.RecipeWriteTests.call
-    task = writes.RecipeWriteTests.task
-    write_task = writes.RecipeWriteTests.write_task
-    review = writes.RecipeWriteTests.review
-    decide = writes.RecipeWriteTests.decide
+    setUpClass = RecipeWriteFixture.__dict__["setUpClass"]
+    tearDown = RecipeWriteFixture.tearDown
+    wait_for = RecipeWriteFixture.wait_for
+    call = RecipeWriteFixture.call
+    task = RecipeWriteFixture.task
+    write_task = RecipeWriteFixture.write_task
+    review = RecipeWriteFixture.review
+    decide = RecipeWriteFixture.decide
 
     def setUp(self):
-        with patch.object(writes, "write_recipe", side_effect=nested_recipe):
-            writes.RecipeWriteTests.setUp(self)
+        with patch(
+            "agents.connectors.recipe_write_support.write_recipe",
+            side_effect=nested_recipe,
+        ):
+            RecipeWriteFixture.setUp(self)
         original = self.http.request
 
         def request(method, url, **kwargs):
@@ -165,14 +170,14 @@ class RecipeTemplateWriteTests(unittest.TestCase):
         self.http.request = request
 
     def test_exact_nested_preview_is_the_only_posted_payload(self):
-        source = writes.RecipeReviewDialog(self.manager, self.recipe)
+        source = RecipeReviewDialog(self.manager, self.recipe)
         self.dialogs.append(source)
         source.show()
         self.app.processEvents()
         source.grab().save("/tmp/steed-nested-recipe-source-preview.png")
         self.assertIn(
             '"$bind": "artifact.content"',
-            source.findChildren(writes.QPlainTextEdit)[0].toPlainText(),
+            source.findChildren(QPlainTextEdit)[0].toPlainText(),
         )
         client, args = self.write_task()
         review = self.review(client)
@@ -180,7 +185,7 @@ class RecipeTemplateWriteTests(unittest.TestCase):
         self.assertEqual(payload["data"]["body"]["text"], review.after_text)
         self.assertFalse(payload["data"]["published"])
         self.assertEqual(self.http.payloads, [])
-        dialog = writes.AppReviewDialog(
+        dialog = AppReviewDialog(
             self.service, self.service.store.get(client.task_id), review
         )
         self.dialogs.append(dialog)

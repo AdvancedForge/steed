@@ -64,6 +64,14 @@ throughout the process. Register profile fixture directories with
 `keep_directory()` so they are removed only after final engine shutdown. Do not
 destroy and recreate QApplication between test classes using WebEngine.
 
+Fixtures that several test modules share live in `*_support.py` modules next
+to them (`tests/agents/tasks/task_profile_support.py` holds `TaskProfileFixture`).
+A fixture is a plain class: a test class inherits it
+(`class X(TaskProfileFixture, unittest.TestCase)`) or takes single methods from it
+(`setUp = TaskProfileFixture.setUp`). Test modules import these rather than each
+other: a TestCase imported by name into another test module runs there too, so
+only a module that reruns another's tests on purpose subclasses its TestCase.
+
 The Google compatibility smoke check also needs `openssl`. It uses a temporary loopback HTTPS server, maps the Google account host to that server for this test process, and trusts only its generated certificate key. It never contacts Google or uses an account.
 
 Recipe TLS regressions also require `openssl` and use temporary certificates and a

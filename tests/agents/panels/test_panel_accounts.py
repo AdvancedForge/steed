@@ -8,95 +8,15 @@ from copy import deepcopy
 from dataclasses import replace
 from unittest.mock import patch
 
-from app_connector_support import MemorySecrets
-from recipe_support import TOKEN, SyntheticRecipeHttp, recipe
+from recipe_support import TOKEN
 
-from agents.panels import test_data_panels as panels
-from browser.agents.connectors.app_accounts import AccountStore
+from agents.panels.panel_account_support import AccountPanelFixture
 from browser.agents.panels.data_panel_format import parse_panel
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
 
 
-class AccountPanelTests(unittest.TestCase):
-    setUpClass = classmethod(panels.DataPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(panels.DataPanelTests.tearDownClass.__func__)
-    command = panels.DataPanelTests.command
-    wait_for = panels.DataPanelTests.wait_for
-    window = panels.DataPanelTests.window
-
-    def setUp(self):
-        panels.DataPanelTests.setUp(self)
-        self.connections = self.registry.app_connections
-        self.accounts = AccountStore(
-            self.config.config_dir / "app_accounts.json", MemorySecrets()
-        )
-        self.connections.store = self.accounts
-        self.http = SyntheticRecipeHttp()
-        self.connections.recipe_http_factory = lambda _: self.http
-        self.recipe = recipe()
-        self.connections.install_recipe(self.recipe)
-        self.connections.connect_recipe_account(
-            self.recipe.provider, TOKEN, ["read_note"]
-        )
-        self.wait_for(lambda: not self.connections.busy)
-        self.account = self.accounts.list()[0]
-        self.service.set_connector_access(self.account.connector, "read", True)
-        self.owner = self.command("task.create", objective="Reusable account dashboard")
-        self.source = {
-            "version": 5,
-            "name": "Selected note",
-            "widgets": [
-                {
-                    "id": "note",
-                    "kind": "text",
-                    "title": "Note",
-                    "account": {
-                        "connector": self.account.connector,
-                        "tool": "read_note",
-                        "destination": "note-1",
-                        "inputs": {},
-                    },
-                }
-            ],
-        }
-        self.key = self.service.data_panels.profile_key("work", create=True)
-
-    def tearDown(self):
-        if self.http.gate:
-            self.http.gate.set()
-        if not self.service._closed:
-            self.wait_for(lambda: not self.service.data_panels.account_reads.inflight)
-        panels.DataPanelTests.tearDown(self)
-
-    def propose(self, *, allow=True):
-        receipt = self.command(
-            "panel.propose",
-            task_id=self.owner.task_id,
-            request_id="account-panel",
-            source=json.dumps(self.source),
-        )
-        self.service.data_panels.resolve(
-            self.owner.task_id,
-            receipt.request_id,
-            approve=True,
-            profile="work",
-            profile_key=self.key,
-            library_access=allow,
-        )
-        return receipt
-
-    def view(self):
-        return self.service.data_panels.view(self.owner.task_id, "account-panel")[0]
-
-    def refresh(self):
-        self.service.data_panels.account_reads.refresh(
-            self.owner.task_id, "account-panel", profile_key=self.key
-        )
-
-    def finished(self):
-        self.wait_for(lambda: not self.service.data_panels.account_reads.inflight)
-
+class AccountPanelTests(AccountPanelFixture, unittest.TestCase):
     def test_old_versions_unknown_callbacks_and_nontext_account_sources_are_refused(
         self,
     ):

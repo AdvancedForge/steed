@@ -1,73 +1,13 @@
 """Help me write: shown first, inserted only on Insert, never in secrets."""
 
-import tempfile
-import time
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
-from PyQt6.QtCore import QCoreApplication, QEvent, QObject, QTimer, pyqtSignal
-from qt_test_support import WAIT_SECONDS, application, keep_directory
-
 from browser.window.browser_window import BrowserWindow
-
-PAGE = (
-    "<title>Mail</title><textarea id=t>hello wrold, see you tomorow</textarea>"
-    "<input id=p type=password value=secret>"
-)
+from page_tools.writing_help_support import FakeOnce, WritingHelpFixture
 
 
-class FakeOnce(QObject):
-    answered = pyqtSignal(str)
-    failed = pyqtSignal(str)
-    used = pyqtSignal(dict)
-    fell_back = pyqtSignal(str)
-    asked = []
-
-    def __init__(self, command, prompt, parent=None, **_):
-        super().__init__(parent)
-        FakeOnce.asked.append(prompt)
-        self.running = True
-        QTimer.singleShot(
-            0, lambda: self.answered.emit("Hello world, see you tomorrow.")
-        )
-
-    def stop(self):
-        self.running = False
-
-
-class WritingHelpTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.app = application()
-
-    def setUp(self):
-        self.directory = tempfile.TemporaryDirectory()
-        keep_directory(self.directory)
-        self.home = patch("pathlib.Path.home", return_value=Path(self.directory.name))
-        self.home.start()
-        self.window = BrowserWindow()
-        self.window.show()
-        self.tab = self.window._new_tab(url="about:blank", return_tab=True)
-        loaded = []
-        self.tab.loadFinished.connect(loaded.append)
-        self.tab.setHtml(PAGE)
-        self.wait(lambda: loaded)
-
-    def tearDown(self):
-        self.window.close()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        self.home.stop()
-
-    def wait(self, predicate):
-        end = time.monotonic() + WAIT_SECONDS
-        while time.monotonic() < end:
-            self.app.processEvents()
-            if predicate():
-                return
-            time.sleep(0.01)
-        self.fail("Timed out")
-
+class WritingHelpTests(WritingHelpFixture, unittest.TestCase):
     def value(self, script):
         found = []
         self.tab.page().runJavaScript(script, found.append)

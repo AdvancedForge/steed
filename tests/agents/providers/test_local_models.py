@@ -14,9 +14,9 @@ from unittest.mock import patch
 
 import repo
 from qt_test_support import WAIT_SECONDS, application
-from settings import test_html_settings as settings
+from settings.html_settings_support import HtmlSettingsFixture
 
-from agents.tasks import test_task_services as fixtures
+from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.providers import agent_activity, agent_once, local_models
 
 FAKE_AGENT = str(repo.FIXTURES / "fake_json_agent.py")
@@ -113,7 +113,7 @@ class LocalModelTests(unittest.TestCase):
         self.servers = [("Ollama", self.port), ("vLLM", closed_port())]
 
     def wait(self, condition):
-        fixtures.TaskServiceTests.wait_for(self, condition, WAIT_SECONDS)
+        TaskServiceFixture.wait_for(self, condition, WAIT_SECONDS)
 
     def find(self):
         finder = local_models.Finder(servers=self.servers)
@@ -308,14 +308,14 @@ class QuickJobSettingsTests(unittest.TestCase):
     endpoint, what happens when an answer doesn't fit, and, plainly, whether
     anything leaves this computer."""
 
-    setUpClass = classmethod(settings.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(settings.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = settings.HtmlSettingsTests.setUp
-    tearDown = settings.HtmlSettingsTests.tearDown
-    wait_for = settings.HtmlSettingsTests.wait_for
-    loaded = settings.HtmlSettingsTests.loaded
-    value = settings.HtmlSettingsTests.value
-    choose = settings.HtmlSettingsTests.choose
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    loaded = HtmlSettingsFixture.loaded
+    value = HtmlSettingsFixture.value
+    choose = HtmlSettingsFixture.choose
 
     def note(self, dialog):
         return self.value(dialog, "$('quick_local_note').textContent")
