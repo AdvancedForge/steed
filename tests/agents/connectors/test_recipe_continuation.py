@@ -5,8 +5,7 @@ import json
 import threading
 import unittest
 
-from agents.connectors import test_recipe_queries as queries
-from agents.connectors.test_recipe_queries import parse, query_data
+from agents.connectors.recipe_query_support import TypedReadFixture, parse, query_data
 from browser.agents.connectors.connector_recipes import (
     RECIPE_CONTINUATION_EXAMPLE,
     RecipeError,
@@ -108,9 +107,9 @@ class ContinuationReviewTests(unittest.TestCase):
 
 
 class ContinuationExecutionTests(unittest.TestCase):
-    setUp = queries.TypedReadExecutionTests.setUp
-    connect = queries.TypedReadExecutionTests.connect
-    request = queries.TypedReadExecutionTests.request
+    setUp = TypedReadFixture.setUp
+    connect = TypedReadFixture.connect
+    request = TypedReadFixture.request
 
     def configure(self, data=None):
         self.recipe = parse(data or continued())

@@ -2078,7 +2078,7 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
             manager.store.secrets = MemorySecrets()
             oauth_http = OAuthHttp()
             write_http = WriteRecipeHttp()
-            from agents.connectors.test_recipe_queries import QueryRecipeHttp
+            from agents.connectors.recipe_query_support import QueryRecipeHttp
 
             class MCPQueryHttp(QueryRecipeHttp):
                 def request(self, *args, **kwargs):
