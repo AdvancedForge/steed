@@ -92,7 +92,10 @@ class StartPageTests(StartPageFixture, unittest.TestCase):
         )
         self.assertEqual(self.window.history.entries(), [])
 
-    def test_legacy_selection_preserves_data_and_is_not_reserved(self):
+    def test_a_profile_named_default_is_ordinary_and_can_be_the_default(self):
+        # It once was Steed's built-in profile, and choosing it as the
+        # default turned into Global at every start; that conversion is gone
+        # (December 2026), so it is a profile like any other.
         config = self.window.config
         directory = config.profiles_dir / "default"
         directory.mkdir()
@@ -102,7 +105,7 @@ class StartPageTests(StartPageFixture, unittest.TestCase):
             {"default_profile": "default", "home_page": "https://work.example.org"},
         )
         restored = Config()
-        self.assertEqual(restored.default_profile, "global")
+        self.assertEqual(restored.default_profile, "default")
         self.assertEqual(restored.get("home_page"), "https://work.example.org")
         self.assertIn("default", self.window.profile_manager.list_profiles())
         self.assertTrue(
