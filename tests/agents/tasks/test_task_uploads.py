@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineSettings
 
-from agents.tasks import test_task_downloads as fixtures
+from agents.tasks.task_download_support import TaskDownloadFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError, TaskScope
@@ -16,14 +16,14 @@ HTML = '<form method="post" action="/uploaded" enctype="multipart/form-data"><in
 
 
 class TaskUploadTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.TaskDownloadTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.TaskDownloadTests.tearDownClass.__func__)
-    setUp = fixtures.TaskDownloadTests.setUp
-    tearDown = fixtures.TaskDownloadTests.tearDown
-    command = fixtures.TaskDownloadTests.command
-    load = fixtures.TaskDownloadTests.load
-    inspect = fixtures.TaskDownloadTests.inspect
-    wait_for = fixtures.TaskDownloadTests.wait_for
+    setUpClass = classmethod(TaskDownloadFixture.setUpClass.__func__)
+    tearDownClass = classmethod(TaskDownloadFixture.tearDownClass.__func__)
+    setUp = TaskDownloadFixture.setUp
+    tearDown = TaskDownloadFixture.tearDown
+    command = TaskDownloadFixture.command
+    load = TaskDownloadFixture.load
+    inspect = TaskDownloadFixture.inspect
+    wait_for = TaskDownloadFixture.wait_for
 
     def opened(self, *, profile="private", size=100000, html=HTML, origins=None):
         type(self).posted = []

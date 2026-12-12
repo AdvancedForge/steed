@@ -8,7 +8,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-from agents.pages.page_inspection_support import PageInspectionFixture
+from agents.tasks.task_download_support import TaskDownloadFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.tasks.task_downloads import DownloadDestination
 from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
@@ -132,71 +132,7 @@ class DownloadDestinationTests(unittest.TestCase):
         self.assertFalse((self.root / "protected").exists())
 
 
-class TaskDownloadTests(unittest.TestCase):
-    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
-    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
-    setUp = PageInspectionFixture.setUp
-    tearDown = PageInspectionFixture.tearDown
-    command = PageInspectionFixture.command
-    request = PageInspectionFixture.request
-    inspect = PageInspectionFixture.inspect
-    wait_for = PageInspectionFixture.wait_for
-
-    def load(self, session, page, html):
-        type(self).page_fixtures["/inspection"] = html.encode()
-        self.command(
-            "session.navigate",
-            task_id=self.service._sessions[session],
-            session_id=session,
-            url=self.origin + "/inspection",
-        )
-        self.wait_for(
-            lambda: (
-                self.service.backend.inspect(session).load_success is True
-                and page.url().toString() == self.origin + "/inspection"
-            )
-        )
-
-    def opened(self, *, actions=None, size=100000, link="/download", profile="private"):
-        self.target = Path(self.directory.name) / "result.bin"
-        task = self.command("task.create", objective="Download synthetic fixture")
-        scope = {
-            "actions": actions or ["navigate", "inspect", "read", "download"],
-            "download_destinations": [str(self.target)],
-            "max_download_bytes": size,
-            "origins": [self.origin],
-            "allow_private_network": True,
-            "max_operations": 100,
-            "profile": profile,
-        }
-        grant = self.command("grant.request", task_id=task.task_id, scope=scope)
-        self.service.approve_grant(task.task_id, grant.grant_id)
-        session = self.command(
-            "session.open", task_id=task.task_id, profile=profile
-        ).session_id
-        page = self.service.backend._sessions[session].page
-        self.load(session, page, f'<a href="{link}">Download fixture</a>')
-        return task.task_id, grant.grant_id, session, page
-
-    def start(self, task, session, destination=None):
-        snapshot = self.inspect(task, session)
-        target = snapshot.frames[0].targets[0]
-        return self.command(
-            "page.download",
-            task_id=task,
-            session_id=session,
-            snapshot_id=snapshot.snapshot_id,
-            target_id=target.target_id,
-            destination=destination or str(self.target),
-        )
-
-    def finished(self, session, started):
-        transfer = self.service.backend._sessions[session].downloads[
-            started.download_id
-        ]
-        self.wait_for(transfer.result.done, timeout=35)
-        return transfer.result.result()
-
+class TaskDownloadTests(TaskDownloadFixture, unittest.TestCase):
     def test_native_download_publishes_observed_bytes_and_receipt(self):
         task, _, session, _ = self.opened()
         started = self.start(task, session)
@@ -370,13 +306,13 @@ class SharedTaskDownloadTests(unittest.TestCase):
     tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
     setUp = TaskProfileFixture.setUp
     tearDown = TaskProfileFixture.tearDown
-    command = TaskDownloadTests.command
-    load = TaskDownloadTests.load
-    inspect = TaskDownloadTests.inspect
-    wait_for = TaskDownloadTests.wait_for
-    opened = TaskDownloadTests.opened
-    start = TaskDownloadTests.start
-    finished = TaskDownloadTests.finished
+    command = TaskDownloadFixture.command
+    load = TaskDownloadFixture.load
+    inspect = TaskDownloadFixture.inspect
+    wait_for = TaskDownloadFixture.wait_for
+    opened = TaskDownloadFixture.opened
+    start = TaskDownloadFixture.start
+    finished = TaskDownloadFixture.finished
 
     def test_shared_cookie_download_and_ordinary_downloads_are_independent(self):
         user = QWebEnginePage(self.profile, self.manager)
