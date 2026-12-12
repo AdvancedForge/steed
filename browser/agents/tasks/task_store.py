@@ -76,7 +76,7 @@ class TaskGrant:
 
 
 def scope_kind(scope):
-    """The kind of grant a scope from before schema 22 was: a private
+    """The kind of grant a scope asks for when none is given: a private
     window's, your tabs' (live in your profile) or your profile's."""
     if not isinstance(scope, dict) or scope.get("profile", "private") == "private":
         return "private"
@@ -156,31 +156,6 @@ class TaskStore:
                     "Free some disk space and start Steed again."
                 ) from error
         with self._db:
-            # Schema 22: a chat holds several grants at once, each of a kind
-            # (round 15), instead of one approved grant in all; a request
-            # may widen a grant of the same kind for the same sites.
-            columns = {row[1] for row in self._db.execute("PRAGMA table_info(grants)")}
-            if columns and "kind" not in columns:
-                self._db.execute(
-                    "ALTER TABLE grants ADD COLUMN kind TEXT NOT NULL DEFAULT 'private' "
-                    "CHECK(kind IN ('private', 'profile', 'tabs'))"
-                )
-                for grant_id, scope in self._db.execute(
-                    "SELECT grant_id, scope FROM grants"
-                ).fetchall():
-                    try:
-                        kind = scope_kind(json.loads(scope))
-                    except ValueError:
-                        kind = "private"
-                    if kind != "private":
-                        self._db.execute(
-                            "UPDATE grants SET kind = ? WHERE grant_id = ?",
-                            (kind, grant_id),
-                        )
-            if columns and "widens" not in columns:
-                self._db.execute(
-                    "ALTER TABLE grants ADD COLUMN widens TEXT NOT NULL DEFAULT ''"
-                )
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS tasks (
@@ -220,9 +195,6 @@ class TaskStore:
                         CHECK(kind IN ('private', 'profile', 'tabs')),
                     widens TEXT NOT NULL DEFAULT ''
                 );
-                DROP INDEX IF EXISTS grants_one_live_per_task;
-                DROP INDEX IF EXISTS grants_one_approved_per_task;
-                DROP INDEX IF EXISTS grants_one_approved_per_slot;
                 CREATE UNIQUE INDEX IF NOT EXISTS grants_one_requested_per_task
                     ON grants(task_id) WHERE status = 'requested';
                 CREATE INDEX IF NOT EXISTS grants_by_task
@@ -362,7 +334,6 @@ class TaskStore:
             raise KeyError("Grant does not belong to this task")
         values = dict(row)
         values["scope"] = json.loads(values["scope"])
-        values.pop("slot", None)  # An earlier build of schema 22's, unused.
         return TaskGrant(**values)
 
     def grants(self, task_id=None) -> list[TaskGrant]:

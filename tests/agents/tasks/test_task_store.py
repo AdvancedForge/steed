@@ -163,16 +163,8 @@ class TaskStoreTests(unittest.TestCase):
                 connection.execute("PRAGMA user_version").fetchone()[0], 22
             )
 
-    def test_schema_20_migrates_separate_pending_grants_and_atomic_replacement(self):
-        self.store.close()
-        with sqlite3.connect(self.path) as connection:
-            connection.execute("DROP INDEX grants_one_requested_per_task")
-            connection.execute(
-                "CREATE UNIQUE INDEX grants_one_live_per_task ON grants(task_id) WHERE status IN ('requested','approved')"
-            )
-            connection.execute("PRAGMA user_version=20")
-        self.store = TaskStore(self.path)
-        task = self.store.create("Synthetic replacement after migration")
+    def test_widening_replaces_the_grant_atomically(self):
+        task = self.store.create("Synthetic replacement")
         old = self.store.request_grant(task.task_id, {"actions": ["read"]})
         self.store.approve_with_rule(task.task_id, old.grant_id, "fixture")
         replacement = self.store.request_grant(
@@ -253,43 +245,6 @@ class TaskStoreTests(unittest.TestCase):
                 {"profile": "private", "origins": ["https://a.example"]},
                 widens=tabs.grant_id,
             )
-
-    def test_schema_21_grants_get_their_kind(self):
-        task = self.store.create("Schema 21 grants").task_id
-        tabs = self.store.request_grant(
-            task,
-            {
-                "profile": "existing:work",
-                "origins": ["https://a.example"],
-                "actions": ["live", "read"],
-            },
-        )
-        self.store.approve_with_rule(task, tabs.grant_id, "fixture")
-        pending = self.store.request_grant(
-            task, {"profile": "existing:work", "origins": ["https://b.example"]}
-        )
-        self.store.close()
-        with sqlite3.connect(self.path) as connection:
-            connection.execute("DROP INDEX grants_by_task")
-            connection.execute("ALTER TABLE grants DROP COLUMN kind")
-            connection.execute("ALTER TABLE grants DROP COLUMN widens")
-            connection.execute(
-                "CREATE UNIQUE INDEX grants_one_approved_per_task ON grants(task_id) "
-                "WHERE status = 'approved'"
-            )
-            connection.execute("PRAGMA user_version=21")
-        self.store = TaskStore(self.path)
-        self.assertEqual(
-            [(g.grant_id, g.kind, g.widens) for g in self.store.grants(task)],
-            [(tabs.grant_id, "tabs", ""), (pending.grant_id, "profile", "")],
-        )
-        indexes = {
-            row[1] for row in self.store._db.execute("PRAGMA index_list(grants)")
-        }
-        self.assertNotIn("grants_one_approved_per_task", indexes)
-        self.assertEqual(
-            self.store._db.execute("PRAGMA user_version").fetchone()[0], 22
-        )
 
     def test_an_older_database_is_backed_up_before_it_migrates(self):
         from browser.agents.tasks.task_store import SCHEMA_VERSION, backup_path
