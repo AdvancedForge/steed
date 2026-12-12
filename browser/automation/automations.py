@@ -392,31 +392,6 @@ class Automations(QObject):
             (dict(a) for a in self.automations if a["id"] == automation_id), None
         )
 
-    def adopt_routines(self, routines):
-        """Routines become automations (once); returns how many."""
-        adopted = 0
-        for routine in routines:
-            try:
-                clean = from_routine(routine)
-            except (ValueError, TypeError, KeyError):
-                continue
-            if len(self.automations) >= MAX_AUTOMATIONS:
-                break
-            clean.update(
-                id=str(routine.get("id") or uuid4().hex)[:32],
-                profile=str(routine.get("profile") or "global"),
-                paused=bool(routine.get("paused")),
-                created=float(routine.get("created") or time.time()),
-                last_run=float(routine.get("last_run") or time.time()),
-                last_outcome="",
-                last_text=str(routine.get("last_text") or "")[:TEXT_LIMIT],
-            )
-            self.automations.append(clean)
-            adopted += 1
-        if adopted:
-            self._save()
-        return adopted
-
     def add(self, automation, profile="global"):
         if is_private(profile):
             raise ValueError(

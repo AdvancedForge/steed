@@ -2365,12 +2365,10 @@ last until the page closes.
 
 ### Routines
 
-Routines are automations now (see Automations above): each one you had became
-an automation the first time this version started (the old list is kept as
-`routines.migrated.json`), and a routine you or an agent adds is kept as the
-automation it is: its schedule, a step that reads its pages (with its saved
-steps and signing in if allowed), what Steed noticed if asked, then a chat
-with its ask, or a note when it changed. **Agents → Automations → Morning
+Routines are automations now (see Automations above): a routine you or an
+agent adds is kept as the automation it is: its schedule, a step that reads its
+pages (with its saved steps and signing in if allowed), what Steed noticed if
+asked, then a chat with its ask, or a note when it changed. **Agents → Automations → Morning
 brief…** starts the brief. What follows describes what a routine does.
 
 
