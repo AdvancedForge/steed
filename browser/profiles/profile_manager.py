@@ -91,6 +91,9 @@ class ProfileRegistry(QObject):
     settings_changed = pyqtSignal()
     profile_usage_changed = pyqtSignal()
     site_settings_changed = pyqtSignal(str, str)  # profile, host
+    # Pages you deleted from a profile's history (profile, addresses), as you
+    # deleted them: history sync dates each deletion then.
+    history_deleted = pyqtSignal(str, list)
     # The private profile's engine profile (browser/incognito.py), just made,
     # and before it goes (forgotten, or Steed quits).
     private_profile_made = pyqtSignal(object)
@@ -1265,7 +1268,11 @@ class ProfileRegistry(QObject):
                 path = self.config.config_dir / "global_profile" / "history.json"
             else:
                 path = self.config.profiles_dir / name / "history.json"
-            self.histories[name] = BrowsingHistory(path, self)
+            history = self.histories[name] = BrowsingHistory(path, self)
+            if path is not None:
+                history.deleted.connect(
+                    lambda urls, name=name: self.history_deleted.emit(name, urls)
+                )
         return self.histories[name]
 
     def sharing_applies_to_all(self):

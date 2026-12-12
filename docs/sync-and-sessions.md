@@ -158,7 +158,12 @@ address and by when things happened, so there are no conflicts to list: the
 latest visit on any computer counts (with its title), a page deleted on one
 computer after its last visit goes from the others too (clearing history
 deletes each page it sent), and a page visited somewhere after it was
-deleted elsewhere stays, and comes back. A page that only grows too old to
+deleted elsewhere stays, and comes back. A deletion counts from when you
+made it, even when this computer syncs later (its folder out of reach, or
+Steed closed meanwhile): while history syncs, each page you delete is noted
+with that time in `sync_history_deleted.json` beside `config.json` until
+the next sync carries it, sealed, to the others; nothing is noted while
+history doesn't sync. A page that only grows too old to
 send is never deleted elsewhere. What pages said (the text kept for Find a
 page I saw, and the agents' search over pages you read) stays on each
 computer. Unticking History stops sending it; with passwords not syncing
