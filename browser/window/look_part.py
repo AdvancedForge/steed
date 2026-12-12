@@ -719,22 +719,34 @@ class LookPart:
         return result
 
     def _desktop_contrast_changed(self):
-        """The desktop's high contrast or text size, changed: Steed's pages
-        follow them (unless Settings → View → Contrast or Text size says
-        otherwise)."""
-        from browser.look.lumen import desktop_contrast, desktop_text_scale
+        """The desktop's high contrast, text size or font, changed: Steed's
+        pages and its own Qt parts follow them (unless Settings → View →
+        Contrast or Text size, or Style's font, says otherwise)."""
+        from browser.look.lumen import (
+            desktop_contrast,
+            desktop_text_scale,
+            follow_desktop_font,
+        )
 
         if sip.isdeleted(self) or self._closing:
             return
+        # First the font: the text size is read from it.
+        font = follow_desktop_font(QApplication.instance())
         contrast, text = desktop_contrast(), desktop_text_scale()
         follows = (
-            contrast != self._desktop_contrast
-            and self.config.get("contrast", "auto") == "auto"
-        ) or (
-            text != getattr(self, "_desktop_text", text)
-            and self.config.get("text_size", "auto") == "auto"
+            (
+                contrast != self._desktop_contrast
+                and self.config.get("contrast", "auto") == "auto"
+            )
+            or (
+                text != getattr(self, "_desktop_text", text)
+                and self.config.get("text_size", "auto") == "auto"
+            )
+            # Its typeface or size: the window's Qt parts take it as at start.
+            or font != getattr(self, "_desktop_font", font)
         )
         self._desktop_contrast, self._desktop_text = contrast, text
+        self._desktop_font = font
         if follows:
             self.apply_dark_mode()
             self._start_page_changed(self.profile_manager.current_profile_name)
