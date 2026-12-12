@@ -691,7 +691,6 @@ RECORDS = tuple(
         ("updates_checked", "float", 0, "When Steed last checked for updates."),
         ("layout_previous", "object", None, "The layout before your last change, for Recover previous layout."),
         ("codec_warning_ignored", "text", "", "The engine version whose codec warning you dismissed."),
-        ("saver_interface_checked", "bool", False, "Whether an old Memory saver choice was put back."),
         ("agent_mode_before_yolo", "text", "", "The agent mode to go back to when YOLO ends."),
         ("paused_with_agent_features", "list", [], "Watches and automations paused when agent features went off."),
         ("watch_background_asked", "bool", False, "Whether Steed asked, after your first watch, about checking watches while it's closed."),
