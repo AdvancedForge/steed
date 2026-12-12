@@ -13,7 +13,7 @@ import unittest
 
 from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6.QtCore import Qt
-from settings import test_html_settings as html
+from settings.html_settings_support import HtmlSettingsFixture
 
 from browser.look.layout_preferences import (
     MENU_ITEMS,
@@ -32,7 +32,7 @@ class BrowserLayoutTests(unittest.TestCase):
     setUp = TaskProfileFixture.setUp
     tearDown = TaskProfileFixture.tearDown
     wait_for = TaskProfileFixture.wait_for
-    value = html.HtmlSettingsTests.value
+    value = HtmlSettingsFixture.value
 
     def window(self) -> BrowserWindow:
         window = BrowserWindow()

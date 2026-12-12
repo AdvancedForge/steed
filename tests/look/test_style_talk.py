@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
-from settings import test_html_settings as fixtures
+from settings.html_settings_support import HtmlSettingsFixture
 
 from browser.look import look, style_talk
 
@@ -92,11 +92,11 @@ class ParseTests(unittest.TestCase):
 
 
 class StyleTalkPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlSettingsTests.setUp
-    tearDown = fixtures.HtmlSettingsTests.tearDown
-    wait_for = fixtures.HtmlSettingsTests.wait_for
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
 
     def value(self, page, script):
         found = []

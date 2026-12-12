@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agents.tasks.task_profile_support import TaskProfileFixture
 from PyQt6 import sip
 from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QAction
@@ -16,6 +15,7 @@ from browser.config import DEFAULT_SEARCH_ENGINE
 from browser.profiles.profile_manager import PRIVATE_NAME
 from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 from browser.window.browser_window import BrowserWindow
+from settings.html_settings_support import HtmlSettingsFixture
 
 
 def has_keyboard(field):
@@ -33,34 +33,7 @@ def themed(window):
     return "QWidget {background" in window.styleSheet()
 
 
-class HtmlSettingsTests(unittest.TestCase):
-    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
-    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
-    setUp = TaskProfileFixture.setUp
-    tearDown = TaskProfileFixture.tearDown
-    wait_for = TaskProfileFixture.wait_for
-
-    def loaded(self, *, section="general"):
-        window = BrowserWindow()
-        self.windows.append(window)
-        window.show()
-        window._open_settings(section)
-        dialog = window.settings_dialog
-        self.wait_for(lambda: dialog.surface.ready)
-        self.wait_for(lambda: self.value(dialog, "!!state"))
-        return window, dialog
-
-    def value(self, dialog, script):
-        result = []
-        dialog.surface.page.runJavaScript(script, result.append)
-        self.wait_for(lambda: bool(result))
-        return result[0]
-
-    def click(self, dialog, identifier):
-        self.value(
-            dialog, f"document.getElementById({json.dumps(identifier)}).click(); true"
-        )
-
+class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
     def input(self, dialog, key, value):
         self.value(
             dialog,
@@ -75,15 +48,6 @@ class HtmlSettingsTests(unittest.TestCase):
             f"(() => {{ const f = document.getElementById({json.dumps(key)});"
             f" f.value = {json.dumps(value)}; f.dispatchEvent(new Event('input'));"
             " f.dispatchEvent(new Event('change')); return true; })()",
-        )
-
-    def choose(self, dialog, key, value):
-        """Pick a choice from a list, as a person does."""
-        self.value(
-            dialog,
-            f"(() => {{ const f = document.getElementById({json.dumps(key)});"
-            f" f.value = {json.dumps(value)}; f.dispatchEvent(new Event('change'));"
-            " return true; })()",
         )
 
     def native_command(self, dialog, action, **values):

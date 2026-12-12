@@ -7,7 +7,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from settings import test_html_settings as settings
+from settings.html_settings_support import HtmlSettingsFixture
 
 from agents.providers import test_agent_providers as fixture
 from agents.tasks.task_service_support import TaskServiceFixture
@@ -130,13 +130,13 @@ class KeepOneChatReadyTests(unittest.TestCase):
 
 
 class KeepReadySettingsTests(unittest.TestCase):
-    setUpClass = classmethod(settings.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(settings.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = settings.HtmlSettingsTests.setUp
-    tearDown = settings.HtmlSettingsTests.tearDown
-    wait_for = settings.HtmlSettingsTests.wait_for
-    loaded = settings.HtmlSettingsTests.loaded
-    value = settings.HtmlSettingsTests.value
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    loaded = HtmlSettingsFixture.loaded
+    value = HtmlSettingsFixture.value
 
     def test_new_chats_card_turns_it_on_and_says_the_memory_it_costs(self):
         window, dialog = self.loaded(section="agents")

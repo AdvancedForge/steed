@@ -9,7 +9,7 @@ from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMessageBox
-from settings import test_html_settings as fixtures
+from settings.html_settings_support import HtmlSettingsFixture
 
 from browser.look.page_style import DEFAULTS
 from browser.newtab.start_pages import image_data
@@ -17,13 +17,13 @@ from browser.window.browser_window import BrowserWindow
 
 
 class HtmlPageTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlSettingsTests.setUp
-    tearDown = fixtures.HtmlSettingsTests.tearDown
-    wait_for = fixtures.HtmlSettingsTests.wait_for
-    value = fixtures.HtmlSettingsTests.value
-    click = fixtures.HtmlSettingsTests.click
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    value = HtmlSettingsFixture.value
+    click = HtmlSettingsFixture.click
     command = TaskProfileFixture.command
 
     def loaded(self, name="style"):

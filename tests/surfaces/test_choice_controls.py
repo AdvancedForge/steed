@@ -5,17 +5,17 @@ the same ids, values and change events the pages and their tests use."""
 import json
 import unittest
 
-from settings import test_html_settings as fixtures
+from settings.html_settings_support import HtmlSettingsFixture
 
 
 class ChoiceControlTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlSettingsTests.setUp
-    tearDown = fixtures.HtmlSettingsTests.tearDown
-    wait_for = fixtures.HtmlSettingsTests.wait_for
-    value = fixtures.HtmlSettingsTests.value
-    loaded = fixtures.HtmlSettingsTests.loaded
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    value = HtmlSettingsFixture.value
+    loaded = HtmlSettingsFixture.loaded
 
     def control(self, dialog, key):
         return f"document.querySelector('[data-for={key}]')"

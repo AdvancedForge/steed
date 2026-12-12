@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
 )
-from settings import test_html_settings as fixtures
+from settings.html_settings_support import HtmlSettingsFixture
 
 from browser.downloads.download_dialog import choose_download_destination
 from browser.privacy.adblock_dialog import AdBlockDialog
@@ -30,12 +30,12 @@ def selector(attribute, value):
 
 
 class HtmlMenuTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.HtmlSettingsTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.HtmlSettingsTests.tearDownClass.__func__)
-    setUp = fixtures.HtmlSettingsTests.setUp
-    tearDown = fixtures.HtmlSettingsTests.tearDown
-    wait_for = fixtures.HtmlSettingsTests.wait_for
-    value = fixtures.HtmlSettingsTests.value
+    setUpClass = classmethod(HtmlSettingsFixture.setUpClass.__func__)
+    tearDownClass = classmethod(HtmlSettingsFixture.tearDownClass.__func__)
+    setUp = HtmlSettingsFixture.setUp
+    tearDown = HtmlSettingsFixture.tearDown
+    wait_for = HtmlSettingsFixture.wait_for
+    value = HtmlSettingsFixture.value
 
     def window(self):
         window = BrowserWindow()
