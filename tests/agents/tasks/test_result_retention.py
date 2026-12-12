@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from qt_test_support import application
 
-from agents.connectors import test_archived_probes as archives
+from agents.connectors.archived_probe_support import ArchivedProbeFixture
 from agents.connectors.connector_support import ConnectorFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.connectors.connectors import ConnectorOutcome
@@ -28,16 +28,16 @@ class ResultRetentionTests(unittest.TestCase):
     call = ConnectorFixture.call
     finished = ConnectorFixture.finished
     gate = ConnectorFixture.gate
-    followup = archives.ArchivedProbeTests.followup
-    authorize = archives.ArchivedProbeTests.authorize
-    probe = archives.ArchivedProbeTests.probe
+    followup = ArchivedProbeFixture.followup
+    authorize = ArchivedProbeFixture.authorize
+    probe = ArchivedProbeFixture.probe
 
     @classmethod
     def setUpClass(cls):
         cls.app = application()
 
     def source(self):
-        source, draft, _ = archives.ArchivedProbeTests.source(self)
+        source, draft, _ = ArchivedProbeFixture.source(self)
         receipt = self.service.connector_store.update(
             source.task_id,
             "document-1",
