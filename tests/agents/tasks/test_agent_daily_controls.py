@@ -5,7 +5,7 @@ import unittest
 
 from PyQt6 import sip
 
-from agents.gateway import test_agent_gateway as gateway_fixture
+from agents.gateway.agent_gateway_support import AgentGatewayFixture
 from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -365,17 +365,15 @@ class PrivateComputerTests(unittest.TestCase):
 
 
 class GrantDiagnosticTests(unittest.TestCase):
-    setUpClass = classmethod(gateway_fixture.AgentGatewayTests.setUpClass.__func__)
-    tearDownClass = classmethod(
-        gateway_fixture.AgentGatewayTests.tearDownClass.__func__
-    )
-    setUp = gateway_fixture.AgentGatewayTests.setUp
-    tearDown = gateway_fixture.AgentGatewayTests.tearDown
-    wait_for = gateway_fixture.AgentGatewayTests.wait_for
-    receive = gateway_fixture.AgentGatewayTests.receive
-    connect = gateway_fixture.AgentGatewayTests.connect
-    call = gateway_fixture.AgentGatewayTests.call
-    start = gateway_fixture.AgentGatewayTests.start
+    setUpClass = classmethod(AgentGatewayFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AgentGatewayFixture.tearDownClass.__func__)
+    setUp = AgentGatewayFixture.setUp
+    tearDown = AgentGatewayFixture.tearDown
+    wait_for = AgentGatewayFixture.wait_for
+    receive = AgentGatewayFixture.receive
+    connect = AgentGatewayFixture.connect
+    call = AgentGatewayFixture.call
+    start = AgentGatewayFixture.start
 
     def test_invalid_origin_names_field_and_fix_without_echoing_sensitive_value(self):
         socket = self.connect()

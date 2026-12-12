@@ -3,7 +3,7 @@
 import time
 import unittest
 
-from agents.gateway import test_agent_gateway as gateway
+from agents.gateway.agent_gateway_support import AgentGatewayFixture
 from agents.providers.html_agents_support import HtmlAgentFixture
 from browser.agents.chat.agent_sidebar import AgentSidebar
 
@@ -326,20 +326,20 @@ class AgentHealthTests(unittest.TestCase):
 
 
 class GatewayHealthTests(unittest.TestCase):
-    setUpClass = classmethod(gateway.AgentGatewayTests.setUpClass.__func__)
-    tearDownClass = classmethod(gateway.AgentGatewayTests.tearDownClass.__func__)
-    setUp = gateway.AgentGatewayTests.setUp
-    wait_for = gateway.AgentGatewayTests.wait_for
-    connect = gateway.AgentGatewayTests.connect
-    receive = gateway.AgentGatewayTests.receive
-    call = gateway.AgentGatewayTests.call
-    start = gateway.AgentGatewayTests.start
+    setUpClass = classmethod(AgentGatewayFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AgentGatewayFixture.tearDownClass.__func__)
+    setUp = AgentGatewayFixture.setUp
+    wait_for = AgentGatewayFixture.wait_for
+    connect = AgentGatewayFixture.connect
+    receive = AgentGatewayFixture.receive
+    call = AgentGatewayFixture.call
+    start = AgentGatewayFixture.start
 
     def tearDown(self):
         if hasattr(self, "sidebar"):
             self.sidebar.detach()
             self.sidebar.close()
-        gateway.AgentGatewayTests.tearDown(self)
+        AgentGatewayFixture.tearDown(self)
 
     def test_real_validation_and_execution_failures_notify_selected_conversation(self):
         socket = self.connect()
