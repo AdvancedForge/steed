@@ -156,20 +156,6 @@ class TaskStore:
                     "Free some disk space and start Steed again."
                 ) from error
         with self._db:
-            # Legacy approvals cannot authorize any dependency environment.
-            columns = {
-                row[1] for row in self._db.execute("PRAGMA table_info(worker_runs)")
-            }
-            if columns:
-                if "runtime" not in columns:
-                    self._db.execute(
-                        "ALTER TABLE worker_runs ADD COLUMN runtime TEXT NOT NULL DEFAULT 'stdlib'"
-                    )
-                if "environment_sha256" not in columns:
-                    self._db.execute(
-                        "ALTER TABLE worker_runs ADD COLUMN environment_sha256 TEXT NOT NULL DEFAULT ''"
-                    )
-                    self._db.execute("DROP TABLE IF EXISTS worker_package_approvals")
             # Schema 22: a chat holds several grants at once, each of a kind
             # (round 15), instead of one approved grant in all; a request
             # may widen a grant of the same kind for the same sites.
