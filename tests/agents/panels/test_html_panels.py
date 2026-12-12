@@ -8,25 +8,25 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QDialog
 from surfaces.html_menus_support import HtmlMenuFixture
 
-from agents.panels import test_panel_library as library
 from agents.panels.panel_account_support import AccountPanelFixture
 from agents.panels.panel_input_support import PanelInputFixture
+from agents.panels.panel_library_support import LibraryPanelFixture
 
 
 class HtmlPanelTests(unittest.TestCase):
-    setUpClass = classmethod(library.LibraryPanelTests.setUpClass.__func__)
-    tearDownClass = classmethod(library.LibraryPanelTests.tearDownClass.__func__)
-    setUp = library.LibraryPanelTests.setUp
-    tearDown = library.LibraryPanelTests.tearDown
-    command = library.LibraryPanelTests.command
-    request = library.LibraryPanelTests.request
-    wait_for = library.LibraryPanelTests.wait_for
-    task = library.LibraryPanelTests.task
-    window = library.LibraryPanelTests.window
-    artifact = library.LibraryPanelTests.artifact
-    source = library.LibraryPanelTests.source
-    prepare = library.LibraryPanelTests.prepare
-    access = library.LibraryPanelTests.access
+    setUpClass = classmethod(LibraryPanelFixture.setUpClass.__func__)
+    tearDownClass = classmethod(LibraryPanelFixture.tearDownClass.__func__)
+    setUp = LibraryPanelFixture.setUp
+    tearDown = LibraryPanelFixture.tearDown
+    command = LibraryPanelFixture.command
+    request = LibraryPanelFixture.request
+    wait_for = LibraryPanelFixture.wait_for
+    task = LibraryPanelFixture.task
+    window = LibraryPanelFixture.window
+    artifact = LibraryPanelFixture.artifact
+    source = LibraryPanelFixture.source
+    prepare = LibraryPanelFixture.prepare
+    access = LibraryPanelFixture.access
     ready = HtmlMenuFixture.ready
     value = HtmlMenuFixture.value
     control = HtmlMenuFixture.control
