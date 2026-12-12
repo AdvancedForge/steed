@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from settings.html_settings_support import HtmlSettingsFixture
 
-from agents.providers import test_agent_providers as fixture
+from agents.providers.agent_provider_support import AgentProviderFixture
 from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.chat import new_chat_settings
 from browser.agents.providers import agent_providers
@@ -23,13 +23,13 @@ class Config(dict):
 class KeepOneChatReadyTests(unittest.TestCase):
     setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
     tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
-    wait_for = fixture.AgentProviderTests.wait_for
-    setUp = fixture.AgentProviderTests.setUp
-    tearDown = fixture.AgentProviderTests.tearDown
-    chat = fixture.AgentProviderTests.chat
-    send = fixture.AgentProviderTests.send
-    complete = fixture.AgentProviderTests.complete
-    messages = fixture.AgentProviderTests.messages
+    wait_for = AgentProviderFixture.wait_for
+    setUp = AgentProviderFixture.setUp
+    tearDown = AgentProviderFixture.tearDown
+    chat = AgentProviderFixture.chat
+    send = AgentProviderFixture.send
+    complete = AgentProviderFixture.complete
+    messages = AgentProviderFixture.messages
 
     def configure(self, **values):
         self.config = Config(new_chat_agent="codex", **values)
