@@ -333,6 +333,9 @@ class BrowserTab(webengine.View):
     waiting_place = None
 
     def setUrl(self, url):
+        # Whatever it loads replaces what it was waiting to load (a
+        # container's tab waiting for its copies of extensions: load_pending).
+        self.pending_url = None
         if self.waking:
             from browser.engine import page_sleep
 
@@ -390,9 +393,11 @@ class BrowserTab(webengine.View):
         # When you last had it in front of you (opening counts).
         self.last_active = monotonic()
         self.tab_id = uuid4().hex
-        # A restored tab not loaded yet: its address and title until selected.
+        # A restored tab not loaded yet: its address and title until selected
+        # (or, in a container, until its copies of extensions have loaded).
         self.pending_url = None
         self.pending_title = ""
+        self._waiting_for_copies = False
         self.pending_scroll = None
         # Runtime references must stay distinct when windows restore saved IDs.
         self.agent_tab_id = uuid4().hex
@@ -454,12 +459,31 @@ class BrowserTab(webengine.View):
         return self.pending_title if self.pending_url is not None else super().title()
 
     def load_pending(self) -> bool:
-        """Load a lazily restored tab; True when it was waiting."""
+        """Load a lazily restored tab; True when it was waiting. A tab in a
+        container whose copies of extensions are still loading (its engine
+        profile just made) loads once they have, so their content scripts
+        apply to its first page (browser/extensions/container_extensions.py)."""
         if self.pending_url is None:
             return False
+        if self._waiting_for_copies:
+            return True
+        if self.container:
+            from browser.extensions import extension_copies
+
+            if extension_copies.when_loaded(self.page().profile(), self._copies_ready):
+                self._waiting_for_copies = True
+                return True
         url, self.pending_url = self.pending_url, None
         self.setUrl(url)
         return True
+
+    def _copies_ready(self):
+        if sip.isdeleted(self):
+            return
+        self._waiting_for_copies = False
+        window = self.browser_window
+        if window is not None and self in getattr(window, "tabs", ()):
+            self.load_pending()  # Unless it went elsewhere meanwhile.
 
     def contextMenuEvent(self, event):
         menu = self.createStandardContextMenu()
