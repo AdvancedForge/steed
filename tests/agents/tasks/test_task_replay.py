@@ -1,27 +1,14 @@
 """Replaying what an agent did: plain steps, and pictures when turned on."""
 
-import os
 import stat
 import time
 import unittest
-from contextlib import contextmanager
 from types import SimpleNamespace
-from unittest.mock import patch
 
 from agents.pages.live_tabs_support import LiveTabsFixture
+from agents.tasks.task_replay_support import local_zone
 from browser.agents.approvals.task_steps import TaskSteps
 from browser.agents.tasks.task_replay import TaskReplay, describe
-
-
-@contextmanager
-def local_zone(name):
-    """This computer's time zone, for a while."""
-    try:
-        with patch.dict(os.environ, {"TZ": name}):
-            time.tzset()
-            yield
-    finally:
-        time.tzset()
 
 
 def event(sequence, kind, **payload):
