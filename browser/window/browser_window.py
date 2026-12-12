@@ -372,7 +372,6 @@ class BrowserWindow(
         # Mouse back/forward side buttons over any part of this window.
         QApplication.instance().installEventFilter(self)
         if len(self.profile_manager.registry.owners) == 1:
-            QTimer.singleShot(1500, self._offer_old_pairing_cleanup)
             QTimer.singleShot(2500, self._warn_codecs_replaced)
         memory_modes.monitor().changed.connect(self._memory_pressure_changed)
         memory_modes.monitor().start()

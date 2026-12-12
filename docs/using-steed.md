@@ -2263,10 +2263,6 @@ authenticator, not yet with a real key. Passkeys synced from a phone are not
 available in Qt WebEngine on Linux; Steed keeps its own (below). What works
 and what doesn't: [Signing in to sites](sign-in.md#passkeys-and-security-keys).
 
-Steed versions before the built-in vault left KeePassXC connection files
-(`password_manager.json`) in profile folders. On first start Steed offers once
-to remove them; your KeePassXC database is never touched.
-
 Desktop password managers' auto-type (for example
 [KeePassXC Auto-Type](https://keepassxc.org/docs/KeePassXC_UserGuide#_auto_type))
 also works: window titles include the active hostname,

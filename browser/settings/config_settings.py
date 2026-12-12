@@ -691,7 +691,6 @@ RECORDS = tuple(
         ("updates_checked", "float", 0, "When Steed last checked for updates."),
         ("layout_previous", "object", None, "The layout before your last change, for Recover previous layout."),
         ("codec_warning_ignored", "text", "", "The engine version whose codec warning you dismissed."),
-        ("keepassxc_cleanup_asked", "bool", False, "Whether Steed asked about an old KeePassXC setting."),
         ("saver_interface_checked", "bool", False, "Whether an old Memory saver choice was put back."),
         ("agent_mode_before_yolo", "text", "", "The agent mode to go back to when YOLO ends."),
         ("agent_public_sites", "text", "", "An agent choice from before November 2026, read once."),
