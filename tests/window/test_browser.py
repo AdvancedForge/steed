@@ -380,7 +380,7 @@ class BrowserTests(unittest.TestCase):
         )
         self.home_patch.start()
         config = Config()
-        self.local_page = (repo.ROOT / "codec_test.html").as_uri()
+        self.local_page = (repo.FIXTURES / "codec_test.html").as_uri()
         config.update(
             {
                 "home_page": self.local_page,
@@ -1438,6 +1438,8 @@ class BrowserTests(unittest.TestCase):
 
     def test_tabs_and_profile_switching(self):
         self.window._new_tab(self.local_page, "Codec")
+        # The local page itself, not the engine's "file not found" page.
+        self.wait_for(lambda: self.window.tabs[-1].title() == "Codec test")
         self.window.tabs[-1].group = "Media"
         self.window._save_current_tabs()
         self.assertEqual(len(self.window.tab_manager.get_saved_tabs()), 2)

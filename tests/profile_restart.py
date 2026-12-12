@@ -23,7 +23,7 @@ def check(data, phase):
         config.update(
             {
                 "home_page": (
-                    Path(__file__).resolve().parents[1] / "codec_test.html"
+                    Path(__file__).resolve().parent / "fixtures" / "codec_test.html"
                 ).as_uri(),
                 # Sharing Global's sign-ins is off for a new install.
                 "global_cookie_sharing_mode": "on_switch",
