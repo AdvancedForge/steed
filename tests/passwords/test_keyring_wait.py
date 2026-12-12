@@ -19,7 +19,7 @@ from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser.passwords import password_vault as pv
 from browser.passwords.password_service import PasswordService
-from passwords.test_password_assistant import Site
+from passwords.password_assistant_support import Site
 
 KEY = nacl.utils.random(32)
 
