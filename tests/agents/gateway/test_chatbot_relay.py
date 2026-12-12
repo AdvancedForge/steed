@@ -7,7 +7,7 @@ import unittest
 from concurrent.futures import Future
 from unittest.mock import patch
 
-from agents.gateway.test_chatbot_protocol import call, response
+from agents.gateway.chatbot_protocol_support import call, response
 from agents.tasks.task_service_support import TaskServiceFixture
 from browser.agents.gateway.chatbot_protocol import RelayError
 from browser.agents.gateway.chatbot_relay import ChatbotRelay

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from surfaces.html_menus_support import HtmlMenuFixture
 
 from agents.chat.web_chat_support import WebChatFixture
-from agents.gateway.test_chatbot_protocol import call, response
+from agents.gateway.chatbot_protocol_support import call, response
 from browser.agents.gateway.chatbot_relay_ui import ChatbotRelayDialog
 
 
