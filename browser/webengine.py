@@ -994,15 +994,27 @@ def delete_profile(profile) -> None:
 
 # How often delete_profile_later looks whether the engine is done with one.
 QUIET_POLL_MS = 50
+# delete_profile_later waits for the engine to be calm too: Qt WebEngine's
+# profile destructor runs every task the engine has ready, and goes on while
+# more come (WebEngineContext::flushMessages), so an incognito window's
+# profile deleted while a page in another window flooded the engine (logging
+# in a loop) held every window until the flood ended (seconds). Busy: Qt's
+# thread at work more than BUSY_SHARE of the time since the last look (such a
+# flood keeps it at 40 to 90%; idle, under 5%). Calm: two looks in a row. At
+# most BUSY_WAIT_S, then it goes all the same.
+BUSY_SHARE = 0.2
+BUSY_WAIT_S = 15.0
 
 
 def delete_profile_later(profile, gone=None) -> None:
     """delete_profiles for one, without holding up Steed's windows: it goes
-    once the engine can no longer ask it (or after FILTER_WAIT_S), while
-    events, timers and input go on (an incognito window's profile, closing
-    with its window, held every window 0.3 s for its renderer to end).
-    gone() is called once it went. The caller must not let anything use it
-    meanwhile, and deletes it with delete_profiles if it quits first."""
+    once the engine can no longer ask it (or after FILTER_WAIT_S) and the
+    engine is calm (or after BUSY_WAIT_S), while events, timers and input go
+    on (an incognito window's profile, closing with its window, held every
+    window 0.3 s for its renderer to end, and seconds while a page elsewhere
+    flooded the engine). gone() is called once it went. The caller must not
+    let anything use it meanwhile, and deletes it with delete_profiles if it
+    quits first."""
     if profile is None or sip.isdeleted(profile):
         if gone is not None:
             gone()
@@ -1015,18 +1027,30 @@ def delete_profile_later(profile, gone=None) -> None:
             watch.left() if watch is not None and not sip.isdeleted(watch) else []
         ):
             sip.delete(page)
-    end = time.monotonic() + FILTER_WAIT_S
+    start = time.monotonic()
+    end, calm_end = start + FILTER_WAIT_S, start + BUSY_WAIT_S
+    # When Steed last looked, Qt's thread's time then, and calm looks in a row.
+    looked = [start, time.thread_time(), 0]
+
+    def calm():
+        now, spent = time.monotonic(), time.thread_time()
+        share = (spent - looked[1]) / max(now - looked[0], 1e-3)
+        looked[:] = [now, spent, looked[2] + 1 if share <= BUSY_SHARE else 0]
+        return looked[2] >= 2 or now >= calm_end
 
     def check():
         if not sip.isdeleted(profile):
-            if holder is not None and time.monotonic() < end and not _quiet(profile):
+            settled = calm()
+            if not settled or (
+                holder is not None and time.monotonic() < end and not _quiet(profile)
+            ):
                 QTimer.singleShot(QUIET_POLL_MS, check)
                 return
             sip.delete(profile)
         if gone is not None:
             gone()
 
-    check()
+    QTimer.singleShot(QUIET_POLL_MS, check)
 
 
 # Profiles kept for the life of Steed, or of a browsing profile
