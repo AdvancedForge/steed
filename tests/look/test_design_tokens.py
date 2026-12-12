@@ -237,7 +237,7 @@ class TokenTests(unittest.TestCase):
 
     def test_text_roles_read_on_colours_from_a_photo(self):
         from browser.look.chrome_style import page_colors
-        from look.test_contrast import tints
+        from look.contrast_support import tints
 
         for dark in (False, True):
             for tint in tints():
