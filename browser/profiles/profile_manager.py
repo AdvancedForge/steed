@@ -1662,12 +1662,28 @@ class ProfileManager(QObject):
         except OSError:
             logger.exception("Could not rename profile %s", old)
             return False
+        # Settings that name it follow it: its quick-switch key, the startup
+        # profile, sites that always open in it.
+        changes = {}
         order = self.config.get("profile_order", [])
         if isinstance(order, list) and old in order:
-            # A renamed profile keeps its quick-switch key.
-            self.config.set(
-                "profile_order", [new if name == old else name for name in order]
-            )
+            changes["profile_order"] = [new if name == old else name for name in order]
+        if self.config.default_profile == old:
+            changes["default_profile"] = new
+        sites = self.config.get("site_profiles", {})
+        if isinstance(sites, dict) and old in sites.values():
+            changes["site_profiles"] = {
+                site: new if name == old else name for site, name in sites.items()
+            }
+        if changes:
+            self.config.update(changes)
+        from browser.tabs.tab_manager import renamed_open_profile
+
+        try:
+            # The windows the next start reopens.
+            renamed_open_profile(self.config.config_dir, old, new)
+        except OSError:
+            logger.exception("Could not record the open profiles")
         from browser.extensions import extensions_from
 
         # And the extensions it brings in from other profiles, or they from it.

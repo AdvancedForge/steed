@@ -1366,6 +1366,41 @@ class BrowserTests(unittest.TestCase):
         finally:
             second.close()
 
+    def test_a_renamed_profile_keeps_its_place_in_settings_naming_it(self):
+        # Renaming the startup profile left default_profile on the old name,
+        # so the next start couldn't open it; a site that always opens in it,
+        # and the windows Steed reopens, lost it too.
+        from browser.tabs.tab_manager import last_open_profiles, record_open_profiles
+
+        window = self.window
+        manager = window.profile_manager
+        config = window.config
+        self.assertTrue(manager.create_profile("Work"))
+        sites = {"mail.example": "Work", "news.example": "default"}
+        config.update({"default_profile": "Work", "site_profiles": sites})
+        record_open_profiles(config.config_dir, ["default", "Work"])
+        self.assertTrue(manager.rename_profile("Work", "Office"))
+        moved = {"mail.example": "Office", "news.example": "default"}
+        for saved in (config, Config()):
+            self.assertEqual(saved.default_profile, "Office")
+            self.assertEqual(saved.get("site_profiles"), moved)
+        self.assertEqual(last_open_profiles(config.config_dir), ["default", "Office"])
+        self.assertEqual(window.site_profile("mail.example"), "Office")
+        # The next window, as at a start, opens in it.
+        second = BrowserWindow()
+        try:
+            self.assertEqual(second.profile_manager.current_profile_name, "Office")
+        finally:
+            second.close()
+        # Renaming another profile leaves them be, and a rename refused
+        # changes nothing.
+        self.assertTrue(manager.create_profile("Spare"))
+        self.assertTrue(manager.rename_profile("Spare", "Extra"))
+        self.assertFalse(manager.rename_profile("Extra", "Office"))
+        self.assertFalse(manager.rename_profile("Office", "global"))
+        self.assertEqual(Config().default_profile, "Office")
+        self.assertEqual(Config().get("site_profiles"), moved)
+
     def test_the_toolbar_names_the_profile_and_marks_incognito(self):
         window = self.window
         bar = window.address_bar

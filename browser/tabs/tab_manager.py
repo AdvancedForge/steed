@@ -267,6 +267,14 @@ def record_open_profiles(config_dir: Path, names: list[str]) -> None:
         )
 
 
+def renamed_open_profile(config_dir: Path, old: str, new: str) -> None:
+    """A profile was renamed: the next start reopens its window by its new
+    name."""
+    names = last_open_profiles(config_dir)
+    if old in names:
+        record_open_profiles(config_dir, [new if n == old else n for n in names])
+
+
 def _parse_states(raw) -> list[TabState]:
     states: list[TabState] = []
     for item in raw if isinstance(raw, list) else []:
