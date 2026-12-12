@@ -9,18 +9,18 @@ from unittest.mock import patch
 from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtTest import QTest
 
-from agents.chat import test_agent_sidebar as fixtures
+from agents.chat.agent_sidebar_support import AgentSidebarFixture
 
 
 class HtmlAgentTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.AgentSidebarTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.AgentSidebarTests.tearDownClass.__func__)
-    setUp = fixtures.AgentSidebarTests.setUp
-    tearDown = fixtures.AgentSidebarTests.tearDown
-    wait_for = fixtures.AgentSidebarTests.wait_for
-    command = fixtures.AgentSidebarTests.command
-    sidebar = fixtures.AgentSidebarTests.sidebar
-    connect_task = fixtures.AgentSidebarTests.connect_task
+    setUpClass = classmethod(AgentSidebarFixture.setUpClass.__func__)
+    tearDownClass = classmethod(AgentSidebarFixture.tearDownClass.__func__)
+    setUp = AgentSidebarFixture.setUp
+    tearDown = AgentSidebarFixture.tearDown
+    wait_for = AgentSidebarFixture.wait_for
+    command = AgentSidebarFixture.command
+    sidebar = AgentSidebarFixture.sidebar
+    connect_task = AgentSidebarFixture.connect_task
 
     def value(self, sidebar, script):
         results = []

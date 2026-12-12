@@ -10,29 +10,13 @@ import repo
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel
 
-from agents.tasks.task_profile_support import TaskProfileFixture
+from agents.chat.agent_sidebar_support import AgentSidebarFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.providers.codex_provider import CodexProvider
 from browser.window.browser_window import BrowserWindow
 
 
-class AgentSidebarTests(unittest.TestCase):
-    setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
-    tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
-    setUp = TaskProfileFixture.setUp
-    tearDown = TaskProfileFixture.tearDown
-    wait_for = TaskProfileFixture.wait_for
-    command = TaskProfileFixture.command
-
-    def sidebar(self):
-        window = BrowserWindow()
-        self.windows.append(window)
-        window.show()
-        self.assertIsNone(window.agent_sidebar)
-        window.agent_sidebar_action.trigger()
-        self.app.processEvents()
-        return window, window.agent_sidebar
-
+class AgentSidebarTests(AgentSidebarFixture, unittest.TestCase):
     def test_the_close_button_closes_the_sidebar_in_incognito(self):
         window, sidebar = self.sidebar()
         window.toggle_incognito()
@@ -275,12 +259,6 @@ class AgentSidebarTests(unittest.TestCase):
             self.assertEqual(new.call_args.kwargs["agent"], "codex")
             self.assertEqual(later._new_agent, "claude")
             self.assertEqual(window.config.get("new_chat_agent"), "claude")
-
-    def connect_task(self, sidebar, objective="Synthetic external agent"):
-        task = self.command("task.create", objective=objective)
-        self.service.external_connection(task.task_id, True)
-        sidebar.select_task(task.task_id)
-        return task.task_id
 
     def test_a_page_the_agent_read_shows_in_the_chat_with_how_much(self):
         _, sidebar = self.sidebar()
