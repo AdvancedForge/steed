@@ -328,14 +328,14 @@ def _when(value):
 
 
 def _find_prompt(task, small):
-    from browser.history.history_find import find_prompt
+    from browser.history.find_pages import find_prompt
 
     pages = [(p["title"], p["url"], _when(p["visited"])) for p in task["pages"]]
     return find_prompt(task["description"], pages, _when(task["today"]), small=small)
 
 
 def _find_answer(reply, task):
-    from browser.history.history_find import parse_matches
+    from browser.history.find_pages import parse_matches
 
     return {"pages": [i + 1 for i in parse_matches(reply, len(task["pages"]))]}
 
