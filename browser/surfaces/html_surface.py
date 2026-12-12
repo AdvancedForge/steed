@@ -373,13 +373,7 @@ class HtmlSurface(QWidget):
             webgl=False,
             pdf_viewer=False,
         )
-        webengine.on_permission(
-            self.page,
-            lambda permission: permission.deny(),
-            lambda page, origin, feature: webengine.answer_legacy_permission(
-                page, origin, feature, False
-            ),
-        )
+        webengine.on_permission(self.page, lambda permission: permission.deny())
         self.page.fileSystemAccessRequested.connect(lambda request: request.reject())
         self.page.setAudioMuted(True)
         self.channel = webengine.Channel(self.page)

@@ -1,11 +1,9 @@
-"""Permission regressions for both old and new Qt WebEngine APIs."""
+"""Permission regressions for the engine's permission requests."""
 
 import unittest
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from PyQt6.QtCore import QUrl
-from PyQt6.QtWebEngineCore import QWebEnginePage
 
 from browser.profiles.permission_service import PermissionService
 from browser.webengine import Permission as QWebEnginePermission
@@ -18,22 +16,6 @@ class PermissionTests(unittest.TestCase):
         self.window._closing = False
         self.origin = QUrl("https://example.org")
 
-    def test_legacy_signal_replies_to_requesting_page(self):
-        page = SimpleNamespace(
-            featurePermissionRequested=Mock(),
-            fullScreenRequested=Mock(),
-        )
-        with patch("browser.webengine.MODERN_PERMISSIONS", False):
-            BrowserWindow._connect_page_signals(self.window, page)
-        callback = page.featurePermissionRequested.connect.call_args.args[0]
-        feature = QWebEnginePage.Feature.MediaAudioCapture
-        callback(self.origin, feature)
-        self.window._on_feature_permission_requested.assert_called_once_with(
-            page, self.origin, feature
-        )
-        page.fullScreenRequested.connect.assert_called_once()
-
-    @unittest.skipIf(QWebEnginePermission is None, "Requires Qt 6.8 permissions")
     def test_modern_signal_keeps_request_api_and_media_picker(self):
         page = Mock()
         BrowserWindow._connect_page_signals(self.window, page)
@@ -45,26 +27,6 @@ class PermissionTests(unittest.TestCase):
         page.desktopMediaRequested.connect.assert_called_once_with(
             self.window._on_desktop_media_requested
         )
-
-    def test_legacy_acceptance_and_denial_use_origin_and_feature(self):
-        page = Mock()
-        feature = QWebEnginePage.Feature.MediaVideoCapture
-        for allowed, policy in (
-            (True, QWebEnginePage.PermissionPolicy.PermissionGrantedByUser),
-            (False, QWebEnginePage.PermissionPolicy.PermissionDeniedByUser),
-        ):
-            with self.subTest(allowed=allowed):
-                page.reset_mock()
-                self.window._ask_permission.return_value = allowed
-                with patch(
-                    "browser.window.sites_part.sip.isdeleted", return_value=False
-                ):
-                    BrowserWindow._resolve_feature_permission(
-                        self.window, page, self.origin, feature
-                    )
-                page.setFeaturePermission.assert_called_once_with(
-                    self.origin, feature, policy
-                )
 
     def test_modern_acceptance_and_denial_use_request_object(self):
         for allowed in (True, False):
@@ -113,24 +75,6 @@ class PermissionTests(unittest.TestCase):
         permission.isValid.return_value = False
         later[-1](True)
         permission.grant.assert_not_called()
-        # Nor a page that has gone (the older requests).
-        page = Mock()
-        with patch(
-            "browser.profiles.permission_service.sip.isdeleted", return_value=False
-        ):
-            PermissionService.respond_legacy(
-                page, self.origin, QWebEnginePage.Feature.Geolocation, decide, bool
-            )
-        with patch(
-            "browser.profiles.permission_service.sip.isdeleted", return_value=True
-        ):
-            later[-1](True)
-        page.setFeaturePermission.assert_not_called()
-        with patch(
-            "browser.profiles.permission_service.sip.isdeleted", return_value=False
-        ):
-            later[-1](True)
-        page.setFeaturePermission.assert_called_once()
 
     def test_task_policy_denies_permission_and_capture_requests(self):
         page = Mock()
@@ -158,17 +102,7 @@ class PermissionTests(unittest.TestCase):
         permission.grant.assert_not_called()
         permission.deny.assert_not_called()
 
-    def test_page_deleted_during_prompt_receives_no_response(self):
-        page = Mock()
-        with patch(
-            "browser.window.sites_part.sip.isdeleted", side_effect=[False, True]
-        ):
-            BrowserWindow._resolve_feature_permission(
-                self.window, page, self.origin, QWebEnginePage.Feature.Notifications
-            )
-        page.setFeaturePermission.assert_not_called()
-
-    def test_prompt_names_both_enum_types_and_defaults_to_no(self):
+    def test_prompt_names_the_permission_and_defaults_to_no(self):
         self.window.profile_manager = Mock()
         self.window.address_bar = Mock()  # The question opens under it.
         self.window.profile_manager.registry.site_permission_context.return_value = {
@@ -177,38 +111,27 @@ class PermissionTests(unittest.TestCase):
             "private": False,
         }
         self.window.permission_bubbles = Mock()
-        types = [QWebEnginePage.Feature]
-        if QWebEnginePermission is not None:
-            types.append(QWebEnginePermission.PermissionType)
-        for enum_type in types:
-            with self.subTest(enum_type=enum_type):
-                store = self.window.profile_manager.registry.site_permissions
-                self.window.permission_bubbles.reset_mock()
-                answers = []
-                with (
-                    patch.object(store, "allowed", return_value=False),
-                    patch.object(store, "blocked", return_value=False),
-                ):
-                    asked = BrowserWindow._ask_permission(
-                        self.window,
-                        self.origin,
-                        enum_type.MediaAudioCapture,
-                        None,
-                        answers.append,
-                    )
-                    # Nobody to tell later: refused without a question.
-                    refused = BrowserWindow._ask_permission(
-                        self.window, self.origin, enum_type.MediaAudioCapture
-                    )
-                # Asked in a bubble; nothing is allowed until you answer.
-                self.assertIsNone(asked)
-                self.assertFalse(refused)
-                self.assertEqual(answers, [])
-                question = self.window.permission_bubbles.ask
-                question.assert_called_once()
-                self.assertEqual(
-                    question.call_args.args[:2], (self.origin, "MediaAudioCapture")
-                )
+        feature = QWebEnginePermission.PermissionType.MediaAudioCapture
+        store = self.window.profile_manager.registry.site_permissions
+        answers = []
+        with (
+            patch.object(store, "allowed", return_value=False),
+            patch.object(store, "blocked", return_value=False),
+        ):
+            asked = BrowserWindow._ask_permission(
+                self.window, self.origin, feature, None, answers.append
+            )
+            # Nobody to tell later: refused without a question.
+            refused = BrowserWindow._ask_permission(self.window, self.origin, feature)
+        # Asked in a bubble; nothing is allowed until you answer.
+        self.assertIsNone(asked)
+        self.assertFalse(refused)
+        self.assertEqual(answers, [])
+        question = self.window.permission_bubbles.ask
+        question.assert_called_once()
+        self.assertEqual(
+            question.call_args.args[:2], (self.origin, "MediaAudioCapture")
+        )
 
 
 if __name__ == "__main__":

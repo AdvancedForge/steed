@@ -578,9 +578,7 @@ class SitesPart:
         PermissionService.connect_page(
             page,
             lambda permission: self._on_permission_requested(permission, page),
-            self._on_feature_permission_requested,
             self._on_desktop_media_requested,
-            modern_available=webengine.MODERN_PERMISSIONS,
         )
         page.fullScreenRequested.connect(
             lambda request: self._on_fullscreen_requested(request, page)
@@ -605,22 +603,6 @@ class SitesPart:
             lambda: self._closing,
         )
 
-    def _on_feature_permission_requested(self, page, origin, feature):
-        QTimer.singleShot(
-            0, lambda: self._resolve_feature_permission(page, origin, feature)
-        )
-
-    def _resolve_feature_permission(self, page, origin, feature):
-        PermissionService.respond_legacy(
-            page,
-            origin,
-            feature,
-            lambda origin, feature, answer: self._ask_permission(
-                origin, feature, page, answer
-            ),
-            lambda: self._closing,
-        )
-
     def _extension_name(self, origin):
         """ "Name (extension)" for an extension's pages, else None."""
         if origin.scheme() != "chrome-extension":
@@ -637,8 +619,8 @@ class SitesPart:
         return f"{name} (extension)" if name else None
 
     def _ask_permission(self, origin, feature, page=None, answer=None):
-        """Whether a site may use something (a QWebEnginePermission or page
-        feature). True or False when that is settled at once: a choice you
+        """Whether a site may use something (a QWebEnginePermission's type).
+        True or False when that is settled at once: a choice you
         saved, a closing window. Otherwise the site is asked in a bubble under
         the address bar that never blocks the window or takes the keyboard:
         None is returned, and answer(allowed) is called once you choose (or
