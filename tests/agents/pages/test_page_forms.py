@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEngineHttpRequest, QWebEngineSettings
 
-from agents.pages import test_page_inspection as inspection
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.form_submission import SubmissionTicket
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
@@ -19,19 +19,19 @@ FORM = """<!doctype html><html><body><form action="/submitted" method="post">
 
 
 class PageFormTests(unittest.TestCase):
-    setUpClass = classmethod(inspection.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(inspection.PageInspectionTests.tearDownClass.__func__)
-    tearDown = inspection.PageInspectionTests.tearDown
-    session = inspection.PageInspectionTests.session
-    load = inspection.PageInspectionTests.load
-    inspect = inspection.PageInspectionTests.inspect
-    script = inspection.PageInspectionTests.script
-    command = inspection.PageInspectionTests.command
-    request = inspection.PageInspectionTests.request
-    wait_for = inspection.PageInspectionTests.wait_for
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    tearDown = PageInspectionFixture.tearDown
+    session = PageInspectionFixture.session
+    load = PageInspectionFixture.load
+    inspect = PageInspectionFixture.inspect
+    script = PageInspectionFixture.script
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    wait_for = PageInspectionFixture.wait_for
 
     def setUp(self):
-        inspection.PageInspectionTests.setUp(self)
+        PageInspectionFixture.setUp(self)
         type(self).requests.clear()
         type(self).posted = []
         type(self).post_responses = {

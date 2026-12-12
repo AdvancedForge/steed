@@ -6,7 +6,7 @@ import unittest
 from PyQt6 import sip
 
 from agents.gateway import test_agent_gateway as gateway_fixture
-from agents.pages import test_page_inspection as page_fixture
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.agents.tasks.task_service import TaskService
@@ -19,14 +19,14 @@ canvas.getContext('2d').fillRect(20,20,80,40); document.title='Scripts running';
 
 
 class PrivateComputerTests(unittest.TestCase):
-    setUpClass = classmethod(page_fixture.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(page_fixture.PageInspectionTests.tearDownClass.__func__)
-    setUp = page_fixture.PageInspectionTests.setUp
-    tearDown = page_fixture.PageInspectionTests.tearDown
-    wait_for = page_fixture.PageInspectionTests.wait_for
-    command = page_fixture.PageInspectionTests.command
-    request = page_fixture.PageInspectionTests.request
-    load = page_fixture.PageInspectionTests.load
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    wait_for = PageInspectionFixture.wait_for
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    load = PageInspectionFixture.load
 
     def session(self, *, computer=True, html=HTML):
         task = self.command("task.create", objective="Use a normal private website")

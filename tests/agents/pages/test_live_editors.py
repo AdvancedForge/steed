@@ -6,7 +6,7 @@ import unittest
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
 from agents.pages import test_live_tabs as live
-from agents.pages import test_page_inspection as inspection
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
 
@@ -24,7 +24,7 @@ class LiveEditorTests(unittest.TestCase):
     share = live.LiveTabsTests.share
     inspect = live.LiveTabsTests.inspect
     act = live.LiveTabsTests.act
-    script = inspection.PageInspectionTests.script
+    script = PageInspectionFixture.script
 
     def opened(self, markup=None):
         window, view = self.window()
@@ -193,16 +193,16 @@ class LiveEditorTests(unittest.TestCase):
 
 
 class RestrictedEditorTests(unittest.TestCase):
-    setUpClass = classmethod(inspection.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(inspection.PageInspectionTests.tearDownClass.__func__)
-    setUp = inspection.PageInspectionTests.setUp
-    tearDown = inspection.PageInspectionTests.tearDown
-    wait_for = inspection.PageInspectionTests.wait_for
-    command = inspection.PageInspectionTests.command
-    request = inspection.PageInspectionTests.request
-    session = inspection.PageInspectionTests.session
-    load = inspection.PageInspectionTests.load
-    inspect = inspection.PageInspectionTests.inspect
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    wait_for = PageInspectionFixture.wait_for
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    session = PageInspectionFixture.session
+    load = PageInspectionFixture.load
+    inspect = PageInspectionFixture.inspect
 
     def test_editor_is_observed_but_restricted_page_does_not_gain_live_actions(self):
         task, _, session, page = self.session(

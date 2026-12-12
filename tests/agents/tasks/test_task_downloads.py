@@ -8,7 +8,7 @@ from unittest.mock import patch
 from PyQt6.QtCore import QUrl
 from PyQt6.QtWebEngineCore import QWebEnginePage
 
-from agents.pages import test_page_inspection as fixtures
+from agents.pages.page_inspection_support import PageInspectionFixture
 from agents.tasks.task_profile_support import TaskProfileFixture
 from browser.agents.tasks.task_downloads import DownloadDestination
 from browser.agents.tasks.task_policy import LiveGrant, TaskPermissionError, TaskScope
@@ -133,14 +133,14 @@ class DownloadDestinationTests(unittest.TestCase):
 
 
 class TaskDownloadTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.PageInspectionTests.tearDownClass.__func__)
-    setUp = fixtures.PageInspectionTests.setUp
-    tearDown = fixtures.PageInspectionTests.tearDown
-    command = fixtures.PageInspectionTests.command
-    request = fixtures.PageInspectionTests.request
-    inspect = fixtures.PageInspectionTests.inspect
-    wait_for = fixtures.PageInspectionTests.wait_for
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    inspect = PageInspectionFixture.inspect
+    wait_for = PageInspectionFixture.wait_for
 
     def load(self, session, page, html):
         type(self).page_fixtures["/inspection"] = html.encode()

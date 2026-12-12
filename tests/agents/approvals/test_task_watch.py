@@ -10,7 +10,7 @@ from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 
-from agents.pages import test_page_inspection as fixtures
+from agents.pages.page_inspection_support import PageInspectionFixture
 from browser.agents.approvals.task_dialog import TaskDialog
 from browser.agents.pages.page_inspector import INSPECTION_WORLD, PageInspectionError
 from browser.agents.tasks.task_policy import TaskPermissionError
@@ -23,16 +23,16 @@ HTML = """<html><title>Watch fixture</title><body style="height:3000px">
 
 
 class TaskWatchTests(unittest.TestCase):
-    setUpClass = classmethod(fixtures.PageInspectionTests.setUpClass.__func__)
-    tearDownClass = classmethod(fixtures.PageInspectionTests.tearDownClass.__func__)
-    setUp = fixtures.PageInspectionTests.setUp
-    tearDown = fixtures.PageInspectionTests.tearDown
-    session = fixtures.PageInspectionTests.session
-    command = fixtures.PageInspectionTests.command
-    request = fixtures.PageInspectionTests.request
-    load = fixtures.PageInspectionTests.load
-    inspect = fixtures.PageInspectionTests.inspect
-    wait_for = fixtures.PageInspectionTests.wait_for
+    setUpClass = classmethod(PageInspectionFixture.setUpClass.__func__)
+    tearDownClass = classmethod(PageInspectionFixture.tearDownClass.__func__)
+    setUp = PageInspectionFixture.setUp
+    tearDown = PageInspectionFixture.tearDown
+    session = PageInspectionFixture.session
+    command = PageInspectionFixture.command
+    request = PageInspectionFixture.request
+    load = PageInspectionFixture.load
+    inspect = PageInspectionFixture.inspect
+    wait_for = PageInspectionFixture.wait_for
 
     def opened(self, actions=None):
         task, grant, session, page = self.session(
