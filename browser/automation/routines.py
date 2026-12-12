@@ -4,33 +4,26 @@
 A routine has what to ask, when (daily at a time on chosen days, or every few
 hours), and optionally pages to read first: Steed opens each in the
 background with the profile's sign-ins and puts its text in the message, so
-the agent needs no browser access for them. Each run starts a new
-conversation in the agent sidebar (Agents → Routines… lists them); the
-agent's reply raises the usual notification. Anything more the agent wants to
-do still asks for your permission. A run missed while Steed was closed
-happens once when Steed next starts, if it is within a day.
+the agent needs no browser access for them. Anything more the agent wants to
+do still asks for your permission.
 
-Kept in <config>/routines.json.
+A routine is kept and run as the automation it is (browser/automation/
+automations.py: from_routine; kept in <config>/automations.json). This module
+checks a routine (check), says when it runs (describe, last_due) and reads
+what it reads (Gatherer, which automations' reading step uses too).
 """
 
-import time
 from datetime import datetime, timedelta
-from uuid import uuid4
 
 from PyQt6 import sip
 from PyQt6.QtCore import QObject, QTimer, QUrl, pyqtSignal
 
 from browser import webengine
 from browser.incognito import is_private
-from browser.utils import save_json
 
-TICK_MS = 30000
-MAX_ROUTINES = 30
 MAX_PAGES = 5
-PAGE_TEXT = 6000
 READ_TIMEOUT_MS = 45000
 SETTLE_MS = 2500
-CATCH_UP = 24 * 3600
 EVERY_HOURS = (1, 2, 3, 4, 6, 8, 12)
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -195,25 +188,6 @@ def REASONS_NOTE(stopped):  # noqa: N802
     )
 
 
-def message(routine, pages, stopped=None):
-    """What the agent gets: the routine's ask, and the pages' text; when its
-    saved steps stopped, where and why, so the agent can carry on."""
-    parts = [f"Routine “{routine['name']}”: {routine['ask']}"]
-    if stopped is not None:
-        from browser.automation.routine_steps import REASONS, describe_step
-
-        number, step, reason = stopped
-        parts.append(
-            f"(Its saved steps stopped at step {number}, “{describe_step(step)}”: "
-            f"{REASONS.get(reason, reason)}. Please do this part yourself; if the "
-            "site changed, you can propose new steps with steed_routine_propose.)"
-        )
-    for title, url, text in pages:
-        body = " ".join((text or "(could not be read)").split())[:PAGE_TEXT]
-        parts.append(f"### {title or url}\n{url}\n\n{body}")
-    return "\n\n".join(parts)
-
-
 class Gatherer(QObject):
     """Reads what a routine or automation reads: its saved steps first (by
     Steed, no model), then its pages, signing in with your saved login when
@@ -372,33 +346,12 @@ class Gatherer(QObject):
         return True
 
 
-class Routines(QObject):
-    changed = pyqtSignal()
-    ran = pyqtSignal(dict, str)  # routine, message for the agent
-    noticed = pyqtSignal(dict, str)  # routine, what changed (no agent asked)
-    signed_in = pyqtSignal(dict, str, str)  # routine, site, outcome
-    needs_you = pyqtSignal(dict, str)  # routine, a page that wants a sign-in
+class Routines:
+    """Adds a routine (yours, or an agent's you reviewed) as the automation it
+    is; the registry's routines (ProfileRegistry.routines)."""
 
     def __init__(self, registry):
-        super().__init__(registry)
         self.registry = registry
-        self.path = registry.config.config_dir / "routines.json"
-        self.routines = []
-        self.running = None  # The Gatherer reading for a run.
-        self.stopped = None  # Where saved steps stopped, this run.
-        self.closed = False
-        self.timer = QTimer(self)
-        self.timer.setInterval(TICK_MS)
-        self.timer.timeout.connect(self.tick)
-        self.timer.start()
-        QTimer.singleShot(8000, self.tick)
-
-    def list(self):
-        return [dict(r) for r in self.routines]
-
-    def _save(self):
-        save_json(self.path, self.routines)
-        self.changed.emit()
 
     def add(self, routine, profile="global"):
         """A routine, kept as the automation it is."""
@@ -409,131 +362,3 @@ class Routines(QObject):
         found = check(routine)
         automation = self.registry.automations.add(from_routine(found), profile)
         return {**found, "id": automation["id"], "profile": profile}
-
-    def add_routine(self, routine, profile="global"):
-        """The old kind of routine, run by this service (kept for its tests)."""
-        if is_private(profile):
-            raise ValueError("Routines do not run in incognito or the private profile.")
-        if len(self.routines) >= MAX_ROUTINES:
-            raise ValueError(f"Keep at most {MAX_ROUTINES} routines.")
-        found = check(routine)
-        found.update(
-            id=uuid4().hex,
-            profile=str(profile),
-            created=time.time(),
-            last_run=time.time(),  # Starts with its next time, not now.
-            paused=False,
-        )
-        self.routines.append(found)
-        self._save()
-        return dict(found)
-
-    def update(self, routine_id, routine):
-        for item in self.routines:
-            if item["id"] == routine_id:
-                item.update(check(routine))
-                self._save()
-                return dict(item)
-        raise KeyError(routine_id)
-
-    def remove(self, routine_id):
-        self.routines = [r for r in self.routines if r["id"] != routine_id]
-        self._save()
-
-    def pause(self, routine_id, paused=True):
-        for item in self.routines:
-            if item["id"] == routine_id:
-                item["paused"] = bool(paused)
-                if not paused:
-                    item["last_run"] = time.time()
-        self._save()
-
-    def due(self, now=None):
-        now = now or datetime.now()
-        for routine in self.routines:
-            if routine.get("paused"):
-                continue
-            when = last_due(routine, now)
-            if (
-                when is not None
-                and when.timestamp() > routine.get("last_run", 0)
-                and now.timestamp() - when.timestamp() <= CATCH_UP
-            ):
-                return routine
-        return None
-
-    def tick(self):
-        if self.closed or self.running is not None:
-            return
-        tasks = getattr(self.registry, "_tasks", None)
-        if tasks is not None and getattr(tasks, "agents_paused", False):
-            return  # Paused agents: a due routine runs after you resume.
-        routine = self.due()
-        if routine is not None:
-            self.run(routine)
-
-    def run(self, routine):
-        """Run now: read its pages, then hand the message to the agent."""
-        tasks = getattr(self.registry, "_tasks", None)
-        if self.running is not None or getattr(tasks, "agents_paused", False):
-            return False  # Paused agents: nothing runs until you resume.
-        routine = next((r for r in self.routines if r["id"] == routine["id"]), routine)
-        routine["previous_run"] = routine.get("last_run", 0)
-        routine["last_run"] = time.time()
-        self._save()
-        gatherer = Gatherer(
-            self.registry,
-            routine["profile"],
-            routine.get("pages", []),
-            routine.get("steps", []),
-            bool(routine.get("signin")),
-            self,
-        )
-        self.running = gatherer
-        gatherer.needs_you.connect(lambda url: self.needs_you.emit(dict(routine), url))
-        gatherer.signed_in.connect(
-            lambda site, outcome: self.signed_in.emit(dict(routine), site, outcome)
-        )
-
-        def finished(read, stopped):
-            if self.closed or self.running is not gatherer:
-                return
-            self.running = None
-            gatherer.deleteLater()
-            self.stopped = stopped
-            self._deliver(routine, read)
-
-        gatherer.finished.connect(finished)
-        gatherer.start()
-        return True
-
-    def _deliver(self, routine, read):
-        stopped, self.stopped = self.stopped, None
-        if routine.get("tell") == "changes" and stopped is None:
-            from browser.watches.watches import change_summary
-
-            text = "\n\n".join(t for _, _, t in read if t)[:20000]
-            stored = next((r for r in self.routines if r["id"] == routine["id"]), None)
-            before = stored.get("last_text") if stored else None
-            if stored is not None:
-                stored["last_text"] = text
-                self._save()
-            if before is not None and before != text:
-                self.noticed.emit(dict(routine), change_summary(before, text))
-            return
-        # With an agent, or when saved steps stopped: the agent takes over.
-        text = message(routine, read, stopped)
-        if routine.get("brief"):
-            watches = getattr(self.registry, "watches", None)
-            listed = watches.list() if watches is not None else []
-            since = routine.get("previous_run") or (time.time() - 24 * 3600)
-            text += "\n\n" + brief_notes(listed, since)
-        self.ran.emit(dict(routine), text)
-
-    def close(self):
-        """Before the profiles go."""
-        self.closed = True
-        self.timer.stop()
-        if self.running is not None:
-            self.running.close()
-        self.running = None

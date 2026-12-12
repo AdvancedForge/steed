@@ -769,25 +769,6 @@ class AgentToolsPart:
         except (OSError, ValueError) as error:
             logger.warning("Could not update the watch timer: %s", error)
 
-        def routine_ran(routine, text):
-            window = window_for(routine)
-            if window is None:
-                return
-            if window.agent_message(text, send=True, new_chat=True) is None:
-                notifier.notify(
-                    f"Routine “{routine['name']}” could not start",
-                    "No agent is set up. Choose Agents → Add an assistant…",
-                    kind="needs_me",
-                )
-                return
-            notifier.notify(
-                f"Routine “{routine['name']}” is running",
-                "Your agent's answer will be in the agent sidebar.",
-                on_click=lambda: (window.raise_(), window.activateWindow()),
-            )
-
-        registry.routines.ran.connect(routine_ran)
-
         automations = registry.automations
 
         def automation_chat(automation, text):
@@ -859,29 +840,6 @@ class AgentToolsPart:
             )
 
         automations.needs_you.connect(automation_needs_you)
-
-        def routine_needs_you(routine, url):
-            def open_it():
-                window = window_for(routine)
-                if window is not None:
-                    window._new_tab(url=url)
-                    window.raise_()
-                    window.activateWindow()
-
-            notifier.notify(
-                f"Routine “{routine['name']}” needs you to sign in",
-                f"{QUrl(url).host()} asks you to sign in, so your agent gets the "
-                "rest without it. Sign in and the next run will read it.",
-                on_click=open_it,
-                kind="needs_me",
-            )
-
-        registry.routines.needs_you.connect(routine_needs_you)
-
-        def routine_noticed(routine, summary):
-            notifier.notify(f"Routine “{routine['name']}”: something changed", summary)
-
-        registry.routines.noticed.connect(routine_noticed)
 
     def agent_features_turned(self, on, also=None):
         """Settings → Agents → Agent features, switched: off pauses the

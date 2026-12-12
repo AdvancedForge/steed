@@ -2372,16 +2372,18 @@ asked, then a chat with its ask, or a note when it changed. **Agents → Automat
 brief…** starts the brief. What follows describes what a routine does.
 
 
-**Agents → Routines…**: things your agent does on a schedule, such as a
-morning brief. A routine has a name, what to ask, when (every day at a time on
+A routine is something your agent does on a schedule, such as a morning
+brief (**Agents → Routines…** opens Automations, where routines are listed
+with the rest). A routine has a name, what to ask, when (every day at a time on
 the days you choose, or every 1–12 hours), and up to five pages to read first.
 At its time Steed reads those pages in the background with the profile's
 sign-ins, starts a new conversation in the agent sidebar with your request and
 the pages' text, and shows a notification; the agent's answer raises the usual
 "replied" notification. Anything more the agent wants to do in the browser
-still asks for your permission. **Run now** runs one at once. Steed must be
-running; a run missed while it was closed happens once at the next start, if
-within a day. Kept in `routines.json`; never in incognito.
+still asks for your permission. **Run now** in Automations runs one at once.
+Steed must be running; a run missed while it was closed happens once at the
+next start, if within a day. Kept with your automations
+(`automations.json`); never in incognito.
 
 Agents can suggest a routine when you ask for something regular ("every
 weekday morning, tell me what's on my calendar"): `steed_routine_capabilities`,
