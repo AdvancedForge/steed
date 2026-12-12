@@ -395,7 +395,7 @@ class PageToolsPart:
     def _check_readable(self, tab):
         """Whether the page reads as an article (Reader View's button shows
         in the address bar), as Firefox decides it."""
-        from browser.reading.reader_view import READERABLE
+        from browser.reading.reader_article import READERABLE
 
         if (
             self._closing
@@ -432,8 +432,9 @@ class PageToolsPart:
 
     def _toggle_reader(self):
         """Show the current page's article in reader view, or leave it (F9)."""
+        from browser.reading.reader_article import article
         from browser.reading.reader_engines import extract_script
-        from browser.reading.reader_view import ReaderPanel, article
+        from browser.reading.reader_view import ReaderPanel
 
         if self._closing or not self.tabs:
             return
@@ -558,8 +559,8 @@ class PageToolsPart:
 
     def save_to_reading_list(self, tab=None):
         """Keep a page to read later, with its article text when there is one."""
+        from browser.reading.reader_article import article
         from browser.reading.reader_engines import extract_script
-        from browser.reading.reader_view import article
 
         tab = tab or (self.tabs[self.current_tab_index] if self.tabs else None)
         if (

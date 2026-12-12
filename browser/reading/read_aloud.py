@@ -273,8 +273,8 @@ class ReadAloud(QObject):
             if isinstance(text, str) and text.strip():
                 self.speak(text)
                 return
+            from browser.reading.reader_article import article
             from browser.reading.reader_engines import extract_script
-            from browser.reading.reader_view import article
 
             def extracted(raw):
                 found = article(raw)

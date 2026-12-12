@@ -13,7 +13,7 @@ from PyQt6.QtCore import QCoreApplication, QEvent, QUrl
 from qt_test_support import WAIT_SECONDS, application, keep_directory
 
 from browser import webengine
-from browser.reading.reader_view import MIN_ARTICLE, article
+from browser.reading.reader_article import MIN_ARTICLE, article
 from browser.window.browser_window import BrowserWindow
 
 PARAGRAPH = (
@@ -687,8 +687,8 @@ class ReaderTests(unittest.TestCase):
         self.assertIn("web pages", self.window.status_bar.currentMessage())
 
     def read_with(self, engine, path):
+        from browser.reading.reader_article import article
         from browser.reading.reader_engines import extract_script
-        from browser.reading.reader_view import article
 
         self.window.config.set("reader_engine", engine)
         tab = self.open(path)
