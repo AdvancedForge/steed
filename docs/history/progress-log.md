@@ -8,6 +8,34 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Tidying after the move — December 12, 2026.** The restructure's last
+phase: what the moves turned up, fixed without changing what Steed does.
+- *Tests check what they meant to*: test_browser's local page pointed at a file
+  that had moved away, so its tabs showed "file not found" and still passed; it
+  opens tests/fixtures/codec_test.html again, and a test waits for the page's
+  own title. Tests no longer borrow each other's setup: shared fixtures live in
+  42 helpers (tests/<area>/<topic>_support.py), and imports between test
+  modules went from 151 to 2 (both rerun another module's tests in a variant).
+- *Layers*: the HTML page, menu and dialog modules no longer import each other
+  in a loop (their shared popup helpers are in browser/surfaces/popups.py).
+  Background code imports window code in 85 places instead of 105: helper
+  logic moved out of widget modules (history topics and find, tab plans,
+  Lumen's widgets, the reader's article scripts and others); what's left are
+  real window actions and the engine module itself.
+- *Gone*: the engine's old permission path (Steed needs Qt 6.11, and the
+  permission API it uses has been there since 6.8), and the one-time
+  conversions your data has already been through: KeePassXC pairing files,
+  agent_public_sites, routines into automations, the old memory saver's
+  interface, two task-database steps. Conversions that still have data to
+  convert, or that also handle data made today, stay. The two settings those
+  conversions left in config.json now show among steed:config's unused
+  entries. stable_id moved to browser/agents/tasks/ids.py.
+- *Docs*: the release plan moved to docs/history/ while releases are on hold;
+  development.md no longer names a smoke script deleted with KeePassXC, and
+  says where shared fixtures live.
+- 3,715 tests (8 removed with the code they tested), all the smokes and the
+  same French.
+
 **Steed's code in feature folders — December 10, 2026.** The code moved from
 three flat folders (browser/ with 88 modules, ui/ with 153, services/ with 129)
 into one package, browser/, with a folder per feature: window, tabs,
