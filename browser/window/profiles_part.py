@@ -280,7 +280,15 @@ class ProfilesPart:
                 # of New Tabs alone): not listed as a window to reopen.
                 self.tab_manager.release()
             else:
-                kept = self.tab_manager.park()
+                # Each tab's Back and Forward stay with it, as Reopen Closed
+                # Tab keeps them (in memory only).
+                kept = self.tab_manager.park(
+                    {
+                        tab.tab_id: (self._kept_history(tab), self._steed_kept(tab))
+                        for tab in self.tabs
+                        if getattr(tab, "agent_page", None) is None
+                    }
+                )
         # Switch profile
         self.profile_manager.switch_to_profile(profile_name)
         # Reinitialize managers for new profile

@@ -584,6 +584,17 @@ class TabMenuPart:
         QDataStream(data, QIODevice.OpenModeFlag.WriteOnly) << tab.history()
         return bytes(data)
 
+    def _kept_history(self, tab) -> bytes:
+        """The Back and Forward pages a tab keeps when it closes (Reopen
+        Closed Tab) or its window switches to another profile: none for
+        Steed's own pages and the agents' panel; a tab not loaded yet keeps
+        those it was given, if any."""
+        if tab.workspace_name or getattr(tab, "agent_panel", False):
+            return b""
+        if tab.pending_url is not None:
+            return tab.pending_history
+        return self._saved_history(tab)
+
     @staticmethod
     def _load_history(tab, pages: bytes) -> None:
         """Give the tab saved Back and Forward pages; it shows the current one."""

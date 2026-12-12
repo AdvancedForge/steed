@@ -2811,9 +2811,12 @@ Extension pages (popups, options and background pages) don't get this yet.
 3. Use **Switch** or **New window** beside a profile, or the existing quick-switch
    shortcuts. Reopening a profile menu action reuses this window's workspace.
    Switching this window keeps the tabs it leaves: they stay in that
-   profile's session for this window, and switching back brings them back,
-   even while another window shows that profile (a status line says how
-   many were kept and the keys that switch back). Until then they are never
+   profile's session for this window, and switching back brings them back
+   with their Back and Forward, even while another window shows that
+   profile (a status line says how many were kept and the keys that switch
+   back). Their Back and Forward are kept in memory only, as Reopen Closed
+   Tab keeps them, so tabs that come back after Steed restarts start
+   without them; incognito's tabs are never kept. Until then they are never
    dropped: Steed quitting keeps them, and they come back as a window of
    their own the next time that profile opens its session. Switching to a
    profile another window already shows starts this window with a new tab,

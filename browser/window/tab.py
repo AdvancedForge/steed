@@ -394,6 +394,12 @@ class BrowserTab(webengine.View):
         self.pending_url = None
         self.pending_title = ""
         self.pending_scroll = None
+        # And its Back and Forward pages, when it was kept with them (a
+        # window switched to another profile and back): webengine history
+        # bytes, as TabMenuPart._saved_history gives them.
+        self.pending_history = b""
+        # Its address while those load (the engine has none until then).
+        self.restoring_url = None
         # Runtime references must stay distinct when windows restore saved IDs.
         self.agent_tab_id = uuid4().hex
         page = BrowserPage(
@@ -438,7 +444,12 @@ class BrowserTab(webengine.View):
             return QUrl("steed:agents")
         if getattr(self, "workspace_name", None):
             return QUrl("steed:" + self.workspace_name)
-        return self.pending_url if self.pending_url is not None else super().url()
+        if self.pending_url is not None:
+            return self.pending_url
+        shown = super().url()
+        if shown.isEmpty() and self.restoring_url is not None:
+            return self.restoring_url
+        return shown
 
     def title(self) -> str:
         # Steed's own pages (Passwords, Settings…) are drawn over an empty
@@ -454,11 +465,17 @@ class BrowserTab(webengine.View):
         return self.pending_title if self.pending_url is not None else super().title()
 
     def load_pending(self) -> bool:
-        """Load a lazily restored tab; True when it was waiting."""
+        """Load a lazily restored tab; True when it was waiting. One kept
+        with its Back and Forward shows its page with them again."""
         if self.pending_url is None:
             return False
         url, self.pending_url = self.pending_url, None
-        self.setUrl(url)
+        pages, self.pending_history = self.pending_history, b""
+        if pages and self.browser_window is not None:
+            self.restoring_url = url
+            self.browser_window._load_history(self, pages)
+        else:
+            self.setUrl(url)
         return True
 
     def contextMenuEvent(self, event):

@@ -135,6 +135,61 @@ class QuickActionTests(unittest.TestCase):
         reopened.forward()
         self.wait(lambda: reopened.title() == "three")
 
+    def test_switching_profile_and_back_keeps_back_and_forward(self):
+        # Switching a window to another profile and back kept each tab's
+        # address but not its Back and Forward (left after round 21).
+        from browser.tabs import tab_manager
+
+        window = self.window
+        first = window._new_tab(url=self.origin + "/one", return_tab=True)
+        self.wait(lambda: first.title() == "one")
+        self.visit(first, "two")
+        self.visit(first, "three")
+        first.back()
+        self.wait(lambda: first.title() == "two" and not first.page().isLoading())
+        other = window._new_tab(url=self.origin + "/four", return_tab=True)
+        self.wait(lambda: other.title() == "four")
+        self.visit(other, "five")
+        first_id, other_id = first.tab_id, other.tab_id
+        window._switch_tab(window.tabs.index(first))
+        window.profile_manager.create_profile("work")
+        window._switch_to_profile("work")
+        window._switch_to_profile("global")
+
+        def tab(tab_id):
+            return next(t for t in window.tabs if t.tab_id == tab_id)
+
+        shown = tab(first_id)
+        self.assertIs(window.tabs[window.current_tab_index], shown)
+        self.wait(lambda: shown.title() == "two" and not shown.page().isLoading())
+        self.assertEqual(shown.history().count(), 3)
+        self.assertTrue(window.address_bar.back_btn.isEnabled())
+        shown.back()
+        self.wait(lambda: shown.title() == "one")
+        shown.forward()
+        self.wait(lambda: shown.title() == "two")
+        shown.forward()
+        self.wait(lambda: shown.title() == "three")
+        # A tab not selected since (restored without loading) keeps them
+        # through another switch and back too.
+        self.assertIsNotNone(tab(other_id).pending_url)
+        window._switch_to_profile("work")
+        window._switch_to_profile("global")
+        later = tab(other_id)
+        window._switch_tab(window.tabs.index(later))
+        self.wait(lambda: later.title() == "five" and not later.page().isLoading())
+        self.assertEqual(later.history().count(), 2)
+        later.back()
+        self.wait(lambda: later.title() == "four")
+        # Incognito's tabs are not kept, nor their pages.
+        window._switch_to_profile("search")
+        secret = window.tabs[window.current_tab_index]
+        secret.setUrl(QUrl(self.origin + "/secret"))
+        self.wait(lambda: secret.title() == "secret")
+        secret_id = secret.tab_id
+        window._switch_to_profile("global")
+        self.assertFalse(any(secret_id in kept for kept in tab_manager._PAGES.values()))
+
     def test_send_tab_to_another_profile_and_to_incognito(self):
         self.window.profile_manager.create_profile("work")
         tab = self.window._new_tab(url=self.origin + "/report", return_tab=True)
