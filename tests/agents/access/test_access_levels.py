@@ -173,11 +173,8 @@ class AgentGrantTests(unittest.TestCase):
         with self.assertRaises(AgentRequestError):
             self.ask_for(["read", "navigate"])
 
-    def test_round_eights_ask_every_time_is_always_ask(self):
-        self.registry.config.set(access_levels.LEGACY_KEY, "ask")
+    def test_no_mode_chosen_is_read_public_sites(self):
         self.registry.config.set(access_levels.MODE_KEY, None)
-        self.assertEqual(access_levels.agent_mode(self.registry.config), "ask")
-        self.registry.config.set(access_levels.LEGACY_KEY, None)
         self.assertEqual(access_levels.agent_mode(self.registry.config), "public")
 
     def test_the_four_modes_decide_what_asks(self):

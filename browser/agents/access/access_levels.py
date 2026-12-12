@@ -187,8 +187,6 @@ MODES = {
     ),
 }
 DEFAULT_MODE = "public"
-# Round 8's choice, read once: "Ask every time" is Always ask now.
-LEGACY_KEY = "agent_public_sites"
 
 
 def agent_mode(config):
@@ -196,9 +194,7 @@ def agent_mode(config):
     if config is None:
         return DEFAULT_MODE
     value = config.get(MODE_KEY, None)
-    if value in MODES:
-        return value
-    return "ask" if config.get(LEGACY_KEY, None) == "ask" else DEFAULT_MODE
+    return value if value in MODES else DEFAULT_MODE
 
 
 def set_agent_mode(config, mode):

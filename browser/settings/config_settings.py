@@ -693,7 +693,6 @@ RECORDS = tuple(
         ("codec_warning_ignored", "text", "", "The engine version whose codec warning you dismissed."),
         ("saver_interface_checked", "bool", False, "Whether an old Memory saver choice was put back."),
         ("agent_mode_before_yolo", "text", "", "The agent mode to go back to when YOLO ends."),
-        ("agent_public_sites", "text", "", "An agent choice from before November 2026, read once."),
         ("paused_with_agent_features", "list", [], "Watches and automations paused when agent features went off."),
         ("watch_background_asked", "bool", False, "Whether Steed asked, after your first watch, about checking watches while it's closed."),
         ("agents_paused_at_close", "bool", False, "Whether Pause all agents was on when Steed last closed: watches checked while it's closed then ask no agent."),
