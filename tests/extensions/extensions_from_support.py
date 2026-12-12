@@ -153,6 +153,18 @@ class Harness(unittest.TestCase):
         self.wait(read, "the extension never ran")
         return found[0]
 
+    def marked(self, tab):
+        """What the marker's copy wrote on tab's page as it is, without
+        loading it again ("" while it hasn't run there)."""
+        found = []
+        tab.page().runJavaScript(
+            "document.documentElement.dataset.first || ''", found.append
+        )
+        end = time.monotonic() + 2
+        while not found and time.monotonic() < end:
+            self.app.processEvents()
+        return found[0] if found else ""
+
     def evaluate(self, page, script):
         from browser import webengine
 

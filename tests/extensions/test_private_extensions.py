@@ -122,6 +122,22 @@ class PrivateTests(PrivateHarness):
         super().setUp()
         self.marker = self.install("global", write_marker(self.root / "marker"))
 
+    def test_its_first_tab_waits_for_what_you_brought_in(self):
+        # Its engine profile is made with its first window and the copies
+        # you brought in asked to load: its first page waits for them, so
+        # their content scripts reach it (as a container's first tab does).
+        extensions_from.choose(self.registry, PRIVATE_NAME, "global", self.marker, True)
+        self.assertIsNone(self.registry.private_profile)
+        window = self.private_window()
+        self.assertTrue(extension_copies.loading(self.registry.private_profile))
+        tab = window._new_tab(url=self.url + "?first", return_tab=True)
+        self.assertTrue(tab.page().url().isEmpty())
+        self.assertEqual(tab.url().toString(), self.url + "?first")
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        self.wait(lambda: self.marked(tab), "the copy missed the first page")
+        self.assertIn("?first", self.marked(tab))
+        self.settled()
+
     def test_it_runs_its_own_copy_and_nothing_of_it_reaches_the_data_folder(self):
         source = Path(self.path("global", self.marker))
         files = sorted(p.relative_to(source) for p in source.rglob("*"))

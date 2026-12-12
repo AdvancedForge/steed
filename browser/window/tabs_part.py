@@ -9,6 +9,7 @@ from PyQt6.QtCore import QPoint, QTimer, QUrl
 from PyQt6.QtWidgets import QApplication
 
 from browser import webengine
+from browser.extensions import extension_copies
 from browser.newtab.start_pages import (
     NEW_TAB,
     display_url,
@@ -167,9 +168,12 @@ class TabsPart:
         if defer and not workspace and not agent_panel:
             tab.pending_url = qurl
             tab.pending_title = title or qurl.toString()
-        elif engine is not None and qurl.scheme() != "about":
-            # A container's tab loads once its copies of extensions have
-            # (at once when it has none, or they loaded already).
+        elif extension_copies.reaches(qurl) and extension_copies.loading(
+            tab.page().profile()
+        ):
+            # Its engine profile just made (a container's, or a profile's
+            # bringing in extensions from your others): it loads once those
+            # copies have (at once when none is loading).
             tab.pending_url = qurl
             tab.pending_title = title or qurl.toString()
             tab.load_pending()

@@ -27,7 +27,9 @@ choices are kept under: a profile's own (ProfileRegistry.create), and the
 private profile's (":private": Settings → Privacy & security → Private
 browsing → Private profile: Bring in extensions from your profiles…), whose copies keep
 their data, and Steed's state for them, in its folder in memory; going()
-before it goes. Incognito windows never run any.
+before it goes. Incognito windows never run any. A tab opening while the
+copies of a just-made engine profile load waits for them (BrowserTab.load_pending,
+extension_copies.when_loaded: 3 s at most), so they reach its first page.
 """
 
 import base64

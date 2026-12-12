@@ -279,6 +279,40 @@ class ContainerTests(Harness):
         self.wait(lambda: not held() and not self.copies("Work"), "still there")
 
 
+class FirstTabTests(Harness):
+    def test_a_profiles_first_tab_waits_for_the_copies_it_brings_in(self):
+        # As a container's first tab did: a profile's engine profile, made
+        # with its first window, asks for the copies it brings in to load
+        # (the engine says when, later), and its first page loaded meanwhile,
+        # so their content scripts missed it until it loaded again.
+        marker = self.install("global", write_marker(self.root / "marker"))
+        # Home, from an earlier session: its engine profile not made yet.
+        self.manager.get_profile_path("Home").mkdir(parents=True)
+        extensions_from.choose(self.registry, "Home", "global", marker, True)
+        self.assertNotIn("Home", self.registry.profiles)
+        home = self.open_window("Home")
+        self.assertTrue(extension_copies.loading(self.engine("Home")))
+        # Steed's own page, its first tab, doesn't wait: none reaches it.
+        self.assertIsNone(home.tabs[0].pending_url)
+        tab = home._new_tab(url=self.url + "?first", return_tab=True)
+        # Not asked for yet; the tab shows its address meanwhile.
+        self.assertTrue(tab.page().url().isEmpty())
+        self.assertEqual(tab.url().toString(), self.url + "?first")
+        self.wait(lambda: tab.title() == "Plain" and not tab.page().isLoading())
+        self.wait(lambda: self.marked(tab), "the copy missed the first page")
+        self.assertIn("?first", self.marked(tab))
+        self.settled()
+
+    def test_a_profile_bringing_nothing_in_loads_at_once(self):
+        # Nothing brought in (the default): it goes to its page at once.
+        self.manager.get_profile_path("Home").mkdir(parents=True)
+        home = self.open_window("Home")
+        self.assertFalse(extension_copies.loading(self.engine("Home")))
+        tab = home._new_tab(url=self.url + "?plain", return_tab=True)
+        self.assertIsNone(tab.pending_url)
+        self.assertEqual(tab.page().url().toString(), self.url + "?plain")
+
+
 class StandInTests(Harness):
     """Steed's stand-ins through the profile's bridge pages answer a copy
     brought in, in the profile it runs in."""

@@ -1610,7 +1610,10 @@ in Work too (`extensions_from` in steed:config). Each one switched on runs
 in this profile as its own copy, loaded from the other profile's installed
 one (nothing is copied): with its own settings and data here (a password
 manager is signed in to separately) and its own background in memory. A tab
-already open runs it once it loads again. It is listed in Manage extensions
+already open runs it once it loads again; the first tab of a window that
+starts the profile (its first window this session, or the private profile's)
+waits for its copies to load, 3 seconds at most, so they reach its first page
+(Steed's own pages, and profiles that bring nothing in, don't wait). It is listed in Manage extensions
 and the puzzle menu with a small "from Global" note, its popup and toolbar
 button work as the profile's own extensions' do, and **Stop using here**
 lets it go (a note says so, and that Bring in brings it back). Steed's own stand-ins (page menu items, badges, scripting,

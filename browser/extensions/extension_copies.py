@@ -23,6 +23,9 @@ from PyQt6.QtCore import QTimer
 # A page opening in an engine profile whose copies are still loading waits for
 # them (when_loaded) this long at most: a copy that never says it loaded.
 LOAD_WAIT_MS = 3000
+# Pages no extension's content scripts reach, which never wait for copies:
+# blank ones and Steed's own.
+UNREACHED_SCHEMES = ("about", "steed")
 
 
 def going(registry) -> set:
@@ -73,6 +76,12 @@ def keep(registry, engine, want, settle, *, owner, changed=None, before_unload=N
 def loading(engine) -> bool:
     """Whether copies asked to load into engine haven't loaded yet."""
     return alive(engine) and bool(getattr(engine, "steed_loading", None))
+
+
+def reaches(url) -> bool:
+    """Whether copies' content scripts can reach a page at url (a QUrl), so
+    it is worth waiting for them (not about: or Steed's own pages)."""
+    return url.scheme() not in UNREACHED_SCHEMES
 
 
 def when_loaded(engine, then, wait_ms=LOAD_WAIT_MS) -> bool:

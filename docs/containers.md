@@ -122,7 +122,8 @@ profile, and of every one the profile brings in from your other profiles
   newly loaded copy's scripts when it loads again. A container's first tab
   waits for its copies to load (3 seconds at most) before it loads its page,
   showing the address meanwhile, so their content scripts run there too; a
-  container with no extensions to load doesn't wait.
+  container with no extensions to load doesn't wait, nor does a page of
+  Steed's own (no extension reaches those).
 
 The crash risk: Qt WebEngine 6.11 crashes when an engine profile goes while
 an extension's background is still starting (the Bitwarden crash of November

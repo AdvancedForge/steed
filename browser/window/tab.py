@@ -471,20 +471,23 @@ class BrowserTab(webengine.View):
 
     def load_pending(self) -> bool:
         """Load a lazily restored tab; True when it was waiting. One kept
-        with its Back and Forward shows its page with them again. A tab in a
-        container whose copies of extensions are still loading (its engine
-        profile just made) loads once they have, so their content scripts
-        apply to its first page (browser/extensions/container_extensions.py)."""
+        with its Back and Forward shows its page with them again. A tab whose
+        engine profile is still loading copies of extensions (just made: a
+        container's, or a profile's that brings in extensions from your other
+        profiles) loads once they have, so their content scripts apply to its
+        first page (browser/extensions/extension_copies.py); Steed's own pages
+        and those with none loading don't wait."""
         if self.pending_url is None:
             return False
         if self._waiting_for_copies:
             return True
-        if self.container:
-            from browser.extensions import extension_copies
+        from browser.extensions import extension_copies
 
-            if extension_copies.when_loaded(self.page().profile(), self._copies_ready):
-                self._waiting_for_copies = True
-                return True
+        if extension_copies.reaches(self.pending_url) and extension_copies.when_loaded(
+            self.page().profile(), self._copies_ready
+        ):
+            self._waiting_for_copies = True
+            return True
         url, self.pending_url = self.pending_url, None
         pages, self.pending_history = self.pending_history, b""
         if pages and self.browser_window is not None:
