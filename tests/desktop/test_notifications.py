@@ -172,6 +172,33 @@ class InSteedTests(unittest.TestCase):
         newest = self.window._toasts[-1]
         self.assertLess(newest.y(), self.window._toasts[0].y())  # Newest on top.
 
+    def test_a_note_leaves_your_keyboard_and_window_where_they_were(self):
+        # Round 22: a note's text was shown before it had a parent, a window
+        # of its own for a moment, which took the keyboard from what you
+        # were typing.
+        from PyQt6.QtGui import QGuiApplication
+        from PyQt6.QtWidgets import QApplication
+
+        registry = self.window.profile_manager.registry
+        self.window.config.set("notifications_where", "steed")
+        self.window.activateWindow()
+        field = self.window.address_bar.address_input
+        field.setFocus()
+        self.wait(lambda: QApplication.focusWidget() is field)
+        changes = []
+        QGuiApplication.instance().focusWindowChanged.connect(changes.append)
+        self.addCleanup(
+            lambda: QGuiApplication.instance().focusWindowChanged.disconnect(
+                changes.append
+            )
+        )
+        notifications_for(registry).notify("Claude Code needs you", "Type the code.")
+        for _ in range(10):
+            QApplication.processEvents()
+        self.assertEqual(changes, [])
+        self.assertIs(QApplication.activeWindow(), self.window)
+        self.assertIs(QApplication.focusWidget(), field)
+
     def test_a_note_sits_beside_a_panel_docked_on_the_right_never_over_it(self):
         from PyQt6.QtWidgets import QDockWidget, QWidget
 
