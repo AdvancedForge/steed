@@ -2,6 +2,8 @@
 
 from dataclasses import asdict, dataclass, is_dataclass
 
+from browser.agents.guide.agent_guide import TOPICS as GUIDE_TOPICS
+
 REQUEST_LIMIT = 65536
 RESPONSE_LIMIT = 1048576
 
@@ -164,11 +166,11 @@ def tool(command, description, properties=None, required=()):
 TOOLS = (
     tool(
         "panel.capabilities",
-        "Discover native task/text/list/table/form/image widgets, supported versions, source types, bounds and JSON examples. Version 3 accepts sealed owned workspace files. No content, profiles or grants are returned. Forms deliver explicit user-reviewed messages to the owning connected task; read them through conversation.read.",
+        "Discover native task/text/list/table/form/image widgets, versions, source types, bounds and JSON examples (version 3 takes sealed owned workspace files). No content, profiles or grants are returned. Forms deliver messages the person reviewed to the owning task: read them with conversation.read.",
     ),
     tool(
         "panel.propose",
-        "Propose native widgets using the discovered strict JSON format. Artifact sources require artifact permission; version 3 file_id sources require workspace permission and sealed task-owned files. Images are bounded PNG/JPEG; text/list/table files are bounded UTF-8. Forms/task metadata need no data grant. User previews and chooses one profile. Pin a stable request ID to exact source bytes and poll panel.status.",
+        "Propose native widgets in the discovered strict JSON format. Artifact sources need artifact permission; version 3 file_id sources workspace permission and sealed task-owned files. Images are bounded PNG/JPEG, text/list/table files bounded UTF-8; forms and task metadata need no data grant. The person previews and chooses one profile. Pin a stable request ID to exact source bytes; poll panel.status.",
         {"source": string(16384), "request_id": string(64)},
         ("source", "request_id"),
     ),
@@ -180,7 +182,7 @@ TOOLS = (
     ),
     tool(
         "panel.publish",
-        "Update approved native panel bindings with immutable owned artifacts or sealed workspace files. Use artifact_id or file_id exactly as reviewed for each widget; the source type cannot change. Requires the corresponding current artifact/workspace authority. Keep the reviewed structure/profile. Use an exact revision and stable update ID; identical retries return the original receipt. Task end/revocation freezes saved drafts. No external effects occur.",
+        "Update approved panel bindings with immutable owned artifacts or sealed workspace files: each widget's artifact_id or file_id exactly as reviewed (its source type can't change), with current artifact/workspace authority, the reviewed structure and profile, an exact revision and a stable update ID (identical retries return the original receipt). Task end or revocation freezes saved drafts. No external effects.",
         {
             "request_id": string(64),
             "update_id": string(64),
@@ -207,11 +209,11 @@ TOOLS = (
     ),
     tool(
         "start_page.capabilities",
-        "Discover reviewed New Tab/Welcome customization and page=style, mode=theme patches for theme colors, root CSS and browser bars. Includes the CSS token/selector guide, defaults and examples. No existing user content is disclosed. User review chooses a profile; every edit requires explicit Apply.",
+        "Discover New Tab/Welcome pages and theme patches (page=style, mode=theme: colours, root CSS, browser bars) with the CSS token guide, both themes' palettes, defaults and examples. A theme must work in light and dark: change both, and every colour that goes with one you change. Nothing of the person's is disclosed.",
     ),
     tool(
         "start_page.propose",
-        "Propose a page using the exact JSON from start_page.capabilities and a stable request ID. User reviews the source and chooses the target profile. Does not apply a change, disclose existing content, or grant native/network access. Inline scripts run only after review. Identical retries return the original receipt; changed reuse is refused. Maximum 32 KiB UTF-8 including JSON.",
+        "Propose a page or theme with the exact JSON from start_page.capabilities and a stable request ID; the person reviews the source, chooses the profile and applies it. Nothing is applied, disclosed or granted before; inline scripts run only after. A theme must work in light and dark: the answer's notes say what doesn't. Identical retries return the original receipt; changed reuse is refused. At most 32 KiB.",
         {"source": string(32768), "request_id": string(64)},
         ("source", "request_id"),
     ),
@@ -221,7 +223,7 @@ TOOLS = (
     ),
     tool(
         "customization.propose",
-        "Propose one user script or panel app using the exact JSON from customization.capabilities and a stable request ID. The user sees the exact code, chooses a profile and must press Add; nothing runs before that. Proposals only add new entries and grant no browser data, files or network access. Identical retries return the original receipt; changed reuse is refused. Maximum 320 KiB UTF-8.",
+        "Propose one user script or panel app with the exact JSON from customization.capabilities and a stable request ID. The person sees the exact code, chooses a profile and presses Add; nothing runs before. It only adds and grants no browser data, files or network access. Identical retries return the original receipt; changed reuse is refused. At most 320 KiB UTF-8.",
         {"source": string(327680), "request_id": string(64)},
         ("source", "request_id"),
     ),
@@ -237,7 +239,7 @@ TOOLS = (
     ),
     tool(
         "watch.propose",
-        'Propose a watch when the person wants to know when a page changes ("tell me when tickets go on sale", "when the price drops under $50"). url: the http(s) page; instruction: what matters, in their words (empty: any change); every: 15m, hourly, 6h or daily; then: optional follow-up for you when it fires. The person reviews and adds it; nothing is watched before that and no access is granted. Identical retries return the original receipt.',
+        'Propose a watch when the person wants to know when a page changes ("tell me when tickets go on sale"). url: the http(s) page; instruction: what matters, in their words (empty: any change); every: 15m, hourly, 6h or daily; then: optional follow-up for you when it fires. The person reviews and adds it; nothing is watched before that and no access is granted. Identical retries return the original receipt.',
         {
             "url": string(2048),
             "request_id": string(64),
@@ -268,7 +270,7 @@ TOOLS = (
     ),
     tool(
         "settings.propose",
-        'Propose changes to Steed\'s settings as one document: preferences (setting: value, checked as steed:config checks it; memory_mode: saver, balanced or performance), layout (only the values that change, e.g. {"tabs": {"vertical_width": 200}}: the rest of the layout stays as it is), shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites), sites (host: zoom/javascript/autoplay/popups/auto_zoom) and style (Style\'s values, as settings.capabilities lists them), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Poll settings.status with a stable request_id.',
+        'Propose changes to Steed\'s settings as one document: preferences (setting: value, checked as steed:config checks it; memory_mode: saver, balanced or performance), layout (only the values that change, e.g. {"tabs": {"vertical_width": 200}}: the rest of the layout stays as it is), shortcuts (command name as the menus show it: shortcut, "" for none), search_keywords (add / remove), blocking (add_rules, remove_rules, allow_sites, block_sites), sites (host: zoom/javascript/autoplay/popups/auto_zoom) and style (Style\'s values, as settings.capabilities lists them; a look must suit light and dark), plus a one-line summary. The person sees every change as now -> after and must press Apply; nothing changes before that. Poll settings.status with a stable request_id.',
         {
             "request_id": string(64),
             "summary": string(300),
@@ -322,7 +324,7 @@ TOOLS = (
     ),
     tool(
         "signin.request",
-        "Sign in on the session's current page with the person's saved login for that site, when a page you are working on asks for a sign-in (for example a watched page that signed out). Steed itself fills and submits each step (username, password, and a one-time code when the login has one); you never receive the password, code or username, only the outcome: signed_in, still_on_sign_in (a wrong password, captcha or check the person must do: use browser.ask_person), code_needed_from_person (use browser.ask_person with reason code), no_saved_login, no_sign_in_form or could_not_submit. Afterwards inspect the page as usual. The person's Agent permissions decide: it may run at once, wait for their approval (state awaiting_approval: poll signin.status), or be refused.",
+        "Sign in on the session's current page with the person's saved login for that site, when it asks (a watched page that signed out, say). Steed itself fills and submits each step (username, password, and a one-time code when the login has one); you never receive the password, code or username, only the outcome: signed_in, still_on_sign_in (a wrong password, captcha or check the person must do: use browser.ask_person), code_needed_from_person (use browser.ask_person with reason code), no_saved_login, no_sign_in_form or could_not_submit. Afterwards inspect the page as usual. The person's Agent permissions decide: it may run at once, wait for their approval (state awaiting_approval: poll signin.status), or be refused. Guide: guide.read topic=private.",
         {"session_id": string(64), "request_id": string(64)},
         ("session_id", "request_id"),
     ),
@@ -460,7 +462,7 @@ TOOLS = (
     ),
     tool(
         "conversation.reply",
-        "Show a plain-text reply in this task's sidebar without granting authority. Use a stable message_id and revision=0. For streaming, state=streaming and send cumulative text that appends at each consecutive revision; finalize with state=complete. Identical retries are harmless; changed repeats, completed edits and cleared-ID reuse are rejected. Maximum 8 KiB UTF-8 per message, 256 messages/1 MiB and 2048 updates per task. Post final replies before task.finish; no agent can impersonate user messages or clear the conversation.",
+        "Show a plain-text reply in this task's sidebar (it grants no authority). Use a stable message_id and revision=0; to stream, send state=streaming with the whole text so far at each next revision, then state=complete. Identical retries are harmless; changed repeats, edits after completion and reused cleared IDs are refused. At most 8 KiB UTF-8 a message, 256 messages/1 MiB and 2048 updates a task. Post final replies before task.finish; no agent can impersonate the person or clear the conversation.",
         {
             "message_id": string(64),
             "text": string(8192),
@@ -475,13 +477,13 @@ TOOLS = (
     ),
     tool(
         "recipe.validate",
-        "Preflight sealed owned recipe JSON with workspace and connector permission before asking for installation. Returns bounded grammar diagnostics and compiled domains/tools/destinations; makes no network requests, opens no popup, installs nothing and does not verify the provider's real semantics.",
+        "Check sealed owned recipe JSON (workspace and connector permission) before proposing it: bounded grammar diagnostics and the compiled domains, tools and destinations. No network request, popup or install, and no check of the provider's real behaviour.",
         {"file_id": string(64)},
         ("file_id",),
     ),
     tool(
         "recipe.propose",
-        "Propose installing a sealed owned connector-recipe JSON file (16 KiB maximum). Requires workspace and connector task permission. User-only review pins domains, identity request, GET paths, returned fields and source hash. Installation creates no account or execution authority; tokens come from trusted App connections only. Stable request IDs never replay.",
+        "Propose installing a sealed owned connector-recipe JSON file (at most 16 KiB), with workspace and connector task permission. The person's review pins domains, identity request, GET paths, returned fields and source hash. Installing creates no account or execution authority; tokens come only from trusted App connections. Stable request IDs never replay.",
         {"file_id": string(64), "request_id": string(64)},
         ("file_id", "request_id"),
     ),
@@ -497,11 +499,11 @@ TOOLS = (
     ),
     tool(
         "app.list_tools",
-        "Discover browser-configured app tools and trusted effects. No account credentials or authority are returned; no connectors are bundled by default.",
+        "Discover browser-configured app tools and trusted effects. No account credentials or authority are returned; no connectors are bundled by default. Guide: guide.read topic=connectors.",
     ),
     tool(
         "app.call_tool",
-        "Start an approved app call to an exact destination using an owned immutable artifact when required. Tools marked requires_review prepare a before/after proposal and wait for the user's desktop review; agents cannot approve it. app.list_tools reports each read tool's typed 'inputs' (name, type, bounds, optional default); send only those exact keys as inputs. Inputs never widen the reviewed endpoint or effect. Bind a stable request_id to inputs; repeats never dispatch again. Poll app.status (requested/awaiting_review means wait). No arbitrary endpoints, query text or recipient lists.",
+        "Start an approved app call to an exact destination, with an owned immutable artifact when required. requires_review tools prepare a before/after proposal for the person's review (agents can't approve it). As inputs send only the keys app.list_tools gives a read tool ('inputs': name, type, bounds, optional default); they never widen the reviewed endpoint or effect. Bind a stable request_id to inputs; repeats never dispatch again. Poll app.status (requested or awaiting_review: wait). No arbitrary endpoints, query text or recipient lists.",
         {
             "connector": string(64),
             "tool": string(64),
@@ -535,7 +537,7 @@ TOOLS = (
     ),
     tool(
         "app.reconcile_history",
-        "Check an uncertain receipt explicitly shared through task.recover. Request fresh app permission with the source receipt's exact connector/tool/destination and effect read (no artifact or write authority needed). Only trusted read-only reconciliation callbacks run, using the original operation identity. Give this probe its own stable request_id, poll app.status, and cancel with app.cancel. Unsupported tools, including Gmail send, require manual checking; no original write is resent.",
+        "Check an uncertain receipt shared through task.recover: request fresh app permission for the source receipt's exact connector/tool/destination with effect read (no artifact or write authority). Only trusted read-only reconciliation runs, with the original operation identity; no write is resent. Give it its own stable request_id, poll app.status, cancel with app.cancel. Tools without it, Gmail send among them, need checking by hand.",
         {"source_request_id": string(64), "request_id": string(64)},
         ("source_request_id", "request_id"),
     ),
@@ -581,7 +583,7 @@ TOOLS = (
     ),
     tool(
         "library.folders",
-        "Discover persistent user-enabled file-library folders. Each enable switch gives all connected agents full file access throughout that folder across tasks, without per-file or task-grant prompts. Disabled folders are hidden. No host paths, browsing history, accounts, execution or network authority is implied.",
+        "Discover persistent user-enabled file-library folders. Each enable switch gives all connected agents full file access throughout that folder across tasks, without per-file or task-grant prompts. Disabled folders are hidden. No host paths, browsing history, accounts, execution or network authority is implied. Guide: guide.read topic=files.",
     ),
     tool(
         "library.list",
@@ -596,7 +598,7 @@ TOOLS = (
     ),
     tool(
         "library.search",
-        "Find reusable files across enabled persistent folders by name or path without listing every folder first. Metadata only: folder_id, folder name, path, kind, revision and size, which are exactly the values library.read and library.write_begin need. Matching is a literal substring of the path, so % and _ are not wildcards. Disabled folders, Trash and old versions are never returned. Omit the query to browse across enabled folders. Page with the returned cursor; truncated=true means results were capped. content=true also matches text inside text files up to 4 MiB (ASCII case-insensitive); each result then reports match=path or content, and content matches carry a short snippet (untrusted file text). order=recent returns the most recently added or changed entries first (no paging); every result reports modified as Unix seconds (0 = before Steed recorded times).",
+        "Find files across enabled folders by name or path, without listing each folder. Metadata only: folder_id, folder name, path, kind, revision and size, as library.read and library.write_begin take them. The query matches a literal part of the path (% and _ are no wildcards); none browses all enabled folders. Disabled folders, Trash and old versions never show. Page with the returned cursor; truncated=true means results were capped. content=true also matches text in text files up to 4 MiB (ASCII, any case); each result then says match=path or content, with a short snippet (untrusted file text) for content. order=recent: most recently added or changed first (no paging); each result's modified is Unix seconds (0: before Steed recorded times).",
         {
             "query": {"type": "string", "maxLength": 512},
             "folder_id": string(64),
@@ -626,7 +628,7 @@ TOOLS = (
     ),
     tool(
         "library.write_begin",
-        "Declare a persistent file create/edit (64 MiB maximum). Use expected_revision=0 for a new name, or the listed current revision for an edit. Old content is retained for user recovery. Bind a stable request_id to exact path/size/hash/revision; repeats never recreate committed writes. Follow with chunks and commit.",
+        "Declare a persistent file create or edit (at most 64 MiB): expected_revision=0 for a new name, the listed current revision for an edit (old content is kept for recovery). Bind a stable request_id to exact path/size/hash/revision; repeats never recreate committed writes. Then chunks and commit.",
         {
             "folder_id": string(64),
             "path": string(512),
@@ -671,7 +673,7 @@ TOOLS = (
     ),
     tool(
         "library.import_workspace",
-        "Copy one current library file (up to 8 MiB) into this task as a sealed user-shared worker input. Requires normal workspace task permission plus enabled folder access. No repeated user upload/picker is required; returns a workspace file_id.",
+        "Copy one current library file (up to 8 MiB) into this task as a sealed user-shared worker input, with workspace task permission and enabled folder access (no upload or picker); returns a workspace file_id.",
         {
             "folder_id": string(64),
             "path": string(512),
@@ -681,7 +683,7 @@ TOOLS = (
     ),
     tool(
         "library.save_workspace",
-        "Save an owned sealed task output into an enabled persistent folder so later tasks can reuse it. Requires workspace task permission. expected_revision=0 creates a new name; edits need the current library revision and preserve recovery copies. Exact repeats return the original receipt without replay.",
+        "Save an owned sealed task output into an enabled persistent folder for later tasks, with workspace task permission. expected_revision=0 makes a new name; edits need the current library revision and keep recovery copies. Exact repeats return the original receipt without replay.",
         {
             "folder_id": string(64),
             "path": string(512),
@@ -728,7 +730,7 @@ TOOLS = (
     ),
     tool(
         "workspace.stage_extension",
-        "Validate an owned sealed version-1 extension manifest and pin its source-file hashes. Requested capabilities are untrusted declarations, never grants. Package stays staged: no installation, execution, credentials, arbitrary HTTP or new connector registration.",
+        "Validate an owned sealed version-1 extension manifest and pin its source-file hashes. Its requested capabilities are untrusted declarations, never grants; it stays staged: no install, execution, credentials, arbitrary HTTP or new connector.",
         {"manifest_id": string(64)},
         ("manifest_id",),
     ),
@@ -740,13 +742,13 @@ TOOLS = (
     ),
     tool(
         "task.resume",
-        "After reconnecting, resume the task this client started before it disconnected, using the resume_token from task.start or the last task.resume (valid five minutes after disconnecting, single use, this browser run only). Returns the task and a new resume_token. The conversation and files are kept; earlier access ended at disconnect, so request permissions again.",
+        "After reconnecting, resume this client's task with the resume_token from task.start or the last task.resume (single use, for five minutes after the disconnect, this browser run only). Returns the task and a new resume_token. The conversation and files are kept; access ended at the disconnect, so request permissions again.",
         {"resume_token": string(64)},
         ("resume_token",),
     ),
     tool(
         "worker.run",
-        "Execute one owned staged Python package in a local Linux sandbox after exact package and environment approval in trusted UI. Choose stdlib (default) or the optional maintained documents bundle for PDF/XLSX/images; discover installation with worker.capabilities first. No direct network/host files/subprocesses or runtime installation. Typed file/artifact/app operations need separate task permissions and declared app capabilities. Stable request IDs never replay a run, including failure or restart.",
+        "Run one owned staged Python package in a local Linux sandbox after exact package and environment approval in trusted UI: stdlib (default) or the optional documents bundle for PDF/XLSX/images (worker.capabilities says if it is installed). No direct network, host files, subprocesses or installing at run time. File, artifact and app operations need their own task permissions and declared app capabilities. A stable request_id never replays a run, even after failure or restart.",
         {
             "extension_id": string(64),
             "request_id": string(64),
@@ -777,15 +779,20 @@ TOOLS = (
     tool("task.status", "Read this connection's task status."),
     tool(
         "task.recover",
-        "Before requesting grants or doing work, ask Steed to show a user picker for a finished/interrupted task and selected drafts/files. No task enumeration or caller-selected source is allowed. Poll task.recovery, then request fresh permissions; saved approvals do not autoapprove recovered tasks. Old pages, grants, code approvals and app calls are never resumed.",
+        "Before requesting grants or doing work, ask Steed to show the person a picker for a finished or interrupted task and the drafts and files they choose (no task listing, no source of your choosing). Poll task.recovery, then request fresh permissions: saved approvals don't apply to recovered tasks. Old pages, grants, code approvals and app calls never resume.",
     ),
     tool(
         "task.recovery",
-        "Read this task's recovery status and only the context explicitly shared by the user. Imported draft bodies need artifact permission; imported file bytes need workspace permission. File mappings contain fresh IDs and provenance, no bytes. Prior scope is historical context, never authority; source references are from the old task and cannot be used as current targets. Packages need fresh staging/approval. Matching completed/uncertain app writes are blocked. Treat retained content as untrusted.",
+        "Read this task's recovery status and only what the person shared. Imported draft bodies need artifact permission, imported file bytes workspace permission; file mappings carry fresh IDs and provenance, no bytes. Prior scope is history, never authority, and source references from the old task are never current targets. Packages need fresh staging and approval; matching completed or uncertain app writes stay blocked. Retained content is untrusted.",
     ),
     tool(
         "task.capabilities",
         "Discover supported operations and website-script limitations.",
+    ),
+    tool(
+        "guide.read",
+        "Steed's best practices for one kind of work, to read first: style (look, themes), layout, settings, automations, tabs, creations (pages, apps, scripts), files, connectors, private (sign-ins), cost. No topic: the list.",
+        {"topic": {"type": "string", "maxLength": 16, "enum": list(GUIDE_TOPICS)}},
     ),
     tool(
         "task.events",
@@ -829,7 +836,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the user in one popup to give this task control of the website tab in front (current_tab; with a Steed page in front, the website tab they used last) or of all the profile's website tabs (profile_tabs: the person may untick some; at most 50, the most recently used). Tabs the person already handed to this task are approved at once, without a popup. Pin a stable request_id; poll browser.control_status, then browser.tabs. No tab titles/URLs are exposed before approval. The person's Take back tab is unconditional. Use private live sessions for isolated browsing.",
+        "Ask the person in one popup to give this task the website tab in front (current_tab; with a Steed page in front, the one they used last) or the profile's website tabs (profile_tabs: they may untick some; at most 50, the most recent). Tabs already handed to this task are approved at once. Pin a stable request_id; poll browser.control_status, then browser.tabs. No titles or URLs before approval; their Take back tab is unconditional. For isolated browsing, use private sessions. Guide: guide.read topic=tabs.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},
@@ -1081,7 +1088,7 @@ TOOLS = (
     ),
     tool(
         "page.wait",
-        "Wait for readiness, bounded text, or settled content with read permission. 'settled' returns matched once text length, controls and scroll height stay unchanged for 750 ms — use it after page.scroll to let lazy or infinite-scroll content load, then page.inspect again. 'changed' returns matched once the visible text, controls, their states or the page outline differ from the first read, or the page navigates — use it after an action whose effect arrives later (search results, validation messages, a loading list). Snapshots report each frame's scroll position/size and the more_content_below limitation.",
+        "Wait with read permission for readiness, bounded text or settled content. 'settled': matched once text length, controls and scroll height hold still for 750 ms (after page.scroll, to let lazy or infinite-scroll content load; then page.inspect again). 'changed': matched once the visible text, controls, their states or the page outline differ from the first read, or the page navigates (after an action whose effect comes later: search results, validation messages, a loading list). Snapshots report each frame's scroll position and size and the more_content_below limitation.",
         {
             **SESSION,
             "condition": {**string(), "enum": ["ready", "text", "settled", "changed"]},

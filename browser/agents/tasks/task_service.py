@@ -42,6 +42,7 @@ from browser.agents.connectors.connectors import (
     ConnectorReview,
 )
 from browser.agents.gateway.command_broker import CommandBroker, require_owner_thread
+from browser.agents.guide import agent_guide
 from browser.agents.pages.browser_backend import (
     BrowserBackend,
     QtBrowserBackend,
@@ -105,6 +106,15 @@ def request_hosts(item):
                 if isinstance(value, str)
             ]
     return [host for host in (urlsplit(o).hostname for o in origins) if host]
+
+
+def _guided(found, *topics):
+    """A discovery answer with the guide's sections for that kind of work
+    (best_practices), so the agent has them as it starts, without a request
+    of its own for them; as it was when there are none to add."""
+    if not topics:
+        return found
+    return {**found, "best_practices": agent_guide.practices(*topics)}
 
 
 # A waiting call must answer within the adapter's 35 s reply limit.
@@ -247,6 +257,9 @@ class TaskService(QObject):
                 "task.create": self._create,
                 "task.status": self.store.get,
                 "task.capabilities": self._capabilities,
+                "guide.read": lambda task_id, topic=None: self._layout_action(
+                    lambda: (self._active(task_id), agent_guide.read(topic))[1]
+                ),
                 "browser.context": self._browser_context,
                 "browser.request_control": self._request_control,
                 "browser.control_status": self._control_status,
@@ -316,8 +329,12 @@ class TaskService(QObject):
                     self._layout_action(
                         lambda: (
                             self._active(task_id),
-                            self.settings_proposals.capabilities(
-                                setting=setting, search=search
+                            # One setting looked up: no guide again.
+                            _guided(
+                                self.settings_proposals.capabilities(
+                                    setting=setting, search=search
+                                ),
+                                *(("settings",) if setting is search is None else ()),
                             ),
                         )[1]
                     )
@@ -333,7 +350,9 @@ class TaskService(QObject):
                 "creation.capabilities": lambda task_id: self._layout_action(
                     lambda: (
                         self._active(task_id),
-                        self.creations.capabilities(),
+                        _guided(
+                            self.creations.capabilities(), "creations", "automations"
+                        ),
                     )[1]
                 ),
                 "custom_page.propose": lambda task_id, request_id, **document: (
@@ -963,35 +982,47 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return {"available": self.data_panels.available, **panel_capabilities()}
+        return _guided(
+            {"available": self.data_panels.available, **panel_capabilities()},
+            "creations",
+        )
 
     def _start_page_capabilities(self, task_id):
         from browser.agents.proposals.start_page_format import capabilities
 
         self._usable()
         self._active(task_id)
-        return {"available": self.start_pages.available, **capabilities()}
+        return _guided(
+            {"available": self.start_pages.available, **capabilities()}, "style"
+        )
 
     def _routine_capabilities(self, task_id):
         from browser.agents.proposals.routine_proposals import capabilities
 
         self._usable()
         self._active(task_id)
-        return {"available": self.routines.available, **capabilities()}
+        return _guided(
+            {"available": self.routines.available, **capabilities()}, "automations"
+        )
 
     def _watch_capabilities(self, task_id):
         from browser.agents.proposals.watch_proposals import capabilities
 
         self._usable()
         self._active(task_id)
-        return {"available": self.watches.available, **capabilities()}
+        return _guided(
+            {"available": self.watches.available, **capabilities()}, "automations"
+        )
 
     def _customization_capabilities(self, task_id):
         from browser.agents.proposals.customization_proposals import capabilities
 
         self._usable()
         self._active(task_id)
-        return {"available": self.customizations.available, **capabilities()}
+        return _guided(
+            {"available": self.customizations.available, **capabilities()},
+            "creations",
+        )
 
     def _layout_capabilities(self, task_id):
         from browser.look.layout_format import layout_capabilities
@@ -1010,9 +1041,12 @@ class TaskService(QObject):
                 "settings.propose with layout naming only the values that "
                 'change, e.g. {"tabs": {"vertical_width": 200}}'
             )
-        return found
+        return _guided(found, "layout")
 
     def _recipe_capabilities(self, task_id):
+        return _guided(self._recipe_formats(task_id), "connectors")
+
+    def _recipe_formats(self, task_id):
         import copy
 
         from browser.agents.connectors.connector_recipes import (
