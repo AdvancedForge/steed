@@ -55,6 +55,7 @@ READ_ONLY_COMMANDS = frozenset(
     (
         "task.status",
         "task.capabilities",
+        "guide.read",
         "layout.capabilities",
         "layout.status",
         "panel.capabilities",

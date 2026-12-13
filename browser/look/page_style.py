@@ -347,9 +347,27 @@ def style_guide():
         "palette_keys": "In style.colors, omit the leading --. Use other tokens through the css field.",
         "limits": "16,000 CSS characters; no HTML tags, external fonts, network requests or native permissions.",
         "precedence": "Base light/dark palette, accent, your colours (style.colors), then custom CSS. Your colours apply to both base themes; empty colors restores the base palette.",
+        "light_and_dark": (
+            "People switch between light and dark (Settings → View), so a theme"
+            " must work in both. colors apply to both themes: one look for both,"
+            " so set every colour that goes together (bg, surface, soft, border,"
+            " ink, muted, accent). Colours for one theme go in css under"
+            ' :root[data-theme="light"] and :root[data-theme="dark"]: give both'
+            " (the browser bars follow colors and plain :root colours only)."
+            " Steed checks a proposal in both themes; its notes say what to add."
+        ),
+        # Steed's own colours in each theme: what yours sit beside.
+        "palettes": {
+            theme: {k: v for k, v in palette(dark).items() if k in COLOR_FIELDS}
+            for theme, dark in (("light", False), ("dark", True))
+        },
+        # A look for both themes, each colour set for its theme.
         "example": {
-            "colors": {"bg": "#18202b", "surface": "#243044", "ink": "#f1f5fb"},
-            "css": ".search { border-radius: 24px; }",
+            "css": ':root[data-theme="light"] { --bg: #eef5f8; --surface: #ffffff;'
+            " --soft: #dcebf2; --border: #c3d6e0; --ink: #12303d; --muted: #4a6573;"
+            ' --accent: #0f6e8c; }\n:root[data-theme="dark"] { --bg: #0f1d24;'
+            " --surface: #16272f; --soft: #1f3540; --border: #2f4a57; --ink: #e3f1f6;"
+            " --muted: #9db8c4; --accent: #6cc4e0; }\n.search { border-radius: 24px; }",
         },
     }
 

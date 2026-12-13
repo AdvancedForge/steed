@@ -10,6 +10,7 @@ CLIENT_COMMANDS = frozenset(
     {
         "task.status",
         "task.capabilities",
+        "guide.read",
         "browser.context",
         "start_page.capabilities",
         "start_page.propose",

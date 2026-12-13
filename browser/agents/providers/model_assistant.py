@@ -44,6 +44,7 @@ BROWSING_TOOLS = frozenset(
     {
         "task.capabilities",
         "task.events",
+        "guide.read",
         "browser.context",
         "browser.tabs",
         "browser.request_control",

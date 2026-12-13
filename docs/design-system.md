@@ -412,4 +412,8 @@ another, each control lit in the agent's colour as it moves and scrolled into
 view, lists what changed (*Page corners 12 px → 6 px*), and one **Undo** puts
 every one back. A value already as asked is left alone ("it already looks
 like that"); a personality goes first, as its own sliders would, and values
-named with it win. `browser/look/style_talk.py` holds the flow.
+named with it win. The agent is told, in three lines, what Steed's guide for
+agents says of the look (`browser/agents/guide/agent-guide.md`): each value
+shows in both the light and the dark theme, values that go together change
+together, and your Dark appearance stays as it is unless you ask for light or
+dark. `browser/look/style_talk.py` holds the flow.

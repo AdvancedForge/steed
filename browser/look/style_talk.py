@@ -32,6 +32,10 @@ Change only these appearance settings, each within what it can be. Each line:
 name = value now (what it can be: what it does).
 {values}
 
+Each value shows in both the light and the dark theme: pick colours that read on
+both, and change together the values that go together. Leave dark_mode as it is
+unless light or dark was asked for.
+
 Reply with one JSON object and nothing else, naming only the values to change
 (the fewest that do what was asked, at most 12), for example:
 {{"summary": "Calmer and denser", "style": {{"personality": {{"boldness": 25, \

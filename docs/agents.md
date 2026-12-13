@@ -2310,6 +2310,30 @@ in `config.json` and can't be read or changed, and Steed's own records (window
 size, tips seen…) aren't settings at all. Agent permissions → **See and change your customizations** set to
 Never refuses all of this.
 
+### Steed's guide for agents
+
+Steed keeps a short guide of best practices for agents, one section for each
+kind of work: Steed's look and themes, layouts, settings, automations and
+watches, tabs and pages, your own pages and apps, files, connectors, sign-ins
+and private data, and cost. It is plain Markdown you can read and edit:
+[browser/agents/guide/agent-guide.md](../browser/agents/guide/agent-guide.md).
+Editing it in your checkout changes what agents are told (each topic is a
+``## Title (`topic`)`` heading).
+
+Agents get a section when they are about to do that kind of work, never the
+whole guide in every request (each request re-reads what it carries): a
+discovery answer carries its section as `best_practices` (`start_page.capabilities`
+the look's, `settings.capabilities` with no arguments the settings', and
+`layout`, `watch`, `routine`, `creation`, `customization`, `panel` and
+`recipe.capabilities` theirs); the tools that have no discovery step point to
+their topic in one line (`browser.request_control` to tabs, `library.folders`
+to files, `app.list_tools` to connectors, `signin.request` to private data);
+and `guide.read` returns any one section, or the list of topics, with no
+permission needed. The style tools' own descriptions say the rule that matters
+most: a theme must work in light and dark. Adding the tool and the pointers
+left the tool list no longer than before: some long descriptions say the
+same in fewer words.
+
 ### When the agent needs you
 
 Some steps are for a person: a captcha or "are you human" check, signing in

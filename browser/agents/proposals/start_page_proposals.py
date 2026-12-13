@@ -1,6 +1,6 @@
 """Task-owned page proposals; application requires an explicit native review."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from browser.agents.gateway.command_broker import require_owner_thread
@@ -27,10 +27,23 @@ class PageProposal:
     name: str
     state: str
     created_at: str
+    # What a theme leaves out of light or dark, or gets wrong in one, said
+    # in the agent's answer (browser/look/theme_check.py); the review says it too.
+    notes: tuple = ()
 
     @property
     def request_key(self):
         return "start-page:" + self.task_id + ":" + self.request_id
+
+
+def theme_notes(definition, say=None):
+    """What a theme leaves out of light or dark (theme_check.notes), for a
+    style page; () for New Tab and Welcome pages."""
+    if definition.page != "style":
+        return ()
+    from browser.look.theme_check import notes
+
+    return tuple(notes(definition.document["style"], say))
 
 
 class StartPageProposals:
@@ -70,6 +83,12 @@ class StartPageProposals:
             ).fetchall()
         ]
 
+    def status(self, task_id, request_id):
+        """A proposal as the agent sees it: with its theme's notes, as
+        start_page.propose answered (an identical retry answers the same)."""
+        proposal = self.get(task_id, request_id)
+        return replace(proposal, notes=theme_notes(self.definition(proposal)))
+
     def pending(self, task_id):
         return [p for p in self.list(task_id) if p.state == "awaiting_approval"]
 
@@ -98,7 +117,7 @@ class StartPageProposals:
         if previous is not None:
             if previous.sha256 != definition.sha256:
                 raise ValueError("Request ID is already bound to a different page")
-            return previous
+            return replace(previous, notes=theme_notes(definition))
         if (
             len(self.list(task_id)) >= 20
             or len(self.pending(task_id)) >= 3
@@ -126,7 +145,7 @@ class StartPageProposals:
                 {"request_id": request_id, "sha256": definition.sha256},
             )
         self.service.changed.emit()
-        return self.get(task_id, request_id)
+        return replace(self.get(task_id, request_id), notes=theme_notes(definition))
 
     def update(self, task_id, request_id, state):
         previous = self.get(task_id, request_id)
