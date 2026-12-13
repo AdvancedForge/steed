@@ -64,9 +64,12 @@ class Painted(QObject):
 
 
 class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
-    def look(self, dark, page=None):
-        """A window in the dark or light look; page: the HTML its tab shows."""
+    def look(self, dark, page=None, ready=False):
+        """A window in the dark or light look; page: the HTML its tab shows;
+        ready: with a menu page made ahead (Memory: Menus), else each menu
+        makes its own as it opens."""
         self.config.set("dark_mode", dark)
+        self.config.set("keep_menu_ready", ready)
         window = self.window()
         manager = window.profile_manager
         self.assertEqual(
@@ -86,6 +89,15 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
                     window.grab().toImage().pixelColor(spot).name() == DARK_PAGE_COLOUR
                 )
             )
+        if ready:
+            self.wait_for(
+                lambda: (
+                    window._ready_menu is not None
+                    and window._ready_menu.surface is not None
+                    and window._ready_menu.surface.ready
+                ),
+                timeout=15,
+            )
         return window
 
     def right_click(self, window):
@@ -93,16 +105,15 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
             a_menu(window), window.mapToGlobal(QPoint(400, 300)), context=True
         )
 
-    def frames_before_rows(self, popup):
+    def frames(self, popup, after=6):
         """The screen where the menu is, every few milliseconds from its
-        first paint until its page has drawn: (what shows, what is behind
-        it)."""
+        first paint until a few frames after its page has drawn: (what
+        shows, what is behind it, whether its rows were in)."""
         frames = []
         painted = Painted(popup)
         end = time.monotonic() + 10
-        while time.monotonic() < end:
-            if popup.surface.stack.currentWidget() is popup.surface.view:
-                break
+        while time.monotonic() < end and after:
+            drawn = popup.surface.stack.currentWidget() is popup.surface.view
             if not painted.painted:
                 QTest.qWait(1)
                 continue
@@ -110,31 +121,36 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
             shown = popup.screen().grabWindow(
                 0, area.x(), area.y(), area.width(), area.height()
             )
-            frames.append((shown.toImage(), popup.backdrop.toImage()))
+            frames.append((shown.toImage(), popup.backdrop.toImage(), drawn))
+            after -= drawn
             QTest.qWait(4)
         return frames
 
     def test_a_right_click_menu_shows_only_its_glass_until_its_rows(self):
-        for dark in (True, False):
-            with self.subTest(dark=dark):
+        for dark, ready in ((True, False), (False, False), (True, True)):
+            with self.subTest(dark=dark, ready=ready):
                 # Over a dark page, so its glass is dark whatever the look.
-                window = self.look(dark, DARK_PAGE)
+                window = self.look(dark, DARK_PAGE, ready)
                 popup = self.right_click(window)
-                frames = self.frames_before_rows(popup)
-                self.assertTrue(frames, "no frame before the rows showed")
-                for shown, behind in frames:
+                if ready:
+                    self.assertIs(popup.surface.held, False)
+                frames = self.frames(popup)
+                if not ready:
+                    self.assertFalse(frames[0][2], "no frame before the rows")
+                for shown, behind, drawn in frames:
                     # Its rounded corners show the window behind, not a box.
                     for x, y in ((1, 1), (shown.width() - 2, shown.height() - 2)):
                         self.assertEqual(
                             shown.pixelColor(x, y), behind.pixelColor(x, y)
                         )
-                    # No white: the engine's page before it had drawn.
-                    self.assertLess(white_share(shown), 0.01)
+                    if dark or not drawn:
+                        # No white: the engine's page before it had drawn.
+                        self.assertLess(white_share(shown), 0.01)
                 self.ready(popup)
                 popup.close()
 
     def test_a_page_wears_its_look_before_it_loads(self):
-        window = self.look(True)
+        window = self.look(True)  # Each menu makes its own page.
         # A see-through page (a menu's glass) is clear from the start.
         popup = self.right_click(window)
         self.assertEqual(popup.surface.page.backgroundColor().alpha(), 0)
@@ -148,6 +164,7 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
     def test_a_menus_page_shows_nothing_of_its_own_until_it_has_its_rows(self):
         # Before its rows it said "Browser menu" and "Open in Settings", even
         # for a right-click menu (which has neither), for a frame or two.
+        self.config.set("keep_menu_ready", False)  # It makes its own page.
         window = self.window()
         loaded = []
         with patch.object(HtmlSurface, "_ready"):  # It never gets its rows.
@@ -169,6 +186,7 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
 
     def test_loading_is_said_only_once_a_page_takes_a_while(self):
         # "Loading…" came and went in a blink before every menu's rows.
+        self.config.set("keep_menu_ready", False)  # It makes its own page.
         window = self.window()
         with patch.object(HtmlSurface, "_ready"):
             popup = self.right_click(window)

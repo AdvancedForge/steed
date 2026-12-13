@@ -341,6 +341,8 @@ class EventsPart:
             self._palette.dispose()
         if self._tab_map is not None:
             self._tab_map.dispose()
+        if self._ready_menu is not None:
+            self._ready_menu.dispose()
         if self.history is not None:
             self.history.changed.disconnect(self._refresh_address_history)
 

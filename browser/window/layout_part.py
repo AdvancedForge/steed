@@ -115,7 +115,8 @@ class LayoutPart:
             from browser.surfaces.html_surface import HtmlSurface
 
             for surface in self.findChildren(HtmlSurface):
-                if surface.ready and not surface.disposed:
+                # Not a page made ahead (a menu's): it has nothing to show.
+                if surface.ready and not surface.disposed and not surface.held:
                     surface.publish(surface._state, force=True)
         self._shown_density = preferences.density
         self.tab_bar.apply_appearance(preferences.tabs)

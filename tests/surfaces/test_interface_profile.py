@@ -75,7 +75,11 @@ class InterfaceProfileTests(unittest.TestCase):
             time.sleep(0.01)
 
     def surfaces(self, window):
-        return [s for s in window.findChildren(HtmlSurface) if not s.disposed]
+        """The window's Steed pages, not a menu's page made ahead (it waits,
+        drawing nothing, until a menu opens on it)."""
+        return [
+            s for s in window.findChildren(HtmlSurface) if not s.disposed and not s.held
+        ]
 
     def window(self, pages=True):
         """A window with its tab strip, and with pages: its command palette
@@ -108,6 +112,15 @@ class InterfaceProfileTests(unittest.TestCase):
             sorted(surface.label for surface in surfaces),
             sorted(["tab strip", "command palette", "memory"] * 2),
         )
+        # And each window's next menu's page, made ahead.
+        for window in (first, second):
+            self.wait(
+                lambda window=window: (
+                    window._ready_menu is not None
+                    and window._ready_menu.surface is not None
+                )
+            )
+            surfaces.append(window._ready_menu.surface)
         shared = webengine.interface_profile()
         for surface in surfaces:
             self.assertIs(surface.profile, shared)
@@ -306,7 +319,7 @@ window.resize(1000, 700)
 window.show()
 window._open_palette()
 window._new_tab(url="steed:memory")
-surfaces = lambda: [s for s in window.findChildren(HtmlSurface) if not s.disposed]
+surfaces = lambda: [s for s in window.findChildren(HtmlSurface) if not s.disposed and not s.held]
 report = {{"opened": wait(lambda: surfaces() and all(s.opened for s in surfaces()))}}
 report["labels"] = [s.label for s in surfaces()]
 pids = {{s.page.renderProcessPid() for s in surfaces()}}
@@ -351,7 +364,7 @@ window.show()
 window._open_palette()
 window._new_tab(url="steed:memory")
 memory_tab = window.current_tab_index
-surfaces = lambda: [s for s in window.findChildren(HtmlSurface) if not s.disposed]
+surfaces = lambda: [s for s in window.findChildren(HtmlSurface) if not s.disposed and not s.held]
 report = {{"opened": wait(lambda: surfaces() and all(s.opened for s in surfaces()))}}
 by = {{s.label: s for s in surfaces()}}
 strip, palette, memory = by["tab strip"], by["command palette"], by["memory"]
@@ -423,7 +436,7 @@ gc.collect()
 window = BrowserWindow()
 window.show()
 window._open_palette()
-surfaces = [s for s in window.findChildren(HtmlSurface) if not s.disposed]
+surfaces = [s for s in window.findChildren(HtmlSurface) if not s.disposed and not s.held]
 wait(lambda: all(s.opened for s in surfaces))
 watchers = [watch(profile, "profile"), watch(stray, "stray page")] + [
     watch(s.page, s.label) for s in surfaces

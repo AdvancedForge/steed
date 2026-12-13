@@ -208,6 +208,9 @@ class HtmlSurface(QWidget):
         # Put to sleep while hidden (Memory saver): no page process until
         # shown again; see sleep().
         self.asleep = False
+        # Made ahead (a menu's page, html_menu.ReadyMenu): it loads and waits,
+        # drawing nothing, until its first state (publish).
+        self.held = False
         # Its page's process ended while it was hidden: it loads again when
         # next shown (_renderer_ended).
         self.reload_when_shown = False
@@ -545,6 +548,7 @@ class HtmlSurface(QWidget):
         if (
             not self.gone
             and self.notices
+            and not self.held
             and self.stack.currentWidget() is not self.view
         ):
             self.notice.show()
@@ -570,7 +574,8 @@ class HtmlSurface(QWidget):
         webengine.run_in(self.page, TYPING_WATCH)
         if self.settings_link:
             webengine.run_in(self.page, settings_link())
-        self.publish(self._state, force=True)
+        if not self.held:
+            self.publish(self._state, force=True)
         # In order after the page has shown its state: where its fields are,
         # then, woken, what you had typed in them.
         webengine.run_in(self.page, DRAFT_PLACES)
@@ -601,6 +606,10 @@ class HtmlSurface(QWidget):
     def publish(self, state, *, force=False):
         state = self._appearance(state)
         self._state = state
+        if self.held:
+            # Its first state: drawn now, "Loading…" counting from here.
+            self.held = False
+            self.waiting.start(LOADING_MS)
         if not self.ready or self.disposed:
             return
         payload = json.dumps(state, ensure_ascii=True)
