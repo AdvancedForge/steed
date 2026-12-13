@@ -38,7 +38,7 @@ function renderProfiles(profiles) {
     }
     const help = document.createElement('p'); help.className = 'help'; help.textContent = profile.reason || steedT('Separate accounts, cookies and saved tabs.');
     const buttons = document.createElement('div'); buttons.className = 'inline-actions';
-    for (const [label, action, allowed] of [[steedT('Switch'), 'switch', !profile.current], [steedT('New window'), 'open_window', true], [steedT('Rename'), 'rename_form', profile.can_mutate], [steedT('Delete'), 'archive', profile.can_mutate]]) {
+    for (const [label, action, allowed] of [[steedT('Switch'), 'switch', !profile.current], [steedT('New window'), 'open_window', true], [steedT('Rename'), 'rename_form', profile.can_rename], [steedT('Delete'), 'archive', profile.can_delete]]) {
       const button = document.createElement('button'); button.textContent = label; button.dataset.action = action; button.dataset.profile = profile.id; button.dataset.unavailable = String(!allowed); button.disabled = !allowed; buttons.append(button);
     }
     row.append(header, help, buttons); list.append(row);
@@ -47,7 +47,7 @@ function renderProfiles(profiles) {
   $('default_profile').replaceChildren(...profiles.filter(p => !p.private).map(p => new Option(p.label, p.name)));
   if (!profiles.length) $('default_profile').append(new Option(state.preferences.default_profile, state.preferences.default_profile));
   $('default_profile').value = selected;
-  if (renameTarget && !profiles.some(p => p.id === renameTarget && p.can_mutate)) { renameTarget = null; show('rename-form', false); }
+  if (renameTarget && !profiles.some(p => p.id === renameTarget && p.can_rename)) { renameTarget = null; show('rename-form', false); }
 }
 // Shortcuts the page mentions, as they are now (they can be changed in
 // Keyboard Shortcuts): data-keys names the command; data-format places them.

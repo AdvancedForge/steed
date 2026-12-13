@@ -853,7 +853,10 @@ class SettingsDialog(QDialog):
         info = path.stat()
         return (info.st_dev, info.st_ino)
 
-    def _block_reason(self, name):
+    def _block_reason(self, name, kind="archive"):
+        """Why name can't be renamed (kind "rename") or deleted ("archive"),
+        or "". A rename carries the startup profile to the new name (and the
+        sites that open in it), so only deleting it waits for another."""
         if name == "global":
             return tr("The profile Steed comes with: it can't be renamed or deleted.")
         if name == SEARCH_NAME:
@@ -862,10 +865,6 @@ class SettingsDialog(QDialog):
             )
         if name == PRIVATE_NAME:
             return tr("Kept until Steed quits; it can't be renamed or deleted.")
-        if name == self.config.default_profile:
-            return tr(
-                "Choose another startup profile before renaming or archiving this one."
-            )
         owners = sum(
             o.current_profile_name == name for o in self.manager.registry.owners
         )
@@ -882,6 +881,11 @@ class SettingsDialog(QDialog):
             return tr("An agent task is using this profile. End its access first.")
         if self.manager.registry.passwords.busy(name):
             return tr("A password operation is using this profile. Finish it first.")
+        if kind != "rename" and name == self.config.default_profile:
+            return tr(
+                "Steed starts with this profile. To delete it, choose another "
+                "startup profile first."
+            )
         return ""
 
     def _refresh_profiles(self):
@@ -901,6 +905,7 @@ class SettingsDialog(QDialog):
             )
             identities[name] = (signature, token)
             targets[token] = (name, signature)
+            # What stops deleting it (it says why); renaming stops for less.
             reason = self._block_reason(name)
             rows.append(
                 {
@@ -917,7 +922,8 @@ class SettingsDialog(QDialog):
                     "default": name == self.config.default_profile,
                     "private": is_private(name),
                     "reason": reason,
-                    "can_mutate": not reason,
+                    "can_rename": not self._block_reason(name, "rename"),
+                    "can_delete": not reason,
                 }
             )
         self._identities, self._targets, self._profiles = identities, targets, rows
@@ -1118,7 +1124,9 @@ class SettingsDialog(QDialog):
         self._pin_default()
         self.applied.emit()
 
-    def _target(self, token, *, mutation=False):
+    def _target(self, token, *, mutation=""):
+        """The profile token names, still the same one; mutation ("rename" or
+        "archive") refuses one that can't be changed so now."""
         if not isinstance(token, str):
             raise ValueError(tr("Choose a profile from this workspace."))
         before = self._targets.get(token)
@@ -1128,7 +1136,7 @@ class SettingsDialog(QDialog):
                 tr("That profile changed or was removed. Choose it again.")
             )
         name = before[0]
-        if mutation and (reason := self._block_reason(name)):
+        if mutation and (reason := self._block_reason(name, mutation)):
             raise ValueError(reason)
         return name
 
@@ -1151,7 +1159,7 @@ class SettingsDialog(QDialog):
         return value.strip()
 
     def _prepare(self, kind, token, name=""):
-        source = self._target(token, mutation=True)
+        source = self._target(token, mutation=kind)
         target = self._name(name) if kind == "rename" else ""
         if target and target in self.manager.list_profiles():
             raise ValueError(tr("That profile name already exists."))
@@ -1168,7 +1176,7 @@ class SettingsDialog(QDialog):
         self._review = None  # One attempt; failures need a fresh visible review.
         if not review or token != review["id"]:
             raise ValueError(tr("Open a fresh profile review before confirming."))
-        name = self._target(review["profile"], mutation=True)
+        name = self._target(review["profile"], mutation=review["kind"])
         if review["kind"] == "rename":
             ok = self.manager.rename_profile(name, review["name"])
             success = fill(tr("Renamed {old} to {new}."), old=name, new=review["name"])

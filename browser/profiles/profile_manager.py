@@ -276,6 +276,13 @@ class ProfileRegistry(QObject):
             self._site_settings[name] = store
         return self._site_settings[name]
 
+    def forget_stores(self, name):
+        """A profile renamed or deleted: its site settings and user scripts
+        are read from its files again under the name it has next, and a new
+        profile given this name starts without them."""
+        self._site_settings.pop(name, None)
+        self._user_scripts.pop(name, None)
+
     def user_scripts(self, name):
         """Your CSS and JavaScript for chosen sites; None for incognito and
         the private profile."""
@@ -1614,6 +1621,7 @@ class ProfileManager(QObject):
         self.registry.sharing.unregister(name)
         history = self.registry.histories.pop(name, None)
         self.registry.start_pages.forget(name)
+        self.registry.forget_stores(name)
         self.registry.extensions.detach(name)
         if history is not None:
             history.close()
@@ -1638,6 +1646,12 @@ class ProfileManager(QObject):
         except OSError:
             logger.exception("Could not archive profile %s", name)
             return False
+        from browser.tabs.tab_manager import forget_session
+
+        # What was kept of it in memory (its closed tabs, the tabs of windows
+        # that left it) goes too: a new profile of its name starts without.
+        self.registry.closed_tabs.clear(name)
+        forget_session(directory)
         from browser.extensions import extensions_from
 
         # Extensions it brought in from other profiles, or they from it.
@@ -1677,13 +1691,19 @@ class ProfileManager(QObject):
             }
         if changes:
             self.config.update(changes)
-        from browser.tabs.tab_manager import renamed_open_profile
+        from browser.tabs.tab_manager import renamed_open_profile, renamed_session
 
         try:
             # The windows the next start reopens.
             renamed_open_profile(self.config.config_dir, old, new)
         except OSError:
             logger.exception("Could not record the open profiles")
+        # What is kept of it in memory, by its name: its closed tabs and the
+        # tabs of windows that switched away from it (with their Back and
+        # Forward), for switching back to it by its new name. None stays
+        # under the old name for a new profile of that name.
+        self.registry.closed_tabs.rename(old, new)
+        renamed_session(self.get_profile_path(old), self.get_profile_path(new))
         from browser.extensions import extensions_from
 
         # And the extensions it brings in from other profiles, or they from it.

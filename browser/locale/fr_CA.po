@@ -3364,10 +3364,6 @@ msgid "Kept until Steed quits; it can't be renamed or deleted."
 msgstr ""
 
 #: browser/settings/settings_dialog.py
-msgid "Choose another startup profile before renaming or archiving this one."
-msgstr "Choisissez un autre profil de démarrage avant de renommer ou d'archiver celui-ci."
-
-#: browser/settings/settings_dialog.py
 msgid "Open in {n} window. Switch it away first."
 msgid_plural "Open in {n} windows. Switch those windows away first."
 msgstr[0] "Ouvert dans {n} fenêtre. Changez-la de profil d'abord."
@@ -3380,6 +3376,10 @@ msgstr "Une tâche d'agent utilise ce profil. Mettez d'abord fin à son accès."
 #: browser/settings/settings_dialog.py
 msgid "A password operation is using this profile. Finish it first."
 msgstr "Une opération sur les mots de passe utilise ce profil. Terminez-la d'abord."
+
+#: browser/settings/settings_dialog.py
+msgid "Steed starts with this profile. To delete it, choose another startup profile first."
+msgstr "Steed démarre avec ce profil. Pour le supprimer, choisissez d'abord un autre profil de démarrage."
 
 #: browser/settings/settings_dialog.py
 msgid "Use the supported preference fields."

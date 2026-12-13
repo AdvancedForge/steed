@@ -60,6 +60,16 @@ class ProfileSessionTests(unittest.TestCase):
             time.sleep(0.01)
         self.fail("Timed out")
 
+    def once_released(self, change):
+        """change() succeeds once the pages of the profile a window left are
+        gone (a moment after, as the event loop deletes them)."""
+
+        def attempt():
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            return change()
+
+        self.wait(attempt)
+
     def open_tabs(self, window, pages):
         for page in pages:
             window._new_tab(url=page, index=len(window.tabs))
@@ -234,6 +244,51 @@ class ProfileSessionTests(unittest.TestCase):
         # The window that showed Work comes back showing Work's tabs.
         (work_window,) = self.showing(opened, "Work")
         self.assertEqual(urls(work_window), work)
+
+    def test_a_renamed_or_deleted_profiles_name_starts_clean(self):
+        # A window switched away from Work keeps Work's tabs for switching
+        # back, and Steed keeps Work's closed tabs, site settings and user
+        # scripts by its name. Renamed (Settings offers it for the startup
+        # profile too) or deleted, Work left them under that name: a new
+        # profile called Work got them, and the renamed one lost the closed
+        # tabs.
+        window = self.window
+        manager = window.profile_manager
+        registry = manager.registry
+        for verb in ("rename", "delete"):
+            manager.create_profile("Work")
+            window._switch_to_profile("Work")
+            self.open_tabs(
+                window, ["https://example.org/work-one", "https://example.org/two"]
+            )
+            window._close_tab(len(window.tabs) - 1)
+            work = urls(window)
+            registry.site_settings("Work").set("example.org", "zoom", 1.5)
+            registry.user_scripts("Work").save(
+                {"name": "Work's style", "sites": "example.org", "css": "p {}"}
+            )
+            window._switch_to_profile("global")
+            if verb == "rename":
+                self.once_released(lambda: manager.rename_profile("Work", "Office"))
+                window._switch_to_profile("Office")
+                self.assertEqual(urls(window), work)
+                self.assertTrue(window.closed_tabs.available("Office"))
+                site = registry.site_settings("Office").get("example.org")
+                self.assertEqual(site["zoom"], 1.5)
+                self.assertEqual(len(registry.user_scripts("Office").entries), 1)
+                window._switch_to_profile("global")
+            else:
+                self.once_released(lambda: manager.delete_profile("Work"))
+            manager.create_profile("Work")
+            window._switch_to_profile("Work")
+            self.assertNotIn("https://example.org/work-one", urls(window))
+            self.assertFalse(window.closed_tabs.available("Work"))
+            self.assertNotEqual(
+                registry.site_settings("Work").get("example.org")["zoom"], 1.5
+            )
+            self.assertEqual(registry.user_scripts("Work").entries, [])
+            window._switch_to_profile("global")
+            self.once_released(lambda: manager.delete_profile("Work"))
 
     def test_ctrl_shift_t_reopens_a_closed_window_when_no_tab_closed_since(self):
         other = self.second_window(["https://example.org/closed-one"])

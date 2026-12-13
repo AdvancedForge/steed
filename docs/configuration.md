@@ -341,7 +341,8 @@ describe, so a new setting gets its row.
 
 ### Configuration Options
 
-- `default_profile`: Default profile to use on startup
+- `default_profile`: Default profile to use on startup (renaming that profile
+  carries it to the new name)
 - `home_page`: URL to load for home button
 - `new_tab_page`: URL for new tabs, independent of the Home button
 - `search_engine`: URL prefix such as `https://www.duckduckgo.com/?q=` (search text is appended)
