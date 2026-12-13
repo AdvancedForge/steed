@@ -207,6 +207,19 @@ engine means another version of that one module. It provides:
   again by themselves when next shown (`tests/surfaces/test_interface_profile.py`). steed:features asks its https test
   page there too (`engine_features.FeatureProbe`; its settings left at the
   engine's defaults, it answers as a fresh private profile would).
+- **What a Steed page shows before it has drawn:** from the engine's first
+  frame, its look's colour (the colour it painted last in that look, else
+  the window's colour for Steed's pages), or nothing at all under a menu's or
+  popover's glass, so the window behind shows through
+  (`HtmlSurface.base_colour`). The engine's own is white: every right-click
+  menu flashed a white box with "Loading…" in it, in dark too (the user,
+  round 2026-12-13), because a see-through page was meant to wait hidden
+  and Qt's `QStackedLayout` hides nothing on switching to one-at-a-time
+  while its first widget, the placeholder, is current. A menu's page shows
+  nothing of its own until its rows (`menu.css`: `html:not(.drawn) body`;
+  its empty "Browser menu" panel showed for a frame), and a placeholder says
+  "Loading…" only once a page has taken 0.4 s (`LOADING_MS`), not for the
+  blink a menu takes (`tests/surfaces/test_first_frames.py`).
 - **The developer tools' profiles:** not that one (its lock refuses their
   `devtools:` page, and it holds only Steed's own documents). Each browsing
   profile's DevTools have a private profile of their own, shared by its
