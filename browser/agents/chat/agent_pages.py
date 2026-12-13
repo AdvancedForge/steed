@@ -161,6 +161,10 @@ class AgentPagePanel(QWidget):
         self._holder = holder
         if service._watchers.get(session_id) is None:
             service._watchers[session_id] = self
+            # Shown while the agent waits for you there: yours to use now.
+            prompt = getattr(window.profile_manager.registry, "handoff_prompt", None)
+            if prompt is not None:
+                prompt.hand_waiting(self)
         _PANELS[session_id] = self
         service.changed.connect(self.refresh_state)
 

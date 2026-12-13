@@ -1,10 +1,14 @@
 """Showing the person what an agent handed them (browser.ask_person).
 
-The page comes to the front with a bar above it: what the agent needs, in its
-own short words, with Done and "I can't". A task page that is not one of the
-person's tabs opens in the watch window instead, already in their control;
-Return to Agent there counts as Done. A desktop notification says so when
-Steed is not in front.
+The page is theirs at once (the agent waits), and Steed tells them where it
+doesn't interrupt: a notification (a note inside Steed when notifications are
+off, since the agent waits for them), and on the page a bar: what the agent
+needs, in its own short words, with Done and "I can't". Nothing comes to the
+front by itself (round 22: a task's tab kept coming forward over what the
+person was doing): clicking the notification brings the page, and so does
+going to its tab. A task page that is not one of the person's tabs opens then
+in the watch window, already in their control (or as a tab from the chat's
+Show the page); Return to Agent there counts as Done.
 """
 
 from PyQt6 import sip
@@ -84,6 +88,8 @@ class HandoffPrompt(QObject):
         super().__init__(service)
         self.registry = registry
         self.service = service
+        # Notes inside Steed about a request, taken down when it ends.
+        self._notes = {}
         service.handoffs.asked.connect(self._asked)
         service.handoffs.ended.connect(self._ended)
 
@@ -106,17 +112,64 @@ class HandoffPrompt(QObject):
         return f"{need}{said}{where} Do it on this page, then hand it back."
 
     def _asked(self, entry):
+        """The page is the person's now; say so without taking them from
+        what they are doing (nothing selected, raised or opened)."""
         session = self.service.backend._session(entry["session_id"])
         view = session.borrowed_view
         window = getattr(view, "browser_window", None) if view is not None else None
         if window is not None and not window._closing and view in window.tabs:
-            window._switch_tab(window.tabs.index(view))
+            # Its bar shows on the tab, when they are on it.
             window.handoff_bar.add(entry, view, self.service, self.text(entry))
+            looking = (
+                window.isActiveWindow()
+                and window.tabs[window.current_tab_index] is view
+            )
+        else:
+            watcher = self.service._watchers.get(entry["session_id"])
+            looking = False
+            if watcher is not None and not sip.isdeleted(watcher):
+                # Its tab or watch window, open already: in their hands there.
+                self.hand(watcher, entry)
+                looking = watcher.isVisible() and watcher.window().isActiveWindow()
+        if not looking:
+            self._notify(entry)
+
+    def hand(self, watcher, entry):
+        """A watch of the page (its tab, the watch window) holds the request:
+        the person can use the page there, and Return / Give back is Done."""
+        watcher.control_key = entry["key"]
+        watcher.handoff_text = self.text(entry)
+        watcher.refresh_state()
+
+    def hand_waiting(self, watcher):
+        """A watch opened while a request waits (the chat's Show the page)
+        holds it too."""
+        for entry in self.service.handoffs.waiting():
+            if entry["session_id"] == watcher.session_id:
+                self.hand(watcher, entry)
+                return
+
+    def bring(self, entry):
+        """The person chose to go to it (its notification): the page in
+        front, a tab of theirs or the watch window."""
+        current = self.service.handoffs.requests.get(
+            (entry["task_id"], entry["request_id"])
+        )
+        if current is None or current["state"] != "waiting_for_person":
+            return
+        session = self.service.backend._sessions.get(entry["session_id"])
+        if session is None:
+            return
+        view = session.borrowed_view
+        window = getattr(view, "browser_window", None) if view is not None else None
+        if window is not None and not window._closing and view in window.tabs:
+            window._switch_tab(window.tabs.index(view))
             if window.isMinimized():
                 window.showNormal()
-        else:
-            window = self._watch(entry)
-        self._notify(entry, window)
+            window.raise_()
+            window.activateWindow()
+            return
+        self._watch(current)
 
     def _watch(self, entry):
         """Show a task page in the watch window, already in the person's hands."""
@@ -153,33 +206,42 @@ class HandoffPrompt(QObject):
         dialog.activateWindow()
         return dialog.parent()
 
-    def _notify(self, entry, window):
-        config = self.registry.config
-        if not config.get("agent_notifications", True):
-            return
-        if window is not None and window.isActiveWindow():
-            return  # The bar or watch window is already in front of them.
+    def _notify(self, entry):
+        """A notification, as Settings → Notifications says; with agent
+        notifications off (or none at all), still a note in the corner of
+        the window used last, since the agent waits for them."""
+        summary = f"{self._agent(entry['task_id'])} needs you"
+        body = entry["message"] or REASONS[entry["reason"]].capitalize() + "."
+        body += " Click to go to its page."
+
+        def go():
+            self.bring(entry)
+
+        shown = 0
         try:
-            from browser.desktop.notifications import notifications_for
+            if self.registry.config.get("agent_notifications", True):
+                from browser.desktop.notifications import notifications_for
 
-            notifier = notifications_for(self.registry)
+                shown = notifications_for(self.registry).notify(
+                    summary, body, on_click=go, kind="needs_me"
+                )
+            if not shown:
+                from browser.desktop.notifications import show_toast
+                from browser.window.browser_window import last_used_window
 
-            def bring_up():
-                if window is not None and not sip.isdeleted(window):
-                    window.showNormal()
-                    window.raise_()
-                    window.activateWindow()
-
-            notifier.notify(
-                f"{self._agent(entry['task_id'])} needs you",
-                entry["message"] or REASONS[entry["reason"]].capitalize() + ".",
-                on_click=bring_up,
-                kind="needs_me",
-            )
+                window = last_used_window(self.registry)
+                if window is not None:
+                    shown = show_toast(window, summary, body, go, stays=True)
         except Exception:
-            pass  # No notification service: the bar still shows.
+            return  # No notification service: the bar still shows on the page.
+        if isinstance(shown, QObject) and hasattr(shown, "dismiss"):
+            # A note inside Steed: it goes when the request ends.
+            self._notes[entry["request_id"], entry["task_id"]] = shown
 
     def _ended(self, entry):
+        note = self._notes.pop((entry["request_id"], entry["task_id"]), None)
+        if note is not None and not sip.isdeleted(note):
+            note.dismiss()
         for owner in self.registry.owners:
             window = owner.parent()
             bar = getattr(window, "handoff_bar", None)

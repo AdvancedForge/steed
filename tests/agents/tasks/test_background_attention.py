@@ -14,7 +14,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QImage
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.chat import agent_pages
@@ -208,6 +208,117 @@ class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         shown.close()
         self.flush()
         self.assertTrue(sip.isdeleted(shown) or not shown.isVisible())
+
+
+class AgentsNeedYouTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """browser.ask_person: the page is yours at once and Steed says so, but it
+    comes forward only when you choose (the note's click, its tab)."""
+
+    def ask(self, task, session, request="h1"):
+        notes = []
+
+        def noted(this, summary, body="", on_click=None, *args, **kwargs):
+            notes.append((summary, body, on_click, kwargs.get("kind")))
+            return 0
+
+        with patch("browser.desktop.notifications.Notifications.notify", noted):
+            receipt = self.command(
+                "browser.ask_person",
+                task_id=task,
+                session_id=session,
+                request_id=request,
+                reason="code",
+                message="Type the code from your phone",
+            )
+        self.assertEqual(receipt["state"], "waiting_for_person")
+        return notes
+
+    def told(self, notes):
+        (note,) = notes
+        summary, body, on_click, kind = note
+        self.assertIn("needs you", summary)
+        self.assertIn("Type the code from your phone", body)
+        self.assertEqual(kind, "needs_me")
+        return on_click
+
+    def test_a_tab_you_handed_over_stays_behind_until_you_choose(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        # The page is yours already (the agent waits); its bar shows on it.
+        self.assertEqual(self.service._controls[session].split(":")[0], "handoff")
+        self.assertFalse(window.handoff_bar.isVisible())
+        go = self.told(notes)
+        go()  # You click the note: its tab, in front, with the bar.
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], view)
+        self.assertTrue(window.handoff_bar.isVisible())
+        self.assertIn("Type the code", window.handoff_bar.label.text())
+
+    def test_its_own_page_in_a_tab_behind_yours_stays_there(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        panel = tab.agent_page
+        self.assertTrue(panel.owns_control())
+        self.assertIn("Type the code from your phone", panel.label.text())
+        self.told(notes)()
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+
+    def test_its_own_page_nobody_shows_opens_no_window_until_you_choose(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        self.assertNotIn(session, self.service._watchers)
+        self.told(notes)()
+        self.flush()
+        shown = self.service._watchers[session]
+        self.assertTrue(shown.isVisible())
+        self.assertTrue(shown.owns_control())
+        shown.close()
+        self.flush()
+
+    def test_shown_from_the_chat_its_tab_is_yours_to_use(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        self.busy(window)
+        self.ask(task, session)
+        tab = agent_pages.show(window, task, session)
+        panel = tab.agent_page
+        self.assertTrue(panel.owns_control())
+        self.assertIn("Type the code from your phone", panel.label.text())
+        panel.give_back()
+        self.assertEqual(
+            self.command("browser.ask_person_status", task_id=task, request_id="h1")[
+                "state"
+            ],
+            "done",
+        )
+
+    def test_notes_turned_off_still_leave_a_note_in_steed(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        self.service.profiles.config.set("agent_notifications", False)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        self.assertEqual(notes, [])
+        (toast,) = window._toasts
+        self.assertIn("needs you", toast.findChild(QLabel).text())
+        window.handoff_bar.entries[0][2].handoffs.finish(task, "h1", done=False)
+        self.flush()
+        self.assertFalse([t for t in window._toasts if not sip.isdeleted(t)])
 
 
 if __name__ == "__main__":

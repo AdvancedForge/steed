@@ -175,8 +175,9 @@ agent its page), and a chat shows at most three at once, the oldest making
 room. The agent's own `session.watch` (which it calls before looking at the
 page by screenshot) never brings that tab to the front: while the tab is
 behind yours, the page draws in its own window, out of your sight, and it is
-back in the tab when you go to it. Its request for your help there does
-bring the tab forward. Pages it opens in your signed-in
+back in the tab when you go to it. Its request for your help there doesn't
+bring the tab forward either: the page is yours in its tab (with the
+request on its pill), and a notification says so; clicking it brings the tab. Pages it opens in your signed-in
 profile (under a grant of that kind, not the tabs you handed over) show the
 same way, among that profile's tabs only (another profile's window refuses
 them): "Codex's page · your work profile, with your sign-ins", and when the
@@ -2324,14 +2325,20 @@ Never refuses all of this.
 Some steps are for a person: a captcha or "are you human" check, signing in
 without a saved login, a verification code from your phone, confirming a
 payment. An agent that reaches one calls `browser.ask_person` with a reason and
-one short sentence. Steed brings that page to the front (a tab of yours, or the
-task page in its watch window), hands it to you at once (the agent's page
-commands pause, as with Take control), and shows a bar: *Claude Code needs you
+one short sentence. Steed hands that page to you at once (the agent's page
+commands pause, as with Take control) and tells you without taking you from
+what you are doing: nothing is selected, raised or opened (round 22: the
+task's tab used to come forward over your work). A notification says *Claude
+Code needs you* with the agent's sentence (as Settings → Notifications says;
+with notifications off, a note still shows in the corner of the window you
+used last, since the agent waits for you); clicking it brings the page to the
+front, a tab of yours or the task page in its watch window (or its tab, from
+the chat's **Show the page**). On the page a bar says: *Claude Code needs you
 to solve a check that you are a person: "Please tick the box". Do it on this
 page, then hand it back.* If the agent names the element (the `snapshot_id` and
 `target_id` from its last look at the page), Steed scrolls to it and rings it
-for a few seconds, and the bar names it. A desktop notification says the
-same when Steed is not in front. **Done, hand back** (or Return to agent in the watch window)
+for a few seconds, and the bar names it. When you are already on that tab,
+the bar is all there is. **Done, hand back** (or Return to agent in the watch window)
 gives the page back and the agent carries on; **I can't** tells it you could
 not, so it asks you in the conversation instead of trying again. The agent's
 call waits for you (and keeps waiting without ending its turn). Asking needs

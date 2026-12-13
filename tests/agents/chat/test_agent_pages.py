@@ -235,7 +235,7 @@ class AgentPagesTests(unittest.TestCase):
         self.assertIs(window.tabs[window.current_tab_index], tab)
         self.assertIs(tab.agent_page.view.parentWidget(), tab.agent_page)
 
-    def test_the_agents_request_for_your_help_comes_to_its_tab(self):
+    def test_the_agents_request_for_your_help_waits_in_its_tab(self):
         from unittest.mock import patch
 
         from qt_test_support import CALLBACK_ERRORS
@@ -256,7 +256,8 @@ class AgentPagesTests(unittest.TestCase):
             )
         self.assertEqual(receipt["state"], "waiting_for_person")
         panel = tab.agent_page
-        self.assertIs(window.tabs[window.current_tab_index], tab)
+        # Its tab stays behind yours (round 22); the page is yours there.
+        self.assertEqual(window.current_tab_index, 0)
         self.assertTrue(panel.owns_control())
         self.assertIn("Type the code from your phone", panel.label.text())
         self.assertFalse(panel.view.input_shield.enabled)
