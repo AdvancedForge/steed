@@ -38,6 +38,10 @@ msgstr "Lire ne demande rien, vos onglets ouverts non plus; les boutons, formula
 msgid "Nothing asks. The tab banner with Take back tab stays; saved passwords are never handed over."
 msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; les mots de passe enregistrés ne sont jamais remis."
 
+#: browser/agents/approvals/start_page_review.py
+msgid "Check before applying:"
+msgstr ""
+
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"
@@ -879,6 +883,54 @@ msgstr "Côté gauche"
 #: browser/look/tab_appearance.py browser/web/settings.html
 msgid "Right side"
 msgstr "Côté droit"
+
+#: browser/look/theme_check.py
+msgid "Light theme:"
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Dark theme:"
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "{name} {name_color} on {under} {under_color} ({ratio}:1)"
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "text can't be read: {pairs}; text needs 4.5:1."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "the browser bars' text can't be read: {pairs}; text needs 4.5:1."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Set {names} too, in colors (both themes) or in css for this theme only."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Set chrome {names} too."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Change your colours so they read."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "backgrounds that go together don't match: {dark} dark, {light} light."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Your CSS colours the dark theme only: the light theme keeps Steed's colours there. Give it the same rules too, under :root[data-theme=\"light\"]."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "Your CSS colours the light theme only: the dark theme keeps Steed's colours there. Give it the same rules too, under :root[data-theme=\"dark\"]."
+msgstr ""
+
+#: browser/look/theme_check.py
+msgid "theme \"{theme}\" keeps this profile {theme} whatever the person chooses in Settings → View → Dark appearance; leave theme out unless they asked for it."
+msgstr ""
 
 #: browser/menus/command_palette.py
 msgid "other window"

@@ -270,7 +270,7 @@ class TaskService(QObject):
                     )
                 ),
                 "start_page.status": lambda task_id, request_id: self._layout_action(
-                    self.start_pages.get, task_id, request_id
+                    self.start_pages.status, task_id, request_id
                 ),
                 "reading.search": lambda task_id, **arguments: self._layout_action(
                     lambda: self.reading.search(task_id, **arguments)

@@ -14,7 +14,9 @@ from PyQt6.QtWidgets import (
 )
 
 from browser.agents.proposals.start_page_format import state_digest
+from browser.agents.proposals.start_page_proposals import theme_notes
 from browser.agents.tasks.task_policy import TaskPermissionError
+from browser.i18n import tr
 from browser.incognito import is_private
 from browser.surfaces.html_dialog import HtmlSettingsDialog
 
@@ -54,6 +56,15 @@ class StartPageReviewDialog(HtmlSettingsDialog):
         notice.setTextFormat(Qt.TextFormat.PlainText)
         notice.setWordWrap(True)
         layout.addWidget(notice)
+        # What the theme leaves out of light or dark: the agent was told too.
+        said = theme_notes(self.definition, tr)
+        self.notes = QLabel(
+            "\n".join([tr("Check before applying:"), *("• " + note for note in said)])
+        )
+        self.notes.setTextFormat(Qt.TextFormat.PlainText)
+        self.notes.setWordWrap(True)
+        self.notes.setVisible(bool(said))
+        layout.addWidget(self.notes)
         self.profile = QComboBox()
         names = {"global"}
         names.update(

@@ -275,10 +275,13 @@ and maintained selectors. Start with `--bg` (background), `--surface` (cards/men
 Feedback uses `--green`/`--green-soft`, `--warning`/`--warning-bg` and
 `--error`/`--error-bg`. New Tab aliases `--card` to `--surface` and `--hover` to
 `--soft`; `--shadow` controls shadows. Base theme colors apply first, then legacy
-accent, explicit color overrides and finally custom CSS. For example:
+accent, explicit color overrides and finally custom CSS. Colours set at `:root`
+apply to both themes; give each theme its own under `:root[data-theme="light"]`
+and `:root[data-theme="dark"]`. For example:
 
 ```css
-:root { --bg: #18202b; --ink: #f1f5fb; }
+:root[data-theme="light"] { --bg: #eef5f8; --ink: #12303d; --muted: #4a6573; }
+:root[data-theme="dark"] { --bg: #0f1d24; --ink: #e3f1f6; --muted: #9db8c4; }
 .search { border-radius: 24px; }
 ```
 
@@ -297,6 +300,18 @@ visible checkbox can synchronize all profiles. Agents cannot choose their own
 approval. Existing profile/data grants do not approve style changes. Stale previews,
 reused request IDs with changed bytes, and private/recreated profiles retain the
 existing proposal protections. Theme proposals grant no browser or data access.
+
+People switch between light and dark, so a proposed theme is checked in both
+(`browser/look/theme_check.py`): CSS that colours one theme only, text that
+can't be read at 4.5:1 in either theme (a dark `bg` with Steed's light-theme
+`ink`, a dark `chrome.toolbar` without its `ink`), backgrounds that go
+together and don't match, and a `theme` that pins a profile to light or dark.
+The agent's answer lists them as `notes`, each with the names to add, and the
+review shows them under **Check before applying**. Steed never fills in the
+missing colours itself, and the notes never block: the person decides.
+`start_page.capabilities` gives Steed's own palettes for both themes
+(`style_guide.palettes`) and the rule (`style_guide.light_and_dark`); its
+example sets each colour for its theme.
 
 The HTML editor host adapts the existing controllers; their validation,
 persistence, cancellation and permission reviews remain authoritative. It renders

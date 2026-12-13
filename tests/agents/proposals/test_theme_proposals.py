@@ -99,6 +99,47 @@ class ThemeProposalTests(unittest.TestCase):
         self.assertFalse(review.apply_button.isEnabled())
         self.assertNotIn("bg", styles.get("work")["colors"])
 
+    def test_the_agent_is_told_what_a_one_theme_look_leaves_out(self):
+        dark_only = ':root[data-theme="dark"] { --bg: #000000; --ink: #ffffff; }'
+        _, receipt = self.propose(source=self.theme(css=dark_only))
+        (said,) = receipt.notes
+        self.assertIn("dark theme only", said)
+        self.assertIn(':root[data-theme="light"]', said)
+        # As the agent gets it, through the gateway's encoding.
+        from browser.agents.gateway.agent_tools import json_value
+
+        self.assertEqual(json_value(receipt)["notes"], [said])
+        # Its status says the same, as an identical retry does.
+        status = self.command(
+            "start_page.status", task_id=receipt.task_id, request_id="one"
+        )
+        self.assertEqual(status, receipt)
+        # A look for both themes has nothing to say.
+        both = dark_only + (
+            ' :root[data-theme="light"] { --bg: #ffffff; --ink: #000000; }'
+        )
+        _, receipt = self.propose(request="two", source=self.theme(css=both))
+        self.assertEqual(receipt.notes, ())
+
+    def test_the_review_shows_the_notes_and_applies_only_what_was_proposed(self):
+        css = ':root[data-theme="dark"] { --bg: #000000; --ink: #ffffff; }'
+        task, receipt = self.propose(source=self.theme(css=css))
+        review = StartPageReviewDialog(self.service, receipt)
+        review.profile.setCurrentText("work")
+        self.assertFalse(review.notes.isHidden())
+        self.assertIn("dark theme only", review.notes.text())
+        review.apply()
+        style = self.registry.page_style.get("work")
+        self.assertEqual(style["css"], css)
+        self.assertEqual(style["colors"], {})
+        # Nothing to say: no notes in the review.
+        both = {"bg": "#18202b", "surface": "#243044", "soft": "#2e3b52"}
+        both.update(border="#3a4a63", ink="#f1f5fb", muted="#b4c0d3")
+        _, receipt = self.propose(request="two", source=self.theme(colors=both))
+        quiet = StartPageReviewDialog(self.service, receipt)
+        self.addCleanup(quiet.reject)
+        self.assertTrue(quiet.notes.isHidden())
+
     def test_style_patch_cannot_carry_native_or_unknown_configuration(self):
         for patch in (
             {"agent_access": True},
