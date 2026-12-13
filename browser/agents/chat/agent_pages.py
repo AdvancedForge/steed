@@ -399,13 +399,14 @@ def show(window, task_id, session_id, *, background=False):
         return None
     name = agent_name(window, task_id)
     panel = AgentPagePanel(window, service, task_id, session_id, name)
-    previous = window.tabs[window.current_tab_index] if window.tabs else None
     group = window.tab_manager.ensure_group(group_name(name))
     if not group.color:
         window.set_group_color(group.group_id, GROUP_COLOR)
     members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
     index = members[-1] + 1 if members else len(window.tabs)
-    tab = window._new_tab(url="about:blank", return_tab=True, index=index)
+    tab = window._new_tab(
+        url="about:blank", return_tab=True, index=index, background=background
+    )
     tab.group, tab.group_id = group.name, group.group_id
     tab.agent_page = panel
     panel.tab = tab
@@ -416,8 +417,6 @@ def show(window, task_id, session_id, *, background=False):
     panel.raise_()
     window._sync_tab_group_labels()
     update_tab(panel)
-    if background and previous is not None and previous in window.tabs:
-        window._switch_tab(window.tabs.index(previous))
     make_room(window.profile_manager.registry.config, task_id)
     return tab
 

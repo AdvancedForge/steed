@@ -43,10 +43,13 @@ class TabsPart:
         defer: bool = False,
         scroll: list[float] | None = None,
         container: str = "",
+        background: bool = False,
     ):
         """Open a tab; defer=True waits to load it until it is selected;
         container: the container it opens in (browser/profiles/containers.py), "" for
-        none. Steed's own pages are in none."""
+        none. Steed's own pages are in none. background: a web page's tab
+        added behind the tab in front, which never leaves the front, not even
+        for a moment (an agent's page as it works: round 22)."""
         if not url:
             url = self.config.get("new_tab_page", NEW_TAB) or NEW_TAB
         section = workspace_section(url)
@@ -159,7 +162,15 @@ class TabsPart:
             from browser.profiles import container_tabs
 
             container_tabs.mark(self, tab)
-        self._switch_tab(index)
+        if background and not workspace and not agent_panel and len(self.tabs) > 1:
+            # Selecting it and back left full screen, closed what you were
+            # typing in the address bar and moved the keyboard.
+            if index <= self.current_tab_index:
+                self.current_tab_index += 1
+            tab.setVisible(False)
+            self.tab_bar.set_current_tab(self.current_tab_index)
+        else:
+            self._switch_tab(index)
         self._sync_tab_group_labels()
 
         if scroll:

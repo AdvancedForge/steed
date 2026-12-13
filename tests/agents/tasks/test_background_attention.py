@@ -321,5 +321,48 @@ class AgentsNeedYouTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         self.assertFalse([t for t in window._toasts if not sip.isdeleted(t)])
 
 
+class AgentsPagesAsTabsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """Show them as tabs as it works: each page it opens joins its group
+    behind your tab, without your tab leaving the front even for a moment
+    (your typing, a video in full screen and the keyboard stay)."""
+
+    def test_its_pages_join_behind_your_tab_without_a_flicker(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        task = self.task()
+        sidebar._task_id = task
+        self.service.profiles.config.set("agent_pages", "tabs")
+        self.busy(window)
+        before = len(window.tabs)
+        with self.left_alone(window):
+            _, session = self.private_window(task)
+        panel = agent_pages.shown(session)
+        self.assertIsNotNone(panel)
+        self.assertEqual(len(window.tabs), before + 1)
+        self.assertFalse(panel.tab.isVisible())
+        self.assertEqual(window.tab_bar.get_current_index(), window.current_tab_index)
+        # Going to it yourself shows its page there.
+        window._switch_tab(window.tabs.index(panel.tab))
+        self.flush()
+        self.assertTrue(panel.view.isVisible())
+
+    def test_a_tab_opened_before_yours_keeps_yours_in_front(self):
+        window, _ = self.window()
+        mine = self.busy(window)
+        task = self.task()
+        _, session = self.private_window(task)
+        window._switch_tab(window.tabs.index(mine))
+        with self.left_alone(window):
+            tab = window._new_tab(
+                url="about:blank", return_tab=True, index=0, background=True
+            )
+        self.assertIs(window.tabs[0], tab)
+        self.assertIs(window.tabs[window.current_tab_index], mine)
+        self.assertEqual(window.tab_bar.get_current_index(), window.current_tab_index)
+        self.assertFalse(tab.isVisible())
+        self.assertTrue(mine.isVisible())
+
+
 if __name__ == "__main__":
     unittest.main()
