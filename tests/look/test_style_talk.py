@@ -73,6 +73,13 @@ class ParseTests(unittest.TestCase):
             with self.subTest(outside=outside), self.assertRaises(ValueError):
                 style_talk.parse(json.dumps({"summary": "x", **outside}))
 
+    def test_the_agent_is_told_a_look_must_suit_light_and_dark(self):
+        # Steed's guide for agents, as this quick job needs it: each value
+        # shows in both themes, the person's own light or dark stays theirs.
+        said = style_talk.prompt("warmer", {"style.accent": ""})
+        self.assertIn("both the light and the dark theme", said)
+        self.assertIn("Leave dark_mode as it is", said)
+
     def test_no_changes_say_why_and_nonsense_says_so(self):
         with self.assertRaises(style_talk.LookUnchanged) as said:
             style_talk.parse('{"summary": "Steed has no font size for that."}')
