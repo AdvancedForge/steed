@@ -647,6 +647,17 @@ class BrowserTab(webengine.View):
 
     def new_window(self, kind) -> "BrowserTab":
         window = self.browser_window
+        if self._agent_has_it():
+            # A tab you handed an agent, which is using it: what it opens
+            # (its click, the page's own scripts) waits behind the tab you
+            # are on, never in front of it nor in a window of its own
+            # (round 22). Yours to look at, or to hand over too.
+            return window._new_tab(
+                return_tab=True,
+                index=window._background_tab_index(self),
+                container=self.container,
+                background=True,
+            )
         if window.app_url:
             # A site app opens other windows and tabs in a normal window.
             regular = window.regular_window()
@@ -688,6 +699,20 @@ class BrowserTab(webengine.View):
         # Links, sign-in pop-ups and the rest a container's page opens stay
         # in its container, as in Firefox.
         return window._new_tab(return_tab=True, container=self.container)
+
+    def _agent_has_it(self):
+        """Whether an agent is using this tab now (you handed it over and
+        haven't taken it back or the control for a moment)."""
+        tasks = getattr(self.browser_window.profile_manager.registry, "_tasks", None)
+        if tasks is None or tasks._closed:
+            return False
+        session = tasks.backend.live_session(self)
+        if session is None:
+            return False
+        try:
+            return tasks.backend.inspect(session).control_owner == "agent"
+        except (KeyError, RuntimeError):
+            return False
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

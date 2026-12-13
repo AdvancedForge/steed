@@ -1604,6 +1604,13 @@ preserves that task page.
    stay as they are. Resolve any pending permission request first. Giving a tab the task
    already has, with the same choice, changes nothing.
 
+While the agent uses a tab you gave it, you can go on in your other tabs:
+nothing it does brings that tab back in front of you. Links and popups it
+opens there (its clicks, or the page's own scripts) open as tabs behind the
+one you are on, never in front of it or in a window of their own; its
+screenshots need the tab on screen, so while you are elsewhere it works from
+the page's text or asks you in the chat.
+
 With **You press buttons and send forms yourself** (the same words in the
 popup's sentence and the banner over the tab), the agent can read, scroll,
 follow links and fill in fields, but not press buttons, send forms or use

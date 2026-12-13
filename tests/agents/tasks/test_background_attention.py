@@ -599,5 +599,28 @@ class AgentsQuestionsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         dialog.reject()
 
 
+class AgentsLinksTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """A tab you handed an agent opens links and popups (its clicks, the
+    page's scripts) behind the tab you are on, never in front of it nor in
+    a window of their own."""
+
+    def test_what_it_opens_from_your_tab_waits_behind_yours(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        before = len(window.tabs)
+        with self.left_alone(window):
+            opened = [view.new_window(kind) for kind in ("tab", "window", "dialog")]
+        self.assertEqual(len(window.tabs), before + 3)
+        self.assertTrue(all(tab in window.tabs for tab in opened))
+        self.assertFalse(any(tab.isVisible() for tab in opened))
+        # Back in your hands, its links open as yours do again.
+        window._switch_tab(window.tabs.index(view))
+        window._take_back_current_tab()
+        self.flush()
+        again = view.new_window("tab")
+        self.assertIs(window.tabs[window.current_tab_index], again)
+
+
 if __name__ == "__main__":
     unittest.main()
