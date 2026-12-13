@@ -10,6 +10,10 @@ body { box-sizing: border-box; height: 100vh; display: flex; flex-direction: col
   --line: var(--line-subtle); --row-hover: var(--accent-soft); }
 /* A menu is its own window: the panel fills it, rounded, with a hairline. */
 body { border-radius: var(--radius-card); border: 1px solid var(--line-strong); }
+/* Nothing of the panel shows until it has its rows (menu.js: drawn): its
+   "Browser menu" title and Settings footer showed for a frame before a
+   right-click menu's rows, which has neither (the user, round 2026-12-13). */
+html:not(.drawn) body { visibility: hidden; }
 header { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px 4px; }
 h1 { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-label); letter-spacing: -.005em; color: var(--text-primary); }
 /* The shared scrollbar (root.css) sits at the line's start (the left; the

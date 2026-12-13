@@ -89,6 +89,8 @@ function icon(name) {
   return svg;
 }
 window.steedUI = {render(next) {
+  // Shown from here on, all of it in the frame this call draws (menu.css).
+  document.documentElement.classList.add('drawn');
   if (context !== next.context) { context = next.context; sequence = 0; key = null; clearTimeout(hover); }
   state = next; document.documentElement.dataset.theme = next.dark ? 'dark' : 'light';
   document.documentElement.classList.toggle('glass', !!next.glass);

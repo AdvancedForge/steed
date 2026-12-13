@@ -8,6 +8,7 @@ what it holds."""
 import time
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from PyQt6.QtCore import QEvent, QObject, QPoint, QUrl
 from PyQt6.QtTest import QTest
@@ -113,7 +114,7 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
         return frames
 
     def test_a_right_click_menu_shows_only_its_glass_until_its_rows(self):
-        for dark in (True,):
+        for dark in (True, False):
             with self.subTest(dark=dark):
                 # Over a dark page, so its glass is dark whatever the look.
                 window = self.look(dark, DARK_PAGE)
@@ -142,6 +143,28 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
         self.assertEqual(surface.page.backgroundColor(), window._page_base_color())
         self.assertNotEqual(surface.page.backgroundColor().name(), "#ffffff")
         surface.dispose()
+
+    def test_a_menus_page_shows_nothing_of_its_own_until_it_has_its_rows(self):
+        # Before its rows it said "Browser menu" and "Open in Settings", even
+        # for a right-click menu (which has neither), for a frame or two.
+        window = self.window()
+        loaded = []
+        with patch.object(HtmlSurface, "_ready"):  # It never gets its rows.
+            popup = self.right_click(window)
+            popup.surface.page.loadFinished.connect(loaded.append)
+            self.wait_for(lambda: loaded)
+            self.assertEqual(
+                self.value(popup, "getComputedStyle(document.body).visibility"),
+                "hidden",
+            )
+            popup.close()
+        popup = self.right_click(window)
+        self.ready(popup)
+        self.assertEqual(
+            self.value(popup, "getComputedStyle(document.body).visibility"),
+            "visible",
+        )
+        popup.close()
 
 
 if __name__ == "__main__":
