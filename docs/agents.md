@@ -172,8 +172,11 @@ Recently closed; typing an address in its tab opens a tab of yours, and the
 tab can't move to another window. Its tab closes when the agent closes the
 page, its access ends or the chat ends (closing the tab yourself leaves the
 agent its page), and a chat shows at most three at once, the oldest making
-room. The agent's own `session.watch` brings that tab to the front, and so
-does its request for your help there. Pages it opens in your signed-in
+room. The agent's own `session.watch` (which it calls before looking at the
+page by screenshot) never brings that tab to the front: while the tab is
+behind yours, the page draws in its own window, out of your sight, and it is
+back in the tab when you go to it. Its request for your help there does
+bring the tab forward. Pages it opens in your signed-in
 profile (under a grant of that kind, not the tabs you handed over) show the
 same way, among that profile's tabs only (another profile's window refuses
 them): "Codex's page · your work profile, with your sign-ins", and when the
@@ -397,7 +400,7 @@ Steps and Activity are on this computer's clock, as in the chat and Watches
 Turn on **Keep a picture of each agent step** (Settings → Agents) and Steed
 also keeps a picture of the page just after each action, navigation and newly
 opened page; choose a step to see it. Pictures are taken only of pages on
-screen (a tab you lent the agent, or one shown with `session.watch`); Steed
+screen (a tab you lent the agent, or its page you chose to show); Steed
 never renders a hidden page to photograph it, so background work has steps but
 no pictures. They are saved as small JPEGs in `task_replays/<task>` under
 Steed's settings (readable only by you), at most 300 per task, until you press
@@ -1662,7 +1665,11 @@ unavailable.
 
 With `visual` and `read` permission, `steed_page_capture` returns the current
 viewport as a native MCP image plus metadata. It needs a visible borrowed tab or
-watched task view. Hidden tabs need `session.watch` first. The browser checks the
+watched task view, or a page of its own drawn out of sight with `session.watch`
+(which never brings anything in front of you). A tab of yours behind the one
+you are using can't be captured: Steed doesn't bring it forward
+(`session.watch` says `where: behind`), and the agent sees it again once
+you go back to it. The browser checks the
 page's origin and lifetime again before releasing pixels, and **Take back tab** cancels
 pending captures. No image bytes are written to the task journal.
 
@@ -2134,8 +2141,10 @@ watching, retained drafts, configured app operations, evidence, and task lifecyc
 are available. Approval, task enumeration,
 raw cookies, JavaScript, arbitrary selectors, unshared file bytes, and raw Qt objects
 are not exposed by this adapter. `steed_session_watch` needs explicit `attach`
-permission and opens a browser-owned window for restricted task pages. On a live
-session it brings the original tab/window forward. Taking/returning control and
+permission and draws the agent's own page in a window of its own that is never
+on screen, so screenshots work while you do something else; it never selects a
+tab, raises a window or takes the keyboard (`where`: `in_view`,
+`out_of_sight` or `behind`). Taking/returning control and
 live-tab selection are trusted user actions. See
 [live delegation](#delegate-normal-live-tabs) and
 [visual observation](#website-observation-coverage) for the separate normal-browser
@@ -2340,8 +2349,8 @@ the adapter as described above. To collaborate on an approved task page:
    Include `navigate`, `edit`, `scroll`, and `submit` only as needed; the usual
    approval popup applies.
 2. Open **Agents → Approvals**, select the task and its session, then click
-   **Watch page**. The agent can also call `steed_session_watch` with its
-   `session_id` to open this window.
+   **Watch page**. The agent's own `steed_session_watch` never opens this
+   window: it only draws the page out of your sight, for its screenshots.
 3. Watching shows the same page and profile while the agent continues. The
    rendered page is read-only; opening the window never clones the session.
 4. Click **Take control** after the current page operation finishes. Choose an

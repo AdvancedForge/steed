@@ -2497,6 +2497,18 @@ def check(transport="stdio", require_documents=False, require_recipes=False):
             if (
                 shared.get("takeover_requested")
                 and not shared.get("user_control_taken")
+                and watcher is None
+                and session_id in case.service._sessions
+            ):
+                # The person opens the watch window (Approvals' Watch): the
+                # agent's own session.watch never does (round 22).
+                case.service.watch_for_person(
+                    case.service._sessions[session_id], session_id
+                )
+                watcher = case.service._watchers.get(session_id)
+            if (
+                shared.get("takeover_requested")
+                and not shared.get("user_control_taken")
                 and watcher is not None
             ):
                 if not watcher.owns_control():

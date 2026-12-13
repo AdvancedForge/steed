@@ -109,7 +109,7 @@ its transport identity is also bound to the credential that initialized it.
 | `download.cancel` | `task_id`, `session_id`, `download_id`; cancels owned transfer and discards staged bytes without spending a cleanup operation |
 | `session.stop`, `session.close` | `task_id`, `session_id`; stops or destroys the session |
 | `session.attach` | `task_id`, `session_id`; internal read-only Qt view of the existing page |
-| `session.watch` | `task_id`, `session_id`; opens the same-page watch window; returns JSON watch/control state |
+| `session.watch` | `task_id`, `session_id`; draws the page for `page.capture` (the agent's own page in a window never on screen), never bringing a tab or window forward; returns JSON watch/control state and `where` (`in_view`, `out_of_sight`, `behind`) |
 
 An active task can call `client.submit("task.capabilities")` before requesting a
 grant. This read-only query opens no page, consumes no operation budget, and

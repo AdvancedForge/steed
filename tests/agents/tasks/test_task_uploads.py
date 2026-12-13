@@ -214,7 +214,7 @@ class TaskUploadTests(unittest.TestCase):
 
     def test_human_takeover_can_select_an_approved_source(self):
         task, _, session, _ = self.opened()
-        self.command("session.watch", task_id=task, session_id=session)
+        self.service.watch_for_person(task, session)
         window = self.service._watchers[session]
         window.take_button.click()
         self.wait_for(lambda: window.snapshot is not None and not window._busy)

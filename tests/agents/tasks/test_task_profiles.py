@@ -68,9 +68,8 @@ class TaskProfileTests(TaskProfileFixture, unittest.TestCase):
             "browser.profiles.profile_manager.QApplication.activeWindow",
             return_value=first,
         ):
-            self.command(
-                "session.watch", task_id=task.task_id, session_id=opened.session_id
-            )
+            # You watch it (Approvals' Watch).
+            self.service.watch_for_person(task.task_id, opened.session_id)
         watch = self.service._watchers[opened.session_id]
         self.assertIs(watch.parent(), first)
         page = watch.view.page()

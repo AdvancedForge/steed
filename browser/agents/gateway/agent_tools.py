@@ -1060,7 +1060,7 @@ TOOLS = (
     ),
     tool(
         "session.watch",
-        "Show this task's existing page in a read-only browser window with attach permission. Only the user can take/return control; inspect session metadata for control_owner.",
+        "Draw your page so page.capture sees it (attach permission), never in front of the person. where: in_view, out_of_sight, or behind (their tab is behind another: work from page.inspect or ask them).",
         SESSION,
         ("session_id",),
     ),

@@ -28,7 +28,7 @@ import weakref
 from time import monotonic
 
 from PyQt6 import sip
-from PyQt6.QtCore import QTimer, QUrl
+from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from browser.i18n import N_, fill, tr
@@ -107,6 +107,11 @@ class AgentPagePanel(QWidget):
     until you take over. It is the session's watcher (TaskServices._watchers):
     take over, Give back and a request for your help (browser.ask_person)
     happen here."""
+
+    # While its tab is behind another, the agent looking at its page draws it
+    # in its own window, out of sight (browser/agents/pages/out_of_sight); the
+    # page comes back here when you go to its tab.
+    lends_view = True
 
     def __init__(self, window, service, task_id, session_id, name):
         super().__init__()
@@ -301,9 +306,27 @@ class AgentPagePanel(QWidget):
             window._new_tab()  # Not the window's last tab: it would close it.
         window._close_tab(window.tabs.index(tab), remember=False)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        view = self.view
+        if self._ended or sip.isdeleted(view) or view.parentWidget() is self:
+            return
+        place = view.parentWidget()
+        if place is not None and not place.testAttribute(
+            Qt.WidgetAttribute.WA_DontShowOnScreen
+        ):
+            return  # Shown somewhere else you chose: it stays there.
+        # Its page was drawing out of sight for the agent: here again.
+        view.setParent(self)
+        view.setGeometry(self.rect())
+        view.show()
+        self.pill.raise_()
+        if not sip.isdeleted(self.service):
+            self.service.backend.view_moved(self.session_id)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not sip.isdeleted(self.view):
+        if not sip.isdeleted(self.view) and self.view.parentWidget() is self:
             self.view.setGeometry(self.rect())
         self._place_pill()
 

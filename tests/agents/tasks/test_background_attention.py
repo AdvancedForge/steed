@@ -1,0 +1,214 @@
+"""An agent working in the background never takes your attention (round 22:
+"its task tab would inexplicably show up and block things I was doing").
+
+While you work in a tab of your own, nothing an agent does on its own selects
+a tab, raises or activates a window, takes the keyboard or puts a window over
+what you are doing. Its page comes forward only when you choose (Show the
+page, Approvals' Watch, a notification you click)."""
+
+import base64
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
+from PyQt6.QtGui import QImage
+from PyQt6.QtWidgets import QApplication
+
+from agents.pages.live_tabs_support import LiveTabsFixture
+from browser.agents.chat import agent_pages
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.window.browser_window import BrowserWindow
+
+# What a task that works by screenshots asks for (its own window, live).
+VISUAL = ["navigate", "inspect", "read", "attach", "live", "visual"]
+RED = b"<html><title>Red page</title><body style='margin:0;background:#ff1122'>x</body></html>"
+
+
+def on_screen():
+    """Top-level windows you could see (not the agent's own, out of sight)."""
+    return {
+        widget
+        for widget in QApplication.topLevelWidgets()
+        if widget.isVisible()
+        and not widget.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    }
+
+
+class PersonAtWork:
+    """You, busy in a tab of your own while the agent works."""
+
+    def flush(self):
+        for _ in range(5):
+            QCoreApplication.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    def busy(self, window):
+        """You open a tab of your own and start typing in the address bar."""
+        window._new_tab(url="about:blank")
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        field.setText("half-typed address")
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        return window.tabs[window.current_tab_index]
+
+    @contextmanager
+    def left_alone(self, window):
+        """What the agent does in the block leaves your tab in front, your
+        window active, your keyboard and typing where they were, and no new
+        window over yours, not even for a moment."""
+        mine = window.tabs[window.current_tab_index]
+        active = QApplication.activeWindow()
+        focus = QApplication.focusWidget()
+        typed = window.address_bar.address_input.text()
+        before = on_screen()
+        switched, raised = [], []
+        switch = BrowserWindow._switch_tab
+
+        def switching(this, index):
+            switched.append(index)
+            return switch(this, index)
+
+        with (
+            patch.object(BrowserWindow, "_switch_tab", switching),
+            patch.object(BrowserWindow, "raise_", lambda this: raised.append("raise")),
+            patch.object(
+                BrowserWindow,
+                "activateWindow",
+                lambda this: raised.append("activate"),
+            ),
+            patch.object(
+                BrowserWindow, "showNormal", lambda this: raised.append("normal")
+            ),
+        ):
+            yield
+            self.flush()
+        self.assertEqual(switched, [], "the agent selected a tab")
+        self.assertEqual(raised, [], "the agent raised or activated a window")
+        self.assertIs(window.tabs[window.current_tab_index], mine)
+        self.assertIs(QApplication.activeWindow(), active)
+        self.assertIs(QApplication.focusWidget(), focus)
+        self.assertEqual(window.address_bar.address_input.text(), typed)
+        self.assertEqual(on_screen() - before, set(), "a window came up over yours")
+
+
+class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """session.watch, which agents call before each screenshot."""
+
+    def own_page(self, task, actions=VISUAL):
+        self.page_fixtures["/red"] = RED
+        record = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": actions,
+            },
+        )
+        if record.status == "requested":
+            self.service.approve_grant(task, record.grant_id)
+        session = self.command(
+            "session.open", task_id=task, profile="private"
+        ).session_id
+        self.command(
+            "session.navigate",
+            task_id=task,
+            session_id=session,
+            url=self.origin + "/red",
+        )
+        self.wait_for(lambda: self.service.backend.inspect(session).load_success)
+        return session
+
+    def sees_red(self, task, session):
+        evidence = self.command("page.capture", task_id=task, session_id=session)
+        image = QImage.fromData(base64.b64decode(evidence["image"]["data"]))
+        pixel = image.pixelColor(2, image.height() - 3)
+        self.assertGreater(pixel.red(), 220)
+        self.assertLess(pixel.green(), 60)
+
+    def test_its_watch_of_its_own_page_opens_no_window_and_it_still_sees(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+            again = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual((watched["where"], again["where"]), ("out_of_sight",) * 2)
+        self.assertTrue(watched["watching"])
+        self.assertNotIn(session, self.service._watchers)
+        # Show the page (the chat's line) is yours to choose: its tab, in front.
+        tab = agent_pages.show(window, task, session)
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertIs(tab.agent_page.view.parentWidget(), tab.agent_page)
+        self.assertTrue(tab.agent_page.view.isVisible())
+        self.sees_red(task, session)
+
+    def test_its_watch_leaves_its_tab_behind_yours_and_it_still_sees(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        # You go to its tab: the page is there, drawn in it.
+        window._switch_tab(window.tabs.index(tab))
+        self.flush()
+        panel = tab.agent_page
+        self.assertIs(panel.view.parentWidget(), panel)
+        self.assertTrue(panel.view.isVisible())
+        self.assertEqual(
+            self.command("session.watch", task_id=task, session_id=session)["where"],
+            "in_view",
+        )
+        self.sees_red(task, session)
+
+    def test_its_watch_of_a_tab_you_handed_over_leaves_it_behind(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            with self.assertRaises(PageInspectionError) as hidden:
+                self.command("page.capture", task_id=task, session_id=session)
+        self.assertEqual(watched["where"], "behind")
+        self.assertFalse(watched["watching"])
+        self.assertEqual(hidden.exception.code, "visible_view_required")
+        # Back on it yourself, the agent sees it again.
+        window._switch_tab(window.tabs.index(view))
+        self.flush()
+        self.assertEqual(
+            self.command("session.watch", task_id=task, session_id=session)["where"],
+            "in_view",
+        )
+        self.command("page.capture", task_id=task, session_id=session)
+
+    def test_watch_from_approvals_brings_the_page_to_you(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        self.busy(window)
+        self.service.watch_for_person(task, session)
+        self.flush()
+        shown = self.service._watchers[session]
+        self.assertTrue(shown.isVisible())
+        self.assertIs(shown.view.page(), self.service.backend._session(session).page)
+        self.sees_red(task, session)
+        shown.close()
+        self.flush()
+        self.assertTrue(sip.isdeleted(shown) or not shown.isVisible())
+
+
+if __name__ == "__main__":
+    unittest.main()

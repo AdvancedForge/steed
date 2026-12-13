@@ -3621,6 +3621,37 @@ class TaskService(QObject):
         return self.backend.cancel_download(session_id, download_id)
 
     def _watch(self, task_id, session_id):
+        """session.watch, the agent's own: its page drawn so it can look
+        (page.capture), never brought in front of you (round 22: its tab kept
+        coming forward, or a Task page window came up over what you were
+        doing, each time it looked). Its own page draws in its own window,
+        out of sight, unless you have it in view; a tab you handed it stays
+        where you keep it ("behind" while you use another). Showing its page
+        is yours to choose: watch_for_person."""
+        self._owned(task_id, session_id, allow_user=True)
+        self._authorize(task_id, "attach", session_id=session_id)
+        where = self.backend.draw_page(session_id)
+        self._control_event(task_id, "session.watched", session_id)
+        snapshot = self.backend.inspect(session_id)
+        result = {
+            "session_id": session_id,
+            "watching": where != "behind",
+            "where": where,
+            "control_owner": snapshot.control_owner,
+            "mode": snapshot.mode,
+        }
+        if where == "behind":
+            result["note"] = (
+                "The person is using another tab; Steed never brings theirs "
+                "forward. Work from page.inspect meanwhile, or ask them in the "
+                "conversation; page.capture works again once they are back on it."
+            )
+        return result
+
+    def watch_for_person(self, task_id, session_id):
+        """You chose to watch a task's page (Approvals' Watch): its tab in
+        front, or the watch window, in front of you."""
+        require_owner_thread(self)
         shown = self._watchers.get(session_id)
         if getattr(shown, "reveal", None) is not None:
             # Its page is a tab you watch (browser/agents/chat/agent_pages): that tab, in front.
