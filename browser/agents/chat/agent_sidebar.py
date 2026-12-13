@@ -2505,9 +2505,10 @@ class AgentSidebar(QDockWidget):
     def _request_added(self, task_id, request_id, payload):
         """An agent asks you something: it waits until you answer, so the
         question pops up whichever chat is showing (and with the sidebar
-        closed), like Steed's own approvals."""
+        closed), like Steed's own approvals: beside your page, the keyboard
+        left where you are typing (agent_asked)."""
         if not self._private:
-            self._show_request(task_id, request_id, payload)
+            self._show_request(task_id, request_id, payload, asked=True)
 
     def change_display(self, method):
         if self.browser_window is not None:
@@ -2527,7 +2528,7 @@ class AgentSidebar(QDockWidget):
         for request_id, request in list(chat.get("requests", {}).items()):
             self._show_request(self._task_id, request_id, request["payload"])
 
-    def _show_request(self, task_id, request_id, payload):
+    def _show_request(self, task_id, request_id, payload, asked=False):
         if not self.providers.claim_request(task_id, request_id):
             return
         try:
@@ -2542,6 +2543,7 @@ class AgentSidebar(QDockWidget):
             return
         agent = payload.get("agent", "Codex")
         dialog.setWindowTitle(f"{agent} asks")
+        dialog.agent_asked = asked
         self._request_dialogs[(task_id, request_id)] = dialog
         dialog.finished.connect(
             lambda: self._request_dialogs.pop((task_id, request_id), None)

@@ -117,11 +117,36 @@ class SettingsPart:
                 self._step_back(aside)
         if aside:
             host.finished.connect(lambda _: self._step_back(aside))
+        # An agent's question that comes by itself (agent_asked) shows beside
+        # your page without taking the window or the keyboard from what you
+        # are doing, unless you are in its chat; a click on it gives it the
+        # keyboard (round 22).
+        host.quiet = bool(getattr(dialog, "agent_asked", False)) and not (
+            self._in_agent_chat()
+        )
+        if host.quiet:
+            host.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         host.hold_window()
         host.show()
         host.raise_()
-        host.activateWindow()
+        if not host.quiet:
+            host.activateWindow()
         return host
+
+    def _in_agent_chat(self):
+        """Whether you are in this window's agent chat (the sidebar or the
+        chats' tab), the keyboard there."""
+        from PyQt6.QtWidgets import QApplication
+
+        sidebar = getattr(self, "agent_sidebar", None)
+        focus = QApplication.focusWidget()
+        return (
+            sidebar is not None
+            and not sip.isdeleted(sidebar)
+            and focus is not None
+            and self.isActiveWindow()
+            and (focus is sidebar or sidebar.isAncestorOf(focus))
+        )
 
     def _step_aside(self, host):
         """Dialogs that step aside for one opened over them (Manage

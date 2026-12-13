@@ -307,6 +307,9 @@ class HtmlDialog(QDialog):
         self.header = header
         self.on_close = on_close
         self.source, self.owner = source, owner
+        # Shown by itself (an agent's question while you do something else):
+        # it doesn't take the keyboard until you click it (_present_dialog).
+        self.quiet = False
         # Where the keyboard was, to give it back when this closes.
         self._return_focus = QApplication.focusWidget()
         # And where its window kept it: something given the keyboard in that
@@ -425,7 +428,11 @@ class HtmlDialog(QDialog):
         super().showEvent(event)
         if hasattr(self, "surface") and not self.closed:
             self.publish()
-            if self.isWindow() and getattr(self.source, "takes_keyboard", True):
+            if (
+                self.isWindow()
+                and getattr(self.source, "takes_keyboard", True)
+                and not self.quiet
+            ):
                 if self.surface.stack.currentWidget() is not self.surface.view:
                     # Until its page shows, the keyboard waits here, where
                     # Escape closes the dialog (a page that never comes
@@ -558,6 +565,8 @@ class HtmlDialog(QDialog):
         ):
             return
         focus = QApplication.focusWidget()
+        if self.quiet and (focus is None or not self.isAncestorOf(focus)):
+            return  # Yours until you click it: the keyboard stays where it is.
         if (
             focus is None
             or not self.isAncestorOf(focus)

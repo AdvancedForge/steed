@@ -761,6 +761,11 @@ class TaskApprovalQueue(QObject):
             self.dialog = dialog
             self.dialog_item = (task.task_id, grant)
             dialog.finished.connect(lambda result, gid=key: self._finished(result, gid))
+            # The agent asks, not you: beside your page (never modal, never
+            # dimming it), the keyboard left where you are typing unless you
+            # are in its chat (round 22; HtmlDialog.quiet).
+            dialog.beside_page = True
+            dialog.agent_asked = True
             dialog.show()
             return
 

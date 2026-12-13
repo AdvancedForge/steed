@@ -64,7 +64,12 @@ says what it does.
 A site can have its own rule, which goes before the mode: **Ask every time**
 (asks even in YOLO), **Don't ask** (trusted: no popup even in Always ask),
 **Never** (agents can't open, read or be handed it, in any mode) or **Follow
-the mode**. A starter list asks about banking, payments, health, email,
+the mode**. An agent's popup comes up beside the page you are on, never modal
+and never dimming your window, whatever it asks (a site, your tab, reading
+your page, a proposal, signing in): it doesn't take the window or the keyboard
+from what you are doing, so typing never goes into it and Enter never answers
+it; click it to answer. When you are in the agent's chat (the sidebar or the
+chats' tab), it takes the keyboard at once. A starter list asks about banking, payments, health, email,
 password and account sites (sites with *bank*, *paypal*, *health*, *login*,
 *account*… in their name, the words history's topics and describe-it search
 already leave out, and mail.google.com, outlook, proton.me, 1password.com and

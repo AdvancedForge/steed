@@ -479,5 +479,125 @@ class StartedOutOfYourWayTests(PersonAtWork, LiveTabsFixture, unittest.TestCase)
         self.assertEqual(len(window.tabs), before + 1)
 
 
+class AgentsQuestionsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """An agent's question (a permission, a proposal, reading your page) shows
+    beside what you are doing: nothing modal or dimmed, and the keyboard stays
+    where you are typing unless you are in its chat or click the question."""
+
+    def typing(self, window):
+        """You type in the address bar of the page you have open."""
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        field.setText("half-typed address")
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        return field
+
+    def asked(self):
+        queue = self.service.profiles.task_approvals
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        return queue.dialog, queue.dialog.presentation_host()
+
+    @contextmanager
+    def steed_asks(self):
+        """What Steed asks of the window system while the block runs: the
+        windows it activates and the widgets it gives the keyboard. (The
+        offscreen test platform activates every new window by itself, which
+        a desktop told "show without activating" does not.)"""
+        from PyQt6.QtWidgets import QWidget
+
+        from browser.surfaces.html_dialog import HtmlDialog
+
+        activated, focused = [], []
+        activate, focus = HtmlDialog.activateWindow, QWidget.setFocus
+
+        def activating(this):
+            activated.append(this)
+            return activate(this)
+
+        def focusing(this, *args):
+            focused.append(this)
+            return focus(this, *args)
+
+        with (
+            patch.object(HtmlDialog, "activateWindow", activating),
+            patch.object(QWidget, "setFocus", focusing),
+        ):
+            yield activated, focused
+            for _ in range(20):
+                QCoreApplication.processEvents()
+
+    def kept(self, window, field, host, activated, focused):
+        """It showed beside your page and asked for neither the window nor
+        the keyboard."""
+        from browser.surfaces.html_dialog import Scrim
+
+        self.assertTrue(host.isVisible())
+        self.assertFalse(host.isModal())
+        self.assertTrue(host.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating))
+        self.assertNotIn(host, activated)
+        self.assertFalse([w for w in focused if w is host or host.isAncestorOf(w)])
+        self.assertFalse(any(s.isVisible() for s in window.findChildren(Scrim)))
+
+    def test_a_permission_request_leaves_your_keyboard(self):
+        window, _ = self.window()
+        task = self.task()
+        field = self.typing(window)
+        with self.steed_asks() as (activated, focused):
+            self.command(
+                "grant.request",
+                task_id=task,
+                scope={
+                    "origins": [self.origin],
+                    "profile": "private",
+                    "allow_private_network": True,
+                    "actions": ["read", "navigate"],
+                },
+            )
+            dialog, host = self.asked()
+        self.kept(window, field, host, activated, focused)
+        dialog.reject()
+
+    def test_reading_your_page_asks_beside_it_not_over_it(self):
+        # Its review held the window (modal, dimmed) like a dialog of yours.
+        window, _ = self.window()
+        task = self.task()
+        field = self.typing(window)
+        with self.steed_asks() as (activated, focused):
+            receipt = self.command("browser.read_tab", task_id=task, request_id="r1")
+            self.assertEqual(receipt["state"], "awaiting_approval")
+            dialog, host = self.asked()
+        self.kept(window, field, host, activated, focused)
+        dialog.reject()
+
+    def test_in_its_chat_the_question_takes_the_keyboard(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        task = self.task()
+        window.activateWindow()
+        chat = window.agent_sidebar.surface.view
+        chat.setFocus()
+        self.wait_for(
+            lambda: (
+                chat.isAncestorOf(QApplication.focusWidget())
+                or QApplication.focusWidget() is chat
+            )
+        )
+        self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": ["read", "navigate"],
+            },
+        )
+        dialog, host = self.asked()
+        self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
+        dialog.reject()
+
+
 if __name__ == "__main__":
     unittest.main()
