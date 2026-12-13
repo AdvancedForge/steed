@@ -40,7 +40,7 @@ msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; l
 
 #: browser/agents/approvals/start_page_review.py
 msgid "Check before applying:"
-msgstr ""
+msgstr "À vérifier avant d'appliquer :"
 
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
@@ -886,51 +886,51 @@ msgstr "Côté droit"
 
 #: browser/look/theme_check.py
 msgid "Light theme:"
-msgstr ""
+msgstr "Thème clair :"
 
 #: browser/look/theme_check.py
 msgid "Dark theme:"
-msgstr ""
+msgstr "Thème sombre :"
 
 #: browser/look/theme_check.py
 msgid "{name} {name_color} on {under} {under_color} ({ratio}:1)"
-msgstr ""
+msgstr "{name} {name_color} sur {under} {under_color} ({ratio}:1)"
 
 #: browser/look/theme_check.py
 msgid "text can't be read: {pairs}; text needs 4.5:1."
-msgstr ""
+msgstr "du texte est illisible : {pairs}; le texte demande 4,5:1."
 
 #: browser/look/theme_check.py
 msgid "the browser bars' text can't be read: {pairs}; text needs 4.5:1."
-msgstr ""
+msgstr "le texte des barres du navigateur est illisible : {pairs}; le texte demande 4,5:1."
 
 #: browser/look/theme_check.py
 msgid "Set {names} too, in colors (both themes) or in css for this theme only."
-msgstr ""
+msgstr "Définissez aussi {names}, dans colors (les deux thèmes) ou dans css pour ce thème seulement."
 
 #: browser/look/theme_check.py
 msgid "Set chrome {names} too."
-msgstr ""
+msgstr "Définissez aussi {names} dans chrome."
 
 #: browser/look/theme_check.py
 msgid "Change your colours so they read."
-msgstr ""
+msgstr "Changez vos couleurs pour qu'elles se lisent."
 
 #: browser/look/theme_check.py
 msgid "backgrounds that go together don't match: {dark} dark, {light} light."
-msgstr ""
+msgstr "des fonds qui vont ensemble ne s'accordent pas : {dark} sombre, {light} clair."
 
 #: browser/look/theme_check.py
 msgid "Your CSS colours the dark theme only: the light theme keeps Steed's colours there. Give it the same rules too, under :root[data-theme=\"light\"]."
-msgstr ""
+msgstr "Votre CSS ne colore que le thème sombre : le thème clair y garde les couleurs de Steed. Donnez-lui aussi les mêmes règles, sous :root[data-theme=\"light\"]."
 
 #: browser/look/theme_check.py
 msgid "Your CSS colours the light theme only: the dark theme keeps Steed's colours there. Give it the same rules too, under :root[data-theme=\"dark\"]."
-msgstr ""
+msgstr "Votre CSS ne colore que le thème clair : le thème sombre y garde les couleurs de Steed. Donnez-lui aussi les mêmes règles, sous :root[data-theme=\"dark\"]."
 
 #: browser/look/theme_check.py
 msgid "theme \"{theme}\" keeps this profile {theme} whatever the person chooses in Settings → View → Dark appearance; leave theme out unless they asked for it."
-msgstr ""
+msgstr "theme \"{theme}\" garde ce profil en {theme} quoi que la personne choisisse dans Paramètres → Affichage → Apparence sombre; laissez theme de côté à moins qu'on vous l'ait demandé."
 
 #: browser/menus/command_palette.py
 msgid "other window"
