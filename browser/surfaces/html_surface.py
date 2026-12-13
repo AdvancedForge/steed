@@ -95,6 +95,8 @@ FAILURES = {
     "killed": "its page was stopped, perhaps to free memory",
     "normal": "its page was closed",
 }
+# Steed's page colours (root.css --bg), light and dark, by "dark".
+BASE = {False: "#f5f7fb", True: "#151b25"}
 # How long a page that can be closed (a dialog's) loads before its Close
 # button shows beside "Loading…".
 SLOW_MS = 3000
@@ -210,7 +212,8 @@ class HtmlSurface(QWidget):
         # What you had typed, kept while the page sleeps (sleep, _ready).
         self._drafts = None
         self._transparent = False
-        self._painted = None  # The page's own background, once it has drawn.
+        # The page's own background once it has drawn, by look (dark or not).
+        self._painted = {}
         self.generation = ""
         self._state = {}
         self._last_payload = None
@@ -326,20 +329,57 @@ class HtmlSurface(QWidget):
     @transparent.setter
     def transparent(self, value):
         self._transparent = bool(value)
-        # A see-through page waits hidden: under its see-through placeholder,
-        # the engine's first white would show through.
+        # A see-through page's placeholder shows alone when it fails or is
+        # covered (conceal), its page hidden; while it loads, its page is
+        # clear (base_colour), so the host's glass shows through.
         self.stack.setStackingMode(
             QStackedLayout.StackingMode.StackOne
             if self._transparent
             else QStackedLayout.StackingMode.StackAll
         )
+        self.page.setBackgroundColor(self.base_colour(self._appearance(self._state)))
+
+    def base_colour(self, look):
+        """What the page shows where it has drawn nothing yet, from before it
+        loads: clear for a see-through page (its host's glass shows), else
+        the colour it painted last in this look, else its theme's --bg
+        (root.css, or the one you chose in Style). The engine's own is
+        white: a menu flashed a white box before its rows, in dark too (the
+        user, round 2026-12-13)."""
+        if self._transparent:
+            return QColor(0, 0, 0, 0)
+        dark = bool(look.get("dark", False))
+        if dark in self._painted:
+            return self._painted[dark]
+        owner = self._owner()
+        color = QColor()
+        if owner is not None:
+            manager = owner.profile_manager
+            styles = manager.registry.page_style
+            profile = manager.current_profile_name
+            try:
+                # As Steed's pages wear them: the New Tab photo's, then yours.
+                colors = {
+                    **styles.base_palette(profile, dark),
+                    **styles.own_colors(profile),
+                }
+            except (OSError, ValueError, KeyError):
+                colors = {}
+            color = QColor(colors.get("bg", ""))
+        return color if color.isValid() else QColor(BASE[dark])
+
+    def _owner(self):
+        """The browser window this page is in (its profiles and settings),
+        or None."""
+        owner = self.parentWidget()
+        while owner is not None and not hasattr(owner, "profile_manager"):
+            owner = owner.parentWidget()
+        return owner
 
     def _appearance(self, state):
         """state with the window's effects, light or dark and colours."""
         state = dict(state)
-        owner = self.parentWidget()
-        while owner is not None and not hasattr(owner, "profile_manager"):
-            owner = owner.parentWidget()
+        owner = self._owner()
         if owner is not None:
             manager = owner.profile_manager
             style = manager.registry.page_style
@@ -473,6 +513,9 @@ class HtmlSurface(QWidget):
         html = html.replace("{{GENERATION}}", self.generation).replace(
             "{{NONCE}}", nonce
         )
+        # Its look's colour from the engine's first frame, before the page
+        # has drawn anything (see base_colour).
+        self.page.setBackgroundColor(self.base_colour(look))
         self.page.loading_document = True
         self.timeout.start(15000)
         self.page.setHtml(html, QUrl("about:blank"))
@@ -584,7 +627,7 @@ class HtmlSurface(QWidget):
                         webengine.run_in(
                             self.page,
                             "getComputedStyle(document.body).backgroundColor",
-                            self._match_background,
+                            lambda value: self._match_background(value, dark),
                         )
                 else:
                     self._failed("render")
@@ -597,11 +640,8 @@ class HtmlSurface(QWidget):
             "background: %s;"
             % ("transparent" if self.transparent else "#171717" if dark else "#f5f7fb")
         )
-        self.page.setBackgroundColor(
-            QColor(0, 0, 0, 0)
-            if self.transparent  # The host draws rounded, see-through glass.
-            else self._painted or QColor("#151b25" if dark else "#f5f7fb")
-        )
+        # The host draws rounded, see-through glass for a transparent one.
+        self.page.setBackgroundColor(self.base_colour(state))
         webengine.run_in(
             self.page, f"window.steedUI && window.steedUI.render({payload})", rendered
         )
@@ -762,14 +802,15 @@ class HtmlSurface(QWidget):
                 + ")",
             )
 
-    def _match_background(self, value):
+    def _match_background(self, value, dark=False):
         found = re.fullmatch(
             r"rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)", str(value or "")
         )
         if self.gone or found is None or found[4] not in (None, "1"):
             return
-        self._painted = QColor(*(int(found[i]) for i in (1, 2, 3)))
-        self.page.setBackgroundColor(self._painted)
+        painted = QColor(*(int(found[i]) for i in (1, 2, 3)))
+        self._painted[bool(dark)] = painted
+        self.page.setBackgroundColor(painted)
 
     def conceal(self):
         """Cover stale pixels synchronously before publishing a private state."""

@@ -1,0 +1,148 @@
+"""What Steed's popups show before their page has drawn. A right-click menu
+flashed a white box saying "Loading…", then an empty "Browser menu" panel,
+before its rows (the user, round 2026-12-13): under its glass the engine's
+white showed while the page loaded. Now a popup shows only its glass (the
+window behind it, frosted) or its theme's colour until its page can show
+what it holds."""
+
+import time
+import unittest
+from pathlib import Path
+
+from PyQt6.QtCore import QEvent, QObject, QPoint, QUrl
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QMenu
+
+from browser.surfaces.html_surface import HtmlSurface
+from surfaces.html_menus_support import HtmlMenuFixture
+
+# A page darker than any menu, to see a menu's glass against.
+DARK_PAGE_COLOUR = "#203040"
+DARK_PAGE = (
+    f"<!doctype html><body style='margin:0; background:{DARK_PAGE_COLOUR}'></body>"
+)
+
+
+def a_menu(window):
+    """A right-click menu as a page's: a few rows and separators."""
+    menu = QMenu(window)
+    for text in ("Back", "Forward", "Reload", None, "Save Page As…", "Print…"):
+        if text is None:
+            menu.addSeparator()
+        else:
+            menu.addAction(text)
+    return menu
+
+
+def white_share(image):
+    """The share of an image's pixels that are (nearly) pure white."""
+    white = count = 0
+    for y in range(0, image.height(), 3):
+        for x in range(0, image.width(), 3):
+            color = image.pixelColor(x, y)
+            count += 1
+            if min(color.red(), color.green(), color.blue()) >= 250:
+                white += 1
+    return white / max(1, count)
+
+
+class Painted(QObject):
+    """Notes that a widget has painted (a new window's first frame is its
+    own once it has)."""
+
+    def __init__(self, widget):
+        super().__init__(widget)
+        self.painted = False
+        widget.installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.Paint:
+            self.painted = True
+        return False
+
+
+class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
+    def look(self, dark, page=None):
+        """A window in the dark or light look; page: the HTML its tab shows."""
+        self.config.set("dark_mode", dark)
+        window = self.window()
+        manager = window.profile_manager
+        self.assertEqual(
+            manager.registry.page_style.dark(manager.current_profile_name), dark
+        )
+        if page is not None:
+            path = Path(self.directory.name) / "behind.html"
+            path.write_text(page, encoding="utf-8")
+            loaded = []
+            window.tabs[0].loadFinished.connect(loaded.append)
+            window.tabs[0].load(QUrl.fromLocalFile(str(path)))
+            self.wait_for(lambda: loaded)
+            # Drawn, not only loaded: the menu's glass is a copy of it.
+            spot = window.mapFromGlobal(window.mapToGlobal(QPoint(400, 300)))
+            self.wait_for(
+                lambda: (
+                    window.grab().toImage().pixelColor(spot).name() == DARK_PAGE_COLOUR
+                )
+            )
+        return window
+
+    def right_click(self, window):
+        return window._show_html_menu(
+            a_menu(window), window.mapToGlobal(QPoint(400, 300)), context=True
+        )
+
+    def frames_before_rows(self, popup):
+        """The screen where the menu is, every few milliseconds from its
+        first paint until its page has drawn: (what shows, what is behind
+        it)."""
+        frames = []
+        painted = Painted(popup)
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            if popup.surface.stack.currentWidget() is popup.surface.view:
+                break
+            if not painted.painted:
+                QTest.qWait(1)
+                continue
+            area = popup.geometry()
+            shown = popup.screen().grabWindow(
+                0, area.x(), area.y(), area.width(), area.height()
+            )
+            frames.append((shown.toImage(), popup.backdrop.toImage()))
+            QTest.qWait(4)
+        return frames
+
+    def test_a_right_click_menu_shows_only_its_glass_until_its_rows(self):
+        for dark in (True,):
+            with self.subTest(dark=dark):
+                # Over a dark page, so its glass is dark whatever the look.
+                window = self.look(dark, DARK_PAGE)
+                popup = self.right_click(window)
+                frames = self.frames_before_rows(popup)
+                self.assertTrue(frames, "no frame before the rows showed")
+                for shown, behind in frames:
+                    # Its rounded corners show the window behind, not a box.
+                    for x, y in ((1, 1), (shown.width() - 2, shown.height() - 2)):
+                        self.assertEqual(
+                            shown.pixelColor(x, y), behind.pixelColor(x, y)
+                        )
+                    # No white: the engine's page before it had drawn.
+                    self.assertLess(white_share(shown), 0.01)
+                self.ready(popup)
+                popup.close()
+
+    def test_a_page_wears_its_look_before_it_loads(self):
+        window = self.look(True)
+        # A see-through page (a menu's glass) is clear from the start.
+        popup = self.right_click(window)
+        self.assertEqual(popup.surface.page.backgroundColor().alpha(), 0)
+        popup.close()
+        # Another is its theme's colour (as the window's Steed pages), not white.
+        surface = HtmlSurface("dialog", window, label="dialog")
+        self.assertEqual(surface.page.backgroundColor(), window._page_base_color())
+        self.assertNotEqual(surface.page.backgroundColor().name(), "#ffffff")
+        surface.dispose()
+
+
+if __name__ == "__main__":
+    unittest.main()
