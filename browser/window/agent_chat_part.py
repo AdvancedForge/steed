@@ -274,7 +274,7 @@ class AgentChatPart:
         return self.ask_agent(tab, page="", agent=agent, follow_up=True)
 
     def agent_message(
-        self, text, *, send=False, new_chat=False, agent=None, about=None
+        self, text, *, send=False, new_chat=False, agent=None, about=None, quiet=False
     ):
         """Open the agent sidebar on a conversation (the one shown, else any
         connected one, else a new chat; new_chat: always a new one) with
@@ -283,12 +283,15 @@ class AgentChatPart:
         there as a draft and is sent once the agent is connected. agent: only
         a chat with that agent (key), or a new one with it. about: the page
         the text is about; a chat about another one is left to itself and a
-        new chat starts."""
+        new chat starts. quiet: work started out of your way
+        (_agent_message_quietly)."""
         if self._closing or self.profile_manager.is_private():
             self.status_bar.showMessage(
                 f"Agents are not available in {self._private_place()}.", 5000
             )
             return None
+        if quiet:
+            return self._agent_message_quietly(text, new_chat=new_chat, agent=agent)
         self._show_agent_panel()
         sidebar = self.agent_sidebar
         if sidebar is None:
@@ -365,6 +368,57 @@ class AgentChatPart:
             sidebar.set_draft(text, prepared=True)
         self._type_in_chat(sidebar)
         return task
+
+    def _agent_message_quietly(self, text, *, new_chat=False, agent=None):
+        """A message sent for work started out of your way (an automation, a
+        watch's Then… at once): the chat starts or the message goes, but the
+        sidebar doesn't open, the chats' tab doesn't come forward, the chat
+        you have open stays and nothing asks or takes the keyboard (round
+        22). Its reply notifies you as replies do. The chat's task, or None
+        when none could start (no agent set up, no room without asking)."""
+        sidebar = self._agent_sidebar_out_of_sight()
+        if sidebar is None:
+            return None
+        providers = self.profile_manager.registry.agent_providers
+        service = self.profile_manager.registry.tasks
+
+        def wanted(task):
+            if agent is None:
+                return True
+            return providers.chats.get(task, {}).get("agent_key") == agent
+
+        task = None
+        if not new_chat:
+            shown = sidebar._task_id
+            owns = getattr(sidebar, "owns", lambda _task: True)
+            task = next(
+                (
+                    t
+                    for t in (shown, *providers.chats)
+                    if t in service.external_tasks and wanted(t) and owns(t)
+                ),
+                None,
+            )
+        if task is None:
+            task = sidebar.start_chat(agent, quiet=True)
+            if task is None:
+                return None
+            providers.hold(task)
+            sidebar.hold_message(task, text)  # Sent once it has connected.
+            return task
+        try:
+            service.send_message(task, text)
+        except (ValueError, OSError, RuntimeError) as error:
+            self.status_bar.showMessage(str(error), 5000)
+            return None
+        return task
+
+    def _agent_sidebar_out_of_sight(self):
+        """The agent sidebar, made if need be but not shown: left as it is
+        (docked, hidden or in its tab)."""
+        if self.agent_sidebar is None:
+            self._toggle_agent_sidebar(True, quietly=True)
+        return self.agent_sidebar
 
     def _chat_about(self, task, about):
         """Whether to bring a page into this chat rather than a new one: it
@@ -591,8 +645,11 @@ class AgentChatPart:
             return
         self._toggle_agent_sidebar(True)
 
-    def _toggle_agent_sidebar(self, visible):
-        if visible:
+    def _toggle_agent_sidebar(self, visible, *, quietly=False):
+        """Show or hide the agent sidebar (made the first time). quietly:
+        only made, hidden, for work started out of your way
+        (_agent_sidebar_out_of_sight); nothing shown, moved or asked."""
+        if visible and not quietly:
             from browser.window import tips
 
             QTimer.singleShot(
@@ -602,7 +659,7 @@ class AgentChatPart:
                     and tips.offer(self, "agent", getattr(self, "agent_sidebar", None))
                 ),
             )
-        if self.agent_tab is not None and visible:
+        if self.agent_tab is not None and visible and not quietly:
             # Asked for the sidebar: the chats leave their tab for it.
             tab = self.agent_tab
             self._return_agent_sidebar(tab)
@@ -624,6 +681,8 @@ class AgentChatPart:
                 from browser.agents.tasks.task_store import plain_failure
 
                 self.agent_sidebar_action.setChecked(False)
+                if quietly:
+                    return
                 QMessageBox.warning(
                     self,
                     "Agents",
@@ -631,10 +690,13 @@ class AgentChatPart:
                 )
                 return
             self.agent_sidebar.setTitleBarWidget(QWidget(self.agent_sidebar))
+            if quietly:
+                self.agent_sidebar.hide()  # Docked hidden: the page keeps its room.
             self.addDockWidget(self._sidebar_dock_area(), self.agent_sidebar)
             self._agent_alerts()
             if (
-                self.data_panels_dock is not None
+                not quietly
+                and self.data_panels_dock is not None
                 and not self.data_panels_dock.isFloating()
                 and self.dockWidgetArea(self.agent_sidebar)
                 == self.dockWidgetArea(self.data_panels_dock)
@@ -655,6 +717,8 @@ class AgentChatPart:
             )
         if self.agent_sidebar is not None:
             self.agent_sidebar.set_private(self.profile_manager.is_private())
+            if quietly:
+                return
             self.agent_sidebar.setVisible(visible)
             if visible:
                 self.agent_sidebar.raise_()

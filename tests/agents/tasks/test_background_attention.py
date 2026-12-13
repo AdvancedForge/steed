@@ -364,5 +364,120 @@ class AgentsPagesAsTabsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         self.assertTrue(mine.isVisible())
 
 
+class StartedOutOfYourWayTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """Automations and a watch's Then… at once start an agent's work while you
+    do something else: the chat starts, but nothing opens, comes forward,
+    changes the chat you have open or takes the keyboard."""
+
+    def stand_ins(self):
+        """A chat that starts (no real agent here) and what it was sent."""
+        from browser.agents.chat.agent_sidebar import AgentSidebar
+
+        started, held = [], []
+
+        def start_chat(this, agent=None, leaving=None, *, quiet=False):
+            started.append(quiet)
+            return "fresh"
+
+        def hold_message(this, task_id, text):
+            held.append((task_id, text))
+            return True
+
+        return (
+            started,
+            held,
+            (
+                patch.object(AgentSidebar, "start_chat", start_chat),
+                patch.object(AgentSidebar, "hold_message", hold_message),
+            ),
+        )
+
+    def test_a_chat_starts_without_the_sidebar_opening(self):
+        window, _ = self.window()
+        self.busy(window)
+        started, held, patches = self.stand_ins()
+        with patches[0], patches[1], self.left_alone(window):
+            task = window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertEqual(task, "fresh")
+        self.assertEqual(started, [True])
+        self.assertEqual(held, [("fresh", "Brief")])
+        self.assertIsNotNone(window.agent_sidebar)
+        self.assertFalse(window.agent_sidebar.isVisible())
+
+    def test_chats_in_their_tab_stay_behind_yours(self):
+        window, _ = self.window()
+        window._open_agent_tab()
+        self.flush()
+        self.busy(window)
+        started, held, patches = self.stand_ins()
+        with patches[0], patches[1], self.left_alone(window):
+            window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertEqual(held, [("fresh", "Brief")])
+
+    def test_no_agent_set_up_opens_nothing(self):
+        from browser.agents.chat.agent_sidebar import AgentSidebar
+
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        self.busy(window)
+        # Asked by you, it would offer to add an assistant (a dialog).
+        with (
+            patch.object(AgentSidebar, "_agent_choices", lambda this: []),
+            self.left_alone(window),
+        ):
+            task = window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertIsNone(task)
+
+    def test_a_watchs_then_at_once_starts_quietly_and_a_click_brings_it(self):
+        window, _ = self.window()
+        window._watch_alerts()
+        self.busy(window)
+        watch = {
+            "id": "w",
+            "title": "Kettle",
+            "url": self.origin + "/live",
+            "then": "add it to my cart",
+            "then_mode": "now",
+        }
+        notes = []
+        with (
+            patch(
+                "browser.desktop.notifications.Notifications.notify",
+                lambda this, *args, **kwargs: notes.append((args, kwargs)) or 0,
+            ),
+            patch.object(BrowserWindow, "agent_message") as message,
+        ):
+            with self.left_alone(window):
+                self.service.profiles.watches.fired.emit(watch, "It is $44.")
+            self.assertTrue(message.call_args.kwargs["quiet"])
+            # Asked first instead: your click starts it, in front.
+            message.reset_mock()
+            self.service.profiles.watches.fired.emit(
+                {**watch, "then_mode": "ask"}, "It is $44."
+            )
+            notes[-1][1]["on_click"]()
+            self.assertFalse(message.call_args.kwargs.get("quiet", False))
+
+    def test_an_automations_chat_and_page_wait_behind_yours(self):
+        window, _ = self.window()
+        window._watch_alerts()
+        automations = self.service.profiles.automations
+        self.busy(window)
+        before = len(window.tabs)
+        with (
+            patch(
+                "browser.desktop.notifications.Notifications.notify",
+                lambda this, *args, **kwargs: 0,
+            ),
+            patch.object(BrowserWindow, "agent_message", return_value="t") as message,
+            self.left_alone(window),
+        ):
+            automations.chat.emit({"id": "a", "name": "Morning"}, "What's new?")
+            automations.open_page.emit(self.origin + "/live")
+        self.assertTrue(message.call_args.kwargs["quiet"])
+        self.assertEqual(len(window.tabs), before + 1)
+
+
 if __name__ == "__main__":
     unittest.main()

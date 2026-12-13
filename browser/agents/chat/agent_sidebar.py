@@ -2548,18 +2548,22 @@ class AgentSidebar(QDockWidget):
         )
         dialog.show()
 
-    def start_chat(self, agent=None, leaving=None):
+    def start_chat(self, agent=None, leaving=None, *, quiet=False):
         """A new chat with the agent for new chats (or agent, this once),
         shown and selected; the chat's task, or None when none could start.
         An open chat with that agent and model that nothing was sent in yet
         is that new chat. leaving: the chat it replaces (another agent for
-        it), the first to end when there is no room."""
+        it), the first to end when there is no room. quiet: started out of
+        your way (an automation, a watch's Then…: round 22): not selected,
+        and nothing asks (no agent set up, or no room without asking, is
+        None)."""
         if self._private or self.providers is None or not self.state.get("available"):
             return None
         if not self._agent_choices():
             # Nothing set up yet (no model, no Codex or Claude Code installed):
             # choosing one comes first, not a chat that fails.
-            self.add_assistant()
+            if not quiet:
+                self.add_assistant()
             return None
         rule = getattr(self.browser_window, "workspace_agents", lambda: "allowed")()
         if rule == "never":
@@ -2577,6 +2581,8 @@ class AgentSidebar(QDockWidget):
 
             model = agent_models.chosen(self._config(), agent)
         if agent.startswith("web:"):
+            if quiet:
+                return None  # A website chat opens beside your pages: yours to open.
             site = next(
                 (
                     s
@@ -2594,7 +2600,7 @@ class AgentSidebar(QDockWidget):
         if task_id is not None and claim is not None:
             claim(task_id, self)  # A chat kept ready is this window's now.
         self._set_aside_now = None
-        if task_id is None and not self._make_room(leaving):
+        if task_id is None and not self._make_room(leaving, quiet=quiet):
             return None
         before = set(getattr(self.providers, "chats", None) or ())
         try:
@@ -2612,6 +2618,8 @@ class AgentSidebar(QDockWidget):
             )
             self._error = ""
             self.refresh()
+            if quiet:
+                return task_id  # The chat you have open stays.
             self.select_task(task_id)
             if carried is not None and not self.draft.strip():
                 self.set_draft(self._drafts.pop(carried))
@@ -2621,7 +2629,7 @@ class AgentSidebar(QDockWidget):
             self._publish()
             return None
 
-    def _make_room(self, leaving=None):
+    def _make_room(self, leaving=None, *, quiet=False):
         """True when there is room for a new chat. With as many going as
         Steed runs, the chat waiting for you used longest ago rests (its next
         message starts it again where it left off), and the new chat says so;
@@ -2641,8 +2649,9 @@ class AgentSidebar(QDockWidget):
             # it, and the question said it closes (no other chat to close).
             return replace(leaving, self)
         if not waiting:
-            self._error = BUSY_MESSAGE
-            self._publish()
+            if not quiet:
+                self._error = BUSY_MESSAGE
+                self._publish()
             return False
         # The one used longest ago rests, without asking, when it can carry
         # on with its next message (round 12, ai: "Close a chat?" came over
@@ -2653,6 +2662,8 @@ class AgentSidebar(QDockWidget):
             if set_aside(task_id, self):
                 self._set_aside_now = title
                 return True
+        if quiet:
+            return False  # Which chat to close is yours to say, when you start one.
         chosen = self._choose_chat_to_end(waiting)
         return chosen is not None and self.providers.end_idle(chosen, self)
 
