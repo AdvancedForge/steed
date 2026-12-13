@@ -14,6 +14,7 @@ from unittest.mock import patch
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QEvent, Qt
 from PyQt6.QtGui import QImage
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QLabel
 
 from agents.pages.live_tabs_support import LiveTabsFixture
@@ -49,10 +50,13 @@ class PersonAtWork:
         window._new_tab(url="about:blank")
         window.activateWindow()
         field = window.address_bar.address_input
+        # Suggestions off (their list is a window of its own).
+        field.textEdited.disconnect(window.address_bar._suggest)
         field.setFocus()
-        field.setText("half-typed address")
         self.wait_for(lambda: QApplication.activeWindow() is window)
         self.wait_for(lambda: QApplication.focusWidget() is field)
+        QTest.keyClicks(field, "half-typed address")
+        self.assertTrue(field.editing())
         return window.tabs[window.current_tab_index]
 
     @contextmanager
@@ -69,7 +73,8 @@ class PersonAtWork:
         switch = BrowserWindow._switch_tab
 
         def switching(this, index):
-            switched.append(index)
+            if this is not window or this.tabs[index] is not mine:
+                switched.append(index)  # Another tab chosen, if only for a moment.
             return switch(this, index)
 
         with (
@@ -346,6 +351,18 @@ class AgentsPagesAsTabsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         window._switch_tab(window.tabs.index(panel.tab))
         self.flush()
         self.assertTrue(panel.view.isVisible())
+
+    def test_its_tab_closing_leaves_yours_and_your_typing(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        self.assertGreater(window.current_tab_index, window.tabs.index(tab))
+        with self.left_alone(window):
+            self.command("session.close", task_id=task, session_id=session)
+            self.flush()
+        self.assertNotIn(tab, window.tabs)
 
     def test_a_tab_opened_before_yours_keeps_yours_in_front(self):
         window, _ = self.window()
