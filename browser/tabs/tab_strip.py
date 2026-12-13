@@ -708,6 +708,7 @@ class TabStrip(QWidget):
     def _build_view(self):
         self.surface = HtmlSurface("tabs", self, label="tab strip", command_limit=2000)
         # A loading notice cannot fit in a single tab row: the tabs, plainly.
+        self.surface.notices = False
         self.surface.notice.hide()
         self.stand_in = StandIn(self)
         self.surface.command.connect(self._command)

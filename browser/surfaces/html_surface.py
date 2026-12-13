@@ -100,6 +100,9 @@ BASE = {False: "#f5f7fb", True: "#151b25"}
 # How long a page that can be closed (a dialog's) loads before its Close
 # button shows beside "Loading…".
 SLOW_MS = 3000
+# How long a page loads before its placeholder says "Loading…": a menu's
+# rows come in a blink, and "Loading…" flashed before each of them.
+LOADING_MS = 400
 # Pages whose <select>s stay the engine's own; every other page gets Steed's
 # choice controls (controls.js). None now: the agent panel's agent, model and
 # spending lists are Steed's glass lists too (round 14).
@@ -235,6 +238,9 @@ class HtmlSurface(QWidget):
         self.notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.notice.setStyleSheet("color: #8a93a6; font-size: 13px;")
         layout.addWidget(self.notice)
+        # Its placeholder says what is happening (Loading…, what failed);
+        # False where there is no room for words (the tab strip's one row).
+        self.notices = True
         buttons = QHBoxLayout()
         buttons.addStretch()
         self.retry = QPushButton("Try again", self.fallback)
@@ -311,6 +317,10 @@ class HtmlSurface(QWidget):
         self.slow = QTimer(self)
         self.slow.setSingleShot(True)
         self.slow.timeout.connect(self._slow)
+        # "Loading…" shows once the page has taken a moment (LOADING_MS).
+        self.waiting = QTimer(self)
+        self.waiting.setSingleShot(True)
+        self.waiting.timeout.connect(self._still_loading)
         self.reload()
 
     @property
@@ -412,7 +422,7 @@ class HtmlSurface(QWidget):
         self._last_payload = None
         self.reloading.emit()
         self.stack.setCurrentWidget(self.fallback)
-        self.notice.setText("Loading…")
+        self._loading()
         self.retry.hide()
         self.close_button.hide()
         self.slow.start(SLOW_MS)
@@ -524,6 +534,21 @@ class HtmlSurface(QWidget):
         if not ok:
             self._failed("load")
 
+    def _loading(self):
+        """Its placeholder will say "Loading…", once the page has taken a
+        moment (LOADING_MS) rather than for the blink it usually takes."""
+        self.notice.setText("Loading…")
+        self.notice.hide()
+        self.waiting.start(LOADING_MS)
+
+    def _still_loading(self):
+        if (
+            not self.gone
+            and self.notices
+            and self.stack.currentWidget() is not self.view
+        ):
+            self.notice.show()
+
     def _slow(self):
         """Still loading: a page that can be closed offers its Close button
         (Escape closes it too), rather than "Loading…" with no way out."""
@@ -613,6 +638,7 @@ class HtmlSurface(QWidget):
                     self.fallback.hide()  # Not left under the page.
                     self.opened = True
                     self.slow.stop()
+                    self.waiting.stop()
                     if first:
                         self.drawn.emit()
                     wanted, self._focus_pending = self._focus_pending, None
@@ -771,7 +797,7 @@ class HtmlSurface(QWidget):
         self._scroll_back = scroll
         self._drafts = drafts or None
         self.stack.setCurrentWidget(self.fallback)
-        self.notice.setText("Loading…")
+        self._loading()
         self.retry.hide()
         self.close_button.hide()
         # Shown again, the engine loads the document it had: this lets it.
@@ -784,6 +810,7 @@ class HtmlSurface(QWidget):
             return
         self.asleep = False
         self.timeout.start(15000)
+        self._loading()
         if self._scroll_back:
             self.drawn.connect(self._restore_scroll)
         webengine.wake(self.page)
@@ -816,7 +843,9 @@ class HtmlSurface(QWidget):
         """Cover stale pixels synchronously before publishing a private state."""
         if not self.disposed:
             self.stack.setCurrentWidget(self.fallback)
+            self.waiting.stop()
             self.notice.setText("Switching profile…")
+            self.notice.setVisible(self.notices)
             self.retry.hide()
 
     @property
@@ -848,9 +877,11 @@ class HtmlSurface(QWidget):
         self.failure = reason if reason in FAILURES else "load"
         self.timeout.stop()
         self.slow.stop()
+        self.waiting.stop()
         self.stack.setCurrentWidget(self.fallback)
         self.fallback.show()
         self.notice.setText(failure_text(self.name, self.failure, self.opened))
+        self.notice.setVisible(self.notices)
         self.retry.show()
         self.close_button.setVisible(self.closable)
         self.failed.emit(self.failure)
@@ -866,5 +897,6 @@ class HtmlSurface(QWidget):
         self.ready = False
         self.timeout.stop()
         self.slow.stop()
+        self.waiting.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)

@@ -14,6 +14,7 @@ from PyQt6.QtCore import QEvent, QObject, QPoint, QUrl
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QMenu
 
+from browser.surfaces import html_surface
 from browser.surfaces.html_surface import HtmlSurface
 from surfaces.html_menus_support import HtmlMenuFixture
 
@@ -165,6 +166,35 @@ class FirstFrameTests(HtmlMenuFixture, unittest.TestCase):
             "visible",
         )
         popup.close()
+
+    def test_loading_is_said_only_once_a_page_takes_a_while(self):
+        # "Loading…" came and went in a blink before every menu's rows.
+        window = self.window()
+        with patch.object(HtmlSurface, "_ready"):
+            popup = self.right_click(window)
+            surface = popup.surface
+            started = time.monotonic()
+            self.assertEqual(surface.notice.text(), "Loading…")
+            self.assertFalse(surface.notice.isVisible())
+            self.wait_for(lambda: surface.notice.isVisible())
+            self.assertGreaterEqual(
+                time.monotonic() - started, html_surface.LOADING_MS / 1000 - 0.05
+            )
+            popup.close()
+
+    def test_the_tab_strip_says_nothing_while_it_loads(self):
+        # Its one row has no room for words: its stand-in shows instead.
+        window = self.window()
+        with patch.object(HtmlSurface, "_ready"):
+            surface = HtmlSurface("tabs", window, label="tab strip")
+            surface.notices = False
+            surface.resize(400, 40)
+            surface.show()
+            QTest.qWait(html_surface.LOADING_MS + 200)
+            self.assertFalse(surface.notice.isVisible())
+            surface._failed("load")
+            self.assertFalse(surface.notice.isVisible())
+            surface.dispose()
 
 
 if __name__ == "__main__":
