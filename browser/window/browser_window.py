@@ -208,6 +208,8 @@ class BrowserWindow(
         self.settings_dialog = None
         self._menu_anchor = None
         self._html_menu = None
+        # The next menu's page, made ahead (html_menu.ReadyMenu).
+        self._ready_menu = None
         self._dictation = None
         self._dictation_dialog = None
         self._web_speech = None

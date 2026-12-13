@@ -207,6 +207,32 @@ engine means another version of that one module. It provides:
   again by themselves when next shown (`tests/surfaces/test_interface_profile.py`). steed:features asks its https test
   page there too (`engine_features.FeatureProbe`; its settings left at the
   engine's defaults, it answers as a fresh private profile would).
+- **What a Steed page shows before it has drawn:** from the engine's first
+  frame, its look's colour (the colour it painted last in that look, else
+  the window's colour for Steed's pages), or nothing at all under a menu's or
+  popover's glass, so the window behind shows through
+  (`HtmlSurface.base_colour`). The engine's own is white: every right-click
+  menu flashed a white box with "Loading…" in it, in dark too (the user,
+  round 2026-12-13), because a see-through page was meant to wait hidden
+  and Qt's `QStackedLayout` hides nothing on switching to one-at-a-time
+  while its first widget, the placeholder, is current. A menu's page shows
+  nothing of its own until its rows (`menu.css`: `html:not(.drawn) body`;
+  its empty "Browser menu" panel showed for a frame), and a placeholder says
+  "Loading…" only once a page has taken 0.4 s (`LOADING_MS`), not for the
+  blink a menu takes (`tests/surfaces/test_first_frames.py`).
+- **Menus open on a page made ahead** (Memory: **Menus**, kept ready in
+  Balanced and Performance): each menu started a renderer process and
+  loaded its page as it opened. `html_menu.ReadyMenu` keeps the next one
+  loaded in each window (one renderer, about 20 MB), made 1.5 s after the
+  window opens and half a second after each menu closes; Memory saver, low memory and
+  Simpler tabs and menus free it. Offscreen on the development machine
+  (median of 7) a right-click menu's rows first painted 76 ms after the
+  click, its page shown after 48 ms; on the page made ahead, 50 ms and
+  12 ms. The page waits in a window never put on the screen
+  (`WA_DontShowOnScreen`), so it has drawn, see-through, at a menu's size:
+  kept hidden instead, a menu showed it at Qt's 100×30 first, in fragments
+  (`tests/surfaces/test_ready_menus.py`). It loads and waits drawing
+  nothing until a menu gives it its rows (`HtmlSurface.held`).
 - **The developer tools' profiles:** not that one (its lock refuses their
   `devtools:` page, and it holds only Steed's own documents). Each browsing
   profile's DevTools have a private profile of their own, shared by its
@@ -261,6 +287,7 @@ does, opens on click:
 | Unload background tabs | after 15 min | after 4 h | never |
 | Restored tabs | load when selected | load when selected | load all at startup |
 | Command palette | freed on close | kept 1 min | preloaded and kept |
+| Menus | built when opened | one kept ready | one kept ready |
 | When the computer runs low on memory | switch to Memory saver | switch to Memory saver | keep settings |
 | Return freed memory | on | on | off |
 

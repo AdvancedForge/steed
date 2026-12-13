@@ -21,6 +21,13 @@ class MemoryPart:
         """Window parts of the memory mode: palette and background tabs."""
         if self._closing:
             return
+        from browser.surfaces import html_menu
+
+        if self._memory["keep_menu_ready"]:
+            # The next menu's page, made ahead once the window has settled.
+            QTimer.singleShot(html_menu.READY_MS, self._prepare_menu)
+        else:
+            self._prepare_menu()  # Memory saver: frees one made before.
         keep = self._memory["palette_keep_seconds"]
         if self._palette is not None:
             self._palette.keep_ms = keep * 1000

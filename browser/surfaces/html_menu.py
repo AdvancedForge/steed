@@ -29,6 +29,11 @@ MAX_WIDTH = 440
 ROOT_MAX_HEIGHT = 760
 # The ☰ menu's zoom row: its buttons, and the step each takes.
 ZOOM_STEPS = {"zoom-out": -1, "zoom-reset": 0, "zoom-in": 1}
+# The next menu's page (Memory: Menus, Keep one ready) is made this long
+# after a window opens, and AGAIN_MS after a menu closes: out of the way of
+# what you are doing, ready for the next right-click.
+READY_MS = 1500
+AGAIN_MS = 500
 
 
 def attach(button, menu, window):
@@ -42,6 +47,68 @@ def attach(button, menu, window):
 
     button.clicked.connect(show)
     return show
+
+
+class ReadyMenu(QWidget):
+    """The page the window's next menu opens on, made ahead (Memory: Menus,
+    Keep one ready). Each menu started a page process and loaded its page
+    as it opened: about 50 ms on a quiet computer, seconds on a busy one
+    (the user, round 2026-12-13). It waits in a window never put on the
+    screen, so it lays out and draws (see-through: nothing) at a menu's
+    size; kept hidden instead, a menu showed it at Qt's 100×30 first, in
+    fragments."""
+
+    def __init__(self, owner):
+        super().__init__(owner, Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.resize(WIDTH, 360)
+        self.surface = None
+
+    def prepare(self):
+        """Make the next menu's page, unless one is waiting."""
+        if self.surface is not None:
+            return
+        surface = self.surface = HtmlSurface("menu", self, label="browser menu")
+        surface.held = True
+        surface.transparent = True
+        # Its process ended while it waited (pages of Steed's share them):
+        # the dead page goes; the next is made after the next menu closes.
+        surface.failed.connect(
+            lambda _reason: self._failed(surface), Qt.ConnectionType.QueuedConnection
+        )
+        self.layout().addWidget(surface)
+        self.show()
+
+    def _failed(self, surface):
+        if self.surface is surface:  # Not one a menu has taken since.
+            self.dispose()
+
+    def take(self, menu):
+        """The waiting page, moved into menu, if it is ready; else None (the
+        menu makes its own)."""
+        surface = self.surface
+        if surface is None or sip.isdeleted(surface):
+            self.surface = None
+            return None
+        if surface.disposed or not surface.ready or surface.failure:
+            if surface.failure:
+                self.dispose()  # Crashed or failed: the next one is made anew.
+            return None
+        self.surface = None
+        self.layout().removeWidget(surface)
+        surface.setParent(menu)
+        surface.show()
+        return surface
+
+    def dispose(self):
+        """Free the waiting page (Memory saver, the window closing)."""
+        surface, self.surface = self.surface, None
+        if surface is not None and not sip.isdeleted(surface):
+            surface.dispose()
+            surface.deleteLater()
 
 
 class HtmlMenu(QDialog):
@@ -78,7 +145,10 @@ class HtmlMenu(QDialog):
         self.focus_first = False
         # Right-click menus have no settings section and open at the cursor.
         self.context_menu = context
-        self.surface = HtmlSurface("menu", self, label="browser menu")
+        ready = getattr(owner, "_ready_menu", None)
+        self.surface = (ready.take(self) if ready is not None else None) or (
+            HtmlSurface("menu", self, label="browser menu")
+        )
         self.surface.command.connect(self.command)
         self.surface.restarted.connect(self._page_restarted)
         self.surface.reloading.connect(self.reload)
@@ -682,6 +752,10 @@ class HtmlMenu(QDialog):
             self.timer.stop()
             QApplication.instance().removeEventFilter(self)
             self.surface.dispose()
+            # The next menu's page, made once this one has gone.
+            prepare = getattr(self.owner, "_prepare_menu", None)
+            if prepare is not None:
+                QTimer.singleShot(AGAIN_MS, prepare)
             parent = self.parent_menu
             if parent is not None and not parent.closed:
                 # Back in the menu it came from (← or Escape): that menu has

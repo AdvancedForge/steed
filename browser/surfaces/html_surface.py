@@ -95,9 +95,14 @@ FAILURES = {
     "killed": "its page was stopped, perhaps to free memory",
     "normal": "its page was closed",
 }
+# Steed's page colours (root.css --bg), light and dark, by "dark".
+BASE = {False: "#f5f7fb", True: "#151b25"}
 # How long a page that can be closed (a dialog's) loads before its Close
 # button shows beside "Loading…".
 SLOW_MS = 3000
+# How long a page loads before its placeholder says "Loading…": a menu's
+# rows come in a blink, and "Loading…" flashed before each of them.
+LOADING_MS = 400
 # Pages whose <select>s stay the engine's own; every other page gets Steed's
 # choice controls (controls.js). None now: the agent panel's agent, model and
 # spending lists are Steed's glass lists too (round 14).
@@ -203,6 +208,9 @@ class HtmlSurface(QWidget):
         # Put to sleep while hidden (Memory saver): no page process until
         # shown again; see sleep().
         self.asleep = False
+        # Made ahead (a menu's page, html_menu.ReadyMenu): it loads and waits,
+        # drawing nothing, until its first state (publish).
+        self.held = False
         # Its page's process ended while it was hidden: it loads again when
         # next shown (_renderer_ended).
         self.reload_when_shown = False
@@ -210,7 +218,8 @@ class HtmlSurface(QWidget):
         # What you had typed, kept while the page sleeps (sleep, _ready).
         self._drafts = None
         self._transparent = False
-        self._painted = None  # The page's own background, once it has drawn.
+        # The page's own background once it has drawn, by look (dark or not).
+        self._painted = {}
         self.generation = ""
         self._state = {}
         self._last_payload = None
@@ -232,6 +241,9 @@ class HtmlSurface(QWidget):
         self.notice.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.notice.setStyleSheet("color: #8a93a6; font-size: 13px;")
         layout.addWidget(self.notice)
+        # Its placeholder says what is happening (Loading…, what failed);
+        # False where there is no room for words (the tab strip's one row).
+        self.notices = True
         buttons = QHBoxLayout()
         buttons.addStretch()
         self.retry = QPushButton("Try again", self.fallback)
@@ -308,6 +320,10 @@ class HtmlSurface(QWidget):
         self.slow = QTimer(self)
         self.slow.setSingleShot(True)
         self.slow.timeout.connect(self._slow)
+        # "Loading…" shows once the page has taken a moment (LOADING_MS).
+        self.waiting = QTimer(self)
+        self.waiting.setSingleShot(True)
+        self.waiting.timeout.connect(self._still_loading)
         self.reload()
 
     @property
@@ -326,20 +342,57 @@ class HtmlSurface(QWidget):
     @transparent.setter
     def transparent(self, value):
         self._transparent = bool(value)
-        # A see-through page waits hidden: under its see-through placeholder,
-        # the engine's first white would show through.
+        # A see-through page's placeholder shows alone when it fails or is
+        # covered (conceal), its page hidden; while it loads, its page is
+        # clear (base_colour), so the host's glass shows through.
         self.stack.setStackingMode(
             QStackedLayout.StackingMode.StackOne
             if self._transparent
             else QStackedLayout.StackingMode.StackAll
         )
+        self.page.setBackgroundColor(self.base_colour(self._appearance(self._state)))
+
+    def base_colour(self, look):
+        """What the page shows where it has drawn nothing yet, from before it
+        loads: clear for a see-through page (its host's glass shows), else
+        the colour it painted last in this look, else its theme's --bg
+        (root.css, or the one you chose in Style). The engine's own is
+        white: a menu flashed a white box before its rows, in dark too (the
+        user, round 2026-12-13)."""
+        if self._transparent:
+            return QColor(0, 0, 0, 0)
+        dark = bool(look.get("dark", False))
+        if dark in self._painted:
+            return self._painted[dark]
+        owner = self._owner()
+        color = QColor()
+        if owner is not None:
+            manager = owner.profile_manager
+            styles = manager.registry.page_style
+            profile = manager.current_profile_name
+            try:
+                # As Steed's pages wear them: the New Tab photo's, then yours.
+                colors = {
+                    **styles.base_palette(profile, dark),
+                    **styles.own_colors(profile),
+                }
+            except (OSError, ValueError, KeyError):
+                colors = {}
+            color = QColor(colors.get("bg", ""))
+        return color if color.isValid() else QColor(BASE[dark])
+
+    def _owner(self):
+        """The browser window this page is in (its profiles and settings),
+        or None."""
+        owner = self.parentWidget()
+        while owner is not None and not hasattr(owner, "profile_manager"):
+            owner = owner.parentWidget()
+        return owner
 
     def _appearance(self, state):
         """state with the window's effects, light or dark and colours."""
         state = dict(state)
-        owner = self.parentWidget()
-        while owner is not None and not hasattr(owner, "profile_manager"):
-            owner = owner.parentWidget()
+        owner = self._owner()
         if owner is not None:
             manager = owner.profile_manager
             style = manager.registry.page_style
@@ -372,7 +425,7 @@ class HtmlSurface(QWidget):
         self._last_payload = None
         self.reloading.emit()
         self.stack.setCurrentWidget(self.fallback)
-        self.notice.setText("Loading…")
+        self._loading()
         self.retry.hide()
         self.close_button.hide()
         self.slow.start(SLOW_MS)
@@ -473,6 +526,9 @@ class HtmlSurface(QWidget):
         html = html.replace("{{GENERATION}}", self.generation).replace(
             "{{NONCE}}", nonce
         )
+        # Its look's colour from the engine's first frame, before the page
+        # has drawn anything (see base_colour).
+        self.page.setBackgroundColor(self.base_colour(look))
         self.page.loading_document = True
         self.timeout.start(15000)
         self.page.setHtml(html, QUrl("about:blank"))
@@ -480,6 +536,22 @@ class HtmlSurface(QWidget):
     def _loaded(self, ok):
         if not ok:
             self._failed("load")
+
+    def _loading(self):
+        """Its placeholder will say "Loading…", once the page has taken a
+        moment (LOADING_MS) rather than for the blink it usually takes."""
+        self.notice.setText("Loading…")
+        self.notice.hide()
+        self.waiting.start(LOADING_MS)
+
+    def _still_loading(self):
+        if (
+            not self.gone
+            and self.notices
+            and not self.held
+            and self.stack.currentWidget() is not self.view
+        ):
+            self.notice.show()
 
     def _slow(self):
         """Still loading: a page that can be closed offers its Close button
@@ -502,7 +574,8 @@ class HtmlSurface(QWidget):
         webengine.run_in(self.page, TYPING_WATCH)
         if self.settings_link:
             webengine.run_in(self.page, settings_link())
-        self.publish(self._state, force=True)
+        if not self.held:
+            self.publish(self._state, force=True)
         # In order after the page has shown its state: where its fields are,
         # then, woken, what you had typed in them.
         webengine.run_in(self.page, DRAFT_PLACES)
@@ -533,6 +606,10 @@ class HtmlSurface(QWidget):
     def publish(self, state, *, force=False):
         state = self._appearance(state)
         self._state = state
+        if self.held:
+            # Its first state: drawn now, "Loading…" counting from here.
+            self.held = False
+            self.waiting.start(LOADING_MS)
         if not self.ready or self.disposed:
             return
         payload = json.dumps(state, ensure_ascii=True)
@@ -570,6 +647,7 @@ class HtmlSurface(QWidget):
                     self.fallback.hide()  # Not left under the page.
                     self.opened = True
                     self.slow.stop()
+                    self.waiting.stop()
                     if first:
                         self.drawn.emit()
                     wanted, self._focus_pending = self._focus_pending, None
@@ -584,7 +662,7 @@ class HtmlSurface(QWidget):
                         webengine.run_in(
                             self.page,
                             "getComputedStyle(document.body).backgroundColor",
-                            self._match_background,
+                            lambda value: self._match_background(value, dark),
                         )
                 else:
                     self._failed("render")
@@ -597,11 +675,8 @@ class HtmlSurface(QWidget):
             "background: %s;"
             % ("transparent" if self.transparent else "#171717" if dark else "#f5f7fb")
         )
-        self.page.setBackgroundColor(
-            QColor(0, 0, 0, 0)
-            if self.transparent  # The host draws rounded, see-through glass.
-            else self._painted or QColor("#151b25" if dark else "#f5f7fb")
-        )
+        # The host draws rounded, see-through glass for a transparent one.
+        self.page.setBackgroundColor(self.base_colour(state))
         webengine.run_in(
             self.page, f"window.steedUI && window.steedUI.render({payload})", rendered
         )
@@ -731,7 +806,7 @@ class HtmlSurface(QWidget):
         self._scroll_back = scroll
         self._drafts = drafts or None
         self.stack.setCurrentWidget(self.fallback)
-        self.notice.setText("Loading…")
+        self._loading()
         self.retry.hide()
         self.close_button.hide()
         # Shown again, the engine loads the document it had: this lets it.
@@ -744,6 +819,7 @@ class HtmlSurface(QWidget):
             return
         self.asleep = False
         self.timeout.start(15000)
+        self._loading()
         if self._scroll_back:
             self.drawn.connect(self._restore_scroll)
         webengine.wake(self.page)
@@ -762,20 +838,23 @@ class HtmlSurface(QWidget):
                 + ")",
             )
 
-    def _match_background(self, value):
+    def _match_background(self, value, dark=False):
         found = re.fullmatch(
             r"rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)", str(value or "")
         )
         if self.gone or found is None or found[4] not in (None, "1"):
             return
-        self._painted = QColor(*(int(found[i]) for i in (1, 2, 3)))
-        self.page.setBackgroundColor(self._painted)
+        painted = QColor(*(int(found[i]) for i in (1, 2, 3)))
+        self._painted[bool(dark)] = painted
+        self.page.setBackgroundColor(painted)
 
     def conceal(self):
         """Cover stale pixels synchronously before publishing a private state."""
         if not self.disposed:
             self.stack.setCurrentWidget(self.fallback)
+            self.waiting.stop()
             self.notice.setText("Switching profile…")
+            self.notice.setVisible(self.notices)
             self.retry.hide()
 
     @property
@@ -807,9 +886,11 @@ class HtmlSurface(QWidget):
         self.failure = reason if reason in FAILURES else "load"
         self.timeout.stop()
         self.slow.stop()
+        self.waiting.stop()
         self.stack.setCurrentWidget(self.fallback)
         self.fallback.show()
         self.notice.setText(failure_text(self.name, self.failure, self.opened))
+        self.notice.setVisible(self.notices)
         self.retry.show()
         self.close_button.setVisible(self.closable)
         self.failed.emit(self.failure)
@@ -825,5 +906,6 @@ class HtmlSurface(QWidget):
         self.ready = False
         self.timeout.stop()
         self.slow.stop()
+        self.waiting.stop()
         self.page.setWebChannel(None)
         sip.delete(self.view)

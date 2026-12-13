@@ -1302,6 +1302,22 @@ class MenusPart:
         )
         return popup
 
+    def _prepare_menu(self):
+        """Make the next menu's page ahead, so it opens at once (Memory:
+        Menus, Keep one ready); Memory saver frees it instead."""
+        from browser.surfaces.html_menu import ReadyMenu
+        from browser.surfaces.interface_mode import native
+
+        if self._closing or sip.isdeleted(self):
+            return
+        if native() or not self._memory.get("keep_menu_ready"):
+            if self._ready_menu is not None:
+                self._ready_menu.dispose()
+            return
+        if self._ready_menu is None:
+            self._ready_menu = ReadyMenu(self)
+        self._ready_menu.prepare()
+
     def _show_html_menu(
         self, menu, anchor, *, context=False, beside=None, trigger=None
     ):

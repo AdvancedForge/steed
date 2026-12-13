@@ -110,6 +110,15 @@ OPTIMIZATIONS = {
         ],
         "presets": {"saver": 0, "balanced": 60, "performance": -1},
     },
+    "keep_menu_ready": {
+        "label": "Menus",
+        "help": "Keep one menu page ready in each window, so right-click and "
+        "other menus open at once; it uses about 20 MB. Otherwise each menu "
+        "builds its page as it opens, which can take a moment on a busy "
+        "computer.",
+        "choices": [(True, "Keep one ready"), (False, "Build when opened")],
+        "presets": {"saver": False, "balanced": True, "performance": True},
+    },
     "auto_saver": {
         "label": "When the computer runs low on memory",
         "help": "Switch Steed to Memory saver while available system memory is "
