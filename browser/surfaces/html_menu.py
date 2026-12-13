@@ -71,17 +71,20 @@ class ReadyMenu(QWidget):
         """Make the next menu's page, unless one is waiting."""
         if self.surface is not None:
             return
-        self.surface = HtmlSurface("menu", self, label="browser menu")
-        self.surface.held = True
-        self.surface.transparent = True
-        # Its process ended (pages of Steed's share them): the dead page
-        # goes; the next is made after the next menu closes.
-        self.surface.failed.connect(
-            lambda _reason: QTimer.singleShot(0, self.dispose),
-            Qt.ConnectionType.QueuedConnection,
+        surface = self.surface = HtmlSurface("menu", self, label="browser menu")
+        surface.held = True
+        surface.transparent = True
+        # Its process ended while it waited (pages of Steed's share them):
+        # the dead page goes; the next is made after the next menu closes.
+        surface.failed.connect(
+            lambda _reason: self._failed(surface), Qt.ConnectionType.QueuedConnection
         )
-        self.layout().addWidget(self.surface)
+        self.layout().addWidget(surface)
         self.show()
+
+    def _failed(self, surface):
+        if self.surface is surface:  # Not one a menu has taken since.
+            self.dispose()
 
     def take(self, menu):
         """The waiting page, moved into menu, if it is ready; else None (the

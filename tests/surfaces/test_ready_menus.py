@@ -98,6 +98,20 @@ class ReadyMenuTests(HtmlMenuFixture, unittest.TestCase):
         self.ready(popup)
         popup.close()
 
+    def test_a_menus_page_failing_leaves_the_next_ready_page_alone(self):
+        window = self.window()
+        surface = self.ready_page(window)
+        popup = self.right_click(window)
+        self.assertIs(popup.surface, surface)
+        self.ready(popup)
+        window._prepare_menu()  # As a change of settings does meanwhile.
+        following = self.ready_page(window)
+        surface._failed("crashed")  # The open menu's page.
+        QTest.qWait(100)
+        self.assertIs(window._ready_menu.surface, following)
+        self.assertFalse(following.disposed)
+        popup.close()
+
     def test_a_ready_page_waits_through_a_density_change(self):
         # Steed's pages take a new density at once (they draw again): the
         # page made ahead has nothing to draw, and drawing nothing failed.
