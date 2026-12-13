@@ -174,6 +174,13 @@ class ClosedTabHistory:
     def clear(self, profile: str) -> None:
         self._profiles.pop(profile, None)
 
+    def rename(self, old: str, new: str) -> None:
+        """A renamed profile's closed tabs, under its new name."""
+        history = self._profiles.pop(old, None)
+        self._profiles.pop(new, None)
+        if history is not None:
+            self._profiles[new] = history
+
     def pop_id(self, profile: str, tab_id: str) -> ClosedTab | None:
         history = self._profiles.get(profile, [])
         for index in range(len(history) - 1, -1, -1):
@@ -265,6 +272,25 @@ def record_open_profiles(config_dir: Path, names: list[str]) -> None:
         save_json(
             Path(config_dir) / OPEN_PROFILES_FILE, {"version": 1, "profiles": names}
         )
+
+
+def renamed_session(old_dir: Path, new_dir: Path) -> None:
+    """A profile's folder was renamed: what this process keeps of its session
+    (the tabs of windows that switched away from it, their Back and Forward,
+    their frames) is kept under its new folder, and nothing under the old."""
+    old, new = str(old_dir / "tabs.json"), str(new_dir / "tabs.json")
+    for kept in (_OPEN, _AWAY_AT, _PAGES, _FRAMES):
+        moving = kept.pop(old, None)
+        kept.pop(new, None)
+        if moving is not None:
+            kept[new] = moving
+
+
+def forget_session(profile_dir: Path) -> None:
+    """A profile was deleted: nothing this process kept of its session stays
+    for a new profile of its name."""
+    for kept in (_OPEN, _AWAY_AT, _PAGES, _FRAMES):
+        kept.pop(str(profile_dir / "tabs.json"), None)
 
 
 def renamed_open_profile(config_dir: Path, old: str, new: str) -> None:

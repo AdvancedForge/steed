@@ -2845,8 +2845,10 @@ cannot be renamed or deleted; profiles in use by windows or agents must be
 released first. The startup profile can be renamed, and Steed then starts in
 it by its new name; to delete it, choose another startup profile first (its
 row in Settings says so). A renamed profile keeps what names it: the startup
-profile, sites that always open in it, its quick-switch key, and its window
-at the next start.
+profile, sites that always open in it, its quick-switch key, its window at
+the next start, its closed tabs and the tabs a window kept for switching back
+to it. A new profile given a deleted or renamed profile's old name starts
+empty.
 These actions, like every change in Settings, happen immediately.
 
 ### Incognito and the private profile
