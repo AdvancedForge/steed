@@ -2842,9 +2842,11 @@ profile…**) takes the profile out of your profiles but keeps its data: its
 complete directory moves to `deleted_profiles` in Steed's data folder, so it
 can be recovered, and the review and the menu say so. Built-in profiles
 cannot be renamed or deleted; profiles in use by windows or agents must be
-released first. To rename or delete the startup profile, choose another
-startup profile first. A renamed profile keeps what names it: sites that
-always open in it, its quick-switch key, and its window at the next start.
+released first. The startup profile can be renamed, and Steed then starts in
+it by its new name; to delete it, choose another startup profile first (its
+row in Settings says so). A renamed profile keeps what names it: the startup
+profile, sites that always open in it, its quick-switch key, and its window
+at the next start.
 These actions, like every change in Settings, happen immediately.
 
 ### Incognito and the private profile

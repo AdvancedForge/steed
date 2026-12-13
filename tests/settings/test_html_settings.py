@@ -11,7 +11,7 @@ from PyQt6.QtCore import QPoint, QRect, Qt
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QDialog
 
-from browser.config import DEFAULT_SEARCH_ENGINE
+from browser.config import DEFAULT_SEARCH_ENGINE, Config
 from browser.profiles.profile_manager import PRIVATE_NAME
 from browser.settings.settings_dialog import DEFAULTS, SettingsDialog
 from browser.window.browser_window import BrowserWindow
@@ -2464,7 +2464,8 @@ class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
     def test_builtin_active_default_and_task_profiles_explain_mutation_blocks(self):
         _, dialog = self.loaded(section="profile")
         for name in ("global", "search"):
-            self.assertFalse(self.profile_row(dialog, name)["can_mutate"])
+            row = self.profile_row(dialog, name)
+            self.assertFalse(row["can_rename"] or row["can_delete"])
         self.config.set("default_profile", "work")
         dialog.refresh()
         self.assertIn("startup profile", self.profile_row(dialog, "work")["reason"])
@@ -2475,6 +2476,78 @@ class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
             self.assertIn("agent task", self.profile_row(dialog, "work")["reason"])
         finally:
             self.registry.task_profiles.pop("work")
+
+    def test_the_startup_profile_can_be_renamed_but_not_deleted(self):
+        # Settings refused to rename the startup profile ("choose another
+        # first"); a rename carries default_profile to the new name, so it is
+        # offered, and Steed starts in it by its new name. Deleting it is
+        # still refused: Steed would have no profile to start in.
+        window, dialog = self.loaded(section="profile")
+        self.choose(dialog, "default_profile", "work")
+        self.wait_for(lambda: self.config.default_profile == "work")
+        self.wait_for(lambda: self.profile_row(dialog, "work")["default"])
+        row = self.profile_row(dialog, "work")
+        self.assertTrue(row["can_rename"])
+        self.assertFalse(row["can_delete"])
+        self.assertIn("startup profile", row["reason"])
+        self.assertNotIn("renam", row["reason"])
+        buttons = (
+            f"[...document.querySelectorAll('[data-profile=\"{row['id']}\"] button')]"
+            ".filter(b => !b.disabled).map(b => b.dataset.action)"
+        )
+        self.wait_for(lambda: "rename_form" in self.value(dialog, buttons))
+        self.assertNotIn("archive", self.value(dialog, buttons))
+        self.profile_click(dialog, "work", "rename_form")
+        self.value(
+            dialog, "document.getElementById('rename-name').value = 'Office'; true"
+        )
+        self.click(dialog, "review-rename")
+        self.wait_for(lambda: dialog.state["review"] is not None)
+        self.click(dialog, "confirm-review")
+        self.wait_for(lambda: "Office" in self.manager.list_profiles())
+        self.assertNotIn("work", self.manager.list_profiles())
+        self.assertEqual(dialog.state["error"], "")
+        self.assertIn("Renamed work to Office", dialog.state["notice"])
+        for saved in (self.config, Config()):
+            self.assertEqual(saved.default_profile, "Office")
+        # The page says so: its Startup badge and the startup choice.
+        self.assertTrue(self.profile_row(dialog, "Office")["default"])
+        self.wait_for(
+            lambda: (
+                self.value(dialog, "document.getElementById('default_profile').value")
+                == "Office"
+            )
+        )
+        # A setting saved afterwards keeps it, and saying nothing went wrong.
+        self.choose(dialog, "devtools_side", "bottom")
+        self.wait_for(lambda: self.config.get("devtools_side") == "bottom")
+        self.assertEqual(dialog.state["error"], "")
+        self.assertEqual(Config().default_profile, "Office")
+        # Deleting it is still refused, by its button and by a command.
+        office = self.profile_row(dialog, "Office")
+        self.assertFalse(office["can_delete"])
+        self.native_command(dialog, "archive", profile=office["id"])
+        self.assertIn("startup profile", dialog.state["error"])
+        self.assertIsNone(dialog.state["review"])
+        # So is a delete reviewed before the profile became the startup one.
+        self.assertTrue(self.manager.create_profile("Spare"))
+        dialog.refresh()
+        self.native_command(
+            dialog, "archive", profile=self.profile_row(dialog, "Spare")["id"]
+        )
+        review = dialog.state["review"]["id"]
+        self.choose(dialog, "default_profile", "Spare")
+        self.wait_for(lambda: self.config.default_profile == "Spare")
+        self.native_command(dialog, "confirm", review=review)
+        self.assertIn("startup profile", dialog.state["error"])
+        self.assertIn("Spare", self.manager.list_profiles())
+        self.choose(dialog, "default_profile", "Office")
+        self.wait_for(lambda: self.config.default_profile == "Office")
+        self.assertIn("Office", self.manager.list_profiles())
+        # The next start, without a profile chosen, opens it.
+        second = BrowserWindow()
+        self.windows.append(second)
+        self.assertEqual(second.profile_manager.current_profile_name, "Office")
 
     def test_malformed_commands_do_not_write_or_create_profiles(self):
         _, dialog = self.loaded()
