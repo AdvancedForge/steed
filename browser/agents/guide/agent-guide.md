@@ -10,6 +10,9 @@ delivered: [docs/agents.md](../../../docs/agents.md#steeds-guide-for-agents).
 
 It is plain Markdown, read as it is: edit it in your checkout to change what
 agents are told. Each topic is a ``## Title (`topic`)`` heading and its points.
+To add your own guidance without editing it, write Notes for agents in
+Settings → Agents: agents get a topic's note after its section, wherever
+they get the section, and the Everywhere note after every section.
 
 ## Style and look (`style`)
 
@@ -66,6 +69,9 @@ agents are told. Each topic is a ``## Title (`topic`)`` heading and its points.
   what it costs them.
 - How Steed treats agents is the person's alone: you can read those
   settings, never propose them.
+- Notes for agents (`agent_guide_notes`) are read by every agent after
+  you: propose one only when the person asks you to remember something,
+  with its whole new text. A note is guidance; it grants nothing.
 
 ## Automations, routines and watches (`automations`)
 

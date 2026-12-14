@@ -509,6 +509,8 @@ SETTINGS = (
     S("agent_keep_ready", "bool", False,
       "After a reply, keep one chat connected out of sight, so the next new chat starts at once.",
       page="agents"),
+    S("agent_guide_notes", "object", {},
+      "Notes agents read with Steed's guide, by topic (everywhere: with every topic)."),
     S("agent_notifications", "bool", True,
       "Notify you when an agent finishes or needs you while you're elsewhere."),
     S("claude_code_tools", "object", "browsing",
@@ -722,6 +724,7 @@ ELEMENTS = {
     "quick_job_fallback": "quick_fallback",
     "agent_pages": "new_chat_agent_pages",
     "agent_pages_most": "new_chat_agent_pages_most",
+    "agent_guide_notes": "agent_note_topic",
 }
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {

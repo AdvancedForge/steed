@@ -194,6 +194,50 @@ msgstr ""
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
 
+#: browser/agents/guide/guide_notes.py
+msgid "Everywhere"
+msgstr "Partout"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Style and look"
+msgstr "Style et apparence"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Layouts"
+msgstr "Dispositions"
+
+#: browser/agents/guide/guide_notes.py browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
+msgid "Settings"
+msgstr "Paramètres"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Automations, routines and watches"
+msgstr "Automatisations, routines et surveillances"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Tabs and pages"
+msgstr "Onglets et pages"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Your own pages, apps and dashboards"
+msgstr "Vos propres pages, applications et tableaux de bord"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Files and the library"
+msgstr "Les fichiers et la bibliothèque"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Connectors and apps"
+msgstr "Connecteurs et applications"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Sign-ins and private data"
+msgstr "Connexions et données privées"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Cost"
+msgstr "Coût"
+
 #: browser/agents/providers/agent_models.py
 msgid "the largest: careful and slower, uses the most"
 msgstr "le plus grand : soigneux et plus lent, consomme le plus"
@@ -3396,6 +3440,18 @@ msgid "Choose an amount above $0 and up to {most}, such as 1.50."
 msgstr "Choisissez un montant supérieur à 0 $ et d'au plus {most}, comme 1.50."
 
 #: browser/settings/settings_dialog.py
+msgid "Choose a topic for the note."
+msgstr "Choisissez un sujet pour la note."
+
+#: browser/settings/settings_dialog.py
+msgid "Write the note as plain text."
+msgstr "Écrivez la note en texte simple."
+
+#: browser/settings/settings_dialog.py
+msgid "A note holds at most {most} characters."
+msgstr "Une note contient au plus {most} caractères."
+
+#: browser/settings/settings_dialog.py
 msgid "Incognito windows keep their own colours."
 msgstr "Les fenêtres de navigation privée gardent leurs propres couleurs."
 
@@ -3862,10 +3918,6 @@ msgstr "Vos pages"
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Packs"
 msgstr "Ensembles"
-
-#: browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
-msgid "Settings"
-msgstr "Paramètres"
 
 #: browser/surfaces/management_pages.py browser/web/memory.html
 msgid "Memory & performance"
@@ -6344,6 +6396,18 @@ msgid "Each agent's own setting until you choose; less effort and shorter replie
 msgstr "Le réglage propre à chaque agent tant que vous ne choisissez pas; moins d'effort et des réponses plus courtes utilisent moins de jetons, et peuvent moins bien répondre."
 
 #: browser/web/settings.html
+msgid "Notes for agents"
+msgstr "Notes pour les agents"
+
+#: browser/web/settings.html
+msgid "Agents read these with Steed's guide when they work on that topic."
+msgstr "Les agents les lisent avec le guide de Steed quand ils travaillent sur ce sujet."
+
+#: browser/web/settings.html
+msgid "Guidance only: your permissions and approvals still decide what agents may do. An agent may suggest a change; you see the whole new note and approve it first."
+msgstr "De simples conseils : vos autorisations et vos approbations décident toujours de ce que les agents peuvent faire. Un agent peut suggérer un changement; vous voyez toute la nouvelle note et l'approuvez d'abord."
+
+#: browser/web/settings.html
 msgid "Quick jobs use"
 msgstr "Les tâches rapides utilisent"
 
@@ -6836,6 +6900,10 @@ msgid "Lower effort costs less (thinking is billed as output) and may answer les
 msgstr "Un effort moindre coûte moins (la réflexion est facturée comme sortie) et peut moins bien répondre."
 
 #: browser/web/settings.html
+msgid "What agents should keep in mind"
+msgstr "Ce que les agents doivent garder en tête"
+
+#: browser/web/settings.html
 msgid "Its answer is checked: when it isn't the shape the job asked for (or the model doesn't answer), your sidebar agent can answer instead."
 msgstr "Sa réponse est vérifiée : quand elle n'a pas la forme demandée par la tâche (ou que le modèle ne répond pas), l'agent de votre panneau peut répondre à sa place."
 
@@ -7068,6 +7136,22 @@ msgstr "Votre réseau ne peut ni voir ni modifier les sites que vous consultez, 
 #: browser/web/settings.js
 msgid "Your network can't see or change which sites you look up."
 msgstr "Votre réseau ne peut ni voir ni modifier les sites que vous consultez."
+
+#: browser/web/settings.js
+msgid "That's the most a note holds: {most} characters."
+msgstr "Une note ne peut pas contenir plus de {most} caractères."
+
+#: browser/web/settings.js
+msgid "{count} of {most} characters"
+msgstr "{count} sur {most} caractères"
+
+#: browser/web/settings.js
+msgid "Your note: {topic}"
+msgstr "Votre note : {topic}"
+
+#: browser/web/settings.js
+msgid "{topic} (has a note)"
+msgstr "{topic} (a une note)"
 
 #: browser/web/settings.js
 msgid "The sidebar, Ask agent, @ questions and errands go away, and the watch or automation that uses an agent pauses. Nothing is deleted."

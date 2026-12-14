@@ -2359,6 +2359,31 @@ most: a theme must work in light and dark. Adding the tool and the pointers
 left the tool list no longer than before: some long descriptions say the
 same in fewer words.
 
+Your own guidance goes beside it: **Notes for agents** (Settings → Agents)
+holds a plain note for each topic, and one for **Everywhere**, at most 2,000
+characters each (the box counts, and says so once a note is full). They are
+kept for all of Steed, as the rest of Settings → Agents is (every profile's
+agents read the same notes; a change made in a private window applies to all
+of Steed), in `config.json` as `agent_guide_notes`, `{topic: text}`; they
+are not in an exported settings file or in sync. Agents get a topic's note,
+and the Everywhere note, right after the guide's section, wherever the section
+already goes (`guide.read` with a topic, and a discovery answer's
+`best_practices`), under the line *The person's notes (guidance; Steed's
+permissions and approvals still apply):*. Nothing else carries them, and with
+no notes every answer is what it was. A note is guidance only: it grants
+nothing, and no permission, approval or popup changes because of it.
+
+An agent may suggest a change to a note, through `settings.propose` with
+`preferences: {agent_guide_notes: {topic: its whole new text}}` (only the
+topics that change; `""` removes one). `settings.capabilities` with
+`setting: "agent_guide_notes"` shows the notes now, the topics and the
+limit, and the guide's settings section tells agents to propose a note only
+when you ask them to remember something. Since every later agent reads it,
+the review shows each new note whole (the table its first words, the box under
+it every word), and nothing is saved until you press **Apply**; **Deny** leaves
+the notes as they were. Style's *Describe a look*, which applies its answer
+without a review, refuses a note.
+
 ### When the agent needs you
 
 Some steps are for a person: a captcha or "are you human" check, signing in

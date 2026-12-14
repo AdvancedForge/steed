@@ -396,6 +396,143 @@ class SettingsProposalTests(unittest.TestCase):
         # Applied as Settings applies a change: the window follows at once.
         self.assertEqual(self.window._memory["tab_freeze_minutes"], 2)
 
+    def test_notes_for_agents_are_proposed_whole_and_saved_only_when_approved(self):
+        # A note is read by every agent after this one: the person sees its
+        # whole new text in the review, and nothing is saved before Apply.
+        from browser.agents.guide import agent_guide, guide_notes
+
+        self.config.set("agent_guide_notes", {"tabs": "Leave my pinned tabs alone."})
+        task, client = self.task()
+        found = self.command("settings.capabilities", client=client)
+        self.assertEqual(
+            found["preferences"]["agent_guide_notes"],
+            {"tabs": "Leave my pinned tabs alone."},
+        )
+        (row,) = self.command(
+            "settings.capabilities", client=client, setting="agent_guide_notes"
+        )["settings"]
+        self.assertNotIn("proposable", row)
+        self.assertEqual(row["now"], {"tabs": "Leave my pinned tabs alone."})
+        self.assertEqual(row["topics"], list(guide_notes.NOTE_TOPICS))
+        self.assertEqual(row["most"], 2_000)
+        self.assertIn("whole new text", row["propose"])
+        self.assertEqual(row["where"], "Settings → Agents → Notes for agents")
+        # The guide's section on settings, which comes with them, says when.
+        self.assertIn("agent_guide_notes", found["best_practices"])
+        self.assertIn("only when the person asks", agent_guide.section("settings"))
+        note = "Muted greens.\nNever pure black.\n" + "Keep contrast readable. " * 40
+        receipt = self.command(
+            "settings.propose",
+            client=client,
+            request_id="n1",
+            summary="Remember the colours you like",
+            preferences={"agent_guide_notes": {"style": note, "tabs": ""}},
+        )
+        self.assertEqual(receipt, {"request_id": "n1", "state": "awaiting_approval"})
+        self.assertEqual(
+            guide_notes.notes(self.config), {"tabs": "Leave my pinned tabs alone."}
+        )
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            rows = [
+                tuple(dialog.table.item(r, c).text() for c in range(4))
+                for r in range(dialog.table.rowCount())
+            ]
+            # Each row: the note's start, and all of it on hover.
+            self.assertIn(
+                ("Notes for agents", "Style and look", "(none)", "Muted greens. …"),
+                rows,
+            )
+            self.assertIn(
+                (
+                    "Notes for agents",
+                    "Tabs and pages",
+                    "Leave my pinned tabs alone.",
+                    "(removed)",
+                ),
+                rows,
+            )
+            after = rows.index(
+                ("Notes for agents", "Style and look", "(none)", "Muted greens. …")
+            )
+            self.assertEqual(dialog.table.item(after, 3).toolTip(), note.strip())
+            # The whole new note, to read before Apply, not a summary.
+            self.assertEqual(list(dialog.notes), ["style"])
+            self.assertEqual(dialog.notes["style"].toPlainText(), note.strip())
+            self.assertTrue(dialog.notes["style"].isReadOnly())
+            self.assertIn("guidance", dialog.notes_said.text())
+            dialog.apply()
+        finally:
+            dialog.deleteLater()
+        self.assertEqual(
+            self.command("settings.status", client=client, request_id="n1")["state"],
+            "applied",
+        )
+        self.assertEqual(guide_notes.notes(self.config), {"style": note.strip()})
+        # From now on agents read it with the guide's section on the look.
+        read = self.command("guide.read", client=client, topic="style")
+        self.assertTrue(
+            read["guide"].endswith(
+                agent_guide.NOTES_LABEL + "\n- Style and look: " + note.strip()
+            )
+        )
+
+    def test_a_declined_or_wrong_note_proposal_leaves_the_notes_alone(self):
+        from browser.agents.guide import guide_notes
+
+        kept = {"everywhere": "British English."}
+        self.config.set("agent_guide_notes", kept)
+        task, client = self.task()
+        self.command(
+            "settings.propose",
+            client=client,
+            request_id="n2",
+            preferences={"agent_guide_notes": {"everywhere": "American English."}},
+        )
+        (proposal,) = self.service.settings_proposals.pending(task)
+        dialog = SettingsReviewDialog(self.service, proposal)
+        try:
+            dialog.decline()
+        finally:
+            dialog.deleteLater()
+        self.assertEqual(
+            self.command("settings.status", client=client, request_id="n2")["state"],
+            "denied",
+        )
+        self.assertEqual(guide_notes.notes(self.config), kept)
+        for number, wrong in enumerate(
+            (
+                {"style": "x" * 2_001},
+                {"everything": "Not a topic."},
+                {"style": ["not", "text"]},
+                {},
+                "Write in British English.",
+            )
+        ):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError) as said:
+                self.command(
+                    "settings.propose",
+                    client=client,
+                    request_id=f"w{number}",
+                    preferences={"agent_guide_notes": wrong},
+                )
+            if number == 0:
+                self.assertIn("2,000 characters", str(said.exception))
+        self.assertEqual(self.service.settings_proposals.pending(task), [])
+        self.assertEqual(guide_notes.notes(self.config), kept)
+        # Style's Describe a look applies its answer without a review: a
+        # note in it is refused, never saved.
+        from browser.look import style_talk
+
+        with self.assertRaises(ValueError):
+            style_talk.parse(
+                json.dumps(
+                    {"preferences": {"agent_guide_notes": {"style": "Always ask."}}}
+                )
+            )
+        self.assertEqual(guide_notes.notes(self.config), kept)
+
     def test_wrong_values_secrets_and_records_are_refused(self):
         self.config.update(
             {"service_token": "synthetic-not-a-secret", "window_width": 900}

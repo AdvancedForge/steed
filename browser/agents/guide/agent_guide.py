@@ -7,6 +7,10 @@ whole guide in every request (each request re-reads all it carries): a
 discovery answer carries its section as best_practices (TaskService), the
 tools without one point to their topic in their description, and guide.read
 returns any one section.
+
+The person's own notes for agents (Settings → Agents → Notes for agents,
+guide_notes.py) follow a section wherever it goes: its topic's note and the
+one for every topic, under NOTES_LABEL. Without notes nothing is added.
 """
 
 import re
@@ -30,6 +34,12 @@ TOPICS = (
 # look's takes more (light and dark, colours that go together, contrast).
 MOST = 800
 STYLE_MOST = 2_100
+# The person's note for every topic, beside one for each of TOPICS.
+EVERYWHERE = "everywhere"
+# What the person's notes go under: guidance, which grants nothing.
+NOTES_LABEL = (
+    "The person's notes (guidance; Steed's permissions and approvals still apply):"
+)
 HEADING = re.compile(r"^## (.+?) \(`([a-z]+)`\)[ \t]*$", re.MULTILINE)
 # A point's wrapped lines, as one line (the indentation costs tokens).
 WRAPPED = re.compile(r"\n[ \t]+(?=\S)")
@@ -61,13 +71,27 @@ def section(topic):
     return f"{title}\n{points}"
 
 
-def practices(*topics):
-    """The sections a discovery answer carries (best_practices)."""
-    return "\n\n".join(section(topic) for topic in topics)
+def notes_for(notes, topics):
+    """The person's notes (guide_notes.notes) for these topics, after the
+    one for every topic, under NOTES_LABEL; "" when there are none."""
+    lines = []
+    for topic in (EVERYWHERE, *topics):
+        text = (notes or {}).get(topic)
+        if text:
+            name = "Everywhere" if topic == EVERYWHERE else sections()[topic][0]
+            lines.append(f"- {name}: {text}")
+    return "\n\n" + NOTES_LABEL + "\n" + "\n".join(lines) if lines else ""
 
 
-def read(topic=None):
-    """What guide.read answers: one topic's section, or the list of topics."""
+def practices(*topics, notes=None):
+    """The sections a discovery answer carries (best_practices), then the
+    person's notes for them."""
+    return "\n\n".join(section(topic) for topic in topics) + notes_for(notes, topics)
+
+
+def read(topic=None, notes=None):
+    """What guide.read answers: one topic's section (then the person's notes
+    for it), or the list of topics."""
     found = sections()
     if topic is None:
         return {
@@ -77,4 +101,8 @@ def read(topic=None):
     if topic not in found:
         raise ValueError("topic is one of: " + ", ".join(found))
     title, points = found[topic]
-    return {"topic": topic, "title": title, "guide": points}
+    return {
+        "topic": topic,
+        "title": title,
+        "guide": points + notes_for(notes, (topic,)),
+    }

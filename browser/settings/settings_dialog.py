@@ -17,7 +17,7 @@ from browser.agents.providers.agent_activity import (
     spending,
 )
 from browser.config import DEFAULT_SEARCH_ENGINE, Config
-from browser.i18n import N_, fill, tr, trn
+from browser.i18n import N_, fill, number, tr, trn
 from browser.incognito import PRIVATE_NAME, SEARCH_NAME, is_private, offered
 from browser.look.page_style import ACCENTS, BROWSER_COLOURS
 from browser.look.tab_appearance import TAB_POSITIONS, VALUE_LABELS
@@ -307,6 +307,8 @@ class SettingsDialog(QDialog):
                 [keyword, name, yours]
                 for keyword, name, _, yours in search_keywords.listed(self.config)
             ],
+            # Agents → Notes for agents: {topic: note}, each topic's name.
+            "agent_notes": self._agent_notes(),
             # Agents → Quick jobs: your sidebar agent ("") or another.
             "quick_jobs": self._quick_jobs(),
             # And how hard they think (the agent's own setting by default).
@@ -820,6 +822,37 @@ class SettingsDialog(QDialog):
                 )
             )
 
+    def _agent_notes(self):
+        from browser.agents.guide import guide_notes
+
+        return {
+            "choices": [
+                [topic, tr(label)] for topic, label in guide_notes.LABELS.items()
+            ],
+            "notes": guide_notes.notes(self.config),
+            "most": guide_notes.MOST,
+        }
+
+    def _set_agent_note(self, topic, value):
+        """One topic's note for agents, as you left its box; "" removes it."""
+        from browser.agents.guide import guide_notes
+
+        if topic not in guide_notes.NOTE_TOPICS:
+            raise ValueError(tr("Choose a topic for the note."))
+        if not isinstance(value, str):
+            raise ValueError(tr("Write the note as plain text."))
+        try:
+            guide_notes.save(self.config, {topic: value})
+        except ValueError:
+            if len(value.strip()) <= guide_notes.MOST:
+                raise ValueError(tr("Write the note as plain text.")) from None
+            raise ValueError(
+                fill(
+                    tr("A note holds at most {most} characters."),
+                    most=number(guide_notes.MOST),
+                )
+            ) from None
+
     def _layout_changed(self, _preferences):
         self.refresh()
 
@@ -1223,6 +1256,7 @@ class SettingsDialog(QDialog):
             "open_page_tab": {"page"},
             "make_default": set(),
             "spending": {"kind", "value"},
+            "agent_note": {"topic", "value"},
             "quick_jobs": {"value"},
             "quick_local": {"value", "address", "model"},
             "quick_fallback": {"value"},
@@ -1395,6 +1429,9 @@ class SettingsDialog(QDialog):
                 self._review = None
             elif action == "spending":
                 self._set_spending(command["kind"], command["value"])
+                self._notice = tr("Saved.")
+            elif action == "agent_note":
+                self._set_agent_note(command["topic"], command["value"])
                 self._notice = tr("Saved.")
             elif action in ("chat_effort", "chat_replies"):
                 from browser.agents.providers import agent_provider

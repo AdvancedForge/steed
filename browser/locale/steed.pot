@@ -207,6 +207,50 @@ msgstr ""
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
 
+#: browser/agents/guide/guide_notes.py
+msgid "Everywhere"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Style and look"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Layouts"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
+msgid "Settings"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Automations, routines and watches"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Tabs and pages"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Your own pages, apps and dashboards"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Files and the library"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Connectors and apps"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Sign-ins and private data"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Cost"
+msgstr ""
+
 #: browser/agents/providers/agent_models.py
 msgid "the largest: careful and slower, uses the most"
 msgstr ""
@@ -3525,6 +3569,19 @@ msgid "Choose an amount above $0 and up to {most}, such as 1.50."
 msgstr ""
 
 #: browser/settings/settings_dialog.py
+msgid "Choose a topic for the note."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+msgid "Write the note as plain text."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
+#, python-brace-format
+msgid "A note holds at most {most} characters."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
 msgid "Incognito windows keep their own colours."
 msgstr ""
 
@@ -4010,10 +4067,6 @@ msgstr ""
 
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Packs"
-msgstr ""
-
-#: browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
-msgid "Settings"
 msgstr ""
 
 #: browser/surfaces/management_pages.py browser/web/memory.html
@@ -6536,6 +6589,18 @@ msgid "Each agent's own setting until you choose; less effort and shorter replie
 msgstr ""
 
 #: browser/web/settings.html
+msgid "Notes for agents"
+msgstr ""
+
+#: browser/web/settings.html
+msgid "Agents read these with Steed's guide when they work on that topic."
+msgstr ""
+
+#: browser/web/settings.html
+msgid "Guidance only: your permissions and approvals still decide what agents may do. An agent may suggest a change; you see the whole new note and approve it first."
+msgstr ""
+
+#: browser/web/settings.html
 msgid "Quick jobs use"
 msgstr ""
 
@@ -7032,6 +7097,10 @@ msgid "Lower effort costs less (thinking is billed as output) and may answer les
 msgstr ""
 
 #: browser/web/settings.html
+msgid "What agents should keep in mind"
+msgstr ""
+
+#: browser/web/settings.html
 msgid "Its answer is checked: when it isn't the shape the job asked for (or the model doesn't answer), your sidebar agent can answer instead."
 msgstr ""
 
@@ -7277,6 +7346,26 @@ msgstr ""
 
 #: browser/web/settings.js
 msgid "Your network can't see or change which sites you look up."
+msgstr ""
+
+#: browser/web/settings.js
+#, python-brace-format
+msgid "That's the most a note holds: {most} characters."
+msgstr ""
+
+#: browser/web/settings.js
+#, python-brace-format
+msgid "{count} of {most} characters"
+msgstr ""
+
+#: browser/web/settings.js
+#, python-brace-format
+msgid "Your note: {topic}"
+msgstr ""
+
+#: browser/web/settings.js
+#, python-brace-format
+msgid "{topic} (has a note)"
 msgstr ""
 
 #: browser/web/settings.js

@@ -1810,6 +1810,132 @@ class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
         self.assertEqual(window.config.get("agent_long_chat_note"), 300000)
         window.config.set("agent_long_chat_note", 250000)
 
+    def test_notes_for_agents_one_for_each_topic_with_its_room_said(self):
+        # Bring-your-own guidance: a plain note for each topic of Steed's
+        # guide and one for every topic, which agents read with the guide.
+        from browser.agents.guide import guide_notes
+
+        window, dialog = self.loaded(section="agents")
+        card = "document.getElementById('agent-notes')"
+        self.assertEqual(
+            self.value(
+                dialog,
+                "document.querySelector('label[for=agent_note_topic] strong')"
+                ".textContent",
+            ),
+            "Notes for agents",
+        )
+        self.assertIn(
+            "Agents read these with Steed's guide when they work on that topic.",
+            self.value(dialog, card + ".textContent"),
+        )
+        # Guidance, said where the person reads more.
+        self.assertIn(
+            "your permissions and approvals still decide",
+            self.value(dialog, card + ".querySelector('.more').textContent"),
+        )
+        options = "[...$('agent_note_topic').options].map(o => [o.value, o.text])"
+        self.wait_for(lambda: self.value(dialog, options))
+        shown = self.value(dialog, options)
+        self.assertEqual([v for v, _ in shown], list(guide_notes.NOTE_TOPICS))
+        self.assertEqual(shown[0], ["everywhere", "Everywhere"])
+        self.assertEqual(shown[1], ["style", "Style and look"])
+        # Empty until you write one.
+        self.assertEqual(self.value(dialog, "$('agent-note-text').value"), "")
+        self.assertEqual(guide_notes.notes(window.config), {})
+        # Written for a topic and left: saved, for that topic alone.
+        self.choose(dialog, "agent_note_topic", "style")
+        self.leave(dialog, "agent-note-text", "  I like muted greens.  ")
+        self.wait_for(
+            lambda: (
+                guide_notes.notes(window.config) == {"style": "I like muted greens."}
+            )
+        )
+        self.wait_for(
+            lambda: (
+                ["style", "Style and look (has a note)"] in self.value(dialog, options)
+            )
+        )
+        self.assertEqual(dialog.state["notice"], "Saved.")
+        self.choose(dialog, "agent_note_topic", "everywhere")
+        self.assertEqual(self.value(dialog, "$('agent-note-text').value"), "")
+        self.choose(dialog, "agent_note_topic", "style")
+        self.assertEqual(
+            self.value(dialog, "$('agent-note-text').value"), "I like muted greens."
+        )
+        # Its room: what is used, and the most a note holds once it is reached.
+        count = "$('agent-note-count').textContent"
+        self.assertEqual(self.value(dialog, "$('agent-note-text').maxLength"), 2000)
+        self.assertEqual(self.value(dialog, count), "20 of 2,000 characters")
+        self.value(
+            dialog,
+            "(() => { const f = $('agent-note-text'); f.value = 'x'.repeat(2000);"
+            " f.dispatchEvent(new Event('input')); return true; })()",
+        )
+        self.assertEqual(
+            self.value(dialog, count),
+            "That's the most a note holds: 2,000 characters.",
+        )
+        self.assertTrue(
+            self.value(dialog, "$('agent-note-count').classList.contains('warning')")
+        )
+        # A longer one is refused all the same, in plain words, and what was
+        # saved stays.
+        self.native_command(dialog, "agent_note", topic="style", value="x" * 2001)
+        self.assertEqual(
+            dialog.state["error"], "A note holds at most 2,000 characters."
+        )
+        self.assertEqual(
+            guide_notes.notes(window.config), {"style": "I like muted greens."}
+        )
+        self.native_command(dialog, "agent_note", topic="nowhere", value="Hi.")
+        self.assertEqual(dialog.state["error"], "Choose a topic for the note.")
+        # Emptied, it is gone.
+        self.native_command(dialog, "agent_note", topic="style", value="")
+        self.assertEqual(guide_notes.notes(window.config), {})
+        # steed:config and the palette find it here.
+        from browser.settings import config_settings
+
+        self.assertEqual(
+            config_settings.link(config_settings.BY_KEY["agent_guide_notes"])["where"],
+            "Settings → Agents → Notes for agents",
+        )
+
+    def test_notes_for_agents_are_for_all_of_steed_as_agents_settings_are(self):
+        # Like How much agents ask first: one set of notes, whichever
+        # profile a window shows; a private window shows them too, and a
+        # change there applies to all of Steed, as its notice says.
+        from browser.agents.guide import guide_notes
+
+        window, dialog = self.loaded(section="agents")
+        self.native_command(
+            dialog, "agent_note", topic="tabs", value="Leave my pinned tabs alone."
+        )
+        self.choose(dialog, "agent_note_topic", "tabs")
+        text = "$('agent-note-text').value"
+        self.wait_for(lambda: self.value(dialog, text) == "Leave my pinned tabs alone.")
+        window._switch_to_profile("work")
+        self.wait_for(lambda: dialog.state["current_profile"] == "work")
+        self.wait_for(lambda: self.value(dialog, "!!state"))
+        self.choose(dialog, "agent_note_topic", "tabs")
+        self.wait_for(lambda: self.value(dialog, text) == "Leave my pinned tabs alone.")
+        window._switch_to_profile(PRIVATE_NAME)
+        self.wait_for(lambda: dialog.state["private"])
+        self.wait_for(
+            lambda: self.value(
+                dialog, "!!state && !document.getElementById('private').hidden"
+            )
+        )
+        self.choose(dialog, "agent_note_topic", "tabs")
+        self.wait_for(lambda: self.value(dialog, text) == "Leave my pinned tabs alone.")
+        self.native_command(
+            dialog, "agent_note", topic="everywhere", value="Short replies."
+        )
+        self.assertEqual(
+            guide_notes.notes(Config()),
+            {"everywhere": "Short replies.", "tabs": "Leave my pinned tabs alone."},
+        )
+
     def test_search_finds_settings_by_their_words_in_every_section(self):
         window, dialog = self.loaded()
         box = "document.getElementById('settings-search')"
