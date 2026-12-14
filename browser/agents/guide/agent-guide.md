@@ -10,6 +10,9 @@ delivered: [docs/agents.md](../../../docs/agents.md#steeds-guide-for-agents).
 
 It is plain Markdown, read as it is: edit it in your checkout to change what
 agents are told. Each topic is a ``## Title (`topic`)`` heading and its points.
+To add your own guidance without editing it, write Notes for agents in
+Settings → Agents: agents get a topic's note after its section, wherever
+they get the section, and the Everywhere note after every section.
 
 ## Style and look (`style`)
 

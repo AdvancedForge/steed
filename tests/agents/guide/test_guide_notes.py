@@ -136,6 +136,29 @@ class GuideNotesTests(unittest.TestCase):
             guide_notes.save(kept, {"style": "Fine.", "cost": "z" * 2_001})
         self.assertEqual(kept["agent_guide_notes"], before)
 
+    def test_the_guide_and_the_docs_say_where_your_own_notes_go(self):
+        from browser import paths
+
+        source = paths.AGENT_GUIDE.read_text(encoding="utf-8")
+        intro = " ".join(source.split("\n## ", 1)[0].split())
+        for words in ("Notes for agents", "Settings → Agents", "Everywhere"):
+            self.assertIn(words, intro)
+        docs = (paths.ROOT / "docs" / "agents.md").read_text(encoding="utf-8")
+        section = " ".join(
+            docs.split("### Steed's guide for agents", 1)[1]
+            .split("\n### ", 1)[0]
+            .split()
+        )
+        for words in (
+            "**Notes for agents**",
+            "agent_guide_notes",
+            "2,000 characters",
+            agent_guide.NOTES_LABEL,
+            "settings.propose",
+            "whole new text",
+        ):
+            self.assertIn(words, section)
+
     def test_settings_names_each_note_as_the_guide_titles_its_topic(self):
         self.assertEqual(
             guide_notes.NOTE_TOPICS, (agent_guide.EVERYWHERE, *agent_guide.TOPICS)
