@@ -8,6 +8,38 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Pop-ups without the white flash, agents that stay behind you — December
+13, 2026.** What the user hit using Steed day to day, and what they asked for.
+- *Pop-ups*: right-click menus, the bookmark star and the agent sidebar no
+  longer flash a white box or a few empty rows before their content: a pop-up's
+  page has its look's colour (or is clear under glass) from its first frame,
+  stays invisible until its rows are in, and says "Loading…" only after 0.4 s.
+  Each window keeps a menu page ready, so a right-click menu shows its rows in
+  about 50 ms instead of 85-90 (Memory → Menus: on in Balanced and Performance,
+  off in Memory saver; about 16-20 MB a window).
+- *Agents stay behind you*: an agent working in the background no longer
+  selects a tab, raises a window, takes the keyboard or puts anything modal
+  over what you're doing. The cause: agents call session.watch before each
+  screenshot, and that brought their page to the front; it now draws in a
+  window that's never on screen. An agent asking for you gives a notification
+  (or a note in the corner), and its page comes forward when you click;
+  approvals and questions show beside your page without taking the keyboard;
+  automations and watches start their chats quietly; links an agent opens
+  from a tab you handed it open behind yours. Show the page, Take back and
+  notifications still bring things forward.
+- *A guide for agents*: short best practices, one topic at a time (style and
+  look first, then settings, layouts, watches and automations, pages and
+  apps, dashboards, connectors, tabs, files, private data and cost), handed to
+  an agent with the step it's about to take or through guide.read, so nothing
+  is added to every request. A theme an agent proposes is checked: colours for
+  only one of light and dark, text under 4.5:1, mixed light and dark
+  backgrounds or a pinned theme come back to the agent as notes and show in
+  the review as "Check before applying", without blocking you or inventing
+  colours. Steed's own example theme failed the check, and is fixed.
+- *Profiles*: the startup profile can be renamed (deleting it still asks you to
+  choose another first); a new profile given an old profile's name no longer
+  inherits its closed tabs, site settings or user scripts.
+
 **Bugs left from round 21, and what fixing them found — December 12,
 2026.** The open bugs on the roadmap and the restructure's follow-ups, one
 commit each, each with a test that failed first.

@@ -99,10 +99,26 @@ daily-use workflow; they do not automatically block the agent milestones.
   - *Smaller:* switching an automation to a schedule, or unpausing one, can
     still run it at once rather than at its next time; the dictation and
     read-aloud dialogs still say "Private windows" for incognito and the
-    private profile together; Settings won't rename the startup profile,
-    though a rename now carries the setting; late answers from the engine to
-    Steed's own pages are guarded where the problem showed, not yet checked in
-    all of the ~130 places that take one.
+    private profile together; a profile open in a window can't be renamed
+    (switch the window away first); late answers from the engine to Steed's
+    own pages are guarded where the problem showed, not yet checked in all of
+    the ~130 places that take one.
+  - *Menus and pop-ups:* a sub-menu, or a second menu opened within half a
+    second, still builds its own page (the ready page serves the first);
+    dialogs aren't made ahead (105-185 ms, no white). Measured offscreen
+    without a GPU: check on a real display that menus open at once.
+  - *Agents in the background:* with auto-approve on, the one-time "Keep
+    checking while Steed is closed?" question can still pop up after an agent
+    adds your first watch; an agent can't screenshot a tab you handed it while
+    you're on another tab (it reads the page's text or asks); on Wayland,
+    whether a window shown without activating gets the keyboard is up to the
+    compositor.
+  - *Agent guide:* people can't add their own notes for agents yet (a "Notes
+    for agents" setting, one text per topic, is the proposal); an agent that
+    fixes a style after the check's notes proposes again, and the first
+    proposal waits until it's declined; accent and loading-bar colours aren't
+    checked; light-only or dark-only CSS colours restyle Steed's pages but not
+    the toolbar and tab strip.
   - *Tests:* a few modules are timing-sensitive under parallel load (they pass
     alone).
 - **Waiting on the engine (Qt WebEngine 6.11):** checking addresses for your own tabs (Chromium's Local Network Access; agents' pages are checked, with a gap when the engine looks a name up again); phone passkeys and the desktop's passkey store; about 12 MB of software drawing per loaded
