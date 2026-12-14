@@ -1000,15 +1000,13 @@ class QtBrowserBackend(QObject):
     def capture_page(self, session_id):
         from browser.agents.pages.page_capture import capture_viewport
 
-        session, validate_read = self._read_context(session_id)
-        view = session.borrowed_view or next(
-            (v for v in session.views if not sip.isdeleted(v)), None
-        )
-        if view is None or not view.isVisible():
-            raise PageInspectionError("visible_view_required")
+        session, _ = self._read_context(session_id)
         session.grant.check("visual", url=session.page.url().toString())
         if session.pending_action is not None:
             raise PageInspectionError("session_busy")
+        view, drawn_now = self._drawn_view(session_id)
+        # A page drawn anew has a new revision: the one the capture is of.
+        session, validate_read = self._read_context(session_id)
         if session.network is None:
             if webengine.devtools_of(session.page) is not None:
                 raise PageInspectionError("native_frontend_in_use")
@@ -1021,12 +1019,22 @@ class QtBrowserBackend(QObject):
             validate_read()
             session.grant.check("visual", url=session.page.url().toString())
             if sip.isdeleted(view) or not view.isVisible():
-                raise PageInspectionError("visible_view_required")
+                raise self._unseen(session)
 
-        result = capture_viewport(session.network, validate)
-        session.waits.add(result)
-        result.add_done_callback(lambda _: session.waits.discard(result))
         response = Future()
+
+        def start(sized=None):
+            try:
+                if sized is not None:
+                    sized.result()  # Cancelled with the page (Take back, closed).
+                validate()
+                result = capture_viewport(session.network, validate)
+            except Exception as error:
+                response.set_exception(error)
+                return
+            session.waits.add(result)
+            result.add_done_callback(lambda _: session.waits.discard(result))
+            result.add_done_callback(completed)
 
         def completed(source):
             try:
@@ -1059,7 +1067,13 @@ class QtBrowserBackend(QObject):
             except Exception as error:
                 response.set_exception(error)
 
-        result.add_done_callback(completed)
+        if drawn_now:
+            sized = self._sized(session, view)
+            session.waits.add(sized)
+            sized.add_done_callback(lambda _: session.waits.discard(sized))
+            sized.add_done_callback(start)
+        else:
+            start()
         return response
 
     def computer(self, session_id, action_id, capture_id, operation, values):
@@ -1088,7 +1102,7 @@ class QtBrowserBackend(QObject):
             (v for v in session.views if not sip.isdeleted(v)), None
         )
         if view is None or not view.isVisible():
-            raise PageInspectionError("visible_view_required")
+            raise self._unseen(session)
         session.computer_capture = None  # One dispatch per screenshot; never replay.
         network = session.network
         if network is None:
@@ -1103,7 +1117,7 @@ class QtBrowserBackend(QObject):
             if current.control_owner != "agent":
                 raise PageInspectionError("user_control_active")
             if sip.isdeleted(view) or not view.isVisible():
-                raise PageInspectionError("visible_view_required")
+                raise self._unseen(current)
 
         def ready(source):
             if result.done():
@@ -2294,7 +2308,8 @@ class QtBrowserBackend(QObject):
 
     def attach_view(self, session_id, parent=None, *, trusted=False):
         """A view of the session's page, input shielded. trusted: you asked to
-        watch it (browser/agents/chat/agent_pages), which needs no attach in the agent's grant."""
+        watch it (browser/agents/chat/agent_pages), which needs no attach in the agent's grant,
+        or it draws out of sight (draw_page), whose callers check the grant."""
         session = self._session(session_id)
         if session.borrowed_view is not None:
             return session.borrowed_view
@@ -2323,13 +2338,14 @@ class QtBrowserBackend(QObject):
         you have in view), "out_of_sight" (its own window, which you don't
         see) or "behind" (a tab of yours behind the one you are using, or a
         watch window you put aside: left there, and drawn again when you
-        come back to it)."""
+        come back to it). page.capture draws the agent's own page the same way
+        by itself (_drawn_view). Its callers check what the grant allows."""
         from browser.agents.pages.out_of_sight import OutOfSight, on_screen
 
         session = self._session(session_id)
         if session.borrowed_view is not None:
             return "in_view" if on_screen(session.borrowed_view) else "behind"
-        view = self.attach_view(session_id)
+        view = self.attach_view(session_id, trusted=True)
         if on_screen(view):
             return "in_view"
         host = session.out_of_sight
@@ -2346,6 +2362,84 @@ class QtBrowserBackend(QObject):
             host.hold(view)
             self.view_moved(session_id)
         return "out_of_sight"
+
+    def _drawn_view(self, session_id):
+        """The view page.capture looks at, drawn. The agent's own page draws
+        out of the person's sight by itself when nothing shows it (draw_page,
+        as session.watch does): no tab selected, no window shown or raised,
+        no keyboard taken, and no attach needed (round 23 walk: a screenshot
+        of its own page was refused until it asked the person a second time).
+        A tab the person handed over stays where they keep it: behind the one
+        they use, it isn't drawn and Steed never brings it forward
+        (visible_view_required). (view, whether it was drawn just now)."""
+        session = self._session(session_id)
+        if session.borrowed_view is not None:
+            if not session.borrowed_view.isVisible():
+                raise PageInspectionError("visible_view_required")
+            return session.borrowed_view, False
+        view = next((v for v in session.views if not sip.isdeleted(v)), None)
+        if view is not None and view.isVisible():
+            return view, False  # Where the person shows it, or out of sight.
+        if self.draw_page(session_id) == "behind":
+            # In a watch window of the person's that is put aside: left there.
+            raise PageInspectionError("capture_unavailable")
+        return self.attach_view(session_id, trusted=True), True
+
+    def _sized(self, session, view):
+        """Done once the page has taken the size of the view it draws in now
+        (just drawn out of sight, from its tab or from nowhere), or after a
+        second regardless. A picture taken before shows the page at its old
+        size, and the click that follows finds another layout (stale_capture)."""
+        done, seen = Future(), []
+        timer = QTimer(self)
+        timer.setInterval(20)
+        deadline = time.monotonic() + 1
+
+        def answered(size):
+            if sip.isdeleted(view) or sip.isdeleted(session.page):
+                return
+            zoom = session.page.zoomFactor() or 1
+            wanted = (view.width() / zoom, view.height() / zoom)
+            if (
+                isinstance(size, list)
+                and len(size) == 2
+                and all(
+                    isinstance(got, (int, float)) and abs(got - want) <= 1
+                    for got, want in zip(size, wanted, strict=True)
+                )
+            ):
+                seen.append(True)
+
+        def ask():
+            if done.done():
+                return
+            gone = sip.isdeleted(view) or sip.isdeleted(session.page)
+            if seen or gone or time.monotonic() > deadline:
+                done.set_result(None)  # Outside the engine's answer (answering()).
+                return
+            webengine.run_script(
+                session.page,
+                "[innerWidth, innerHeight]",
+                answered,
+                world=webengine.STEED_WORLD,
+            )
+
+        done.add_done_callback(lambda _: (timer.stop(), timer.deleteLater()))
+        timer.timeout.connect(ask)
+        timer.start()
+        ask()
+        return done
+
+    @staticmethod
+    def _unseen(session):
+        """The refusal for a page no longer drawn while the agent looked or
+        clicked: a tab the person handed over that went behind another
+        (visible_view_required), or the agent's own page whose tab went
+        behind (what it saw no longer matches: it looks again, stale_capture,
+        and its page draws out of sight)."""
+        if session.borrowed_view is not None:
+            return PageInspectionError("visible_view_required")
+        return PageInspectionError("stale_capture")
 
     def view_moved(self, session_id):
         """The page's view moved (out of sight, or back to its tab): its size

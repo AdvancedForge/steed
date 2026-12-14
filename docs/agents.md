@@ -1677,12 +1677,13 @@ unavailable.
 #### Website observation coverage
 
 With `visual` and `read` permission, `steed_page_capture` returns the current
-viewport as a native MCP image plus metadata. It needs a visible borrowed tab or
-watched task view, or a page of its own drawn out of sight with `session.watch`
-(which never brings anything in front of you). A tab of yours behind the one
-you are using can't be captured: Steed doesn't bring it forward
-(`session.watch` says `where: behind`), and the agent sees it again once
-you go back to it. The browser checks the
+viewport as a native MCP image plus metadata. The agent's own page needs
+nothing more: when you don't have it in view, the capture draws it in a window
+of its own that is never on screen (no tab selected, no window raised, your
+keyboard left alone), and a click after its tab went behind yours asks for a
+fresh capture (`stale_capture`). A tab of yours behind the one you are using
+can't be captured: Steed doesn't bring it forward (`visible_view_required`),
+and the agent sees it again once you go back to it. The browser checks the
 page's origin and lifetime again before releasing pixels, and **Take back tab** cancels
 pending captures. No image bytes are written to the task journal.
 
