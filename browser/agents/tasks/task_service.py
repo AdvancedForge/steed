@@ -3661,9 +3661,22 @@ class TaskService(QObject):
         doing, each time it looked). Its own page draws in its own window,
         out of sight, unless you have it in view; a tab you handed it stays
         where you keep it ("behind" while you use another). Showing its page
-        is yours to choose: watch_for_person."""
+        is yours to choose: watch_for_person.
+
+        It shows you nothing, so attach (showing its page to you) isn't what
+        it needs: visual, which the screenshots it draws for need, is enough
+        (round 23 walk: an agent asked you a second time, for attach, to
+        watch before a screenshot). attach still is, for agents that ask for
+        it to watch. page.capture draws its page by itself anyway."""
         self._owned(task_id, session_id, allow_user=True)
-        self._authorize(task_id, "attach", session_id=session_id)
+        action = "attach"
+        live = self.session_grant(task_id, session_id)
+        if live is not None:
+            try:
+                live[1].check("attach")
+            except TaskPermissionError:
+                action = "visual"
+        self._authorize(task_id, action, session_id=session_id)
         where = self.backend.draw_page(session_id)
         self._control_event(task_id, "session.watched", session_id)
         snapshot = self.backend.inspect(session_id)

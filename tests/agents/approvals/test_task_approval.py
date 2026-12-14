@@ -9,9 +9,20 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QScrollArea
 
 from agents.tasks.task_profile_support import TaskProfileFixture
-from browser.agents.approvals.task_approval import TaskApprovalDialog
+from browser.agents.approvals.task_approval import ACTION_LABELS, TaskApprovalDialog
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
 from browser.window.browser_window import BrowserWindow
+
+
+class ActionWordsTests(unittest.TestCase):
+    def test_attach_says_what_it_allows_now(self):
+        # Round 23 walk: it read "Show its pages in a browser window", for a
+        # session.watch that shows the person nothing any more. What attach
+        # still allows: you watch its page and take over (Approvals' Watch),
+        # and it hands you its page when it needs you (browser.ask_person).
+        said = ACTION_LABELS["attach"]
+        self.assertIn("when you choose to watch or take over", said)
+        self.assertIn("asks for your help", said)
 
 
 class TaskApprovalTests(unittest.TestCase):

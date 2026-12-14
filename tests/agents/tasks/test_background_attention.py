@@ -19,11 +19,18 @@ from PyQt6.QtWidgets import QApplication, QLabel
 
 from agents.pages.live_tabs_support import LiveTabsFixture
 from browser.agents.chat import agent_pages
+from browser.agents.chat.conversation_health import latest_failure
 from browser.agents.pages.page_inspector import PageInspectionError
+from browser.agents.tasks.agent_errors import operation_guidance
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.window.browser_window import BrowserWindow
 
 # What a task that works by screenshots asks for (its own window, live).
 VISUAL = ["navigate", "inspect", "read", "attach", "live", "visual"]
+# What a Codex agent asked for to "take a screenshot of example.com" (round 23
+# walk): no attach. Its page.capture was refused (visible_view_required), its
+# session.watch too (attach), and it asked the person a second time.
+SCREENSHOT = ["inspect", "navigate", "read", "visual"]
 RED = b"<html><title>Red page</title><body style='margin:0;background:#ff1122'>x</body></html>"
 
 
@@ -100,8 +107,8 @@ class PersonAtWork:
         self.assertEqual(on_screen() - before, set(), "a window came up over yours")
 
 
-class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
-    """session.watch, which agents call before each screenshot."""
+class OwnPage:
+    """A page of the agent's own (session.open, private), showing red."""
 
     def own_page(self, task, actions=VISUAL):
         self.page_fixtures["/red"] = RED
@@ -135,6 +142,121 @@ class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         pixel = image.pixelColor(2, image.height() - 3)
         self.assertGreater(pixel.red(), 220)
         self.assertLess(pixel.green(), 60)
+        return evidence
+
+    def asked(self, task):
+        """What the person was asked to approve, and refused, for the task."""
+        kinds = [event.kind for event in self.service.store.events(task, limit=1000)]
+        return kinds.count("grant.requested"), kinds.count("permission.denied")
+
+
+class AgentsLookTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase):
+    """page.capture, and the clicks that follow it, without session.watch."""
+
+    def test_its_screenshot_of_its_own_page_needs_no_watch_or_second_approval(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task, SCREENSHOT)
+        self.assertEqual(self.asked(task), (1, 0))
+        self.busy(window)
+        with self.left_alone(window):
+            self.sees_red(task, session)
+            self.sees_red(task, session)
+        self.assertEqual(self.asked(task), (1, 0), "asked or refused again")
+        self.assertIsNone(latest_failure(self.service.store, task))
+        self.assertNotIn(session, self.service._watchers)
+
+    def test_its_click_after_you_leave_its_tab_takes_a_fresh_look(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task, ["computer"])
+        # You chose to show its page: its tab, in front, where it looks.
+        agent_pages.show(window, task, session)
+        self.flush()
+        shot = self.sees_red(task, session)
+        self.busy(window)  # A tab of yours in front: its tab goes behind.
+        with self.left_alone(window):
+            with self.assertRaises(PageInspectionError) as moved:
+                self.command(
+                    "page.click",
+                    task_id=task,
+                    session_id=session,
+                    capture_id=shot["capture_id"],
+                    x=5,
+                    y=5,
+                )
+            # The page it saw is no longer drawn there: it looks again, and
+            # its page draws out of your sight.
+            self.assertEqual(moved.exception.code, "stale_capture")
+            shot = self.sees_red(task, session)
+            clicked = self.command(
+                "page.click",
+                task_id=task,
+                session_id=session,
+                capture_id=shot["capture_id"],
+                x=5,
+                y=5,
+            )
+        self.assertEqual(clicked["status"], "dispatched")
+        self.assertIsNone(latest_failure(self.service.store, task))
+
+    def test_a_tab_you_handed_over_behind_yours_stays_and_both_are_told_why(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        with self.left_alone(window):
+            with self.assertRaises(PageInspectionError) as hidden:
+                self.command("page.capture", task_id=task, session_id=session)
+        self.assertEqual(hidden.exception.code, "visible_view_required")
+        # The agent: it's their tab, behind, and session.watch won't help.
+        told = operation_guidance("visible_view_required")
+        self.assertIn("handed you", told)
+        self.assertIn("behind", told)
+        self.assertNotIn("session.watch", told)
+        # You, in the chat (the refusal as Steed's connection records it).
+        self.service.store.record_event(
+            task,
+            "client.rejected",
+            {"command": "page.capture", "code": "visible_view_required"},
+        )
+        card = latest_failure(self.service.store, task)
+        self.assertIn("a tab of yours that is behind another one", card["guidance"])
+
+
+class AgentsAreToldTests(unittest.TestCase):
+    """What Steed tells agents: a screenshot of their own page is page.capture
+    alone (round 23 walk: told to call session.watch first, the agent asked
+    the person a second time, for attach)."""
+
+    def test_no_instruction_sends_an_agent_to_session_watch_before_a_screenshot(
+        self,
+    ):
+        import agent_mcp
+        from browser.agents.gateway.agent_tools import TOOLS
+        from browser.agents.providers.agent_provider import CHAT_BASICS
+
+        tools = {tool.command: tool.description for tool in TOOLS}
+        said = {
+            "chat basics": CHAT_BASICS,
+            "connection's guide": agent_mcp.create_server("/nonexistent").instructions,
+            "chats' guide": agent_mcp.CHAT_INSTRUCTIONS,
+            "session.open": tools["session.open"],
+            "page.capture": tools["page.capture"],
+            "capture_unavailable": operation_guidance("capture_unavailable"),
+            "visible_view_required": operation_guidance("visible_view_required"),
+        }
+        for where, text in said.items():
+            with self.subTest(where):
+                self.assertNotIn("session.watch", text)
+        # page.capture says its own page needs nothing first; session.watch
+        # that it isn't needed, and what a tab of theirs behind theirs means.
+        self.assertIn("your own page", tools["page.capture"])
+        self.assertIn("Not needed", tools["session.watch"])
+        self.assertIn("behind", tools["session.watch"])
+
+
+class AgentsWatchTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase):
+    """session.watch, which agents called before each screenshot."""
 
     def test_its_watch_of_its_own_page_opens_no_window_and_it_still_sees(self):
         window, _ = self.window()
@@ -198,6 +320,29 @@ class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
             "in_view",
         )
         self.command("page.capture", task_id=task, session_id=session)
+
+    def test_its_watch_needs_attach_or_visual_and_asks_nothing_more(self):
+        # It shows the person nothing: visual (what it draws for) is enough.
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task, SCREENSHOT)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        self.assertEqual(self.asked(task), (1, 0), "asked or refused again")
+        # attach alone, as agents asked for it to watch: still enough.
+        task = self.task()
+        session = self.own_page(task, ["navigate", "inspect", "read", "attach"])
+        watched = self.command("session.watch", task_id=task, session_id=session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        # Neither: refused, as before.
+        task = self.task()
+        session = self.own_page(task, ["navigate", "inspect", "read"])
+        with self.assertRaises(TaskPermissionError) as refused:
+            self.command("session.watch", task_id=task, session_id=session)
+        self.assertEqual(refused.exception.code, "action_out_of_scope")
 
     def test_watch_from_approvals_brings_the_page_to_you(self):
         window, _ = self.window()

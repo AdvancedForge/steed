@@ -128,7 +128,7 @@ class PageCaptureTests(unittest.TestCase):
             )
         )
 
-    def test_restricted_page_capture_requires_a_watch_view_and_keeps_scripts_disabled(
+    def test_restricted_page_capture_draws_its_own_page_and_keeps_scripts_disabled(
         self,
     ):
         task = self.task()
@@ -152,12 +152,15 @@ class PageCaptureTests(unittest.TestCase):
         self.wait_for(
             lambda: self.service.backend.inspect(session).load_success is True
         )
-        with self.assertRaises(PageInspectionError):
-            self.capture(task, session)
-        self.command("session.watch", task_id=task, session_id=session)
+        # Its own page draws out of the person's sight for the picture, with no
+        # session.watch first (round 23 walk: refused, and asked again).
         evidence = self.capture(task, session)
         self.assertGreater(evidence["width"], 0)
         self.assertIn("viewport_only", evidence["limitations"])
+        # session.watch, for agents that still call it, finds it drawn.
+        watched = self.command("session.watch", task_id=task, session_id=session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        self.assertGreater(self.capture(task, session)["width"], 0)
 
 
 class ImagePayloadTests(unittest.TestCase):

@@ -177,8 +177,8 @@ Recently closed; typing an address in its tab opens a tab of yours, and the
 tab can't move to another window. Its tab closes when the agent closes the
 page, its access ends or the chat ends (closing the tab yourself leaves the
 agent its page), and a chat shows at most three at once, the oldest making
-room. The agent's own `session.watch` (which it calls before looking at the
-page by screenshot) never brings that tab to the front: while the tab is
+room. The agent looking at the page by screenshot (`page.capture`, or its
+own `session.watch`) never brings that tab to the front: while the tab is
 behind yours, the page draws in its own window, out of your sight, and it is
 back in the tab when you go to it. Its request for your help there doesn't
 bring the tab forward either: the page is yours in its tab (with the
@@ -484,7 +484,8 @@ the agent keeps checking `steed_grant_list` instead of ending its turn. `compute
 includes its required `read`, `visual`, `live`, `navigate`, `inspect` and `attach`
 permissions in the same visible review. Open `steed_session_open` with
 `profile="private"`, navigate and wait for readiness, then use
-`steed_session_watch`. A live grant makes omitted session mode default to `live`;
+`steed_page_capture` (it draws the page out of your sight; no
+`steed_session_watch` needed). A live grant makes omitted session mode default to `live`;
 explicit `mode="restricted"` retains script-disabled retrieval. Without `live`,
 the default remains restricted. New private sessions use separate off-the-record
 storage, with normal website JavaScript/background traffic in live mode. They do
@@ -1677,12 +1678,13 @@ unavailable.
 #### Website observation coverage
 
 With `visual` and `read` permission, `steed_page_capture` returns the current
-viewport as a native MCP image plus metadata. It needs a visible borrowed tab or
-watched task view, or a page of its own drawn out of sight with `session.watch`
-(which never brings anything in front of you). A tab of yours behind the one
-you are using can't be captured: Steed doesn't bring it forward
-(`session.watch` says `where: behind`), and the agent sees it again once
-you go back to it. The browser checks the
+viewport as a native MCP image plus metadata. The agent's own page needs
+nothing more: when you don't have it in view, the capture draws it in a window
+of its own that is never on screen (no tab selected, no window raised, your
+keyboard left alone), and a click after its tab went behind yours asks for a
+fresh capture (`stale_capture`). A tab of yours behind the one you are using
+can't be captured: Steed doesn't bring it forward (`visible_view_required`),
+and the agent sees it again once you go back to it. The browser checks the
 page's origin and lifetime again before releasing pixels, and **Take back tab** cancels
 pending captures. No image bytes are written to the task journal.
 
@@ -2153,11 +2155,12 @@ downloads, scrolling, waits,
 watching, retained drafts, configured app operations, evidence, and task lifecycle
 are available. Approval, task enumeration,
 raw cookies, JavaScript, arbitrary selectors, unshared file bytes, and raw Qt objects
-are not exposed by this adapter. `steed_session_watch` needs explicit `attach`
-permission and draws the agent's own page in a window of its own that is never
-on screen, so screenshots work while you do something else; it never selects a
-tab, raises a window or takes the keyboard (`where`: `in_view`,
-`out_of_sight` or `behind`). Taking/returning control and
+are not exposed by this adapter. `steed_session_watch` needs `visual` or
+`attach` permission (it shows you nothing, so `visual` is enough) and draws
+the agent's own page in a window of its own that is never on screen, as
+`steed_page_capture` does by itself; it never selects a tab, raises a window
+or takes the keyboard (`where`: `in_view`, `out_of_sight` or `behind`).
+Taking/returning control and
 live-tab selection are trusted user actions. See
 [live delegation](#delegate-normal-live-tabs) and
 [visual observation](#website-observation-coverage) for the separate normal-browser
