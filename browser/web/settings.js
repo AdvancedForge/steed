@@ -152,6 +152,8 @@ let marking = false;
 document.addEventListener('change', event => {
   const field = event.target;
   if (marking || !(field instanceof Element) || !field.closest('[data-panel]')) return;
+  // A list that only chooses what is shown (Notes for agents' topic) saves nothing.
+  if (field.hasAttribute('data-chooser')) return;
   if (field.id.startsWith('new-profile') || field.closest('#profile-list, #rename-form')) return;
   marking = true; queueMicrotask(() => { marking = false; });
   tickFor = {field, sequence: sequence + 1};
@@ -501,6 +503,48 @@ if ($('chat_cost_ask')) {
     $(id).addEventListener('change', () => command('spending', {kind, value: $(id).value}));
   const render = window.steedUI.render;
   window.steedUI.render = next => { const done = render(next); syncSpending(next); return done; };
+}
+
+// Agents → Notes for agents: a plain note for each topic of Steed's guide,
+// and one for every topic. The list chooses the note the box shows; the box
+// saves when you leave it, and says how much room is left, and when it's full.
+let noteTopic = 'everywhere';
+function noteRoom() {
+  const box = $('agent-note-text'), line = $('agent-note-count');
+  const most = state?.agent_notes?.most || box.maxLength, used = box.value.length, full = used >= most;
+  line.classList.toggle('warning', full);
+  line.textContent = full
+    ? steedT("That's the most a note holds: {most} characters.", {most: steedT.number(most)})
+    : steedT('{count} of {most} characters', {count: steedT.number(used), most: steedT.number(most)});
+}
+function showNote() {
+  const notes = state?.agent_notes;
+  if (!notes) return;
+  const box = $('agent-note-text'), chosen = notes.choices.find(([topic]) => topic === noteTopic);
+  box.value = notes.notes[noteTopic] || '';
+  box.setAttribute('aria-label', steedT('Your note: {topic}', {topic: chosen ? chosen[1] : noteTopic}));
+  noteRoom();
+}
+function syncAgentNotes(next) {
+  const notes = next?.agent_notes, select = $('agent_note_topic');
+  if (!notes || !select) return;
+  const choices = notes.choices.map(([topic, label]) => [topic, notes.notes[topic] ? steedT('{topic} (has a note)', {topic: label}) : label]);
+  const key = JSON.stringify(choices);
+  if (select.dataset.known !== key) {
+    select.replaceChildren(...choices.map(([value, label]) => new Option(label, value)));
+    select.dataset.known = key;
+  }
+  select.value = noteTopic;
+  $('agent-note-text').maxLength = notes.most;
+  // What you are writing stays as it is until you leave the box.
+  if (document.activeElement !== $('agent-note-text')) showNote();
+}
+if ($('agent_note_topic')) {
+  $('agent_note_topic').addEventListener('change', () => { noteTopic = $('agent_note_topic').value; showNote(); });
+  $('agent-note-text').addEventListener('input', noteRoom);
+  $('agent-note-text').addEventListener('change', () => command('agent_note', {topic: noteTopic, value: $('agent-note-text').value}));
+  const render = window.steedUI.render;
+  window.steedUI.render = next => { const done = render(next); syncAgentNotes(next); return done; };
 }
 
 // Agents → Quick jobs: your sidebar agent (the default), or another (a model

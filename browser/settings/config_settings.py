@@ -724,6 +724,7 @@ ELEMENTS = {
     "quick_job_fallback": "quick_fallback",
     "agent_pages": "new_chat_agent_pages",
     "agent_pages_most": "new_chat_agent_pages_most",
+    "agent_guide_notes": "agent_note_topic",
 }
 # Steed's pages and dialogs a row may lead to, by what people call them.
 PLACES = {
