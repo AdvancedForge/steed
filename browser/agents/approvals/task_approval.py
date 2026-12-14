@@ -30,7 +30,7 @@ ACTION_LABELS = {
     "navigate": "Open links on these sites",
     "inspect": "See page addresses and titles",
     "read": "Read page text and the names of buttons and fields",
-    "attach": "Show its pages in a browser window",
+    "attach": "Show you its pages when you choose to watch or take over, or when it asks for your help",
     "edit": "Fill in text boxes, choices, checkboxes and radio buttons",
     "scroll": "Scroll its pages",
     "submit": "Send forms on these sites (this can change account data)",
