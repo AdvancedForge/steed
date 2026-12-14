@@ -8,6 +8,24 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Screenshots out of sight, and notes for agents — December 14, 2026.**
+Found walking the December 13 work, and the setting proposed with the guide.
+- *Agents' screenshots*: an agent allowed to see a site's screenshots
+  couldn't take one of its own page: the screenshot wanted a page on screen,
+  session.watch wanted another permission, so the agent asked you a second
+  time, and its chat said a tab of yours was behind another. A screenshot of
+  the agent's own page now draws it out of sight by itself, with nothing
+  coming in front of you and no second question; Steed's instructions no
+  longer tell agents to call session.watch first, and the approval's line for
+  that permission says what it allows now. A tab you handed an agent still
+  stays behind yours.
+- *Notes for agents*: Settings → Agents → Notes for agents keeps a note for
+  each topic of the agent guide and one for every topic (up to 2,000
+  characters each). Agents get them with the guide's section, under "The
+  person's notes", only where the guide already goes, so nothing is added to
+  every request. An agent may propose a note; you see it in full and apply it
+  yourself. Notes are guidance: permissions and approvals don't change.
+
 **Pop-ups without the white flash, agents that stay behind you — December
 13, 2026.** What the user hit using Steed day to day, and what they asked for.
 - *Pop-ups*: right-click menus, the bookmark star and the agent sidebar no
