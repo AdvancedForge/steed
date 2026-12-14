@@ -2154,11 +2154,12 @@ downloads, scrolling, waits,
 watching, retained drafts, configured app operations, evidence, and task lifecycle
 are available. Approval, task enumeration,
 raw cookies, JavaScript, arbitrary selectors, unshared file bytes, and raw Qt objects
-are not exposed by this adapter. `steed_session_watch` needs explicit `attach`
-permission and draws the agent's own page in a window of its own that is never
-on screen, so screenshots work while you do something else; it never selects a
-tab, raises a window or takes the keyboard (`where`: `in_view`,
-`out_of_sight` or `behind`). Taking/returning control and
+are not exposed by this adapter. `steed_session_watch` needs `visual` or
+`attach` permission (it shows you nothing, so `visual` is enough) and draws
+the agent's own page in a window of its own that is never on screen, as
+`steed_page_capture` does by itself; it never selects a tab, raises a window
+or takes the keyboard (`where`: `in_view`, `out_of_sight` or `behind`).
+Taking/returning control and
 live-tab selection are trusted user actions. See
 [live delegation](#delegate-normal-live-tabs) and
 [visual observation](#website-observation-coverage) for the separate normal-browser

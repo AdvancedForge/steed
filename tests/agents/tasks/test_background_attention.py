@@ -22,6 +22,7 @@ from browser.agents.chat import agent_pages
 from browser.agents.chat.conversation_health import latest_failure
 from browser.agents.pages.page_inspector import PageInspectionError
 from browser.agents.tasks.agent_errors import operation_guidance
+from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.window.browser_window import BrowserWindow
 
 # What a task that works by screenshots asks for (its own window, live).
@@ -287,6 +288,29 @@ class AgentsWatchTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase
             "in_view",
         )
         self.command("page.capture", task_id=task, session_id=session)
+
+    def test_its_watch_needs_attach_or_visual_and_asks_nothing_more(self):
+        # It shows the person nothing: visual (what it draws for) is enough.
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task, SCREENSHOT)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        self.assertEqual(self.asked(task), (1, 0), "asked or refused again")
+        # attach alone, as agents asked for it to watch: still enough.
+        task = self.task()
+        session = self.own_page(task, ["navigate", "inspect", "read", "attach"])
+        watched = self.command("session.watch", task_id=task, session_id=session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        # Neither: refused, as before.
+        task = self.task()
+        session = self.own_page(task, ["navigate", "inspect", "read"])
+        with self.assertRaises(TaskPermissionError) as refused:
+            self.command("session.watch", task_id=task, session_id=session)
+        self.assertEqual(refused.exception.code, "action_out_of_scope")
 
     def test_watch_from_approvals_brings_the_page_to_you(self):
         window, _ = self.window()
