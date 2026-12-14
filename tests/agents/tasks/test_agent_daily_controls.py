@@ -202,9 +202,9 @@ class PrivateComputerTests(unittest.TestCase):
                 y=0,
             )
         self.assertEqual(outside.exception.code, "invalid_coordinates")
-        window = self.service._watchers[session]
-        presenter = window.presentation_host() or window
-        window.resize(presenter.width() + 100, presenter.height() + 100)
+        # The agent's own window, out of sight (session.watch), resized.
+        window = self.service.backend._sessions[session].out_of_sight
+        window.resize(window.width() + 100, window.height() + 100)
         # Native geometry and Chromium's viewport update on separate event turns.
         previous = [image["viewport"][key] for key in ("clientWidth", "clientHeight")]
         self.wait_for(lambda: self.value(page, "[innerWidth, innerHeight]") != previous)
@@ -257,6 +257,8 @@ class PrivateComputerTests(unittest.TestCase):
     ):
         task, _, session, _ = self.session()
         image = self.capture(task, session)
+        # You watch its page (Approvals' Watch) and take control.
+        self.service.watch_for_person(task, session)
         watch = self.service._watchers[session]
         watch.take_control()
         view = self.service.backend._sessions[session].views[0]

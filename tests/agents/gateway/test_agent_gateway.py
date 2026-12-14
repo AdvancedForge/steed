@@ -616,9 +616,16 @@ class AgentGatewayTests(AgentGatewayFixture, unittest.TestCase):
         self.start(second)
         session_id = self.approved_session(first, task)
         result = self.call(first, "session.watch", session_id=session_id)["result"]
+        # Drawn for the agent in its own window, out of sight (round 22).
         self.assertEqual(
             result,
-            {"session_id": session_id, "watching": True, "control_owner": "agent"},
+            {
+                "session_id": session_id,
+                "watching": True,
+                "where": "out_of_sight",
+                "control_owner": "agent",
+                "mode": "restricted",
+            },
         )
         self.assertEqual(
             self.call(second, "session.watch", session_id=session_id)["error"]["code"],

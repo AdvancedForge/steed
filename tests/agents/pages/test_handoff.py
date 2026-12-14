@@ -35,16 +35,24 @@ class AdoptedTabHandoffTests(LiveTabsFixture, unittest.TestCase):
             "browser.ask_person_status", task_id=task, request_id=request
         )
 
-    def test_the_tab_comes_forward_with_a_bar_and_the_agent_pauses(self):
+    def test_the_tab_has_a_bar_when_you_go_to_it_and_the_agent_pauses(self):
         window, view = self.window()
         task, _, session = self.share(window)
         window._new_tab()
-        self.assertIsNot(window.tabs[window.current_tab_index], view)
+        mine = window.tabs[window.current_tab_index]
+        self.assertIsNot(mine, view)
         with patch("browser.desktop.desktop_notify.DesktopNotifier") as notifier:
             receipt = self.ask(
                 task, session, message="Please tick the  I'm not a robot\nbox"
             )
         self.assertEqual(receipt["state"], "waiting_for_person")
+        # Round 22: the tab you are on stays; the notification says it, and
+        # clicking it brings the page.
+        self.assertIs(window.tabs[window.current_tab_index], mine)
+        self.assertFalse(window.handoff_bar.isVisible())
+        (call,) = notifier.return_value.notify.call_args_list
+        self.assertIn("needs you", call.args[0])
+        call.kwargs["on_click"]()
         self.assertIs(window.tabs[window.current_tab_index], view)
         self.assertTrue(window.handoff_bar.isVisible())
         self.assertIn(
@@ -140,7 +148,7 @@ class AdoptedTabHandoffTests(LiveTabsFixture, unittest.TestCase):
 
 class WatchedPageHandoffTests(TaskWatchFixture, unittest.TestCase):
     """A task page that is not one of the person's tabs opens in the watch
-    window, already in their hands."""
+    window, already in their hands, once they choose to go to it."""
 
     def test_watch_window_opens_in_their_control_and_return_counts_as_done(self):
         task, _, session, page = self.session(
@@ -153,7 +161,7 @@ class WatchedPageHandoffTests(TaskWatchFixture, unittest.TestCase):
             owners=[],
             agent_context=lambda: {},
         )
-        HandoffPrompt(registry, self.service)
+        prompt = HandoffPrompt(registry, self.service)
         receipt = self.command(
             "browser.ask_person",
             task_id=task,
@@ -163,6 +171,10 @@ class WatchedPageHandoffTests(TaskWatchFixture, unittest.TestCase):
             message="Type the code from your phone",
         )
         self.assertEqual(receipt["state"], "waiting_for_person")
+        # Nothing opens by itself (round 22): the person goes to it.
+        self.assertNotIn(session, self.service._watchers)
+        (entry,) = self.service.handoffs.waiting()
+        prompt.bring(entry)
         dialog = self.service._watchers[session]
         self.assertTrue(dialog.owns_control())
         self.assertIn("Type the code from your phone", dialog.notice.text())

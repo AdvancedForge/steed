@@ -23,7 +23,9 @@ class TaskWatchTests(TaskWatchFixture, unittest.TestCase):
             or ["navigate", "inspect", "read", "attach", "edit", "scroll", "submit"]
         )
         self.load(session, page, HTML)
-        self.command("session.watch", task_id=task, session_id=session)
+        # You watch it (Approvals' Watch): the agent's own session.watch
+        # draws its page out of sight and opens no window (round 22).
+        self.service.watch_for_person(task, session)
         return task, grant, session, page, self.service._watchers[session]
 
     def user(self, window, command, **arguments):
@@ -251,7 +253,7 @@ class TaskWatchTests(TaskWatchFixture, unittest.TestCase):
         old_window.close()
         # Reopening before Qt delivers DeferredDelete must not let the old
         # window's destroyed callback detach the new window or its controller.
-        self.service._watch(task, session)
+        self.service.watch_for_person(task, session)
         window = self.service._watchers[session]
         self.assertIsNot(window, old_window)
         self.takeover(window)

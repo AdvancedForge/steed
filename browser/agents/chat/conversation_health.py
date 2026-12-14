@@ -134,7 +134,8 @@ _GUIDANCE = {
     ),
     "visible_view_required": (
         "Page must be visible",
-        "Show the task page before requesting a screenshot.",
+        "The agent can't see a tab of yours that is behind another one; go back "
+        "to that tab when you want it to carry on by sight.",
         "receipts",
     ),
     "invalid_request": (

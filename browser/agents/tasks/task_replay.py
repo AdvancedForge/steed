@@ -17,7 +17,6 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from PyQt6 import sip
 from PyQt6.QtCore import QObject, Qt, QTimer
 
 PICTURES_PER_TASK = 300
@@ -204,15 +203,12 @@ class TaskReplay(QObject):
         session = getattr(backend, "_sessions", {}).get(session_id)
         if session is None or getattr(session, "control_owner", "agent") != "agent":
             return None  # While you have control, what you do is yours.
+        from browser.agents.pages.out_of_sight import on_screen
+
+        # Only a page on screen: one drawing out of sight for the agent
+        # (session.watch) is not photographed.
         views = [session.borrowed_view, *getattr(session, "views", ())]
-        return next(
-            (
-                view
-                for view in views
-                if view is not None and not sip.isdeleted(view) and view.isVisible()
-            ),
-            None,
-        )
+        return next((view for view in views if on_screen(view)), None)
 
     def _snap(self, task_id, session_id, sequence):
         if self.service._closed or self.service.failure or not self.enabled():

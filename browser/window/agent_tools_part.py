@@ -153,9 +153,10 @@ class AgentToolsPart:
         """Agents → Skills → Manage Skills: a steed:skills tab."""
         return self._open_management("skills")
 
-    def run_skill(self, skill_id, tabs=(), extra=""):
+    def run_skill(self, skill_id, tabs=(), extra="", quiet=False):
         """Run a skill: its saved steps first (by Steed, no model), then the
-        ask, with this page if the skill looks at it, in the agent chat."""
+        ask, with this page if the skill looks at it, in the agent chat.
+        quiet: run by an automation, out of your way (agent_message)."""
         from browser.automation.skills import message
 
         if self.profile_manager.is_private():
@@ -175,7 +176,7 @@ class AgentToolsPart:
             text = message(skill, state["page"], state["read"], state["stopped"])
             if extra:  # From an automation: what its earlier steps found.
                 text += "\n\n[From the automation]\n" + extra[:6000]
-            self.agent_message(text, send=True)
+            self.agent_message(text, send=True, quiet=quiet)
 
         if (
             skill["context"] == "page"
@@ -653,14 +654,20 @@ class AgentToolsPart:
         def window_for(watch):
             return last_used_window(registry)
 
-        def act(watch, summary):
+        def act(watch, summary, chosen=False):
+            """Its Then…: chosen (you clicked its notification), its chat in
+            front of you; at once, started out of your way (round 22)."""
             from browser.watches.watches import then_prompt
 
             window = window_for(watch)
-            if window is not None:
-                window.agent_message(then_prompt(watch, summary), send=True)
-                window.raise_()
-                window.activateWindow()
+            if window is None:
+                return
+            if not chosen:
+                window.agent_message(then_prompt(watch, summary), send=True, quiet=True)
+                return
+            window.agent_message(then_prompt(watch, summary), send=True)
+            window.raise_()
+            window.activateWindow()
 
         def fired(watch, summary):
             def open_it():
@@ -689,7 +696,7 @@ class AgentToolsPart:
                 notifier.notify(
                     watch["title"],
                     f"{summary} Click to have your agent start on: {watch['then']}",
-                    on_click=lambda: act(watch, summary),
+                    on_click=lambda: act(watch, summary, chosen=True),
                 )
 
         registry.watches.fired.connect(fired)
@@ -775,11 +782,12 @@ class AgentToolsPart:
             window = window_for(automation)
             if window is None:
                 return
-            if window.agent_message(text, send=True, new_chat=True) is None:
+            if window.agent_message(text, send=True, new_chat=True, quiet=True) is None:
                 # As routines said before they ran as automations.
                 notifier.notify(
                     f"Automation “{automation['name']}” could not start a chat",
-                    "No agent is set up. Choose Agents → Add an assistant…",
+                    "No agent is set up (Agents → Add an assistant…), or as many "
+                    "chats are going as Steed runs: open the agent sidebar to see.",
                     kind="needs_me",
                 )
                 return
@@ -792,12 +800,13 @@ class AgentToolsPart:
             window = window_for(automation)
             found = registry.skills.get(skill) or registry.skills.find(skill)
             if window is not None and found is not None:
-                window.run_skill(found["id"], extra=text)
+                window.run_skill(found["id"], extra=text, quiet=True)
 
         def automation_open(url):
+            # Behind the tab you are on: an automation runs out of your way.
             window = window_for(None)
             if window is not None:
-                window._new_tab(url=url)
+                window._new_tab(url=url, background=True)
 
         automations.chat.connect(automation_chat)
         automations.skill.connect(automation_skill)

@@ -28,7 +28,7 @@ import weakref
 from time import monotonic
 
 from PyQt6 import sip
-from PyQt6.QtCore import QTimer, QUrl
+from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from browser.i18n import N_, fill, tr
@@ -108,6 +108,11 @@ class AgentPagePanel(QWidget):
     take over, Give back and a request for your help (browser.ask_person)
     happen here."""
 
+    # While its tab is behind another, the agent looking at its page draws it
+    # in its own window, out of sight (browser/agents/pages/out_of_sight); the
+    # page comes back here when you go to its tab.
+    lends_view = True
+
     def __init__(self, window, service, task_id, session_id, name):
         super().__init__()
         self.browser_window, self.service = window, service
@@ -156,6 +161,10 @@ class AgentPagePanel(QWidget):
         self._holder = holder
         if service._watchers.get(session_id) is None:
             service._watchers[session_id] = self
+            # Shown while the agent waits for you there: yours to use now.
+            prompt = getattr(window.profile_manager.registry, "handoff_prompt", None)
+            if prompt is not None:
+                prompt.hand_waiting(self)
         _PANELS[session_id] = self
         service.changed.connect(self.refresh_state)
 
@@ -301,9 +310,27 @@ class AgentPagePanel(QWidget):
             window._new_tab()  # Not the window's last tab: it would close it.
         window._close_tab(window.tabs.index(tab), remember=False)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        view = self.view
+        if self._ended or sip.isdeleted(view) or view.parentWidget() is self:
+            return
+        place = view.parentWidget()
+        if place is not None and not place.testAttribute(
+            Qt.WidgetAttribute.WA_DontShowOnScreen
+        ):
+            return  # Shown somewhere else you chose: it stays there.
+        # Its page was drawing out of sight for the agent: here again.
+        view.setParent(self)
+        view.setGeometry(self.rect())
+        view.show()
+        self.pill.raise_()
+        if not sip.isdeleted(self.service):
+            self.service.backend.view_moved(self.session_id)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        if not sip.isdeleted(self.view):
+        if not sip.isdeleted(self.view) and self.view.parentWidget() is self:
             self.view.setGeometry(self.rect())
         self._place_pill()
 
@@ -372,13 +399,14 @@ def show(window, task_id, session_id, *, background=False):
         return None
     name = agent_name(window, task_id)
     panel = AgentPagePanel(window, service, task_id, session_id, name)
-    previous = window.tabs[window.current_tab_index] if window.tabs else None
     group = window.tab_manager.ensure_group(group_name(name))
     if not group.color:
         window.set_group_color(group.group_id, GROUP_COLOR)
     members = [i for i, t in enumerate(window.tabs) if t.group_id == group.group_id]
     index = members[-1] + 1 if members else len(window.tabs)
-    tab = window._new_tab(url="about:blank", return_tab=True, index=index)
+    tab = window._new_tab(
+        url="about:blank", return_tab=True, index=index, background=background
+    )
     tab.group, tab.group_id = group.name, group.group_id
     tab.agent_page = panel
     panel.tab = tab
@@ -389,8 +417,6 @@ def show(window, task_id, session_id, *, background=False):
     panel.raise_()
     window._sync_tab_group_labels()
     update_tab(panel)
-    if background and previous is not None and previous in window.tabs:
-        window._switch_tab(window.tabs.index(previous))
     make_room(window.profile_manager.registry.config, task_id)
     return tab
 

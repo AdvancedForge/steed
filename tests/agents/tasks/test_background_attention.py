@@ -1,0 +1,643 @@
+"""An agent working in the background never takes your attention (round 22:
+"its task tab would inexplicably show up and block things I was doing").
+
+While you work in a tab of your own, nothing an agent does on its own selects
+a tab, raises or activates a window, takes the keyboard or puts a window over
+what you are doing. Its page comes forward only when you choose (Show the
+page, Approvals' Watch, a notification you click)."""
+
+import base64
+import unittest
+from contextlib import contextmanager
+from unittest.mock import patch
+
+from PyQt6 import sip
+from PyQt6.QtCore import QCoreApplication, QEvent, Qt
+from PyQt6.QtGui import QImage
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import QApplication, QLabel
+
+from agents.pages.live_tabs_support import LiveTabsFixture
+from browser.agents.chat import agent_pages
+from browser.agents.pages.page_inspector import PageInspectionError
+from browser.window.browser_window import BrowserWindow
+
+# What a task that works by screenshots asks for (its own window, live).
+VISUAL = ["navigate", "inspect", "read", "attach", "live", "visual"]
+RED = b"<html><title>Red page</title><body style='margin:0;background:#ff1122'>x</body></html>"
+
+
+def on_screen():
+    """Top-level windows you could see (not the agent's own, out of sight)."""
+    return {
+        widget
+        for widget in QApplication.topLevelWidgets()
+        if widget.isVisible()
+        and not widget.testAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    }
+
+
+class PersonAtWork:
+    """You, busy in a tab of your own while the agent works."""
+
+    def flush(self):
+        for _ in range(5):
+            QCoreApplication.processEvents()
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    def busy(self, window):
+        """You open a tab of your own and start typing in the address bar."""
+        window._new_tab(url="about:blank")
+        window.activateWindow()
+        field = window.address_bar.address_input
+        # Suggestions off (their list is a window of its own).
+        field.textEdited.disconnect(window.address_bar._suggest)
+        field.setFocus()
+        self.wait_for(lambda: QApplication.activeWindow() is window)
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        QTest.keyClicks(field, "half-typed address")
+        self.assertTrue(field.editing())
+        return window.tabs[window.current_tab_index]
+
+    @contextmanager
+    def left_alone(self, window):
+        """What the agent does in the block leaves your tab in front, your
+        window active, your keyboard and typing where they were, and no new
+        window over yours, not even for a moment."""
+        mine = window.tabs[window.current_tab_index]
+        active = QApplication.activeWindow()
+        focus = QApplication.focusWidget()
+        typed = window.address_bar.address_input.text()
+        before = on_screen()
+        switched, raised = [], []
+        switch = BrowserWindow._switch_tab
+
+        def switching(this, index):
+            if this is not window or this.tabs[index] is not mine:
+                switched.append(index)  # Another tab chosen, if only for a moment.
+            return switch(this, index)
+
+        with (
+            patch.object(BrowserWindow, "_switch_tab", switching),
+            patch.object(BrowserWindow, "raise_", lambda this: raised.append("raise")),
+            patch.object(
+                BrowserWindow,
+                "activateWindow",
+                lambda this: raised.append("activate"),
+            ),
+            patch.object(
+                BrowserWindow, "showNormal", lambda this: raised.append("normal")
+            ),
+        ):
+            yield
+            self.flush()
+        self.assertEqual(switched, [], "the agent selected a tab")
+        self.assertEqual(raised, [], "the agent raised or activated a window")
+        self.assertIs(window.tabs[window.current_tab_index], mine)
+        self.assertIs(QApplication.activeWindow(), active)
+        self.assertIs(QApplication.focusWidget(), focus)
+        self.assertEqual(window.address_bar.address_input.text(), typed)
+        self.assertEqual(on_screen() - before, set(), "a window came up over yours")
+
+
+class AgentsWatchTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """session.watch, which agents call before each screenshot."""
+
+    def own_page(self, task, actions=VISUAL):
+        self.page_fixtures["/red"] = RED
+        record = self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": actions,
+            },
+        )
+        if record.status == "requested":
+            self.service.approve_grant(task, record.grant_id)
+        session = self.command(
+            "session.open", task_id=task, profile="private"
+        ).session_id
+        self.command(
+            "session.navigate",
+            task_id=task,
+            session_id=session,
+            url=self.origin + "/red",
+        )
+        self.wait_for(lambda: self.service.backend.inspect(session).load_success)
+        return session
+
+    def sees_red(self, task, session):
+        evidence = self.command("page.capture", task_id=task, session_id=session)
+        image = QImage.fromData(base64.b64decode(evidence["image"]["data"]))
+        pixel = image.pixelColor(2, image.height() - 3)
+        self.assertGreater(pixel.red(), 220)
+        self.assertLess(pixel.green(), 60)
+
+    def test_its_watch_of_its_own_page_opens_no_window_and_it_still_sees(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+            again = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual((watched["where"], again["where"]), ("out_of_sight",) * 2)
+        self.assertTrue(watched["watching"])
+        self.assertNotIn(session, self.service._watchers)
+        # Show the page (the chat's line) is yours to choose: its tab, in front.
+        tab = agent_pages.show(window, task, session)
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertIs(tab.agent_page.view.parentWidget(), tab.agent_page)
+        self.assertTrue(tab.agent_page.view.isVisible())
+        self.sees_red(task, session)
+
+    def test_its_watch_leaves_its_tab_behind_yours_and_it_still_sees(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            self.sees_red(task, session)
+        self.assertEqual(watched["where"], "out_of_sight")
+        # You go to its tab: the page is there, drawn in it.
+        window._switch_tab(window.tabs.index(tab))
+        self.flush()
+        panel = tab.agent_page
+        self.assertIs(panel.view.parentWidget(), panel)
+        self.assertTrue(panel.view.isVisible())
+        self.assertEqual(
+            self.command("session.watch", task_id=task, session_id=session)["where"],
+            "in_view",
+        )
+        self.sees_red(task, session)
+
+    def test_its_watch_of_a_tab_you_handed_over_leaves_it_behind(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        with self.left_alone(window):
+            watched = self.command("session.watch", task_id=task, session_id=session)
+            with self.assertRaises(PageInspectionError) as hidden:
+                self.command("page.capture", task_id=task, session_id=session)
+        self.assertEqual(watched["where"], "behind")
+        self.assertFalse(watched["watching"])
+        self.assertEqual(hidden.exception.code, "visible_view_required")
+        # Back on it yourself, the agent sees it again.
+        window._switch_tab(window.tabs.index(view))
+        self.flush()
+        self.assertEqual(
+            self.command("session.watch", task_id=task, session_id=session)["where"],
+            "in_view",
+        )
+        self.command("page.capture", task_id=task, session_id=session)
+
+    def test_watch_from_approvals_brings_the_page_to_you(self):
+        window, _ = self.window()
+        task = self.task()
+        session = self.own_page(task)
+        self.busy(window)
+        self.service.watch_for_person(task, session)
+        self.flush()
+        shown = self.service._watchers[session]
+        self.assertTrue(shown.isVisible())
+        self.assertIs(shown.view.page(), self.service.backend._session(session).page)
+        self.sees_red(task, session)
+        shown.close()
+        self.flush()
+        self.assertTrue(sip.isdeleted(shown) or not shown.isVisible())
+
+
+class AgentsNeedYouTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """browser.ask_person: the page is yours at once and Steed says so, but it
+    comes forward only when you choose (the note's click, its tab)."""
+
+    def ask(self, task, session, request="h1"):
+        notes = []
+
+        def noted(this, summary, body="", on_click=None, *args, **kwargs):
+            notes.append((summary, body, on_click, kwargs.get("kind")))
+            return 0
+
+        with patch("browser.desktop.notifications.Notifications.notify", noted):
+            receipt = self.command(
+                "browser.ask_person",
+                task_id=task,
+                session_id=session,
+                request_id=request,
+                reason="code",
+                message="Type the code from your phone",
+            )
+        self.assertEqual(receipt["state"], "waiting_for_person")
+        return notes
+
+    def told(self, notes):
+        (note,) = notes
+        summary, body, on_click, kind = note
+        self.assertIn("needs you", summary)
+        self.assertIn("Type the code from your phone", body)
+        self.assertEqual(kind, "needs_me")
+        return on_click
+
+    def test_a_tab_you_handed_over_stays_behind_until_you_choose(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        # The page is yours already (the agent waits); its bar shows on it.
+        self.assertEqual(self.service._controls[session].split(":")[0], "handoff")
+        self.assertFalse(window.handoff_bar.isVisible())
+        go = self.told(notes)
+        go()  # You click the note: its tab, in front, with the bar.
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], view)
+        self.assertTrue(window.handoff_bar.isVisible())
+        self.assertIn("Type the code", window.handoff_bar.label.text())
+
+    def test_its_own_page_in_a_tab_behind_yours_stays_there(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        panel = tab.agent_page
+        self.assertTrue(panel.owns_control())
+        self.assertIn("Type the code from your phone", panel.label.text())
+        self.told(notes)()
+        self.flush()
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+
+    def test_its_own_page_nobody_shows_opens_no_window_until_you_choose(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        self.busy(window)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        self.assertNotIn(session, self.service._watchers)
+        self.told(notes)()
+        self.flush()
+        shown = self.service._watchers[session]
+        self.assertTrue(shown.isVisible())
+        self.assertTrue(shown.owns_control())
+        shown.close()
+        self.flush()
+
+    def test_shown_from_the_chat_its_tab_is_yours_to_use(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        self.busy(window)
+        self.ask(task, session)
+        tab = agent_pages.show(window, task, session)
+        panel = tab.agent_page
+        self.assertTrue(panel.owns_control())
+        self.assertIn("Type the code from your phone", panel.label.text())
+        panel.give_back()
+        self.assertEqual(
+            self.command("browser.ask_person_status", task_id=task, request_id="h1")[
+                "state"
+            ],
+            "done",
+        )
+
+    def test_notes_turned_off_still_leave_a_note_in_steed(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        self.service.profiles.config.set("agent_notifications", False)
+        with self.left_alone(window):
+            notes = self.ask(task, session)
+        self.assertEqual(notes, [])
+        (toast,) = window._toasts
+        self.assertIn("needs you", toast.findChild(QLabel).text())
+        window.handoff_bar.entries[0][2].handoffs.finish(task, "h1", done=False)
+        self.flush()
+        self.assertFalse([t for t in window._toasts if not sip.isdeleted(t)])
+
+
+class AgentsPagesAsTabsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """Show them as tabs as it works: each page it opens joins its group
+    behind your tab, without your tab leaving the front even for a moment
+    (your typing, a video in full screen and the keyboard stay)."""
+
+    def test_its_pages_join_behind_your_tab_without_a_flicker(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        sidebar = window.agent_sidebar
+        task = self.task()
+        sidebar._task_id = task
+        self.service.profiles.config.set("agent_pages", "tabs")
+        self.busy(window)
+        before = len(window.tabs)
+        with self.left_alone(window):
+            _, session = self.private_window(task)
+        panel = agent_pages.shown(session)
+        self.assertIsNotNone(panel)
+        self.assertEqual(len(window.tabs), before + 1)
+        self.assertFalse(panel.tab.isVisible())
+        self.assertEqual(window.tab_bar.get_current_index(), window.current_tab_index)
+        # Going to it yourself shows its page there.
+        window._switch_tab(window.tabs.index(panel.tab))
+        self.flush()
+        self.assertTrue(panel.view.isVisible())
+
+    def test_its_tab_closing_leaves_yours_and_your_typing(self):
+        window, _ = self.window()
+        task = self.task()
+        _, session = self.private_window(task)
+        tab = agent_pages.show(window, task, session)
+        self.busy(window)
+        self.assertGreater(window.current_tab_index, window.tabs.index(tab))
+        with self.left_alone(window):
+            self.command("session.close", task_id=task, session_id=session)
+            self.flush()
+        self.assertNotIn(tab, window.tabs)
+
+    def test_a_tab_opened_before_yours_keeps_yours_in_front(self):
+        window, _ = self.window()
+        mine = self.busy(window)
+        task = self.task()
+        _, session = self.private_window(task)
+        window._switch_tab(window.tabs.index(mine))
+        with self.left_alone(window):
+            tab = window._new_tab(
+                url="about:blank", return_tab=True, index=0, background=True
+            )
+        self.assertIs(window.tabs[0], tab)
+        self.assertIs(window.tabs[window.current_tab_index], mine)
+        self.assertEqual(window.tab_bar.get_current_index(), window.current_tab_index)
+        self.assertFalse(tab.isVisible())
+        self.assertTrue(mine.isVisible())
+
+
+class StartedOutOfYourWayTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """Automations and a watch's Then… at once start an agent's work while you
+    do something else: the chat starts, but nothing opens, comes forward,
+    changes the chat you have open or takes the keyboard."""
+
+    def stand_ins(self):
+        """A chat that starts (no real agent here) and what it was sent."""
+        from browser.agents.chat.agent_sidebar import AgentSidebar
+
+        started, held = [], []
+
+        def start_chat(this, agent=None, leaving=None, *, quiet=False):
+            started.append(quiet)
+            return "fresh"
+
+        def hold_message(this, task_id, text):
+            held.append((task_id, text))
+            return True
+
+        return (
+            started,
+            held,
+            (
+                patch.object(AgentSidebar, "start_chat", start_chat),
+                patch.object(AgentSidebar, "hold_message", hold_message),
+            ),
+        )
+
+    def test_a_chat_starts_without_the_sidebar_opening(self):
+        window, _ = self.window()
+        self.busy(window)
+        started, held, patches = self.stand_ins()
+        with patches[0], patches[1], self.left_alone(window):
+            task = window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertEqual(task, "fresh")
+        self.assertEqual(started, [True])
+        self.assertEqual(held, [("fresh", "Brief")])
+        self.assertIsNotNone(window.agent_sidebar)
+        self.assertFalse(window.agent_sidebar.isVisible())
+
+    def test_chats_in_their_tab_stay_behind_yours(self):
+        window, _ = self.window()
+        window._open_agent_tab()
+        self.flush()
+        self.busy(window)
+        started, held, patches = self.stand_ins()
+        with patches[0], patches[1], self.left_alone(window):
+            window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertEqual(held, [("fresh", "Brief")])
+
+    def test_no_agent_set_up_opens_nothing(self):
+        from browser.agents.chat.agent_sidebar import AgentSidebar
+
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        self.busy(window)
+        # Asked by you, it would offer to add an assistant (a dialog).
+        with (
+            patch.object(AgentSidebar, "_agent_choices", lambda this: []),
+            self.left_alone(window),
+        ):
+            task = window.agent_message("Brief", send=True, new_chat=True, quiet=True)
+        self.assertIsNone(task)
+
+    def test_a_watchs_then_at_once_starts_quietly_and_a_click_brings_it(self):
+        window, _ = self.window()
+        window._watch_alerts()
+        self.busy(window)
+        watch = {
+            "id": "w",
+            "title": "Kettle",
+            "url": self.origin + "/live",
+            "then": "add it to my cart",
+            "then_mode": "now",
+        }
+        notes = []
+        with (
+            patch(
+                "browser.desktop.notifications.Notifications.notify",
+                lambda this, *args, **kwargs: notes.append((args, kwargs)) or 0,
+            ),
+            patch.object(BrowserWindow, "agent_message") as message,
+        ):
+            with self.left_alone(window):
+                self.service.profiles.watches.fired.emit(watch, "It is $44.")
+            self.assertTrue(message.call_args.kwargs["quiet"])
+            # Asked first instead: your click starts it, in front.
+            message.reset_mock()
+            self.service.profiles.watches.fired.emit(
+                {**watch, "then_mode": "ask"}, "It is $44."
+            )
+            notes[-1][1]["on_click"]()
+            self.assertFalse(message.call_args.kwargs.get("quiet", False))
+
+    def test_an_automations_chat_and_page_wait_behind_yours(self):
+        window, _ = self.window()
+        window._watch_alerts()
+        automations = self.service.profiles.automations
+        self.busy(window)
+        before = len(window.tabs)
+        with (
+            patch(
+                "browser.desktop.notifications.Notifications.notify",
+                lambda this, *args, **kwargs: 0,
+            ),
+            patch.object(BrowserWindow, "agent_message", return_value="t") as message,
+            self.left_alone(window),
+        ):
+            automations.chat.emit({"id": "a", "name": "Morning"}, "What's new?")
+            automations.open_page.emit(self.origin + "/live")
+        self.assertTrue(message.call_args.kwargs["quiet"])
+        self.assertEqual(len(window.tabs), before + 1)
+
+
+class AgentsQuestionsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """An agent's question (a permission, a proposal, reading your page) shows
+    beside what you are doing: nothing modal or dimmed, and the keyboard stays
+    where you are typing unless you are in its chat or click the question."""
+
+    def typing(self, window):
+        """You type in the address bar of the page you have open."""
+        window.activateWindow()
+        field = window.address_bar.address_input
+        field.setFocus()
+        field.setText("half-typed address")
+        self.wait_for(lambda: QApplication.focusWidget() is field)
+        return field
+
+    def asked(self):
+        queue = self.service.profiles.task_approvals
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        return queue.dialog, queue.dialog.presentation_host()
+
+    @contextmanager
+    def steed_asks(self):
+        """What Steed asks of the window system while the block runs: the
+        windows it activates and the widgets it gives the keyboard. (The
+        offscreen test platform activates every new window by itself, which
+        a desktop told "show without activating" does not.)"""
+        from PyQt6.QtWidgets import QWidget
+
+        from browser.surfaces.html_dialog import HtmlDialog
+
+        activated, focused = [], []
+        activate, focus = HtmlDialog.activateWindow, QWidget.setFocus
+
+        def activating(this):
+            activated.append(this)
+            return activate(this)
+
+        def focusing(this, *args):
+            focused.append(this)
+            return focus(this, *args)
+
+        with (
+            patch.object(HtmlDialog, "activateWindow", activating),
+            patch.object(QWidget, "setFocus", focusing),
+        ):
+            yield activated, focused
+            for _ in range(20):
+                QCoreApplication.processEvents()
+
+    def kept(self, window, field, host, activated, focused):
+        """It showed beside your page and asked for neither the window nor
+        the keyboard."""
+        from browser.surfaces.html_dialog import Scrim
+
+        self.assertTrue(host.isVisible())
+        self.assertFalse(host.isModal())
+        self.assertTrue(host.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating))
+        self.assertNotIn(host, activated)
+        self.assertFalse([w for w in focused if w is host or host.isAncestorOf(w)])
+        self.assertFalse(any(s.isVisible() for s in window.findChildren(Scrim)))
+
+    def test_a_permission_request_leaves_your_keyboard(self):
+        window, _ = self.window()
+        task = self.task()
+        field = self.typing(window)
+        with self.steed_asks() as (activated, focused):
+            self.command(
+                "grant.request",
+                task_id=task,
+                scope={
+                    "origins": [self.origin],
+                    "profile": "private",
+                    "allow_private_network": True,
+                    "actions": ["read", "navigate"],
+                },
+            )
+            dialog, host = self.asked()
+        self.kept(window, field, host, activated, focused)
+        dialog.reject()
+
+    def test_reading_your_page_asks_beside_it_not_over_it(self):
+        # Its review held the window (modal, dimmed) like a dialog of yours.
+        window, _ = self.window()
+        task = self.task()
+        field = self.typing(window)
+        with self.steed_asks() as (activated, focused):
+            receipt = self.command("browser.read_tab", task_id=task, request_id="r1")
+            self.assertEqual(receipt["state"], "awaiting_approval")
+            dialog, host = self.asked()
+        self.kept(window, field, host, activated, focused)
+        dialog.reject()
+
+    def test_in_its_chat_the_question_takes_the_keyboard(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        task = self.task()
+        window.activateWindow()
+        chat = window.agent_sidebar.surface.view
+        chat.setFocus()
+        self.wait_for(
+            lambda: (
+                chat.isAncestorOf(QApplication.focusWidget())
+                or QApplication.focusWidget() is chat
+            )
+        )
+        self.command(
+            "grant.request",
+            task_id=task,
+            scope={
+                "origins": [self.origin],
+                "profile": "private",
+                "allow_private_network": True,
+                "actions": ["read", "navigate"],
+            },
+        )
+        dialog, host = self.asked()
+        self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
+        dialog.reject()
+
+
+class AgentsLinksTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """A tab you handed an agent opens links and popups (its clicks, the
+    page's scripts) behind the tab you are on, never in front of it nor in
+    a window of their own."""
+
+    def test_what_it_opens_from_your_tab_waits_behind_yours(self):
+        window, view = self.window()
+        task, _, session = self.share(window)
+        self.busy(window)
+        before = len(window.tabs)
+        with self.left_alone(window):
+            opened = [view.new_window(kind) for kind in ("tab", "window", "dialog")]
+        self.assertEqual(len(window.tabs), before + 3)
+        self.assertTrue(all(tab in window.tabs for tab in opened))
+        self.assertFalse(any(tab.isVisible() for tab in opened))
+        # Back in your hands, its links open as yours do again.
+        window._switch_tab(window.tabs.index(view))
+        window._take_back_current_tab()
+        self.flush()
+        again = view.new_window("tab")
+        self.assertIs(window.tabs[window.current_tab_index], again)
+
+
+if __name__ == "__main__":
+    unittest.main()

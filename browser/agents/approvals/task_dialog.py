@@ -1808,7 +1808,7 @@ class TaskDialog(HtmlSettingsDialog):
         if not selected or not session_id:
             return
         try:
-            self.service._watch(selected[0].task_id, session_id)
+            self.service.watch_for_person(selected[0].task_id, session_id)
         except Exception:
             QMessageBox.warning(
                 self,

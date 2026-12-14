@@ -90,7 +90,8 @@ class RunSkillTests(unittest.TestCase):
             "[This page: Mail — https://mail.example/inbox]\nLunch on Friday?", text
         )
         self.assertIn("Order 7 delivered", text)  # What its steps read.
-        self.assertEqual(message.call_args.kwargs, {"send": True})
+        # Run by you: its chat comes up (an automation's runs quietly).
+        self.assertEqual(message.call_args.kwargs, {"send": True, "quiet": False})
 
     def test_a_page_that_does_not_answer_never_holds_the_skill_up(self):
         loaded = []

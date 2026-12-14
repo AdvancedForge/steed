@@ -224,13 +224,16 @@ class Toast(QFrame):
         row.setContentsMargins(14, 10, 8, 10)
         text = QVBoxLayout()
         text.setSpacing(2)
-        self.title = QLabel(summary[:120])
+        # Made in the note, never on their own: a label shown before it has
+        # a parent is a window of its own for a moment, which took the
+        # keyboard from what you were typing (round 22).
+        self.title = QLabel(summary[:120], self)
         self.title.setWordWrap(True)
         font = self.title.font()
         font.setBold(True)
         self.title.setFont(font)
         text.addWidget(self.title)
-        self.body = QLabel(body[:400])
+        self.body = QLabel(body[:400], self)
         self.body.setWordWrap(True)
         self.body.setVisible(bool(body))
         text.addWidget(self.body)

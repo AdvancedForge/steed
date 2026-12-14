@@ -150,6 +150,7 @@ class BrowserBackend(Protocol):
     def attach_view(
         self, session_id: str, parent: QWidget | None = None
     ) -> webengine.View: ...
+    def draw_page(self, session_id: str) -> str: ...
     def close_session(self, session_id: str) -> None: ...
     def close(self) -> None: ...
 
@@ -377,6 +378,8 @@ class QtSession:
     focus_policy: Qt.FocusPolicy | None = None
     mode: str = "restricted"
     computer_capture: dict | None = None
+    # The agent's own window, out of sight (browser/agents/pages/out_of_sight).
+    out_of_sight: QWidget | None = None
 
 
 class QtBrowserBackend(QObject):
@@ -2313,6 +2316,45 @@ class QtBrowserBackend(QObject):
         session.views.append(view)
         return view
 
+    def draw_page(self, session_id):
+        """session.watch: the page drawn so the agent can look at it
+        (page.capture), never put in front of you. Where it is now:
+        "in_view" (on screen: your tab in front, or its tab or watch window
+        you have in view), "out_of_sight" (its own window, which you don't
+        see) or "behind" (a tab of yours behind the one you are using, or a
+        watch window you put aside: left there, and drawn again when you
+        come back to it)."""
+        from browser.agents.pages.out_of_sight import OutOfSight, on_screen
+
+        session = self._session(session_id)
+        if session.borrowed_view is not None:
+            return "in_view" if on_screen(session.borrowed_view) else "behind"
+        view = self.attach_view(session_id)
+        if on_screen(view):
+            return "in_view"
+        host = session.out_of_sight
+        if host is None or sip.isdeleted(host):
+            host = session.out_of_sight = OutOfSight()
+        place = view.parentWidget()
+        if (
+            place is not None
+            and place is not host
+            and not getattr(place, "lends_view", False)
+        ):
+            return "behind"
+        if not host.holds(view) or not view.isVisible():
+            host.hold(view)
+            self.view_moved(session_id)
+        return "out_of_sight"
+
+    def view_moved(self, session_id):
+        """The page's view moved (out of sight, or back to its tab): its size
+        changed, so a picture taken before no longer matches the page and the
+        next click or key needs a new one (stale_capture)."""
+        session = self._sessions.get(session_id)
+        if session is not None:
+            session.computer_capture = None
+
     def check_control_change(self, session_id):
         session = self._session(session_id)
         if (
@@ -2431,6 +2473,8 @@ class QtBrowserBackend(QObject):
         for view in session.views:
             if not sip.isdeleted(view):
                 sip.delete(view)
+        if session.out_of_sight is not None and not sip.isdeleted(session.out_of_sight):
+            sip.delete(session.out_of_sight)
         if session.borrowed_view is not None:
             for signal, callback in session.connections:
                 try:

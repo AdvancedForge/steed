@@ -146,7 +146,10 @@ class RoutineTests(unittest.TestCase):
         text = message.call_args.args[0]
         self.assertTrue(text.startswith("Automation “Morning”: What matters today?"))
         self.assertIn("rent due Friday", text)
-        self.assertEqual(message.call_args.kwargs, {"send": True, "new_chat": True})
+        # Started out of your way (round 22): nothing opens or comes forward.
+        self.assertEqual(
+            message.call_args.kwargs, {"send": True, "new_chat": True, "quiet": True}
+        )
         self.assertIn("started a chat", notify.call_args.args[0])
         # A routine is kept as the automation it is: on its schedule, reading
         # its pages, then a chat with the ask.

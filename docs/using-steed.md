@@ -2375,7 +2375,8 @@ with the rest). A routine has a name, what to ask, when (every day at a time on
 the days you choose, or every 1–12 hours), and up to five pages to read first.
 At its time Steed reads those pages in the background with the profile's
 sign-ins, starts a new conversation in the agent sidebar with your request and
-the pages' text, and shows a notification; the agent's answer raises the usual
+the pages' text (without opening the sidebar or changing the chat you have
+open), and shows a notification; the agent's answer raises the usual
 "replied" notification. Anything more the agent wants to do in the browser
 still asks for your permission. **Run now** in Automations runs one at once.
 Steed must be running; a run missed while it was closed happens once at the
@@ -2442,10 +2443,10 @@ writing `{last}`:
 | Add what Steed noticed | the watched pages that changed since the last run |
 | Fetch a web address | the response, without cookies |
 | Ask your assistant | a one-off answer from the assistant you chose, with no tools |
-| Start a chat | a new agent chat with the text, which may act with your approvals; with no agent set up, a notification says so |
+| Start a chat | a new agent chat with the text, which may act with your approvals; it starts out of your way (the sidebar doesn't open, the chat you have open stays, nothing takes the keyboard) and its answer notifies you; with no agent set up, or no room for another chat without asking which to close, a notification says so |
 | Run a skill | one of your skills, with the text |
 | Notify me | a desktop notification: a short result whole; of a longer one, its first lines and how many more, and clicking it shows it all (the run in History) |
-| Open a page | a new tab |
+| Open a page | a new tab, behind the one you are on |
 | Go on only if it contains | stops unless the text so far contains something |
 | Go on only if it changed | stops unless the text differs from the last run's |
 | Go on only if my assistant says yes | asks your assistant a yes-or-no question about the text; stops on anything but yes |
@@ -2591,7 +2592,9 @@ start at once (the notification then says it is on it; the switch is there,
 greyed, until Then has words, so typing never moves the form). Either way the agent
 gets a new message in the sidebar — which watch fired, what changed, and what
 you asked for — and still asks your permission before it reads or acts on a
-site, as in any conversation. The Watches page shows each watch's action.
+site, as in any conversation. Started at once, it starts out of your way: the
+sidebar doesn't open, its tab doesn't come forward and Steed's window isn't
+raised; clicking the notification (asked first) brings its chat up. The Watches page shows each watch's action.
 
 ### Tab map
 

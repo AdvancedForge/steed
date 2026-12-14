@@ -217,7 +217,9 @@ class AgentPagesTests(unittest.TestCase):
         self.assertFalse(panel.take_button.isVisibleTo(panel))
         self.assertTrue(panel.view.input_shield.enabled)
 
-    def test_the_agents_watch_brings_its_tab_to_the_front(self):
+    def test_the_agents_watch_leaves_its_tab_where_it_is(self):
+        # Round 22: its tab came to the front each time it looked; it now
+        # draws its page out of sight and the tab you are on stays.
         window, _ = self.window()
         task = self.task()
         _, session = self.private_window(task)
@@ -225,10 +227,15 @@ class AgentPagesTests(unittest.TestCase):
         self.assertEqual(window.current_tab_index, 0)
         watched = self.command("session.watch", task_id=task, session_id=session)
         self.assertTrue(watched["watching"])
-        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertEqual(watched["where"], "out_of_sight")
+        self.assertEqual(window.current_tab_index, 0)
         self.assertIs(self.service._watchers[session], tab.agent_page)
+        # Approvals' Watch is yours: that brings its tab in front.
+        self.service.watch_for_person(task, session)
+        self.assertIs(window.tabs[window.current_tab_index], tab)
+        self.assertIs(tab.agent_page.view.parentWidget(), tab.agent_page)
 
-    def test_the_agents_request_for_your_help_comes_to_its_tab(self):
+    def test_the_agents_request_for_your_help_waits_in_its_tab(self):
         from unittest.mock import patch
 
         from qt_test_support import CALLBACK_ERRORS
@@ -249,7 +256,8 @@ class AgentPagesTests(unittest.TestCase):
             )
         self.assertEqual(receipt["state"], "waiting_for_person")
         panel = tab.agent_page
-        self.assertIs(window.tabs[window.current_tab_index], tab)
+        # Its tab stays behind yours (round 22); the page is yours there.
+        self.assertEqual(window.current_tab_index, 0)
         self.assertTrue(panel.owns_control())
         self.assertIn("Type the code from your phone", panel.label.text())
         self.assertFalse(panel.view.input_shield.enabled)
