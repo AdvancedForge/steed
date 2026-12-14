@@ -223,6 +223,38 @@ class AgentsLookTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase)
         self.assertIn("a tab of yours that is behind another one", card["guidance"])
 
 
+class AgentsAreToldTests(unittest.TestCase):
+    """What Steed tells agents: a screenshot of their own page is page.capture
+    alone (round 23 walk: told to call session.watch first, the agent asked
+    the person a second time, for attach)."""
+
+    def test_no_instruction_sends_an_agent_to_session_watch_before_a_screenshot(
+        self,
+    ):
+        import agent_mcp
+        from browser.agents.gateway.agent_tools import TOOLS
+        from browser.agents.providers.agent_provider import CHAT_BASICS
+
+        tools = {tool.command: tool.description for tool in TOOLS}
+        said = {
+            "chat basics": CHAT_BASICS,
+            "connection's guide": agent_mcp.create_server("/nonexistent").instructions,
+            "chats' guide": agent_mcp.CHAT_INSTRUCTIONS,
+            "session.open": tools["session.open"],
+            "page.capture": tools["page.capture"],
+            "capture_unavailable": operation_guidance("capture_unavailable"),
+            "visible_view_required": operation_guidance("visible_view_required"),
+        }
+        for where, text in said.items():
+            with self.subTest(where):
+                self.assertNotIn("session.watch", text)
+        # page.capture says its own page needs nothing first; session.watch
+        # that it isn't needed, and what a tab of theirs behind theirs means.
+        self.assertIn("your own page", tools["page.capture"])
+        self.assertIn("Not needed", tools["session.watch"])
+        self.assertIn("behind", tools["session.watch"])
+
+
 class AgentsWatchTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase):
     """session.watch, which agents called before each screenshot."""
 

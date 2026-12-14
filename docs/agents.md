@@ -177,8 +177,8 @@ Recently closed; typing an address in its tab opens a tab of yours, and the
 tab can't move to another window. Its tab closes when the agent closes the
 page, its access ends or the chat ends (closing the tab yourself leaves the
 agent its page), and a chat shows at most three at once, the oldest making
-room. The agent's own `session.watch` (which it calls before looking at the
-page by screenshot) never brings that tab to the front: while the tab is
+room. The agent looking at the page by screenshot (`page.capture`, or its
+own `session.watch`) never brings that tab to the front: while the tab is
 behind yours, the page draws in its own window, out of your sight, and it is
 back in the tab when you go to it. Its request for your help there doesn't
 bring the tab forward either: the page is yours in its tab (with the
@@ -484,7 +484,8 @@ the agent keeps checking `steed_grant_list` instead of ending its turn. `compute
 includes its required `read`, `visual`, `live`, `navigate`, `inspect` and `attach`
 permissions in the same visible review. Open `steed_session_open` with
 `profile="private"`, navigate and wait for readiness, then use
-`steed_session_watch`. A live grant makes omitted session mode default to `live`;
+`steed_page_capture` (it draws the page out of your sight; no
+`steed_session_watch` needed). A live grant makes omitted session mode default to `live`;
 explicit `mode="restricted"` retains script-disabled retrieval. Without `live`,
 the default remains restricted. New private sessions use separate off-the-record
 storage, with normal website JavaScript/background traffic in live mode. They do

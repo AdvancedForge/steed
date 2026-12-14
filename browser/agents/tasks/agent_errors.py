@@ -91,7 +91,7 @@ OPERATION_GUIDANCE = {
     "native_frontend_in_use": "Close this tab's Developer tools before using Steed screenshots or native input.",
     "native_frontend_unavailable": "Qt's native page bridge is unavailable or incompatible. Close Developer tools and show the page, then check task.capabilities for engine versions. This is a browser integration failure, not a denied grant.",
     "native_input_unavailable": "The browser could not confirm native input. Inspect a fresh screenshot before another attempt; the website may already have received part of the action.",
-    "capture_unavailable": "The browser could not capture this viewport. Show it with session.watch and close Developer tools; this is an image/engine failure, not a denied grant.",
+    "capture_unavailable": "The browser could not capture this viewport. Close Developer tools and capture again; this is an image/engine failure, not a denied grant.",
     "capture_required": "Capture the visible page before computer input; use the returned capture_id once.",
     "expired": "The grant expired; the task continues. Request fresh access with steed_grant_request and a suitable duration; check previous effects before continuing.",
     "operation_budget_exhausted": "The grant reached max_operations; the task continues. Request fresh access with a larger reviewed limit; do not replay completed effects.",
