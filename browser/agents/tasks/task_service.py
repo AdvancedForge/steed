@@ -108,15 +108,6 @@ def request_hosts(item):
     return [host for host in (urlsplit(o).hostname for o in origins) if host]
 
 
-def _guided(found, *topics):
-    """A discovery answer with the guide's sections for that kind of work
-    (best_practices), so the agent has them as it starts, without a request
-    of its own for them; as it was when there are none to add."""
-    if not topics:
-        return found
-    return {**found, "best_practices": agent_guide.practices(*topics)}
-
-
 # A waiting call must answer within the adapter's 35 s reply limit.
 MESSAGE_WAIT_MS = 25000
 # The longest browser.control_status waits for Steed's first look at the tabs
@@ -258,7 +249,10 @@ class TaskService(QObject):
                 "task.status": self.store.get,
                 "task.capabilities": self._capabilities,
                 "guide.read": lambda task_id, topic=None: self._layout_action(
-                    lambda: (self._active(task_id), agent_guide.read(topic))[1]
+                    lambda: (
+                        self._active(task_id),
+                        agent_guide.read(topic, notes=self._guide_notes()),
+                    )[1]
                 ),
                 "browser.context": self._browser_context,
                 "browser.request_control": self._request_control,
@@ -330,7 +324,7 @@ class TaskService(QObject):
                         lambda: (
                             self._active(task_id),
                             # One setting looked up: no guide again.
-                            _guided(
+                            self._guided(
                                 self.settings_proposals.capabilities(
                                     setting=setting, search=search
                                 ),
@@ -350,7 +344,7 @@ class TaskService(QObject):
                 "creation.capabilities": lambda task_id: self._layout_action(
                     lambda: (
                         self._active(task_id),
-                        _guided(
+                        self._guided(
                             self.creations.capabilities(), "creations", "automations"
                         ),
                     )[1]
@@ -977,12 +971,30 @@ class TaskService(QObject):
             self._fatal(defer_broker_close=True)
             raise
 
+    def _guide_notes(self):
+        """The person's notes for agents (Settings → Agents), for the guide."""
+        from browser.agents.guide import guide_notes
+
+        return guide_notes.notes(getattr(self.profiles, "config", None))
+
+    def _guided(self, found, *topics):
+        """A discovery answer with the guide's sections for that kind of work
+        (best_practices), and the person's notes for them, so the agent has
+        them as it starts, without a request of its own for them; as it was
+        when there are none to add."""
+        if not topics:
+            return found
+        return {
+            **found,
+            "best_practices": agent_guide.practices(*topics, notes=self._guide_notes()),
+        }
+
     def _panel_capabilities(self, task_id):
         from browser.agents.panels.data_panel_format import panel_capabilities
 
         self._usable()
         self._active(task_id)
-        return _guided(
+        return self._guided(
             {"available": self.data_panels.available, **panel_capabilities()},
             "creations",
         )
@@ -992,7 +1004,7 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return _guided(
+        return self._guided(
             {"available": self.start_pages.available, **capabilities()}, "style"
         )
 
@@ -1001,7 +1013,7 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return _guided(
+        return self._guided(
             {"available": self.routines.available, **capabilities()}, "automations"
         )
 
@@ -1010,7 +1022,7 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return _guided(
+        return self._guided(
             {"available": self.watches.available, **capabilities()}, "automations"
         )
 
@@ -1019,7 +1031,7 @@ class TaskService(QObject):
 
         self._usable()
         self._active(task_id)
-        return _guided(
+        return self._guided(
             {"available": self.customizations.available, **capabilities()},
             "creations",
         )
@@ -1041,10 +1053,10 @@ class TaskService(QObject):
                 "settings.propose with layout naming only the values that "
                 'change, e.g. {"tabs": {"vertical_width": 200}}'
             )
-        return _guided(found, "layout")
+        return self._guided(found, "layout")
 
     def _recipe_capabilities(self, task_id):
-        return _guided(self._recipe_formats(task_id), "connectors")
+        return self._guided(self._recipe_formats(task_id), "connectors")
 
     def _recipe_formats(self, task_id):
         import copy

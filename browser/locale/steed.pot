@@ -207,6 +207,50 @@ msgstr ""
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
 
+#: browser/agents/guide/guide_notes.py
+msgid "Everywhere"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Style and look"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Layouts"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
+msgid "Settings"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Automations, routines and watches"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Tabs and pages"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Your own pages, apps and dashboards"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Files and the library"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Connectors and apps"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Sign-ins and private data"
+msgstr ""
+
+#: browser/agents/guide/guide_notes.py
+msgid "Cost"
+msgstr ""
+
 #: browser/agents/providers/agent_models.py
 msgid "the largest: careful and slower, uses the most"
 msgstr ""
@@ -4010,10 +4054,6 @@ msgstr ""
 
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Packs"
-msgstr ""
-
-#: browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
-msgid "Settings"
 msgstr ""
 
 #: browser/surfaces/management_pages.py browser/web/memory.html

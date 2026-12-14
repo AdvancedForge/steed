@@ -194,6 +194,50 @@ msgstr ""
 msgid "Use the Left and Right arrow keys to make the sidebar wider or narrower."
 msgstr ""
 
+#: browser/agents/guide/guide_notes.py
+msgid "Everywhere"
+msgstr "Partout"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Style and look"
+msgstr "Style et apparence"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Layouts"
+msgstr "Dispositions"
+
+#: browser/agents/guide/guide_notes.py browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
+msgid "Settings"
+msgstr "Paramètres"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Automations, routines and watches"
+msgstr "Automatisations, routines et surveillances"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Tabs and pages"
+msgstr "Onglets et pages"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Your own pages, apps and dashboards"
+msgstr "Vos propres pages, applications et tableaux de bord"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Files and the library"
+msgstr "Les fichiers et la bibliothèque"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Connectors and apps"
+msgstr "Connecteurs et applications"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Sign-ins and private data"
+msgstr "Connexions et données privées"
+
+#: browser/agents/guide/guide_notes.py
+msgid "Cost"
+msgstr "Coût"
+
 #: browser/agents/providers/agent_models.py
 msgid "the largest: careful and slower, uses the most"
 msgstr "le plus grand : soigneux et plus lent, consomme le plus"
@@ -3862,10 +3906,6 @@ msgstr "Vos pages"
 #: browser/surfaces/management_pages.py browser/web/settings.html
 msgid "Packs"
 msgstr "Ensembles"
-
-#: browser/surfaces/management_pages.py browser/web/memory.html browser/web/passwords.html browser/web/settings.html
-msgid "Settings"
-msgstr "Paramètres"
 
 #: browser/surfaces/management_pages.py browser/web/memory.html
 msgid "Memory & performance"
