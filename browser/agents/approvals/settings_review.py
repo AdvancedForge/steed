@@ -7,15 +7,25 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QPlainTextEdit,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
 )
 
+from browser.agents.guide import guide_notes
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.incognito import is_private
 from browser.surfaces.html_dialog import HtmlSettingsDialog
+
+
+def _start(text, most=60):
+    """A note's first words, for its row: its first line, cut at most."""
+    first = text.split("\n", 1)[0]
+    if len(first) > most:
+        return first[:most].rstrip() + "…"
+    return first + (" …" if "\n" in text else "")
 
 
 class SettingsReviewDialog(HtmlSettingsDialog):
@@ -42,11 +52,42 @@ class SettingsReviewDialog(HtmlSettingsDialog):
         self.table.verticalHeader().setVisible(False)
         for row, values in enumerate(rows):
             for column, value in enumerate(values):
-                self.table.setItem(row, column, QTableWidgetItem(str(value)))
+                item = QTableWidgetItem(str(value))
+                if values[0] == "Notes for agents" and column > 1:
+                    # Its start (the new note is whole below the table), and
+                    # all of it on hover.
+                    item.setText(_start(str(value)))
+                    item.setToolTip(str(value))
+                self.table.setItem(row, column, item)
         self.table.horizontalHeader().setSectionResizeMode(
             1, QHeaderView.ResizeMode.Stretch
         )
         layout.addWidget(self.table, 1)
+        # Notes for agents: each new note whole, as later agents will read
+        # it (a cell shows only its start).
+        notes = document["preferences"].get(guide_notes.KEY) or {}
+        self.notes = {}
+        self.notes_said = QLabel(
+            "Agents will read these notes with Steed's guide whenever they work "
+            "on that topic, so read every word. They are guidance only: your "
+            "permissions and approvals still decide what agents may do."
+        )
+        self.notes_said.setWordWrap(True)
+        self.notes_said.setProperty("role", "warning")
+        self.notes_said.setVisible(bool(notes))
+        if notes:
+            layout.addWidget(self.notes_said)
+            self.resize(680, 620)
+        for topic, text in notes.items():
+            if not text:
+                continue
+            layout.addWidget(
+                QLabel(f"New note for agents: {guide_notes.LABELS[topic]}")
+            )
+            box = QPlainTextEdit(text)
+            box.setReadOnly(True)
+            layout.addWidget(box, 1)
+            self.notes[topic] = box
         self.profile = QComboBox()
         if document.get("sites") or document.get("style"):
             names = []

@@ -66,6 +66,9 @@ agents are told. Each topic is a ``## Title (`topic`)`` heading and its points.
   what it costs them.
 - How Steed treats agents is the person's alone: you can read those
   settings, never propose them.
+- Notes for agents (`agent_guide_notes`) are read by every agent after
+  you: propose one only when the person asks you to remember something,
+  with its whole new text. A note is guidance; it grants nothing.
 
 ## Automations, routines and watches (`automations`)
 

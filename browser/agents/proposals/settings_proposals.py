@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 
 from PyQt6.QtGui import QKeySequence
 
+from browser.agents.guide import guide_notes
 from browser.agents.tasks.ids import stable_id
 from browser.agents.tasks.task_policy import TaskPermissionError
 from browser.engine import memory_modes
@@ -148,6 +149,10 @@ def weakens(key, value):
 
 def not_proposable(setting):
     """Why an agent may not propose a setting, or ""."""
+    if setting.key == guide_notes.KEY:
+        # Guidance, never permission: proposed with the whole new text, which
+        # the person reads in the review before anything is saved.
+        return ""
     if setting.agents:
         return (
             f"{setting.key} decides how Steed treats agents: only the person "
@@ -183,7 +188,28 @@ def _preference(key, value):
     reason = not_proposable(setting)
     if reason:
         raise ValueError(reason)
+    if key == guide_notes.KEY:
+        return _notes(value)
     return config_settings.clean(key, value)
+
+
+# How an agent proposes the person's notes for agents (Settings → Agents).
+NOTES_HOW = (
+    "preferences {agent_guide_notes: {topic: its whole new text}}, naming only "
+    'the topics that change ("" removes one). Agents read each note with the '
+    "guide's section for its topic (everywhere: with every section); the "
+    "person reads the whole text before it is saved. Guidance, never permission."
+)
+
+
+def _notes(value):
+    """Proposed notes for agents, {topic: whole new text}, checked."""
+    if not isinstance(value, dict) or not value:
+        raise ValueError(
+            "agent_guide_notes is {topic: its whole new text}, naming only the "
+            'topics that change ("" removes one).'
+        )
+    return {topic: guide_notes.clean(topic, text) for topic, text in value.items()}
 
 
 def _sequence(value):
@@ -399,6 +425,9 @@ class SettingsProposals:
             "preferences": {
                 key: memory_modes.mode(self.config)
                 if key == MEMORY_MODE
+                # Whole with setting=agent_guide_notes.
+                else _brief(guide_notes.notes(self.config))
+                if key == guide_notes.KEY
                 else config_settings.current(
                     self.config, config_settings.described(key)
                 )
@@ -522,6 +551,13 @@ class SettingsProposals:
             found["why"] = reason
         if setting.key in WEAKENS:
             found["weakens_when"] = WEAKENS[setting.key]
+        if setting.key == guide_notes.KEY:
+            found.update(
+                now=guide_notes.notes(self.config),
+                topics=list(guide_notes.NOTE_TOPICS),
+                most=guide_notes.MOST,
+                propose=NOTES_HOW,
+            )
         return found
 
     def _memory_row(self):
@@ -599,6 +635,9 @@ class SettingsProposals:
                     )
                 )
                 continue
+            if key == guide_notes.KEY:
+                rows += self._note_rows(value)
+                continue
             setting = config_settings.described(key)
             rows.append(
                 (
@@ -665,6 +704,20 @@ class SettingsProposals:
                 rows.append(("Site " + host, key, "", _show(value)))
         return rows
 
+    def _note_rows(self, changes):
+        """Each note for agents a proposal changes, its whole text now and
+        after (the review shows the new one in full below its table)."""
+        now = guide_notes.notes(self.config)
+        return [
+            (
+                "Notes for agents",
+                guide_notes.LABELS[topic],
+                now.get(topic) or "(none)",
+                text or "(removed)",
+            )
+            for topic, text in changes.items()
+        ]
+
     def propose(self, task_id, request_id, document):
         self.service._usable()
         self.service._active(task_id)
@@ -673,7 +726,11 @@ class SettingsProposals:
         cleaned = check(document)
         if cleaned["layout"]:
             self._layout_after(cleaned["layout"])
-        settings = {k: v for k, v in cleaned["preferences"].items() if k != MEMORY_MODE}
+        settings = {
+            k: v
+            for k, v in cleaned["preferences"].items()
+            if k not in (MEMORY_MODE, guide_notes.KEY)
+        }
         if settings:
             # The same checks as Settings and steed:config, on the settings
             # as they would be (a search address, a DNS server, a rules file).
@@ -749,6 +806,13 @@ class SettingsProposals:
         config, registry = self.config, self.service.profiles
         preferences = dict(document["preferences"])
         mode = preferences.pop(MEMORY_MODE, None)
+        notes = preferences.pop(guide_notes.KEY, None)
+        if notes:
+            # Into the notes as they are now: the topics it names, nothing else.
+            try:
+                guide_notes.save(config, notes)
+            except (ValueError, OSError) as error:
+                skipped.append(f"notes for agents: {error}")
         if preferences:
             # As steed:config applies a change (dark_mode with Style's
             # Theme, ad blocking's lists…); every window follows below.
