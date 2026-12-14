@@ -211,7 +211,9 @@ class HandoffPrompt(QObject):
         notifications off (or none at all), still a note in the corner of
         the window used last, since the agent waits for them."""
         summary = f"{self._agent(entry['task_id'])} needs you"
-        body = entry["message"] or REASONS[entry["reason"]].capitalize() + "."
+        body = entry["message"] or REASONS[entry["reason"]].capitalize()
+        if not body.endswith((".", "!", "?", "…")):
+            body += "."
         body += " Click to go to its page."
 
         def go():
