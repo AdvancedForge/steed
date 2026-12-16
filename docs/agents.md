@@ -69,10 +69,13 @@ proposal, signing in), its question waits in the agent sidebar by default,
 off your page: Steed notifies you once ("Codex needs your approval", with the
 question; with agent notifications off, a note in the corner of the window you
 used last), and its chat says **Approval requested**, with **Review 1
-approval** above it. The note goes once the question is answered, wherever
-you answer it. The question opens when you choose: click the notification
-(its chat comes up in the sidebar), click **Review** above the chat, or open
-its chat. Asked while you are in that chat (the sidebar or the chats' tab), it
+approval** above it. So do a coding agent's own requests and questions
+(Claude Code's or Codex's: run a command, change files, answer a question):
+"Codex needs your input", and **Answer the agent** above its chat. The note
+goes once the question is answered, wherever you answer it. The question
+opens when you choose: click the notification (its chat comes up in the
+sidebar), click **Review** (or **Answer the agent**) above the chat, or open
+its chat; it opens once, in whichever window you open it. Asked while you are in that chat (the sidebar or the chats' tab), it
 opens at once. Settings → Agents → **When an agent asks for approval** →
 **Open beside your page at once** opens every question as soon as it is asked
 instead. Either way it shows beside the page you are on, never modal and never
@@ -1135,8 +1138,11 @@ startup failure and disconnect stop delivery without automatic replay. Runtime
 stderr, account details and message bodies are not added to activity events.
 
 Native Codex questions and command/file/network approval requests appear as
-nonmodal popups while the selected chat is visible. **Answer agent (N)…** opens
-pending requests when the sidebar was hidden. **Allow once**, **Allow for this
+nonmodal popups beside your page: at once while you are in that chat, else
+when you click their notification or open the chat (or, with Settings → Agents
+→ **When an agent asks for approval** → **Open beside your page at once**, at
+once whichever chat is showing). **Answer the agent (N)** above the chat opens
+pending requests. **Allow once**, **Allow for this
 chat** and **Deny** answer native requests; questions accept an option or text.
 These answers do not grant any Steed browser or connector authority. Codex's own
 policy determines when it needs approval; Steed does not request an extra prompt
@@ -1452,7 +1458,8 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
   a notification says so; clicking it brings the conversation up in the window
   you used last (not an incognito one, where agents are off). A question that
   waits in the agent sidebar (the default: Settings → Agents → **When an agent
-  asks for approval**) is said once while you aren't in its chat, whatever is
+  asks for approval**; Steed's approvals and a coding agent's own requests
+  and questions alike) is said once while you aren't in its chat, whatever is
   in front, with the question in plain words; clicking it opens the question
   beside the page as well. A note inside
   Steed is never put up for a chat the sidebar is showing (a dialog of
@@ -1493,7 +1500,7 @@ over its standard input and output, and gives it Steed's MCP server bound to
 the chat's task, so browser access goes through Steed's approvals. Steed offers
 the agent no file system or terminal of its own (those requests are refused);
 the agent's permission requests appear as approval prompts (Allow once, Allow
-for this chat, Deny). An agent that needs signing in must be signed in from a
+for this chat, Deny), waiting in its chat with a notification as Codex's do. An agent that needs signing in must be signed in from a
 terminal first. Only add commands you trust: they run as you.
 
 #### Codex connection troubleshooting

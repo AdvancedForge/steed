@@ -112,12 +112,12 @@ daily-use workflow; they do not automatically block the agent milestones.
     notification or Review, or open its chat; Settings → Agents → When an
     agent asks for approval opens it beside your page at once instead
     (without the keyboard). A coding agent's own requests and questions
-    (Claude Code's, Codex's) still open beside your page at once; with
-    auto-approve on, the one-time "Keep checking while Steed is closed?"
-    question can still pop up after an agent adds your first watch; an agent can't screenshot a tab you handed it while
-    you're on another tab (it reads the page's text or asks); on Wayland,
-    whether a window shown without activating gets the keyboard is up to the
-    compositor.
+    (Claude Code's, Codex's) follow the same choice. With auto-approve on,
+    the one-time "Keep checking while Steed is closed?" question can still
+    pop up after an agent adds your first watch; an agent can't screenshot a
+    tab you handed it while you're on another tab (it reads the page's text
+    or asks); on Wayland, whether a window shown without activating gets the
+    keyboard is up to the compositor.
   - *Agent guide:* notes for agents aren't in exported settings files or sync
     yet; Settings' topic names are copies of the guide's titles (a test flags a
     rename); an agent that
