@@ -1998,6 +1998,86 @@ class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
         )
         self.wait_for(lambda: dialog.state["section"] == "general")
 
+    def test_agents_choose_whether_approvals_wait_in_the_sidebar(self):
+        # An agent's question waits in the agent sidebar, with a
+        # notification, until you open it (the default), or opens beside
+        # your page at once: Settings → Agents, found by the words people
+        # use for it.
+        from browser.settings import config_settings
+
+        self.assertEqual(DEFAULTS["agent_approvals"], "sidebar")
+        setting = config_settings.BY_KEY["agent_approvals"]
+        self.assertEqual(setting.default, "sidebar")
+        self.assertEqual(
+            [value for value, _ in config_settings.choices(setting)],
+            ["sidebar", "page"],
+        )
+        window, dialog = self.loaded(section="agents")
+        field = "document.getElementById('agent_approvals')"
+        self.assertEqual(self.value(dialog, field + ".value"), "sidebar")
+        self.assertEqual(
+            self.value(
+                dialog,
+                f"[...{field}.options].map(o => [o.value, o.textContent])",
+            ),
+            [
+                ["sidebar", "Wait in the agent sidebar, with a notification"],
+                ["page", "Open beside your page at once"],
+            ],
+        )
+        self.assertEqual(
+            self.value(
+                dialog,
+                "document.querySelector('label[for=agent_approvals]').textContent",
+            ),
+            "When an agent asks for approval",
+        )
+        self.choose(dialog, "agent_approvals", "page")
+        self.wait_for(lambda: window.config.get("agent_approvals") == "page")
+        self.choose(dialog, "agent_approvals", "sidebar")
+        self.wait_for(lambda: window.config.get("agent_approvals") == "sidebar")
+        box = "document.getElementById('settings-search')"
+        shown = (
+            "[...document.querySelectorAll('[data-panel]')]"
+            ".filter(p => !p.hidden).map(p => p.dataset.panel)"
+        )
+        for words in ("approval", "popup", "notification", "agent asks"):
+            with self.subTest(words=words):
+                found = self.value(
+                    dialog,
+                    f"(() => {{ {box}.value = {json.dumps(words)}; "
+                    f"{box}.dispatchEvent(new Event('input')); return {shown}; }})()",
+                )
+                self.assertIn("agents", found)
+                self.assertTrue(self.value(dialog, field + ".offsetParent !== null"))
+        # steed:config and agents' settings.capabilities say where it is.
+        self.assertEqual(
+            config_settings.settings_place(setting)[:2], ("agents", "agent_approvals")
+        )
+
+    def test_where_approvals_wait_is_in_french(self):
+        from browser import i18n
+
+        i18n.use("fr-CA")
+        try:
+            window, dialog = self.loaded(section="agents")
+            said = self.value(
+                dialog,
+                "[document.querySelector('label[for=agent_approvals]').textContent,"
+                " ...[...document.getElementById('agent_approvals').options]"
+                ".map(o => o.textContent)]",
+            )
+        finally:
+            i18n.use(i18n.ENGLISH)
+        self.assertEqual(len(said), 3)
+        for english in (
+            "When an agent asks for approval",
+            "Wait in the agent sidebar, with a notification",
+            "Open beside your page at once",
+        ):
+            self.assertNotIn(english, said)
+        self.assertTrue(all(said), said)
+
     def test_keyboard_shortcuts_are_found_where_people_look(self):
         # Searching Settings for "shortcut" found nothing, and Everything had
         # no way to the shortcut editor, so a power user thought there was none.

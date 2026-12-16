@@ -42,6 +42,14 @@ msgstr "Rien ne demande. Le bandeau de l'onglet avec Reprendre l'onglet reste; l
 msgid "Check before applying:"
 msgstr "À vérifier avant d'appliquer :"
 
+#: browser/agents/approvals/task_approval.py browser/web/settings.html
+msgid "Wait in the agent sidebar, with a notification"
+msgstr "Attendre dans le panneau de l'agent, avec une notification"
+
+#: browser/agents/approvals/task_approval.py browser/web/settings.html
+msgid "Open beside your page at once"
+msgstr "S'ouvrir à côté de votre page tout de suite"
+
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"
@@ -3546,6 +3554,10 @@ msgid "Choose where answers about words you select appear."
 msgstr "Choisissez où apparaissent les réponses sur les mots que vous sélectionnez."
 
 #: browser/settings/settings_dialog.py
+msgid "Choose where agents' questions wait for you."
+msgstr "Choisissez où les questions des agents vous attendent."
+
+#: browser/settings/settings_dialog.py
 msgid "Choose where notifications appear."
 msgstr "Choisissez où apparaissent les notifications."
 
@@ -6302,6 +6314,18 @@ msgstr "Ce que les agents demandent d'abord"
 #: browser/web/settings.html
 msgid "Sites and more in Agent permissions"
 msgstr "Sites et plus dans Autorisations des agents"
+
+#: browser/web/settings.html
+msgid "When an agent asks for approval"
+msgstr "Quand un agent demande une approbation"
+
+#: browser/web/settings.html
+msgid "Waiting, it doesn't cover your page: its notification, or the button above its chat, opens it."
+msgstr "En attente, elle ne couvre pas votre page : sa notification, ou le bouton au-dessus de sa conversation, l'ouvre."
+
+#: browser/web/settings.html
+msgid "While you are in that agent's chat, its questions open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
+msgstr "Pendant que vous êtes dans la conversation de cet agent, ses questions s'ouvrent tout de suite. À côté de votre page, une question ne prend jamais le clavier à ce que vous tapez avant que vous cliquiez dessus."
 
 #: browser/web/settings.html
 msgid "What you allowed each chat"

@@ -20,7 +20,23 @@ from PyQt6.QtWidgets import (
 
 from browser.agents.approvals import permission_prompt
 from browser.agents.approvals.task_recovery_ui import TaskRecoveryDialog
+from browser.i18n import N_
 from browser.surfaces.html_dialog import HtmlSettingsDialog
+
+# Where an agent's question comes up (Settings → Agents → When an agent asks
+# for approval): it waits in the agent sidebar, with a notification, until
+# you choose to open it (the default), or opens beside your page at once.
+APPROVALS = "agent_approvals"
+WHERE = (
+    ("sidebar", N_("Wait in the agent sidebar, with a notification")),
+    ("page", N_("Open beside your page at once")),
+)
+
+
+def waits_in_sidebar(config):
+    """Whether agents' questions wait in the sidebar (Settings' choice)."""
+    return config is None or config.get(APPROVALS, "sidebar") != "page"
+
 
 # What each permission lets an agent do, in plain words.
 ACTION_LABELS = {

@@ -39,6 +39,14 @@ msgstr ""
 msgid "Check before applying:"
 msgstr ""
 
+#: browser/agents/approvals/task_approval.py browser/web/settings.html
+msgid "Wait in the agent sidebar, with a notification"
+msgstr ""
+
+#: browser/agents/approvals/task_approval.py browser/web/settings.html
+msgid "Open beside your page at once"
+msgstr ""
+
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
 msgstr ""
@@ -3677,6 +3685,10 @@ msgid "Choose where answers about words you select appear."
 msgstr ""
 
 #: browser/settings/settings_dialog.py
+msgid "Choose where agents' questions wait for you."
+msgstr ""
+
+#: browser/settings/settings_dialog.py
 msgid "Choose where notifications appear."
 msgstr ""
 
@@ -6494,6 +6506,18 @@ msgstr ""
 
 #: browser/web/settings.html
 msgid "Sites and more in Agent permissions"
+msgstr ""
+
+#: browser/web/settings.html
+msgid "When an agent asks for approval"
+msgstr ""
+
+#: browser/web/settings.html
+msgid "Waiting, it doesn't cover your page: its notification, or the button above its chat, opens it."
+msgstr ""
+
+#: browser/web/settings.html
+msgid "While you are in that agent's chat, its questions open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
 msgstr ""
 
 #: browser/web/settings.html

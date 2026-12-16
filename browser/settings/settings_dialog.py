@@ -84,6 +84,7 @@ DEFAULTS = {
     "translate_service": "",
     "translate_language": "",
     "selection_answers": "margin",
+    "agent_approvals": "sidebar",
 }
 SECTIONS = (
     "general",
@@ -1056,6 +1057,10 @@ class SettingsDialog(QDialog):
 
         if values["selection_answers"] not in dict(ANSWERS):
             raise ValueError(tr("Choose where answers about words you select appear."))
+        from browser.agents.approvals.task_approval import WHERE as APPROVALS
+
+        if values["agent_approvals"] not in dict(APPROVALS):
+            raise ValueError(tr("Choose where agents' questions wait for you."))
         from browser.desktop.notifications import OFTEN, WHERE
 
         if values["notifications_where"] not in WHERE:
