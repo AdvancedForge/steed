@@ -112,7 +112,8 @@ daily-use workflow; they do not automatically block the agent milestones.
     notification or Review, or open its chat; Settings → Agents → When an
     agent asks for approval opens it beside your page at once instead
     (without the keyboard). A coding agent's own requests and questions
-    (Claude Code's, Codex's) follow the same choice. With auto-approve on,
+    (Claude Code's, Codex's) follow the same choice; a chat with both kinds
+    waiting can open both at once when you open it. With auto-approve on,
     the one-time "Keep checking while Steed is closed?" question can still
     pop up after an agent adds your first watch; an agent can't screenshot a
     tab you handed it while you're on another tab (it reads the page's text

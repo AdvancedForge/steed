@@ -8,6 +8,24 @@ code is now.
 
 ## Rounds since October 25, 2026
 
+**Approvals wait for you — December 15, 2026.** The user chose, after the
+December 14 walk, that an agent's approval shouldn't open over the page they
+work on.
+- *Approvals wait in the sidebar*: by default an agent's question (a
+  permission, a proposal, reading your tab, a sign-in, a coding agent's own
+  request or question) no longer opens beside your page while you're
+  elsewhere. It waits in its chat ("Approval requested", Review above the
+  chat) and Steed tells you once, by notification, or by a note in the
+  corner of the window if agent notifications are off. Clicking it, Review, or
+  opening that chat opens the question; asked while you're in its chat, it
+  opens at once as before. Settings → Agents → When an agent asks for
+  approval has "Open beside your page at once" for the old behaviour.
+  Auto-approve, Deny for this chat and one prompt at a time are unchanged.
+  Agents are told the person answers when they choose, and not to ask again.
+- *A long question opens at its top*: an agent's question with its details
+  open opened scrolled down to its buttons, with what it asks out of sight;
+  it now opens at its top, its default button still taking Enter.
+
 **Screenshots out of sight, and notes for agents — December 14, 2026.**
 Found walking the December 13 work, and the setting proposed with the guide.
 - *Agents' screenshots*: an agent allowed to see a site's screenshots
