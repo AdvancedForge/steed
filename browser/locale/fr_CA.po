@@ -50,11 +50,11 @@ msgstr "Attendre dans le panneau de l'agent, avec une notification"
 msgid "Open beside your page at once"
 msgstr "S'ouvrir à côté de votre page tout de suite"
 
-#: browser/agents/approvals/task_approval.py
+#: browser/agents/approvals/task_approval.py browser/window/agent_chat_part.py
 msgid "{agent} needs your approval"
 msgstr "{agent} a besoin de votre approbation"
 
-#: browser/agents/approvals/task_approval.py
+#: browser/agents/approvals/task_approval.py browser/window/agent_chat_part.py
 msgid "{question} Click to review it."
 msgstr "{question} Cliquez pour l'examiner."
 
@@ -4296,6 +4296,10 @@ msgid "Exit full screen"
 msgstr ""
 
 #: browser/window/agent_chat_part.py
+msgid "{agent} needs your input"
+msgstr "{agent} a besoin de votre réponse"
+
+#: browser/window/agent_chat_part.py
 msgid "Turn off local agent access"
 msgstr "Désactiver l'accès local des agents"
 
@@ -6332,8 +6336,8 @@ msgid "Waiting, it doesn't cover your page: its notification, or the button abov
 msgstr "En attente, elle ne couvre pas votre page : sa notification, ou le bouton au-dessus de sa conversation, l'ouvre."
 
 #: browser/web/settings.html
-msgid "While you are in that agent's chat, its questions open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
-msgstr "Pendant que vous êtes dans la conversation de cet agent, ses questions s'ouvrent tout de suite. À côté de votre page, une question ne prend jamais le clavier à ce que vous tapez avant que vous cliquiez dessus."
+msgid "For what agents ask of Steed and their own requests and questions (Claude Code's, Codex's). While you are in that agent's chat, they open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
+msgstr "Pour ce que les agents demandent à Steed et pour leurs propres demandes et questions (celles de Claude Code, de Codex). Pendant que vous êtes dans la conversation de cet agent, elles s'ouvrent tout de suite. À côté de votre page, une question ne prend jamais le clavier à ce que vous tapez avant que vous cliquiez dessus."
 
 #: browser/web/settings.html
 msgid "What you allowed each chat"

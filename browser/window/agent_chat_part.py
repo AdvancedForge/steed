@@ -6,10 +6,10 @@ hand tabs to your agent."""
 import sqlite3
 
 from PyQt6 import sip
-from PyQt6.QtCore import Qt, QTimer, QUrl
+from PyQt6.QtCore import QObject, Qt, QTimer, QUrl
 from PyQt6.QtWidgets import QApplication, QWidget
 
-from browser.i18n import tr
+from browser.i18n import fill, tr
 from browser.surfaces.prompts import InputDialog as QInputDialog
 from browser.surfaces.prompts import MessageBox as QMessageBox
 from browser.window.agent_tools_part import FILL_FORM
@@ -588,27 +588,83 @@ class AgentChatPart:
             # Plain words first: its Markdown marks go before lines are joined.
             alert(task, f"{name} replied", " ".join(plain_text(last).split())[:200])
 
-        def requested(task, _request, payload):
-            name = (payload or {}).get("agent") or providers.agent_label_for(task)
-            alert(
-                task,
-                f"{name} needs your approval",
-                "Open Steed to allow or deny it.",
-                "needs_me",
+        # What told you that a chat's own request waits (Settings → Agents →
+        # When an agent asks for approval), by (task, request): taken down
+        # once it is answered, or opened (AgentSidebar._show_request).
+        request_notes = registry._agent_request_notes = {}
+
+        def open_request(task, request):
+            """Its notification, clicked: the chat comes up and the request
+            opens beside it, taking the keyboard (you chose it)."""
+            waiting = providers.chats.get(task, {}).get("requests", {})
+            if request in waiting:
+                waiting[request]["chosen"] = True
+            window = bring_up_chat(registry, task)
+            sidebar = getattr(window, "agent_sidebar", None)
+            if isinstance(sidebar, QObject) and not sip.isdeleted(sidebar):
+                sidebar.open_requests(task, chosen=True)
+
+        def requested(task, request, payload):
+            from browser.agents.approvals.task_approval import (
+                chat_window,
+                note_waiting,
+                waits_in_sidebar,
             )
+
+            name = (payload or {}).get("agent") or providers.agent_label_for(task)
+            if not waits_in_sidebar(self.config):
+                alert(
+                    task,
+                    f"{name} needs your approval",
+                    "Open Steed to allow or deny it.",
+                    "needs_me",
+                )
+                return
+            from browser.agents.chat.agent_request import request_words
+
+            question, words = request_words(payload or {})
+            summary = fill(
+                tr("{agent} needs your input")
+                if question
+                else tr("{agent} needs your approval"),
+                agent=name,
+            )
+            if not words.endswith((".", "!", "?", "…")):
+                words += "."
+            body = fill(tr("{question} Click to review it."), question=words)
+            if chat_window(registry, task) is not None:
+                # It opens in its chat at once: said only if you aren't
+                # looking (Steed not in front), as before.
+                alert(task, summary, body, "needs_me")
+                return
+            # It waits in its chat until you open it: said once, whatever
+            # is in front, a note inside Steed if notifications are off.
+            shown = note_waiting(
+                registry, task, summary, body, lambda: open_request(task, request)
+            )
+            if isinstance(shown, QObject):
+                shown.agent_request = request
+            request_notes[task, request] = shown
 
         providers.replied.connect(replied)
         providers.requested.connect(requested)
 
         def answered():
+            from browser.agents.approvals.task_approval import take_down
+
+            for task, request in list(request_notes):
+                if request not in providers.chats.get(task, {}).get("requests", {}):
+                    take_down(registry, request_notes.pop((task, request)))
             # A note that an agent needs you goes once nothing is waiting.
-            # (A note that a Steed approval waits goes with it: TaskApprovalQueue.)
+            # (A note that a Steed approval waits goes with it: TaskApprovalQueue;
+            # one that its own request waits, with that request: above.)
             for window in QApplication.topLevelWidgets():
                 for toast in list(getattr(window, "_toasts", None) or ()):
                     if (
                         toast.stays
                         and toast.about is not None
                         and not getattr(toast, "approval", None)
+                        and not getattr(toast, "agent_request", None)
                         and not providers.chats.get(toast.about, {}).get("requests")
                     ):
                         toast.dismiss()

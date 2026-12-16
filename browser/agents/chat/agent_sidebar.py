@@ -579,6 +579,14 @@ class AgentSidebar(QDockWidget):
         queue = self._approvals()
         if queue is not None and self._task_id is not None and self.isVisible():
             queue.schedule()
+        if (
+            self._task_id is not None
+            and self.isVisible()
+            and self._requests_wait()
+            and self._in_chat_of(self._task_id)
+        ):
+            # Its own requests that waited for you, too.
+            self.open_requests(self._task_id)
         window = self.browser_window
         if (
             self._task_id is None
@@ -2511,12 +2519,55 @@ class AgentSidebar(QDockWidget):
         dialog.show()
 
     def _request_added(self, task_id, request_id, payload):
-        """An agent asks you something: it waits until you answer, so the
-        question pops up whichever chat is showing (and with the sidebar
-        closed), like Steed's own approvals: beside your page, the keyboard
-        left where you are typing (agent_asked)."""
-        if not self._private:
-            self._show_request(task_id, request_id, payload, asked=True)
+        """An agent asks you something of its own (a command, a question):
+        it waits until you answer. Like Steed's own approvals (Settings →
+        Agents → When an agent asks for approval), by default it opens at
+        once only where you are in its chat, and otherwise waits there, with
+        a notification (AgentChatPart._agent_alerts), until you open it; with
+        Open beside your page at once it pops up whichever chat is showing
+        (and with the sidebar closed). Either way beside your page, the
+        keyboard left where you are typing (agent_asked)."""
+        if self._private:
+            return
+        if self._requests_wait() and not self._in_chat_of(task_id):
+            return  # In its chat, until you open it.
+        self._show_request(task_id, request_id, payload, asked=True)
+
+    def _requests_wait(self):
+        """Whether agents' questions wait in their chat (Settings → Agents);
+        a sidebar with no window of its own opens them at once."""
+        from browser.agents.approvals.task_approval import waits_in_sidebar
+
+        config = self._config()
+        return config is not None and waits_in_sidebar(config)
+
+    def _in_chat_of(self, task_id):
+        """Whether this sidebar shows that chat in a window you use (the rule
+        Steed's own approvals follow: task_approval.chat_window)."""
+        from browser.agents.approvals.task_approval import chat_window
+
+        registry = getattr(
+            getattr(self.browser_window, "profile_manager", None), "registry", None
+        )
+        return registry is not None and chat_window(registry, task_id) is (
+            self.browser_window
+        )
+
+    def open_requests(self, task_id, *, chosen=False):
+        """A chat's own requests that wait for you open beside your page,
+        each once, in whichever window opens it first (claim_request);
+        chosen, or one whose notification you clicked, takes the keyboard."""
+        if self._private or self.providers is None:
+            return
+        chat = self.providers.chats.get(task_id, {})
+        for request_id, request in list(chat.get("requests", {}).items()):
+            if not request.get("claimed") and request.get("payload") is not None:
+                self._show_request(
+                    task_id,
+                    request_id,
+                    request["payload"],
+                    asked=not (chosen or request.get("chosen")),
+                )
 
     def change_display(self, method):
         if self.browser_window is not None:
@@ -2557,6 +2608,15 @@ class AgentSidebar(QDockWidget):
             lambda: self._request_dialogs.pop((task_id, request_id), None)
         )
         dialog.show()
+        # You see it now: what said it waits goes.
+        registry = getattr(
+            getattr(self.browser_window, "profile_manager", None), "registry", None
+        )
+        notes = getattr(registry, "_agent_request_notes", None)
+        if notes:
+            from browser.agents.approvals.task_approval import take_down
+
+            take_down(registry, notes.pop((task_id, request_id), None))
 
     def start_chat(self, agent=None, leaving=None, *, quiet=False):
         """A new chat with the agent for new chats (or agent, this once),

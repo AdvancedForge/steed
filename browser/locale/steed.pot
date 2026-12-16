@@ -47,12 +47,12 @@ msgstr ""
 msgid "Open beside your page at once"
 msgstr ""
 
-#: browser/agents/approvals/task_approval.py
+#: browser/agents/approvals/task_approval.py browser/window/agent_chat_part.py
 #, python-brace-format
 msgid "{agent} needs your approval"
 msgstr ""
 
-#: browser/agents/approvals/task_approval.py
+#: browser/agents/approvals/task_approval.py browser/window/agent_chat_part.py
 #, python-brace-format
 msgid "{question} Click to review it."
 msgstr ""
@@ -4466,6 +4466,11 @@ msgid "Exit full screen"
 msgstr ""
 
 #: browser/window/agent_chat_part.py
+#, python-brace-format
+msgid "{agent} needs your input"
+msgstr ""
+
+#: browser/window/agent_chat_part.py
 msgid "Turn off local agent access"
 msgstr ""
 
@@ -6527,7 +6532,7 @@ msgid "Waiting, it doesn't cover your page: its notification, or the button abov
 msgstr ""
 
 #: browser/web/settings.html
-msgid "While you are in that agent's chat, its questions open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
+msgid "For what agents ask of Steed and their own requests and questions (Claude Code's, Codex's). While you are in that agent's chat, they open at once. Beside your page, a question never takes the keyboard from what you are typing until you click it."
 msgstr ""
 
 #: browser/web/settings.html

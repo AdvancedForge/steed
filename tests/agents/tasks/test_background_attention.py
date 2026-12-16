@@ -1116,6 +1116,197 @@ class ApprovalsWaitTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         self.assertFalse(self.notes_in_steed(window, task))
 
 
+class AgentsOwnRequestsWaitTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """A coding agent's own requests and questions (Codex's, Claude Code's:
+    not Steed's approvals) follow the same choice: by default they wait in
+    their chat, with a notification, and open beside your page when you click
+    it or open the chat; in their chat they open at once."""
+
+    notes = ApprovalsWaitTests.notes
+    notes_in_steed = ApprovalsWaitTests.notes_in_steed
+
+    def codex(self, mode):
+        """A Codex chat of this profile on the stand-in Codex, which asks its
+        own question (question-current) or approval (approval) when sent a
+        message."""
+        import sys
+
+        import repo
+
+        from browser.agents.providers.codex_provider import CodexProvider
+
+        providers = self.registry.agent_providers
+        providers.factories["codex"] = lambda parent: CodexProvider(
+            parent,
+            command=[sys.executable, str(repo.FIXTURES / "fake_codex_server.py"), mode],
+        )
+        task = providers.new_chat(profile="work")
+        self.wait_for(lambda: providers.status(task) == "Codex ready")
+        return task
+
+    def sends(self, task):
+        """You sent the chat a message: its agent asks you something."""
+        providers = self.registry.agent_providers
+        self.service.send_message(task, "Ask me before working")
+        self.wait_for(lambda: providers.chats[task]["requests"])
+        self.flush()
+
+    def dialogs(self, *windows):
+        """The agents' own requests open in these windows' sidebars."""
+        return [
+            dialog
+            for window in windows
+            if window.agent_sidebar is not None
+            for dialog in window.agent_sidebar._request_dialogs.values()
+            if dialog.isVisible()
+        ]
+
+    def opened(self, window, task):
+        self.wait_for(lambda: self.dialogs(window))
+        (dialog,) = self.dialogs(window)
+        return dialog, dialog.presentation_host()
+
+    def answer(self, dialog, task):
+        dialog.answers["choice"][0].setCurrentIndex(1)
+        dialog.allow.click()
+        providers = self.registry.agent_providers
+        self.wait_for(lambda: not providers.chats[task]["requests"])
+
+    def test_its_question_from_a_chat_you_are_not_in_waits_with_one_notification(
+        self,
+    ):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)  # The chat's sidebar.
+        task = self.codex("question-current")
+        self.busy(window)
+        with self.notes(shown=1) as found, self.left_alone(window):
+            self.sends(task)
+        self.assertEqual(self.dialogs(window), [])
+        request = self.registry.agent_providers.chats[task]["requests"]
+        self.assertFalse(request["native-request"]["claimed"])
+        ((summary, body, on_click, kind, about),) = found
+        self.assertEqual(summary, "Codex needs your input")
+        self.assertEqual(body, "Choose synthetic output. Click to review it.")
+        self.assertEqual((kind, about), ("needs_me", task))
+        # Its chat says so, with the button that opens it.
+        sidebar = window.agent_sidebar
+        sidebar.select_task(task)  # Not shown: nothing opens.
+        sidebar.refresh()
+        self.assertEqual(sidebar.state["requests"], 1)
+        self.assertEqual(sidebar.state["activity"]["title"], "Codex needs your input")
+        self.assertEqual(self.dialogs(window), [])
+        sidebar._on_command({"context": sidebar._context, "action": "requests"})
+        dialog, _ = self.opened(window, task)
+        self.answer(dialog, task)
+
+    def test_its_approval_says_what_it_asks(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)
+        task = self.codex("approval")
+        with self.notes(shown=1) as found:
+            self.sends(task)
+        ((summary, body, *_),) = found
+        self.assertEqual(summary, "Codex needs your approval")
+        self.assertEqual(body, "Allow Codex to run this command? Click to review it.")
+        found[0][2]()  # Clicked.
+        dialog, _ = self.opened(window, task)
+        dialog.session.click()
+        self.wait_for(lambda: not self.registry.agent_providers.chats[task]["requests"])
+
+    def test_clicking_its_notification_opens_its_chat_and_the_request(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)
+        task = self.codex("question-current")
+        self.busy(window)
+        with self.notes(shown=1) as found:
+            self.sends(task)
+        found[0][2]()
+        dialog, host = self.opened(window, task)
+        self.assertTrue(window.agent_sidebar.isVisible())
+        self.assertEqual(window.agent_sidebar._task_id, task)
+        self.assertFalse(host.isModal())
+        # You chose it: the keyboard goes with it.
+        self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
+        self.answer(dialog, task)
+
+    def test_with_agent_notifications_off_a_note_in_steed_still_says_so(self):
+        self.config.set("agent_notifications", False)
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)
+        task = self.codex("question-current")
+        with self.notes() as found:
+            self.sends(task)
+        self.assertEqual(found, [])
+        (note,) = self.notes_in_steed(window, task)
+        self.assertEqual(note.title.text(), "Codex needs your input")
+        self.assertIn("Click to review it.", note.body.text())
+        # Answered (from its chat's button): the note goes.
+        window.agent_sidebar.select_task(task)
+        window.agent_sidebar.show_requests()
+        dialog, _ = self.opened(window, task)
+        self.answer(dialog, task)
+        self.wait_for(lambda: not self.notes_in_steed(window, task))
+
+    def test_opening_its_chat_opens_it_once_in_whichever_window(self):
+        window, _ = self.window()
+        other, _ = self.window()
+        for each in (window, other):
+            each._toggle_agent_sidebar(True, quietly=True)
+        task = self.codex("question-current")
+        with self.notes():
+            self.sends(task)
+        self.assertEqual(self.dialogs(window, other), [])
+        self.assertEqual(len(self.notes_in_steed(other, task)), 1)
+        # You open the chat in the second window: it opens there, once.
+        other.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is other)
+        other._toggle_agent_sidebar(True)
+        self.flush()
+        other.agent_sidebar.select_task(task)
+        dialog, host = self.opened(other, task)
+        self.assertFalse(host.isModal())
+        self.wait_for(lambda: not self.notes_in_steed(other, task))
+        # Then in the first window too: still the one, not a second.
+        window.activateWindow()
+        self.wait_for(lambda: QApplication.activeWindow() is not other)
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        window.agent_sidebar.select_task(task)
+        self.flush()
+        self.assertEqual(self.dialogs(window, other), [dialog])
+        self.answer(dialog, task)
+
+    def test_asked_while_you_are_in_its_chat_it_opens_at_once(self):
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        task = self.codex("question-current")
+        window.agent_sidebar.select_task(task)
+        with self.notes() as found:
+            self.sends(task)
+            dialog, host = self.opened(window, task)
+        self.assertEqual(found, [])
+        self.assertFalse(self.notes_in_steed(window, task))
+        self.assertFalse(host.isModal())
+        self.answer(dialog, task)
+
+    def test_beside_your_page_it_opens_at_once_as_before(self):
+        self.config.set("agent_approvals", "page")
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)
+        task = self.codex("question-current")
+        with self.notes(shown=1) as found:
+            self.sends(task)
+            dialog, host = self.opened(window, task)
+        self.assertTrue(host.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating))
+        ((summary, body, *_),) = found
+        self.assertEqual(
+            (summary, body),
+            ("Codex needs your approval", "Open Steed to allow or deny it."),
+        )
+        self.answer(dialog, task)
+
+
 class AgentsLinksTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
     """A tab you handed an agent opens links and popups (its clicks, the
     page's scripts) behind the tab you are on, never in front of it nor in

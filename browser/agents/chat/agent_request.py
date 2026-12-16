@@ -39,6 +39,44 @@ def plain_request(agent, permissions):
     return None
 
 
+QUESTIONS = ("tool/requestUserInput", "item/tool/requestUserInput")
+
+
+def asked_title(agent, method):
+    """What an agent's own approval asks, as its dialog's first line."""
+    return {
+        "item/commandExecution/requestApproval": f"Allow {agent} to run this command?",
+        "item/fileChange/requestApproval": f"Allow {agent} to make these file changes?",
+        "item/permissions/requestApproval": f"Allow {agent} this additional access?",
+    }.get(method, f"{agent} needs your input.")
+
+
+def request_words(payload):
+    """An agent's own request in one plain line, for the notification that
+    it waits (Settings → Agents → When an agent asks for approval), and
+    whether it is a question rather than an approval: (question, words)."""
+    agent = payload.get("agent") or "Codex"
+    method = payload.get("method")
+    params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    if method in QUESTIONS:
+        questions = params.get("questions") or []
+        first = questions[0] if questions and isinstance(questions[0], dict) else {}
+        return True, " ".join(str(first.get("question") or "").split())[:200] or (
+            f"{agent} needs your input."
+        )
+    if method == "item/permissions/requestApproval":
+        plain = plain_request(agent, params.get("permissions"))
+        if plain is not None:
+            return False, plain[0]
+    if method in (
+        "item/commandExecution/requestApproval",
+        "item/fileChange/requestApproval",
+        "item/permissions/requestApproval",
+    ):
+        return False, asked_title(agent, method)
+    return False, f"{agent} asks for your approval."
+
+
 class AgentRequestDialog(HtmlSettingsDialog):
     # Asked while you browse: it stays beside the page, which stays yours
     # (no backdrop, not modal: HtmlDialog.beside_page).
@@ -55,13 +93,7 @@ class AgentRequestDialog(HtmlSettingsDialog):
         self.answered = False
         self.answers = {}
         layout = QVBoxLayout(self)
-        title = QLabel(
-            {
-                "item/commandExecution/requestApproval": f"Allow {agent} to run this command?",
-                "item/fileChange/requestApproval": f"Allow {agent} to make these file changes?",
-                "item/permissions/requestApproval": f"Allow {agent} this additional access?",
-            }.get(self.method, f"{agent} needs your input.")
-        )
+        title = QLabel(asked_title(agent, self.method))
         title.setWordWrap(True)
         layout.addWidget(title)
         plain = (
@@ -79,7 +111,7 @@ class AgentRequestDialog(HtmlSettingsDialog):
             reason.setTextFormat(Qt.TextFormat.PlainText)
             reason.setWordWrap(True)
             layout.addWidget(reason)
-        if self.method in ("tool/requestUserInput", "item/tool/requestUserInput"):
+        if self.method in QUESTIONS:
             questions = self.params.get("questions", [])
             if not 1 <= len(questions) <= 3:
                 raise ValueError("Unsupported agent question count")
@@ -158,8 +190,7 @@ class AgentRequestDialog(HtmlSettingsDialog):
         )
         self.session.setVisible(
             not self.answers
-            and self.method
-            not in ("tool/requestUserInput", "item/tool/requestUserInput")
+            and self.method not in QUESTIONS
             and (decisions is None or "acceptForSession" in decisions)
         )
         self.session.clicked.connect(lambda: self.complete("acceptForSession"))

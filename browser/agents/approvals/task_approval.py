@@ -38,6 +38,78 @@ def waits_in_sidebar(config):
     return config is None or config.get(APPROVALS, "sidebar") != "page"
 
 
+def chat_window(registry, task_id):
+    """The window you use (in front, or the one you used last) that shows
+    this chat: its sidebar open on it, or its chats' tab in front; None when
+    none does. There an agent's questions open at once (Steed's approvals,
+    and its own requests and questions)."""
+    from browser.window.browser_window import last_used_window
+
+    used = (QApplication.activeWindow(), last_used_window(registry))
+    for owner in list(getattr(registry, "owners", ())):
+        window = owner.parent()
+        sidebar = getattr(window, "agent_sidebar", None)
+        if (
+            window is not None
+            and window in used
+            and sidebar is not None
+            and not (isinstance(sidebar, sip.simplewrapper) and sip.isdeleted(sidebar))
+            and not getattr(window, "_closing", False)
+            and window.isVisible()
+            and not window.isMinimized()
+            and sidebar.isVisible()
+            and getattr(sidebar, "_task_id", None) == task_id
+        ):
+            return window
+    return None
+
+
+def note_waiting(registry, task_id, summary, body, on_click):
+    """Tell you an agent's question waits for you in its chat: a
+    notification, as Settings → Notifications says, and with agent
+    notifications off (or none shown) still a note in the corner of the
+    window you used last, which stays until it is answered. What was shown
+    (a note, a desktop notification's id), else 0."""
+    shown = 0
+    try:
+        config = getattr(registry, "config", None)
+        if config is None or config.get("agent_notifications", True):
+            from browser.desktop.notifications import notifications_for
+
+            shown = notifications_for(registry).notify(
+                summary, body, on_click=on_click, kind="needs_me", about=task_id
+            )
+        if not shown:
+            from browser.desktop.notifications import show_toast
+            from browser.window.browser_window import last_used_window
+
+            window = last_used_window(registry)
+            if window is not None:
+                shown = show_toast(
+                    window, summary, body, on_click, stays=True, about=task_id
+                )
+    except Exception:
+        # No notification service: the agent sidebar still says it waits.
+        return 0
+    return shown
+
+
+def take_down(registry, note):
+    """Take down what note_waiting showed (a note, a desktop notification)."""
+    if isinstance(note, QObject):
+        if not sip.isdeleted(note) and hasattr(note, "dismiss"):
+            note.dismiss()
+    elif note:
+        found = getattr(registry, "_notifications", None)
+        desktop = (
+            getattr(found, "desktop", None)
+            if found is not None and not sip.isdeleted(found)
+            else None
+        )
+        if desktop is not None:
+            desktop.close(note)
+
+
 # What each permission lets an agent do, in plain words.
 ACTION_LABELS = {
     "computer": "Click, type and press keys anywhere on these pages, including boxes from other sites and private fields: this can send forms and change your accounts",
@@ -798,28 +870,8 @@ class TaskApprovalQueue(QObject):
         )
 
     def chat_window(self, task_id):
-        """The window you use (in front, or the one you used last) that
-        shows this chat: its sidebar open on it, or its chats' tab in front;
-        None when none does. There its questions open at once."""
-        from browser.window.browser_window import last_used_window
-
-        used = (QApplication.activeWindow(), last_used_window(self.registry))
-        for owner in list(getattr(self.registry, "owners", ())):
-            window = owner.parent()
-            sidebar = getattr(window, "agent_sidebar", None)
-            if (
-                window is not None
-                and window in used
-                and sidebar is not None
-                and not sip.isdeleted(sidebar)
-                and not getattr(window, "_closing", False)
-                and window.isVisible()
-                and not window.isMinimized()
-                and sidebar.isVisible()
-                and getattr(sidebar, "_task_id", None) == task_id
-            ):
-                return window
-        return None
+        """The window you use that shows this chat (see chat_window)."""
+        return chat_window(self.registry, task_id)
 
     def _wait(self, pending, windows):
         """Wait in the agent sidebar (Settings → Agents): a question from a
@@ -885,27 +937,7 @@ class TaskApprovalQueue(QObject):
         def go(task_id=task.task_id, key=key):
             self.open_request(task_id, key)
 
-        shown = 0
-        try:
-            config = getattr(self.registry, "config", None)
-            if config is None or config.get("agent_notifications", True):
-                from browser.desktop.notifications import notifications_for
-
-                shown = notifications_for(self.registry).notify(
-                    summary, body, on_click=go, kind="needs_me", about=task.task_id
-                )
-            if not shown:
-                from browser.desktop.notifications import show_toast
-                from browser.window.browser_window import last_used_window
-
-                window = last_used_window(self.registry)
-                if window is not None:
-                    shown = show_toast(
-                        window, summary, body, go, stays=True, about=task.task_id
-                    )
-        except Exception:
-            # No notification service: the agent sidebar still says it waits.
-            return 0
+        shown = note_waiting(self.registry, task.task_id, summary, body, go)
         if isinstance(shown, QObject):
             # Taken down here, when the question is answered or shown.
             shown.approval = key
@@ -913,19 +945,7 @@ class TaskApprovalQueue(QObject):
 
     def _unnote(self, key):
         """Take down what told you of a question (a note, a notification)."""
-        note = self.notes.pop(key, None)
-        if isinstance(note, QObject):
-            if not sip.isdeleted(note) and hasattr(note, "dismiss"):
-                note.dismiss()
-        elif note:
-            found = getattr(self.registry, "_notifications", None)
-            desktop = (
-                getattr(found, "desktop", None)
-                if found is not None and not sip.isdeleted(found)
-                else None
-            )
-            if desktop is not None:
-                desktop.close(note)
+        take_down(self.registry, self.notes.pop(key, None))
 
     def open_request(self, task_id, key=None, *, bring=True):
         """You chose to answer a chat's question (its notification, Review
