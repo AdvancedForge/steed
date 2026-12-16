@@ -1921,6 +1921,8 @@ class ManagementPageTests(unittest.TestCase):
         window._html_menu.close()
 
     def test_html_permission_review_requires_an_explicit_user_click(self):
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        self.registry.config.set("agent_approvals", "page")
         self.window()
         task = self.command("task.create", objective="Review access through HTML")
         grant = self.request(task.task_id, profile="existing:work")

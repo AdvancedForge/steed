@@ -573,6 +573,8 @@ class LiveTabsTests(LiveTabsFixture, unittest.TestCase):
         self.assertIn("Let", queue.dialog.windowTitle())
 
     def test_give_tab_control_puts_an_open_question_aside_until_it_closes(self):
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        self.config.set("agent_approvals", "page")
         window, view = self.window()
         task = self.task()
         queue = self.registry.task_approvals

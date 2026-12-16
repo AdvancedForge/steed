@@ -451,6 +451,15 @@ class TaskApprovalQueue(QObject):
         self.registry, self.service = registry, service
         self.dialog = None
         self.deferred = set()
+        # Settings → Agents → When an agent asks for approval, Wait in the
+        # agent sidebar: the questions waiting there, each with what told you
+        # (by request key: a note inside Steed, a desktop notification's id,
+        # or 0 when nothing could), and those you chose to open (their
+        # notification, Review above their chat).
+        self.notes = {}
+        self.chosen = set()
+        # Each chat's pending questions (request keys), as last seen.
+        self.asked = {}
         self.scheduled = False
         service.changed.connect(self.schedule)
         self.schedule()
@@ -460,95 +469,60 @@ class TaskApprovalQueue(QObject):
             self.scheduled = True
             QTimer.singleShot(0, self.refresh)
 
+    def items(self, task_id):
+        """What a chat asks you that waits for your answer (None: its
+        recovery), in the order the queue lists them."""
+        service = self.service
+        found = []
+        if service.store.recovery(task_id)["status"] == "requested":
+            found.append(None)
+        found.extend(
+            r
+            for (owner, _), r in list(service.control_requests.items())
+            if owner == task_id and r.state == "requested"
+        )
+        found.extend(
+            grant
+            for grant in service.store.grants(task_id)
+            if grant.status == "requested"
+        )
+        for source in (
+            service.app_reviews,
+            service.workers.store,
+            service.recipes,
+            service.layouts,
+            service.data_panels,
+            service.start_pages,
+            service.customizations,
+            service.watches,
+            service.routines,
+            service.reading,
+            service.tab_reading,
+            service.customization_changes,
+            service.signin,
+            service.settings_proposals,
+            service.creations,
+        ):
+            found.extend(source.pending(task_id))
+        return found
+
     def refresh(self):
         self.scheduled = False
         pending = []
         if not self.service._closed and not self.service.failure:
             try:
                 for task in self.service.store.list_tasks():
-                    if (
-                        self.service.store.recovery(task.task_id)["status"]
-                        == "requested"
-                    ):
-                        pending.append((task, None))
-                    pending.extend(
-                        (task, r)
-                        for (owner, _), r in self.service.control_requests.items()
-                        if owner == task.task_id and r.state == "requested"
-                    )
-                    pending.extend(
-                        (task, grant)
-                        for grant in self.service.store.grants(task.task_id)
-                        if grant.status == "requested"
-                    )
-                    pending.extend(
-                        (task, review)
-                        for review in self.service.app_reviews.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, receipt)
-                        for receipt in self.service.workers.store.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.recipes.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.layouts.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.data_panels.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.start_pages.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.customizations.pending(
-                            task.task_id
-                        )
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.watches.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.routines.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, request)
-                        for request in self.service.reading.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, request)
-                        for request in self.service.tab_reading.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, request)
-                        for request in self.service.customization_changes.pending(
-                            task.task_id
-                        )
-                    )
-                    pending.extend(
-                        (task, request)
-                        for request in self.service.signin.pending(task.task_id)
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.settings_proposals.pending(
-                            task.task_id
-                        )
-                    )
-                    pending.extend(
-                        (task, proposal)
-                        for proposal in self.service.creations.pending(task.task_id)
-                    )
+                    pending.extend((task, item) for item in self.items(task.task_id))
             except (sqlite3.Error, OSError, ValueError):
                 self.service._fatal()
+        windows = [
+            owner.parent()
+            for owner in self.registry.owners
+            if owner.parent() is not None
+            and not getattr(owner.parent(), "_closing", False)
+        ]
+        if not self._wait(pending, windows):
+            return
         if self.dialog is not None and not sip.isdeleted(self.dialog):
             shown = getattr(self, "dialog_item", None)
             if shown is not None and shown[0] in self.service.denied_chats:
@@ -567,12 +541,6 @@ class TaskApprovalQueue(QObject):
                 return
             self.dialog.done(QDialog.DialogCode.Accepted)
             return
-        windows = [
-            owner.parent()
-            for owner in self.registry.owners
-            if owner.parent() is not None
-            and not getattr(owner.parent(), "_closing", False)
-        ]
         if not windows:
             return
         if pending and not self.service.auto_approve_requests:
@@ -588,48 +556,30 @@ class TaskApprovalQueue(QObject):
         parent = QApplication.activeWindow()
         if parent not in windows:
             parent = windows[0]
+        waiting = waits_in_sidebar(getattr(self.registry, "config", None))
         for task, grant in reversed(pending):
             key = self.request_key(task, grant)
             if key in self.deferred and not self.service.auto_approve_requests:
                 continue
-            from browser.agents.approvals.app_review import AppReviewDialog
-            from browser.agents.approvals.creation_review import CreationReviewDialog
-            from browser.agents.approvals.customization_change_review import (
-                CustomizationChangeDialog,
-            )
-            from browser.agents.approvals.customization_review import (
-                CustomizationReviewDialog,
-            )
-            from browser.agents.approvals.live_control_review import LiveControlDialog
-            from browser.agents.approvals.reading_review import ReadingReviewDialog
-            from browser.agents.approvals.settings_review import SettingsReviewDialog
-            from browser.agents.approvals.signin_review import SigninReviewDialog
-            from browser.agents.approvals.start_page_review import StartPageReviewDialog
-            from browser.agents.approvals.tab_read_review import TabReadReviewDialog
-            from browser.agents.approvals.watch_review import WatchReviewDialog
-            from browser.agents.connectors.connector_reviews import AppReview
-            from browser.agents.connectors.recipe_review import RecipeReviewDialog
-            from browser.agents.pages.live_control import ControlRequest
+            if waiting:
+                if self.waits(task, grant, key):
+                    continue  # In the agent sidebar, until you open it.
+                # Beside its chat, when you are in it.
+                parent = self.chat_window(task.task_id) or parent
             from browser.agents.pages.reading_access import ReadingRequest
             from browser.agents.pages.tab_reading import TabReadRequest
             from browser.agents.pages.vault_signin import SigninRequest
             from browser.agents.panels.data_panels import PanelReceipt
-            from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
             from browser.agents.proposals.creation_proposals import CreationProposal
             from browser.agents.proposals.customization_changes import ChangeRequest
             from browser.agents.proposals.customization_proposals import (
                 CustomizationProposal,
             )
             from browser.agents.proposals.layout_proposals import LayoutProposal
-            from browser.agents.proposals.recipe_proposals import RecipeProposal
             from browser.agents.proposals.routine_proposals import RoutineProposal
             from browser.agents.proposals.settings_proposals import SettingsProposal
             from browser.agents.proposals.start_page_proposals import PageProposal
             from browser.agents.proposals.watch_proposals import WatchProposal
-            from browser.agents.workers.worker_approval import WorkerApprovalDialog
-            from browser.agents.workers.worker_store import WorkerReceipt
-            from browser.automation.routines_dialog import RoutineReviewDialog
-            from browser.look.layout_review import LayoutReviewDialog
 
             if (
                 not self.service.auto_approve_requests
@@ -657,57 +607,7 @@ class TaskApprovalQueue(QObject):
                     continue
                 parent = normal[0]
             try:
-                dialog = (
-                    LiveControlDialog(self.service, grant, parent)
-                    if isinstance(grant, ControlRequest)
-                    else StartPageReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, PageProposal)
-                    else CustomizationReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, CustomizationProposal)
-                    else WatchReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, WatchProposal)
-                    else RoutineReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, RoutineProposal)
-                    else ReadingReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, ReadingRequest)
-                    else TabReadReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, TabReadRequest)
-                    else CustomizationChangeDialog(self.service, grant, parent)
-                    if isinstance(grant, ChangeRequest)
-                    else SigninReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, SigninRequest)
-                    else SettingsReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, SettingsProposal)
-                    else CreationReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, CreationProposal)
-                    else DataPanelReviewDialog(self.service, grant, parent)
-                    if isinstance(grant, PanelReceipt)
-                    else LayoutReviewDialog(
-                        self.registry,
-                        self.service.layouts.definition(grant),
-                        parent,
-                        service=self.service,
-                        proposal=grant,
-                    )
-                    if isinstance(grant, LayoutProposal)
-                    else RecipeReviewDialog(
-                        self.service.recipes.connections,
-                        self.service.recipes.recipe(grant),
-                        parent,
-                        service=self.service,
-                        proposal=grant,
-                    )
-                    if isinstance(grant, RecipeProposal)
-                    else AppReviewDialog(self.service, task, grant, parent)
-                    if isinstance(grant, AppReview)
-                    else WorkerApprovalDialog(self.service, task, grant, parent)
-                    if isinstance(grant, WorkerReceipt)
-                    else (
-                        TaskApprovalDialog(self.service, task, grant, parent)
-                        if grant
-                        else TaskRecoveryDialog(self.service, task, parent)
-                    )
-                )
+                dialog = self._dialog(task, grant, parent)
             except (ValueError, KeyError):
                 # Unavailable source/review remains manageable through trusted UI.
                 self.deferred.add(key)
@@ -779,11 +679,287 @@ class TaskApprovalQueue(QObject):
             dialog.finished.connect(lambda result, gid=key: self._finished(result, gid))
             # The agent asks, not you: beside your page (never modal, never
             # dimming it), the keyboard left where you are typing unless you
-            # are in its chat (round 22; HtmlDialog.quiet).
+            # are in its chat (round 22; HtmlDialog.quiet). One you chose to
+            # open (its notification, Review) takes the keyboard.
             dialog.beside_page = True
-            dialog.agent_asked = True
+            dialog.agent_asked = key not in self.chosen
+            # You see it now: what said it waits goes.
+            self._unnote(key)
             dialog.show()
             return
+
+    def _dialog(self, task, grant, parent):
+        """The dialog that asks you this question (not shown)."""
+        from browser.agents.approvals.app_review import AppReviewDialog
+        from browser.agents.approvals.creation_review import CreationReviewDialog
+        from browser.agents.approvals.customization_change_review import (
+            CustomizationChangeDialog,
+        )
+        from browser.agents.approvals.customization_review import (
+            CustomizationReviewDialog,
+        )
+        from browser.agents.approvals.live_control_review import LiveControlDialog
+        from browser.agents.approvals.reading_review import ReadingReviewDialog
+        from browser.agents.approvals.settings_review import SettingsReviewDialog
+        from browser.agents.approvals.signin_review import SigninReviewDialog
+        from browser.agents.approvals.start_page_review import StartPageReviewDialog
+        from browser.agents.approvals.tab_read_review import TabReadReviewDialog
+        from browser.agents.approvals.watch_review import WatchReviewDialog
+        from browser.agents.connectors.connector_reviews import AppReview
+        from browser.agents.connectors.recipe_review import RecipeReviewDialog
+        from browser.agents.pages.live_control import ControlRequest
+        from browser.agents.pages.reading_access import ReadingRequest
+        from browser.agents.pages.tab_reading import TabReadRequest
+        from browser.agents.pages.vault_signin import SigninRequest
+        from browser.agents.panels.data_panels import PanelReceipt
+        from browser.agents.panels.data_panels_ui import DataPanelReviewDialog
+        from browser.agents.proposals.creation_proposals import CreationProposal
+        from browser.agents.proposals.customization_changes import ChangeRequest
+        from browser.agents.proposals.customization_proposals import (
+            CustomizationProposal,
+        )
+        from browser.agents.proposals.layout_proposals import LayoutProposal
+        from browser.agents.proposals.recipe_proposals import RecipeProposal
+        from browser.agents.proposals.routine_proposals import RoutineProposal
+        from browser.agents.proposals.settings_proposals import SettingsProposal
+        from browser.agents.proposals.start_page_proposals import PageProposal
+        from browser.agents.proposals.watch_proposals import WatchProposal
+        from browser.agents.workers.worker_approval import WorkerApprovalDialog
+        from browser.agents.workers.worker_store import WorkerReceipt
+        from browser.automation.routines_dialog import RoutineReviewDialog
+        from browser.look.layout_review import LayoutReviewDialog
+
+        return (
+            LiveControlDialog(self.service, grant, parent)
+            if isinstance(grant, ControlRequest)
+            else StartPageReviewDialog(self.service, grant, parent)
+            if isinstance(grant, PageProposal)
+            else CustomizationReviewDialog(self.service, grant, parent)
+            if isinstance(grant, CustomizationProposal)
+            else WatchReviewDialog(self.service, grant, parent)
+            if isinstance(grant, WatchProposal)
+            else RoutineReviewDialog(self.service, grant, parent)
+            if isinstance(grant, RoutineProposal)
+            else ReadingReviewDialog(self.service, grant, parent)
+            if isinstance(grant, ReadingRequest)
+            else TabReadReviewDialog(self.service, grant, parent)
+            if isinstance(grant, TabReadRequest)
+            else CustomizationChangeDialog(self.service, grant, parent)
+            if isinstance(grant, ChangeRequest)
+            else SigninReviewDialog(self.service, grant, parent)
+            if isinstance(grant, SigninRequest)
+            else SettingsReviewDialog(self.service, grant, parent)
+            if isinstance(grant, SettingsProposal)
+            else CreationReviewDialog(self.service, grant, parent)
+            if isinstance(grant, CreationProposal)
+            else DataPanelReviewDialog(self.service, grant, parent)
+            if isinstance(grant, PanelReceipt)
+            else LayoutReviewDialog(
+                self.registry,
+                self.service.layouts.definition(grant),
+                parent,
+                service=self.service,
+                proposal=grant,
+            )
+            if isinstance(grant, LayoutProposal)
+            else RecipeReviewDialog(
+                self.service.recipes.connections,
+                self.service.recipes.recipe(grant),
+                parent,
+                service=self.service,
+                proposal=grant,
+            )
+            if isinstance(grant, RecipeProposal)
+            else AppReviewDialog(self.service, task, grant, parent)
+            if isinstance(grant, AppReview)
+            else WorkerApprovalDialog(self.service, task, grant, parent)
+            if isinstance(grant, WorkerReceipt)
+            else (
+                TaskApprovalDialog(self.service, task, grant, parent)
+                if grant
+                else TaskRecoveryDialog(self.service, task, parent)
+            )
+        )
+
+    def waits(self, task, grant, key):
+        """Whether this question waits in the agent sidebar rather than
+        opening now: Settings says so, nothing answers it for you (Deny for
+        this chat, auto-approve), you didn't choose to open it and you
+        aren't in its chat."""
+        return (
+            waits_in_sidebar(getattr(self.registry, "config", None))
+            and key not in self.chosen
+            and task.task_id not in self.service.denied_chats
+            and not (
+                self.service.auto_approve_requests
+                and not self.service.held_for_you(task.task_id, grant)
+            )
+            and self.chat_window(task.task_id) is None
+        )
+
+    def chat_window(self, task_id):
+        """The window you use (in front, or the one you used last) that
+        shows this chat: its sidebar open on it, or its chats' tab in front;
+        None when none does. There its questions open at once."""
+        from browser.window.browser_window import last_used_window
+
+        used = (QApplication.activeWindow(), last_used_window(self.registry))
+        for owner in list(getattr(self.registry, "owners", ())):
+            window = owner.parent()
+            sidebar = getattr(window, "agent_sidebar", None)
+            if (
+                window is not None
+                and window in used
+                and sidebar is not None
+                and not sip.isdeleted(sidebar)
+                and not getattr(window, "_closing", False)
+                and window.isVisible()
+                and not window.isMinimized()
+                and sidebar.isVisible()
+                and getattr(sidebar, "_task_id", None) == task_id
+            ):
+                return window
+        return None
+
+    def _wait(self, pending, windows):
+        """Wait in the agent sidebar (Settings → Agents): a question from a
+        chat you aren't in waits there, and Steed tells you once for each
+        (a notification, or a note inside Steed when agent notifications
+        are off); what told you goes once the question is answered, taken
+        back or shown. False when Steed's task store failed."""
+        asked = {}
+        for task, item in pending:
+            asked.setdefault(task.task_id, []).append(self.request_key(task, item))
+        self.asked = asked
+        keys = {key for found in asked.values() for key in found}
+        for key in [key for key in self.notes if key not in keys]:
+            self._unnote(key)
+        self.chosen &= keys
+        if not windows:
+            return True
+        shown = (
+            self.dialog.request_key
+            if self.dialog is not None and not sip.isdeleted(self.dialog)
+            else None
+        )
+        for task, item in pending:
+            key = self.request_key(task, item)
+            if (
+                key in self.notes
+                or key in self.deferred
+                or key == shown
+                or not self.waits(task, item, key)
+            ):
+                continue
+            normal = [w for w in windows if not _private(w)]
+            try:
+                dialog = self._dialog(task, item, (normal or windows)[0])
+            except (ValueError, KeyError):
+                # Unavailable source/review remains manageable through trusted UI.
+                self.deferred.add(key)
+                continue
+            except (OSError, sqlite3.Error):
+                self.service._fatal()
+                return False
+            question = " ".join(dialog.windowTitle().split())
+            dialog.deleteLater()
+            self.notes[key] = self._notify(task, key, question)
+        return True
+
+    def _notify(self, task, key, question):
+        """Tell you a question waits for you, as Settings → Notifications
+        says; with agent notifications off (or none shown), still a note in
+        the corner of the window you used last. Clicking it opens the
+        question. What was shown, else 0."""
+        from browser.agents.access.tab_control import agent_label, capital
+        from browser.i18n import fill, tr
+
+        name = agent_label(self.registry, task.task_id)
+        if name == "the agent":
+            name = requester(task.objective)
+        summary = fill(tr("{agent} needs your approval"), agent=capital(name))
+        if question and not question.endswith((".", "!", "?", "…")):
+            question += "."
+        body = fill(tr("{question} Click to review it."), question=question)
+
+        def go(task_id=task.task_id, key=key):
+            self.open_request(task_id, key)
+
+        shown = 0
+        try:
+            config = getattr(self.registry, "config", None)
+            if config is None or config.get("agent_notifications", True):
+                from browser.desktop.notifications import notifications_for
+
+                shown = notifications_for(self.registry).notify(
+                    summary, body, on_click=go, kind="needs_me", about=task.task_id
+                )
+            if not shown:
+                from browser.desktop.notifications import show_toast
+                from browser.window.browser_window import last_used_window
+
+                window = last_used_window(self.registry)
+                if window is not None:
+                    shown = show_toast(
+                        window, summary, body, go, stays=True, about=task.task_id
+                    )
+        except Exception:
+            # No notification service: the agent sidebar still says it waits.
+            return 0
+        if isinstance(shown, QObject):
+            # Taken down here, when the question is answered or shown.
+            shown.approval = key
+        return shown
+
+    def _unnote(self, key):
+        """Take down what told you of a question (a note, a notification)."""
+        note = self.notes.pop(key, None)
+        if isinstance(note, QObject):
+            if not sip.isdeleted(note) and hasattr(note, "dismiss"):
+                note.dismiss()
+        elif note:
+            found = getattr(self.registry, "_notifications", None)
+            desktop = (
+                getattr(found, "desktop", None)
+                if found is not None and not sip.isdeleted(found)
+                else None
+            )
+            if desktop is not None:
+                desktop.close(note)
+
+    def open_request(self, task_id, key=None, *, bring=True):
+        """You chose to answer a chat's question (its notification, Review
+        above its chat): the question opens beside your page and takes the
+        keyboard; bring: its chat comes up too. key: that question, else the
+        chat's first. False when the chat has none waiting."""
+        dialog = self.dialog
+        if dialog is not None and not sip.isdeleted(dialog):
+            shown = getattr(self, "dialog_item", None)
+            if (
+                shown is not None
+                and shown[0] == task_id
+                and key in (None, dialog.request_key)
+            ):
+                # Already open: in front.
+                host = dialog.presentation_host()
+                if host is not None:
+                    host.show()
+                    host.raise_()
+                    host.activateWindow()
+                return True
+        keys = self.asked.get(task_id, [])
+        if key is None:
+            key = next(reversed(keys), None)
+        if key is None or key not in keys:
+            return False
+        self.chosen.add(key)
+        self.deferred.discard(key)
+        if bring:
+            from browser.window.agent_chat_part import bring_up_chat
+
+            bring_up_chat(self.registry, task_id)
+        self.schedule()
+        return True
 
     def request_key(self, task, item):
         from browser.agents.connectors.connector_reviews import AppReview
@@ -873,5 +1049,12 @@ class TaskApprovalQueue(QObject):
         # Closing/Escape leaves a request pending in the management dialog.
         if result == QDialog.DialogCode.Rejected:
             self.deferred.add(grant_id)
+        self.chosen.discard(grant_id)
         self.dialog = None
         self.schedule()
+
+
+def _private(window):
+    """Whether a window is a private one (where agents are off)."""
+    manager = getattr(window, "profile_manager", None)
+    return bool(manager is not None and manager.is_private())

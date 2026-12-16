@@ -50,6 +50,14 @@ msgstr "Attendre dans le panneau de l'agent, avec une notification"
 msgid "Open beside your page at once"
 msgstr "S'ouvrir à côté de votre page tout de suite"
 
+#: browser/agents/approvals/task_approval.py
+msgid "{agent} needs your approval"
+msgstr "{agent} a besoin de votre approbation"
+
+#: browser/agents/approvals/task_approval.py
+msgid "{question} Click to review it."
+msgstr "{question} Cliquez pour l'examiner."
+
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
 msgstr "Les proposer dans la conversation"

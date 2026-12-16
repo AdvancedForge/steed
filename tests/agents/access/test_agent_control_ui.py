@@ -16,6 +16,10 @@ from browser.look.layout_format import LAYOUT_EXAMPLE
 
 
 class AgentControlUITests(unittest.TestCase):
+    # The takeover question itself, opened at once (Settings → Agents → When
+    # an agent asks for approval; where it waits by default:
+    # test_background_attention.ApprovalsWaitTests).
+    approvals = "page"
     setUpClass = classmethod(LiveTabsFixture.setUpClass.__func__)
     tearDownClass = classmethod(LiveTabsFixture.tearDownClass.__func__)
     setUp = LiveTabsFixture.setUp

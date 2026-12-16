@@ -17,6 +17,42 @@ from browser.window.agent_tools_part import FILL_FORM
 AGENT_CONNECT_MS = 60000  # A new chat's text waits this long to be sent.
 
 
+def bring_up_chat(registry, task):
+    """A chat you chose to go to (its notification): the window you used
+    last (of the chat's own profile: another's doesn't show it), in front,
+    with your agent chats open on it. The window, or None."""
+    from browser.window.browser_window import BrowserWindow, last_used_window
+
+    window = last_used_window(registry)
+    try:
+        profile = registry.tasks.store.chat_profile(task)
+    except (KeyError, ValueError, sqlite3.Error):
+        profile = None
+    if profile and (
+        window is None or window.profile_manager.current_profile_name != profile
+    ):
+        window = next(
+            (
+                w
+                for w in QApplication.topLevelWidgets()
+                if isinstance(w, BrowserWindow)
+                and not w._closing
+                and w.profile_manager.current_profile_name == profile
+            ),
+            window,
+        )
+    if window is None:
+        return None
+    window.showNormal()
+    window.raise_()
+    window.activateWindow()
+    window._show_agent_panel()
+    if window.agent_sidebar is not None:
+        window.agent_sidebar.refresh()
+        window.agent_sidebar.select_task(task)
+    return window
+
+
 class AgentChatPart:
     """Agents: ask and agent messages, the sidebar, website chats, live
     control, tab tools (a part of BrowserWindow)."""
@@ -485,7 +521,7 @@ class AgentChatPart:
     def _agent_alerts(self):
         """One desktop notifier for every window: an agent replied or needs
         you while Steed is not in front (or that conversation is not shown)."""
-        from browser.window.browser_window import BrowserWindow, last_used_window
+        from browser.window.browser_window import BrowserWindow
 
         registry = self.profile_manager.registry
         if getattr(registry, "_agent_notifier", None) is not None:
@@ -528,34 +564,7 @@ class AgentChatPart:
             return False
 
         def bring_up(task):
-            # The chat's own profile's window: another's doesn't show it.
-            window = last_used_window(registry)
-            try:
-                profile = registry.tasks.store.chat_profile(task)
-            except (KeyError, ValueError, sqlite3.Error):
-                profile = None
-            if profile and (
-                window is None or window.profile_manager.current_profile_name != profile
-            ):
-                window = next(
-                    (
-                        w
-                        for w in QApplication.topLevelWidgets()
-                        if isinstance(w, BrowserWindow)
-                        and not w._closing
-                        and w.profile_manager.current_profile_name == profile
-                    ),
-                    window,
-                )
-            if window is None:
-                return
-            window.showNormal()
-            window.raise_()
-            window.activateWindow()
-            window._show_agent_panel()
-            if window.agent_sidebar is not None:
-                window.agent_sidebar.refresh()
-                window.agent_sidebar.select_task(task)
+            bring_up_chat(registry, task)
 
         def alert(task, title, body, kind="news"):
             if self.config.get("agent_notifications", True) and not showing(task):
@@ -593,11 +602,13 @@ class AgentChatPart:
 
         def answered():
             # A note that an agent needs you goes once nothing is waiting.
+            # (A note that a Steed approval waits goes with it: TaskApprovalQueue.)
             for window in QApplication.topLevelWidgets():
                 for toast in list(getattr(window, "_toasts", None) or ()):
                     if (
                         toast.stays
                         and toast.about is not None
+                        and not getattr(toast, "approval", None)
                         and not providers.chats.get(toast.about, {}).get("requests")
                     ):
                         toast.dismiss()

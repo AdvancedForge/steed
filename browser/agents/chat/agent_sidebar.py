@@ -573,7 +573,12 @@ class AgentSidebar(QDockWidget):
 
     def _chat_seen(self):
         """The chat shown is in view: a note that it replied is old news (one
-        that it needs you stays until that is answered)."""
+        that it needs you stays until that is answered), and a question it
+        asked that waits in the sidebar (Settings → Agents → When an agent
+        asks for approval) opens beside your page."""
+        queue = self._approvals()
+        if queue is not None and self._task_id is not None and self.isVisible():
+            queue.schedule()
         window = self.browser_window
         if (
             self._task_id is None
@@ -3495,6 +3500,10 @@ class AgentSidebar(QDockWidget):
         except _ERRORS:
             self._error = "Task operation could not be completed."
             self._publish()
+
+    def _approvals(self):
+        """Steed's queue of agents' questions (TaskApprovalQueue), or None."""
+        return getattr(getattr(self.service, "profiles", None), "task_approvals", None)
 
     def open_details(self, panel):
         if self._task_id is None or self._private or not self.state.get("usable"):

@@ -295,6 +295,8 @@ class LayoutProposalTests(unittest.TestCase):
         sip.delete(dialog)
 
     def test_automatic_native_popup_applies_to_all_windows_without_data_access(self):
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        self.config.set("agent_approvals", "page")
         first, second = BrowserWindow(), BrowserWindow()
         self.windows.extend((first, second))
         task = self.task()
@@ -393,6 +395,8 @@ class LayoutProposalTests(unittest.TestCase):
             sip.delete(restarted)
 
     def test_closed_popup_remains_reviewable_in_task_management(self):
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        self.config.set("agent_approvals", "page")
         window = BrowserWindow()
         self.windows.append(window)
         task = self.task()

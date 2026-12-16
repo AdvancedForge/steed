@@ -18,6 +18,12 @@ class TaskProfileFixture:
     """A profile manager with a "work" profile in a temporary home, its task
     service, and the local page server of TaskServiceFixture."""
 
+    # Settings → Agents → When an agent asks for approval, for a test class
+    # that says so: "page" for tests of the questions themselves (they open
+    # at once, beside the page); None leaves Steed's default (they wait in
+    # the agent sidebar, with a notification).
+    approvals = None
+
     setUpClass = classmethod(TaskServiceFixture.setUpClass.__func__)
     tearDownClass = classmethod(TaskServiceFixture.tearDownClass.__func__)
     wait_for = TaskServiceFixture.wait_for
@@ -33,6 +39,8 @@ class TaskProfileFixture:
         self.config.update(
             {"home_page": "about:blank", "restore_tabs_on_startup": False}
         )
+        if getattr(self, "approvals", None):
+            self.config.set("agent_approvals", self.approvals)
         self.manager = ProfileManager(self.config)
         self.manager.create_profile("work")
         self.registry = self.manager.registry

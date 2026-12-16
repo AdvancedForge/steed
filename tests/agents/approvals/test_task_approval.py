@@ -26,6 +26,9 @@ class ActionWordsTests(unittest.TestCase):
 
 
 class TaskApprovalTests(unittest.TestCase):
+    # What the question says and how it is answered, opened at once (where
+    # it waits by default: test_background_attention.ApprovalsWaitTests).
+    approvals = "page"
     setUpClass = classmethod(TaskProfileFixture.setUpClass.__func__)
     tearDownClass = classmethod(TaskProfileFixture.tearDownClass.__func__)
     setUp = TaskProfileFixture.setUp

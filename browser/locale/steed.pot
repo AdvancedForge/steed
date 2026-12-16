@@ -47,6 +47,16 @@ msgstr ""
 msgid "Open beside your page at once"
 msgstr ""
 
+#: browser/agents/approvals/task_approval.py
+#, python-brace-format
+msgid "{agent} needs your approval"
+msgstr ""
+
+#: browser/agents/approvals/task_approval.py
+#, python-brace-format
+msgid "{question} Click to review it."
+msgstr ""
+
 #: browser/agents/chat/agent_pages.py
 msgid "Offer them in the chat"
 msgstr ""

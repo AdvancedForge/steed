@@ -644,7 +644,11 @@ class StartedOutOfYourWayTests(PersonAtWork, LiveTabsFixture, unittest.TestCase)
 class AgentsQuestionsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
     """An agent's question (a permission, a proposal, reading your page) shows
     beside what you are doing: nothing modal or dimmed, and the keyboard stays
-    where you are typing unless you are in its chat or click the question."""
+    where you are typing unless you are in its chat or click the question.
+    (Opened at once: Settings → Agents → When an agent asks for approval →
+    Open beside your page at once; ApprovalsWaitTests has the default.)"""
+
+    approvals = "page"
 
     def typing(self, window):
         """You type in the address bar of the page you have open."""
@@ -759,6 +763,260 @@ class AgentsQuestionsTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         dialog, host = self.asked()
         self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
         dialog.reject()
+
+
+class ApprovalsWaitTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
+    """By default (Settings → Agents → When an agent asks for approval), an
+    agent's question waits in the agent sidebar and Steed notifies you: it
+    opens beside your page when you choose (its notification, Review above
+    its chat, opening its chat), or at once while you are in its chat."""
+
+    SCOPE = {
+        "profile": "private",
+        "allow_private_network": True,
+        "actions": ["read", "navigate"],
+    }
+
+    def ask(self, task):
+        """The agent asks to read the fixture's site: its grant."""
+        return self.command(
+            "grant.request",
+            task_id=task,
+            scope={"origins": [self.origin], **self.SCOPE},
+        )
+
+    @contextmanager
+    def notes(self, shown=0):
+        """The notifications Steed sends while the block runs: (summary,
+        body, on_click, kind, about) each. shown: what the notification
+        service returns (0: none shown, as with notifications off)."""
+        found = []
+
+        def noted(this, summary, body="", on_click=None, *args, **kwargs):
+            found.append(
+                (summary, body, on_click, kwargs.get("kind"), kwargs.get("about"))
+            )
+            return shown
+
+        with patch("browser.desktop.notifications.Notifications.notify", noted):
+            yield found
+
+    def queue(self):
+        return self.service.profiles.task_approvals
+
+    def waiting(self, window, task):
+        """Steed noticed the question and left it waiting: no dialog."""
+        self.wait_for(lambda: self.queue().notes)
+        self.flush()
+        self.assertIsNone(self.queue().dialog)
+        self.assertFalse(
+            [h for h in window._html_dialogs if not h.closed and h.isVisible()]
+        )
+
+    def asked(self, task):
+        queue = self.queue()
+        self.wait_for(lambda: queue.dialog is not None and queue.dialog.isVisible())
+        self.assertEqual(queue.dialog.task_id, task)
+        return queue.dialog, queue.dialog.presentation_host()
+
+    def notes_in_steed(self, window, task):
+        return [
+            toast
+            for toast in getattr(window, "_toasts", [])
+            if toast.about == task and toast.stays
+        ]
+
+    def test_the_default_is_to_wait_in_the_sidebar(self):
+        from browser.agents.approvals.task_approval import waits_in_sidebar
+
+        self.assertIsNone(self.config.get("agent_approvals"))
+        self.assertTrue(waits_in_sidebar(self.config))
+
+    def test_a_question_from_a_chat_you_are_not_in_waits_with_one_notification(
+        self,
+    ):
+        window, _ = self.window()
+        task = self.task()
+        self.busy(window)
+        with self.notes(shown=1) as found, self.left_alone(window):
+            grant = self.ask(task)
+            self.waiting(window, task)
+            # Steed's changes after it ask nothing more.
+            self.service.changed.emit()
+            self.flush()
+        self.assertEqual(grant.status, "requested")
+        self.assertEqual(
+            self.service.store.grant(task, grant.grant_id).status, "requested"
+        )
+        ((summary, body, on_click, kind, about),) = found
+        self.assertEqual(summary, "The agent needs your approval")
+        host = self.origin.split("://", 1)[1]
+        self.assertIn(f"Let the agent open {host} to read it?", body)
+        self.assertIn("Click to review it.", body)
+        self.assertEqual((kind, about), ("needs_me", task))
+        self.assertIsNotNone(on_click)
+        # A second question from the same chat is a notification of its own
+        # (to read the page you went back to).
+        window._switch_tab(0)
+        with self.notes(shown=1) as again:
+            self.command("browser.read_tab", task_id=task, request_id="r1")
+            self.wait_for(lambda: len(self.queue().notes) == 2)
+            self.flush()
+        self.assertEqual(len(again), 1)
+        self.assertIn("read this page?", again[0][1])
+        self.assertIsNone(self.queue().dialog)
+
+    def test_clicking_its_notification_opens_its_chat_and_the_question(self):
+        window, _ = self.window()
+        task = self.task()
+        self.busy(window)
+        with self.notes(shown=1) as found:
+            self.ask(task)
+            self.waiting(window, task)
+        on_click = found[0][2]
+        on_click()
+        dialog, host = self.asked(task)
+        # The chat, in the sidebar, and the question beside your page:
+        # you chose it, so it takes the keyboard.
+        self.assertTrue(window.agent_sidebar.isVisible())
+        self.assertEqual(window.agent_sidebar._task_id, task)
+        self.assertFalse(host.isModal())
+        self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
+        dialog.approve_button.click()
+        self.wait_for(lambda: self.queue().dialog is None)
+        self.assertEqual(self.queue().notes, {})
+
+    def test_with_agent_notifications_off_a_note_in_steed_still_says_so(self):
+        self.config.set("agent_notifications", False)
+        window, _ = self.window()
+        task = self.task()
+        self.busy(window)
+        with self.notes() as found, self.left_alone(window):
+            self.ask(task)
+            self.waiting(window, task)
+        self.assertEqual(found, [])
+        (note,) = self.notes_in_steed(window, task)
+        self.assertEqual(note.title.text(), "The agent needs your approval")
+        self.assertIn("Click to review it.", note.body.text())
+
+    def test_its_note_stays_while_the_chats_other_requests_come_and_go(self):
+        # A note that an agent's own request waits (its CLI's) goes once
+        # none of those is left (providers.changed): not the note that a
+        # Steed approval waits, which goes with that approval.
+        window, _ = self.window()
+        window._toggle_agent_sidebar(True, quietly=True)  # Its alerts, set up.
+        self.flush()
+        task = self.task()
+        with self.notes():
+            self.ask(task)
+            self.waiting(window, task)
+        self.registry.agent_providers.changed.emit()
+        self.flush()
+        self.assertEqual(len(self.notes_in_steed(window, task)), 1)
+
+    def test_its_note_goes_once_the_question_is_answered_elsewhere(self):
+        window, _ = self.window()
+        task = self.task()
+        with self.notes() as found:
+            grant = self.ask(task)
+            self.waiting(window, task)
+        # Notifications shown nowhere else: a note inside Steed.
+        self.assertEqual(len(found), 1)
+        self.assertEqual(len(self.notes_in_steed(window, task)), 1)
+        # Approved in Approvals (the management dialog does this).
+        self.service.approve_grant(task, grant.grant_id)
+        self.wait_for(lambda: not self.notes_in_steed(window, task))
+        self.assertEqual(self.queue().notes, {})
+        # Another chat's question, then Deny for this chat (its popup's).
+        other = self.task()
+        with self.notes():
+            self.ask(other)
+            self.wait_for(lambda: self.notes_in_steed(window, other))
+        self.service.deny_chat(other)
+        self.wait_for(lambda: not self.notes_in_steed(window, other))
+        self.assertIsNone(self.queue().dialog)
+
+    def test_opening_its_chat_opens_the_waiting_question(self):
+        window, _ = self.window()
+        task = self.task()
+        with self.notes():
+            self.ask(task)
+            self.waiting(window, task)
+        self.assertEqual(len(self.notes_in_steed(window, task)), 1)
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        window.agent_sidebar.select_task(task)
+        dialog, host = self.asked(task)
+        self.assertFalse(host.isModal())
+        # You see it now: its note goes.
+        self.wait_for(lambda: not self.notes_in_steed(window, task))
+        dialog.reject()
+
+    def test_asked_while_you_are_in_its_chat_it_opens_at_once(self):
+        window, _ = self.window()
+        task = self.task()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        window.agent_sidebar.select_task(task)
+        chat = window.agent_sidebar.surface.view
+        chat.setFocus()
+        self.wait_for(
+            lambda: (
+                chat.isAncestorOf(QApplication.focusWidget())
+                or QApplication.focusWidget() is chat
+            )
+        )
+        with self.notes() as found:
+            self.ask(task)
+            dialog, host = self.asked(task)
+        self.assertEqual(found, [])
+        self.assertEqual(self.queue().notes, {})
+        self.wait_for(lambda: host.isAncestorOf(QApplication.focusWidget()))
+        dialog.reject()
+
+    def test_another_chats_question_still_waits_while_you_are_in_one(self):
+        window, _ = self.window()
+        mine, other = self.task(), self.task()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        window.agent_sidebar.select_task(mine)
+        with self.notes(shown=1) as found:
+            self.ask(other)
+            self.waiting(window, other)
+        self.assertEqual(found[0][4], other)
+
+    def test_beside_your_page_it_opens_at_once_as_before(self):
+        self.config.set("agent_approvals", "page")
+        window, _ = self.window()
+        task = self.task()
+        with self.notes() as found:
+            self.ask(task)
+            dialog, host = self.asked(task)
+        self.assertEqual(found, [])
+        self.assertEqual(self.queue().notes, {})
+        self.assertTrue(host.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating))
+        dialog.reject()
+
+    def test_auto_approve_still_answers_without_asking_or_notifying(self):
+        window, _ = self.window()
+        task = self.task()
+        self.service.auto_approve_requests = True
+        try:
+            with self.notes() as found:
+                grant = self.ask(task)
+                self.wait_for(
+                    lambda: (
+                        self.service.store.grant(task, grant.grant_id).status
+                        == "approved"
+                    )
+                )
+                self.flush()
+        finally:
+            self.service.auto_approve_requests = False
+        self.assertEqual(found, [])
+        self.assertEqual(self.queue().notes, {})
+        self.assertIsNone(self.queue().dialog)
+        self.assertFalse(self.notes_in_steed(window, task))
 
 
 class AgentsLinksTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):

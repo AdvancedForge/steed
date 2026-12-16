@@ -326,6 +326,8 @@ class DataPanelTests(DataPanelFixture, unittest.TestCase):
         self.wait_for(lambda: second.data_panels_dock.selector.count() == 0)
 
     def test_popup_review_is_inert_and_deferred_request_is_manageable(self):
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        self.config.set("agent_approvals", "page")
         window = self.window()
         task = self.task()
         artifact = self.artifact(task)

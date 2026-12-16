@@ -326,6 +326,8 @@ class AppReviewTests(unittest.TestCase):
         registry = QObject()
         owner = QObject(window)
         registry.owners = [owner]
+        # Opened at once (Settings → Agents → When an agent asks for approval).
+        registry.config = {"agent_approvals": "page"}
         queue = TaskApprovalQueue(registry, self.service)
         self.wait(lambda: isinstance(queue.dialog, AppReviewDialog))
         self.assertEqual(queue.dialog.request_key, f"review:{client.task_id}:change")
