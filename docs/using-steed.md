@@ -1137,7 +1137,10 @@ it is about), or **None**. **How often**: **Every time**, **At most one every 15
 **At most one an hour** (what comes in between is gathered into one: "3
 updates from Steed"), or **Only when something needs me**. Something that
 needs you (an approval, a page an agent handed you, a watch or routine that
-needs you to sign in, agents past their cost limit) always comes at once.
+needs you to sign in, agents past their cost limit) always comes at once. An
+agent's approval itself waits in the agent sidebar until you click its
+notification (Settings → Agents → **When an agent asks for approval**); its
+note inside Steed goes once you answer it.
 
 Websites you allowed to notify you (Website permissions) follow the same
 choices: on your desktop, or a note in the window of their profile that shows

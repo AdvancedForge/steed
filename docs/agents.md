@@ -44,7 +44,7 @@ says what it does.
 **How much agents ask first** (Settings → Agents, and at the top of
 **Agent permissions**) is one choice of four:
 
-- **Always ask**: a popup before every site, tab, button and form (your
+- **Always ask**: asks you before every site, tab, button and form (your
   capabilities' Always, saved approvals and app account access don't skip it).
 - **Read public sites** (the default): reading public websites in an agent's
   own window, without your sign-ins, doesn't ask; your own tabs and signed-in
@@ -64,12 +64,24 @@ says what it does.
 A site can have its own rule, which goes before the mode: **Ask every time**
 (asks even in YOLO), **Don't ask** (trusted: no popup even in Always ask),
 **Never** (agents can't open, read or be handed it, in any mode) or **Follow
-the mode**. An agent's popup comes up beside the page you are on, never modal
-and never dimming your window, whatever it asks (a site, your tab, reading
-your page, a proposal, signing in): it doesn't take the window or the keyboard
-from what you are doing, so typing never goes into it and Enter never answers
-it; click it to answer. When you are in the agent's chat (the sidebar or the
-chats' tab), it takes the keyboard at once. A starter list asks about banking, payments, health, email,
+the mode**. Whatever an agent asks (a site, your tab, reading your page, a
+proposal, signing in), its question waits in the agent sidebar by default,
+off your page: Steed notifies you once ("Codex needs your approval", with the
+question; with agent notifications off, a note in the corner of the window you
+used last), and its chat says **Approval requested**, with **Review 1
+approval** above it. The note goes once the question is answered, wherever
+you answer it. The question opens when you choose: click the notification
+(its chat comes up in the sidebar), click **Review** above the chat, or open
+its chat. Asked while you are in that chat (the sidebar or the chats' tab), it
+opens at once. Settings → Agents → **When an agent asks for approval** →
+**Open beside your page at once** opens every question as soon as it is asked
+instead. Either way it shows beside the page you are on, never modal and never
+dimming your window. Opened by itself, it doesn't take the window or the
+keyboard from what you are doing, so typing never goes into it and Enter never
+answers it; click it to answer. Opened from its notification or **Review**, or
+while you type in the agent's chat, it takes the keyboard at once. Closed
+with Escape, it waits in **Approvals** (and behind **Review**), saying nothing
+more. A starter list asks about banking, payments, health, email,
 password and account sites (sites with *bank*, *paypal*, *health*, *login*,
 *account*… in their name, the words history's topics and describe-it search
 already leave out, and mail.google.com, outlook, proton.me, 1password.com and
@@ -676,7 +688,10 @@ process. Local access is off when the browser starts.
    Hostname network permission is included in the review when its flag is omitted;
    explicit false remains enforced because Qt cannot pin DNS routes. The named
    profile must exist. Use private for a new isolated session.
-5. Read the nonmodal approval popup and choose **Allow** or **Deny**. The client
+5. Open the request from its notification (or **Review** above the chat in
+   the agent sidebar; with Settings → Agents → **When an agent asks for
+   approval** → **Open beside your page at once**, it opens by itself), read
+   the nonmodal approval and choose **Allow** or **Deny**. The client
    polls `steed_grant_list` for the decision, then opens a session with the exact
    approved profile. You can keep browsing on that same profile.
 6. Revoke/cancel through **Agents → Approvals**, or turn local agent access
@@ -1435,7 +1450,11 @@ Checked with Claude Code 2.1.312 and a synthetic offline runtime; Codex resuming
 - **Desktop notifications**: when an agent finishes a reply or needs your
   approval while Steed is not in front (or that conversation is not showing),
   a notification says so; clicking it brings the conversation up in the window
-  you used last (not an incognito one, where agents are off). A note inside
+  you used last (not an incognito one, where agents are off). A question that
+  waits in the agent sidebar (the default: Settings → Agents → **When an agent
+  asks for approval**) is said once while you aren't in its chat, whatever is
+  in front, with the question in plain words; clicking it opens the question
+  beside the page as well. A note inside
   Steed is never put up for a chat the sidebar is showing (a dialog of
   Steed's in front of it included); a reply's note goes once you open its
   chat, and a note that it needs you goes once nothing waits for you. Settings →

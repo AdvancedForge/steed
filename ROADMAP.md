@@ -107,11 +107,14 @@ daily-use workflow; they do not automatically block the agent milestones.
     second, still builds its own page (the ready page serves the first);
     dialogs aren't made ahead (105-185 ms, no white). Measured offscreen
     without a GPU: check on a real display that menus open at once.
-  - *Agents in the background:* an agent's approval opens beside your page
-    as soon as it asks (without the keyboard); waiting in the sidebar with a
-    notification until you click is proposed; with auto-approve on, the one-time "Keep
-    checking while Steed is closed?" question can still pop up after an agent
-    adds your first watch; an agent can't screenshot a tab you handed it while
+  - *Agents in the background:* an agent's approval now waits in the agent
+    sidebar with a notification by default, opening when you click the
+    notification or Review, or open its chat; Settings → Agents → When an
+    agent asks for approval opens it beside your page at once instead
+    (without the keyboard). A coding agent's own requests and questions
+    (Claude Code's, Codex's) still open beside your page at once; with
+    auto-approve on, the one-time "Keep checking while Steed is closed?"
+    question can still pop up after an agent adds your first watch; an agent can't screenshot a tab you handed it while
     you're on another tab (it reads the page's text or asks); on Wayland,
     whether a window shown without activating gets the keyboard is up to the
     compositor.

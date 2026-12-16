@@ -141,11 +141,16 @@ bound client, and use that client to submit `grant.request` with this scope:
 }
 ```
 
-A nonmodal **Allow task access?** popup opens automatically in a browser window.
-Review the task, profile, sites, actions, and duration, then click **Approve** or
-**Deny**. Requests queue one at a time. Closing/Escape leaves a request pending;
-review it later in **Agents → Approvals**, which also provides revocation.
-Requests made before a window opens wait for one. A client only submits
+A nonmodal **Allow task access?** question waits in the agent sidebar, and
+Steed notifies you once; clicking the notification (or **Review** above the
+chat) opens it beside your page, as does opening the chat, and one asked while
+you are in its chat opens at once. With Settings → Agents → **When an agent
+asks for approval** → **Open beside your page at once**, it opens by itself in
+a browser window as soon as it is asked. Review the task, profile, sites,
+actions, and duration, then click **Approve** or **Deny**. Requests queue one
+at a time. Closing/Escape leaves a request pending; review it later in
+**Agents → Approvals**, which also provides revocation. Requests made before a
+window opens wait for one. A client only submits
 `grant.request`; approval is never available through its command handle.
 Then submit `session.open` through the client. Use the returned `session_id` for
 navigation and inspection; omit `task_id` when using the bound handle.
