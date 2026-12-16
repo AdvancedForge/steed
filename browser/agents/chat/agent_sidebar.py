@@ -1088,6 +1088,8 @@ class AgentSidebar(QDockWidget):
             "setup": self.setup_requested.emit,
             "requests": self.show_requests,
             "permissions": lambda: self.open_details("Permissions"),
+            # Review N approvals, above the chat.
+            "review": self.review_approvals,
             # A line about pages read out of sight: which ones, step by step.
             "steps": lambda: self.open_details("Steps"),
             "files": lambda: self.open_details("Files"),
@@ -1603,6 +1605,7 @@ class AgentSidebar(QDockWidget):
         ):
             status += "\nAgent fetched your sent messages"
         counts = self.service.messages.summary(task_id)
+        counts["pending"] = self._waiting(task_id, counts["pending"])
         used = chat_total(
             self.service.store,
             [task_id, *self._continued(task_id)],
@@ -3504,6 +3507,39 @@ class AgentSidebar(QDockWidget):
     def _approvals(self):
         """Steed's queue of agents' questions (TaskApprovalQueue), or None."""
         return getattr(getattr(self.service, "profiles", None), "task_approvals", None)
+
+    def review_approvals(self):
+        """Review N approvals: with questions waiting in the sidebar
+        (Settings → Agents), the one waiting opens beside your page, as it
+        would have by itself; else, or with none left to open, Approvals at
+        this chat's permissions."""
+        from browser.agents.approvals.task_approval import waits_in_sidebar
+
+        if self._task_id is None or self._private or not self.state.get("usable"):
+            return
+        queue = self._approvals()
+        if (
+            queue is not None
+            and waits_in_sidebar(self._config())
+            and queue.open_request(self._task_id, bring=False)
+        ):
+            return
+        self.open_details("Permissions")
+
+    def _waiting(self, task_id, counted):
+        """How many approvals this chat waits for: with questions waiting in
+        the sidebar (Settings → Agents), also those Steed keeps in memory
+        (reading your tab, signing in, a settings change…), which wait here
+        until you open them."""
+        from browser.agents.approvals.task_approval import waits_in_sidebar
+
+        queue = self._approvals()
+        if queue is None or not waits_in_sidebar(self._config()):
+            return counted
+        try:
+            return max(counted, len(queue.items(task_id)))
+        except (sqlite3.Error, OSError, ValueError, KeyError):
+            return counted
 
     def open_details(self, panel):
         if self._task_id is None or self._private or not self.state.get("usable"):

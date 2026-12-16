@@ -985,6 +985,53 @@ class ApprovalsWaitTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
             self.waiting(window, other)
         self.assertEqual(found[0][4], other)
 
+    def test_review_above_its_chat_opens_the_waiting_question(self):
+        window, _ = self.window()
+        task = self.task()
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        sidebar = window.agent_sidebar
+        sidebar.select_task(task)
+        with self.notes() as found:
+            grant = self.ask(task)
+            dialog, _ = self.asked(task)
+            # Closed (Escape): it waits in Approvals, nothing more is said.
+            dialog.reject()
+            self.wait_for(lambda: self.queue().dialog is None)
+            self.flush()
+        self.assertEqual(found, [])
+        sidebar.refresh()
+        self.assertEqual(sidebar.state["pending"], 1)
+        # Its Review button: that question again, beside your page.
+        sidebar._on_command(
+            {
+                "context": sidebar._context,
+                "action": "review",
+            }
+        )
+        dialog, _ = self.asked(task)
+        self.assertEqual(dialog.grant_id, grant.grant_id)
+        dialog.reject()
+
+    def test_a_question_kept_in_memory_counts_as_waiting_in_its_chat(self):
+        # Reading your tab asks without a database row: the chat still says
+        # an approval waits, with its Review button.
+        window, _ = self.window()
+        task = self.task()
+        with self.notes():
+            receipt = self.command("browser.read_tab", task_id=task, request_id="r1")
+            self.assertEqual(receipt["state"], "awaiting_approval")
+            self.waiting(window, task)
+        window._toggle_agent_sidebar(True)
+        self.flush()
+        sidebar = window.agent_sidebar
+        sidebar.select_task(task)
+        dialog, _ = self.asked(task)
+        dialog.reject()
+        self.wait_for(lambda: self.queue().dialog is None)
+        sidebar.refresh()
+        self.assertEqual(sidebar.state["pending"], 1)
+
     def test_beside_your_page_it_opens_at_once_as_before(self):
         self.config.set("agent_approvals", "page")
         window, _ = self.window()
