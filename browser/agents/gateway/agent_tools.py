@@ -477,7 +477,7 @@ TOOLS = (
     ),
     tool(
         "recipe.validate",
-        "Check sealed owned recipe JSON (workspace and connector permission) before proposing it: bounded grammar diagnostics and the compiled domains, tools and destinations. No network request, popup or install, and no check of the provider's real behaviour.",
+        "Check sealed owned recipe JSON (workspace and connector permission) before proposing it: bounded grammar diagnostics and the compiled domains, tools and destinations. No network request, question or install, and no check of the provider's real behaviour.",
         {"file_id": string(64)},
         ("file_id",),
     ),
@@ -836,7 +836,7 @@ TOOLS = (
     ),
     tool(
         "browser.request_control",
-        "Ask the person in one popup to give this task the website tab in front (current_tab; with a Steed page in front, the one they used last) or the profile's website tabs (profile_tabs: they may untick some; at most 50, the most recent). Tabs already handed to this task are approved at once. Pin a stable request_id; poll browser.control_status, then browser.tabs. No titles or URLs before approval; their Take back tab is unconditional. For isolated browsing, use private sessions. Guide: guide.read topic=tabs.",
+        "Ask the person once to give this task the website tab in front (current_tab; with a Steed page in front, the one they used last) or the profile's website tabs (profile_tabs: they may untick some; at most 50, the most recent). Tabs already handed to this task are approved at once. Pin a stable request_id; poll browser.control_status, then browser.tabs. No titles or URLs before approval; their Take back tab is unconditional. For isolated browsing, use private sessions. Guide: guide.read topic=tabs.",
         {
             "request_id": string(64),
             "selection": {**string(), "enum": ["current_tab", "profile_tabs"]},

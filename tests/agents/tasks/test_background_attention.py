@@ -254,6 +254,39 @@ class AgentsAreToldTests(unittest.TestCase):
         self.assertIn("Not needed", tools["session.watch"])
         self.assertIn("behind", tools["session.watch"])
 
+    def test_agents_are_told_the_person_answers_when_they_choose(self):
+        # By default an agent's question waits in the agent sidebar until the
+        # person opens it (Settings → Agents → When an agent asks for
+        # approval): nothing tells an agent it pops up in front of them, and
+        # a request still waiting says they answer when they choose, so the
+        # agent waits rather than asking again.
+        import re
+
+        import agent_mcp
+        from browser.agents.gateway.agent_tools import TOOLS
+        from browser.agents.providers.agent_provider import CHAT_BASICS
+
+        guide = agent_mcp.create_server("/nonexistent").instructions
+        said = {tool.command: tool.description for tool in TOOLS}
+        said.update(
+            {
+                "chat basics": CHAT_BASICS,
+                "chats' guide": agent_mcp.CHAT_INSTRUCTIONS,
+                "connection's guide": guide,
+                "still waiting": agent_mcp.STILL_WAITING,
+            }
+        )
+        popup = re.compile(r"(?i)pop-?\s?ups?\b")
+        for where, text in said.items():
+            with self.subTest(where):
+                # (A site's own popups, a setting agents may propose.)
+                self.assertIsNone(popup.search(text.replace("/popups/", "/")))
+        waiting = agent_mcp.STILL_WAITING
+        self.assertIn("they answer when they choose", waiting)
+        self.assertIn("Don't ask again", waiting)
+        self.assertIn("Do not end your turn", waiting)
+        self.assertIn("they answer when they choose", guide)
+
 
 class AgentsWatchTests(PersonAtWork, OwnPage, LiveTabsFixture, unittest.TestCase):
     """session.watch, which agents called before each screenshot."""
