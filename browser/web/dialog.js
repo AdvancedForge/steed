@@ -424,7 +424,10 @@ window.steedUI = {render(next) {
         const wake = event => { if (event.type === 'blur' || event.key === 'Tab') { delete field.dataset.resting; document.removeEventListener('keydown', wake, true); field.removeEventListener('blur', wake); } };
         document.addEventListener('keydown', wake, true); field.addEventListener('blur', wake);
       }
-      field.focus(); field.select?.();
+      // A button low in a long dialog (an agent's question with its details
+      // open) takes the keyboard where it is: the dialog opens at its top,
+      // on what it asks, not scrolled down to the button (walk, 2026-12-15).
+      field.focus(field.matches('button') ? {preventScroll: true} : undefined); field.select?.();
     }
     placed = !!field;
   }

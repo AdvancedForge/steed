@@ -365,6 +365,40 @@ class ManagementPageTests(unittest.TestCase):
         )
         source.reject()
 
+    def test_a_long_dialog_opens_at_its_top_with_the_keyboard_on_its_button(self):
+        # The walk (2026-12-15): an agent's question opened scrolled down to
+        # its default button, its first lines (what it asks, Show details)
+        # out of sight. The button still has the keyboard, without scrolling.
+        from browser.surfaces.html_dialog import HtmlSettingsDialog
+
+        window = self.window()
+        source = HtmlSettingsDialog(window)
+        source.setWindowTitle("Let the agent have this access?")
+        layout = QVBoxLayout(source)
+        for number in range(60):
+            layout.addWidget(QLabel(f"Line {number} of a long request"))
+        deny = QPushButton("Deny")
+        deny.setDefault(True)
+        layout.addWidget(deny)
+        source.show()
+        host = source.presentation_host()
+        self.ready(host)
+        self.wait_for(
+            lambda: self.value(
+                host,
+                "document.activeElement?.matches('button.control[data-default=\"true\"]')",
+            )
+        )
+        self.assertEqual(
+            self.value(
+                host,
+                "Math.max(document.scrollingElement.scrollTop, ...[...document"
+                ".querySelectorAll('*')].map(element => element.scrollTop))",
+            ),
+            0,
+        )
+        source.reject()
+
     def test_steed_pages_give_their_own_address_not_the_blank_page(self):
         from PyQt6.QtCore import QPoint
         from PyQt6.QtWidgets import QApplication
