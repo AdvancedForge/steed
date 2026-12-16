@@ -2017,6 +2017,11 @@ def raw_http_client(endpoint, foreign_session, foreign_http_session, origin, sha
 class TaskProfileCase(TaskProfileFixture, unittest.TestCase):
     """The task-profile fixture, as one case this script drives by hand."""
 
+    # The agents' questions open at once, for this script to answer as the
+    # person does (Settings → Agents → When an agent asks for approval; where
+    # they wait by default: test_background_attention.ApprovalsWaitTests).
+    approvals = "page"
+
 
 def check(transport="stdio", require_documents=False, require_recipes=False):
     case = TaskProfileCase("runTest")
