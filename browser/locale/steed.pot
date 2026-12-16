@@ -12,7 +12,7 @@ msgid "Always ask"
 msgstr ""
 
 #: browser/agents/access/access_levels.py
-msgid "A popup before every site, tab, button and form."
+msgid "Asks you before every site, tab, button and form."
 msgstr ""
 
 #: browser/agents/access/access_levels.py

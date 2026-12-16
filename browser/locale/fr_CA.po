@@ -15,8 +15,8 @@ msgid "Always ask"
 msgstr "Toujours demander"
 
 #: browser/agents/access/access_levels.py
-msgid "A popup before every site, tab, button and form."
-msgstr "Une fenêtre surgissante avant chaque site, onglet, bouton et formulaire."
+msgid "Asks you before every site, tab, button and form."
+msgstr "Vous demande avant chaque site, onglet, bouton et formulaire."
 
 #: browser/agents/access/access_levels.py
 msgid "Read public sites"

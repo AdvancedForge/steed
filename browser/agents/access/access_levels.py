@@ -163,7 +163,7 @@ def set_policy(config, area, capability, policy):
 # mode.
 MODE_KEY = "agent_mode"
 MODES = {
-    "ask": (N_("Always ask"), N_("A popup before every site, tab, button and form.")),
+    "ask": (N_("Always ask"), N_("Asks you before every site, tab, button and form.")),
     "public": (
         N_("Read public sites"),
         N_(
