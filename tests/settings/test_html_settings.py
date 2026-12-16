@@ -2025,10 +2025,12 @@ class HtmlSettingsTests(HtmlSettingsFixture, unittest.TestCase):
                 ["page", "Open beside your page at once"],
             ],
         )
+        # Its name in bold, as its neighbour's (How much agents ask first).
         self.assertEqual(
             self.value(
                 dialog,
-                "document.querySelector('label[for=agent_approvals]').textContent",
+                "document.querySelector('label[for=agent_approvals] > strong')"
+                "?.textContent",
             ),
             "When an agent asks for approval",
         )
