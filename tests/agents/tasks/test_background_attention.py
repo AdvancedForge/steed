@@ -985,6 +985,23 @@ class ApprovalsWaitTests(PersonAtWork, LiveTabsFixture, unittest.TestCase):
         self.wait_for(lambda: not self.notes_in_steed(window, task))
         dialog.reject()
 
+    def test_going_back_to_its_chats_tab_opens_the_waiting_question(self):
+        # Chats in a tab: the chat open there, its tab behind one of yours.
+        window, _ = self.window()
+        task = self.task()
+        chats = window._open_agent_tab()
+        self.wait_for(lambda: window.agent_tab is chats)
+        window.agent_sidebar.select_task(task)
+        self.busy(window)
+        self.assertFalse(window.agent_sidebar.isVisible())
+        with self.notes():
+            self.ask(task)
+            self.waiting(window, task)
+        window._switch_tab(window.tabs.index(chats))
+        dialog, _ = self.asked(task)
+        self.wait_for(lambda: not self.notes_in_steed(window, task))
+        dialog.reject()
+
     def test_asked_while_you_are_in_its_chat_it_opens_at_once(self):
         window, _ = self.window()
         task = self.task()
